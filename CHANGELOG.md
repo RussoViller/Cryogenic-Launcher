@@ -10,10 +10,14 @@ Updates:
   - Russo HUD Cryogenic built in as the official HUD
 - Versions:
   - Type the RAM amount in the version settings and in the modpack export
+- Themes:
+  - New Chocolate color theme
 
 Adjustments:
 - Liquid Glass:
   - New Liquid Glass cutscene (shooting star and your character)
+- Themes:
+  - Better brown support in the custom color (light, normal and dark brown)
 - Download:
   - New Download screens design
 - Wardrobe:

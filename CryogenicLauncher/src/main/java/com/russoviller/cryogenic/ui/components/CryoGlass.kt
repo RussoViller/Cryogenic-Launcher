@@ -146,10 +146,69 @@ fun cryoNeutralSpec(seed: Color): CryoSpec {
     }
 }
 
+/**
+ * Marrom (claro, normal ou escuro): laranja/vermelho-alaranjado com pouco brilho ou pouca saturação.
+ * O Material transforma marrom em laranja/salmão, então o tema personalizado monta os tons à mão.
+ */
+fun isBrown(color: Color): Boolean {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
+    val (h, s, v) = Triple(hsv[0], hsv[1], hsv[2])
+    if (h < 8f || h > 48f || s < 0.15f || v < 0.06f) return false
+    //laranja vivo não é marrom: precisa ser escuro ou pouco saturado (bege claro também conta)
+    return v <= 0.66f || (v <= 0.88f && s <= 0.62f) || (v <= 0.93f && s <= 0.35f)
+}
+
+private fun hsl(h: Float, s: Float, l: Float): Color =
+    Color(androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf(((h % 360f) + 360f) % 360f, s.coerceIn(0f, 1f), l.coerceIn(0f, 1f))))
+
+/**
+ * Tema personalizado marrom, mantendo o tom escolhido:
+ * - marrom claro (bege, caramelo, areia): detalhes caramelo com creme;
+ * - marrom: detalhes cor de canela com bege claro;
+ * - marrom escuro (café, chocolate amargo): detalhes castanhos com fundos quase pretos.
+ * Os detalhes ficam claros o bastante para aparecer no fundo escuro; os fundos são marrons bem escuros.
+ */
+fun cryoBrownSpec(seed: Color): CryoSpec {
+    val c = FloatArray(3)
+    androidx.core.graphics.ColorUtils.colorToHSL(seed.toArgb(), c)
+    val h = c[0]
+    val s = c[1].coerceIn(0.32f, 0.62f)
+    val l = c[2]
+    return when {
+        l >= 0.55f -> CryoSpec(
+            ice = hsl(h, s, 0.70f),
+            iceSoft = hsl(h, s, 0.47f),
+            aurora = hsl(h + 4f, 0.55f, 0.86f),
+            frost = hsl(h, 0.70f, 0.96f),
+            deep = hsl(h, 0.30f, 0.05f),
+            navy = hsl(h, 0.28f, 0.14f)
+        )
+        l >= 0.25f -> CryoSpec(
+            ice = hsl(h, minOf(s, 0.45f), 0.58f),
+            iceSoft = hsl(h, s, 0.34f),
+            aurora = hsl(h + 6f, 0.42f, 0.79f),
+            frost = hsl(h, 0.60f, 0.95f),
+            deep = hsl(h, 0.32f, 0.045f),
+            navy = hsl(h, 0.30f, 0.12f)
+        )
+        //escuro: tons de café/chocolate (pouca saturação, senão vira terracota)
+        else -> CryoSpec(
+            ice = hsl(h + 6f, minOf(s, 0.38f), 0.50f),
+            iceSoft = hsl(h, minOf(s, 0.45f), 0.27f),
+            aurora = hsl(h + 10f, 0.36f, 0.72f),
+            frost = hsl(h, 0.50f, 0.94f),
+            deep = hsl(h, 0.35f, 0.03f),
+            navy = hsl(h, 0.32f, 0.09f)
+        )
+    }
+}
+
 fun cryoSpecFor(type: ColorThemeType, scheme: ColorScheme, customColor: Color? = null): CryoSpec = when (type) {
     ColorThemeType.CRYOGENIC -> CryogenicSpec
     ColorThemeType.SILVER -> SilverSpec
     ColorThemeType.CUSTOM -> if (customColor != null && isAchromatic(customColor)) cryoNeutralSpec(customColor)
+    else if (customColor != null && isBrown(customColor)) cryoBrownSpec(customColor)
     else CryoSpec(
         ice = scheme.primary,
         iceSoft = lerp(scheme.primary, scheme.secondary, 0.45f),
@@ -199,6 +258,15 @@ fun cryoSpecFor(type: ColorThemeType, scheme: ColorScheme, customColor: Color? =
         frost = Color(0xFFFFF5E8),
         deep = Color(0xFF150F09),
         navy = Color(0xFF34261A)
+    )
+    //Chocolate: amargo (iceSoft) → ao leite/caramelo (ice) → creme (aurora), fundos cacau bem escuros
+    ColorThemeType.CHOCOLATE -> CryoSpec(
+        ice = Color(0xFFC88A5A),
+        iceSoft = Color(0xFF6E3B1F),
+        aurora = Color(0xFFF3D3A8),
+        frost = Color(0xFFFFF3E8),
+        deep = Color(0xFF0F0805),
+        navy = Color(0xFF2B180F)
     )
     //Folhas de Outono: vermelho (iceSoft) → laranja (ice) → amarelo (aurora) no degradê
     ColorThemeType.SAKURA -> CryoSpec(

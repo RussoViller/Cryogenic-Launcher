@@ -40,6 +40,8 @@ enum class ColorThemeType {
     GALAXY,
     VERDEJANTE,
     DESERT,
+    /** Chocolate: marrom de chocolate ao leite/amargo com creme */
+    CHOCOLATE,
     GOLD,
     SAKURA,
     SILVER,

@@ -84,7 +84,7 @@ import com.russoviller.cryogenic.ui.theme.launcherColorScheme
  *   cor e degradês prontos.
  */
 
-/** Paleta grande: 12 matizes × 7 tons + 12 cinzas. */
+/** Paleta grande: 12 matizes × 7 tons + 12 marrons (do bege ao café) + 12 cinzas. */
 private val bigPalette: List<Color> = buildList {
     val tones = floatArrayOf(0.18f, 0.30f, 0.42f, 0.54f, 0.66f, 0.78f, 0.90f)
     tones.forEach { l ->
@@ -92,6 +92,11 @@ private val bigPalette: List<Color> = buildList {
             add(Color(ColorUtils.HSLToColor(floatArrayOf(i * 30f, 0.85f, l))))
         }
     }
+    //marrons: claro (bege, areia, caramelo), normal (canela, castanho) e escuro (chocolate, café)
+    listOf(
+        0xFFEAD7BE, 0xFFD9B98F, 0xFFC8A27A, 0xFFC68B59, 0xFFA9714B, 0xFF8B5A3C,
+        0xFF8B4513, 0xFF7B4A2A, 0xFF6B3E26, 0xFF5A3420, 0xFF4A2C1D, 0xFF2E1B12
+    ).forEach { add(Color(it)) }
     for (i in 0 until 12) {
         val v = i / 11f
         add(Color(v, v, v))
@@ -130,6 +135,10 @@ private val gradientPresets: List<List<Long>> = listOf(
     listOf(0xFF8360C3, 0xFF2EBF91),
     listOf(0xFFFFFFFF, 0xFFB0BEC5, 0xFF37474F),
     listOf(0xFFFF6B6B, 0xFFFFD93D, 0xFF6BCB77, 0xFF4D96FF, 0xFF9B5DE5),
+    //marrons: chocolate, café com leite, caramelo
+    listOf(0xFF3B2016, 0xFF7B4A2A, 0xFFC88A5A, 0xFFF3D3A8),
+    listOf(0xFF4A2C1D, 0xFFA9714B, 0xFFEAD7BE),
+    listOf(0xFF8B4513, 0xFFD2A26B, 0xFFFFE3B5),
 )
 
 private fun hsvOf(color: Color): FloatArray {

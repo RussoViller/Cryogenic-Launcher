@@ -133,6 +133,10 @@ private fun baseLauncherColorScheme(
     colorTheme == ColorThemeType.MARINE -> dynamicColorScheme(primary = Color(0xFF1E7BFF), isDark = darkTheme, style = PaletteStyle.Vibrant)
     colorTheme == ColorThemeType.GALAXY -> dynamicColorScheme(primary = Color(0xFF8E5CFF), isDark = darkTheme, style = PaletteStyle.Vibrant)
     colorTheme == ColorThemeType.DESERT -> dynamicColorScheme(primary = Color(0xFFD9A066), isDark = darkTheme, style = PaletteStyle.TonalSpot)
+    //Chocolate e marrom personalizado: Fidelity mantém o marrom (os outros estilos puxam para laranja)
+    colorTheme == ColorThemeType.CHOCOLATE -> dynamicColorScheme(primary = Color(0xFF7B4A2A), isDark = darkTheme, style = PaletteStyle.Fidelity)
+    colorTheme == ColorThemeType.CUSTOM && com.russoviller.cryogenic.ui.components.isBrown(customColor) ->
+        dynamicColorScheme(primary = customColor, isDark = darkTheme, style = PaletteStyle.Fidelity)
     colorTheme == ColorThemeType.GOLD -> dynamicColorScheme(primary = Color(0xFFFFC21A), isDark = darkTheme, style = PaletteStyle.Vibrant)
     colorTheme == ColorThemeType.SAKURA -> dynamicColorScheme(primary = Color(0xFFFF8DC0), isDark = darkTheme, style = PaletteStyle.TonalSpot)
     colorTheme == ColorThemeType.SILVER -> dynamicColorScheme(primary = Color(0xFFB8C2CE), isDark = darkTheme, style = PaletteStyle.Monochrome)

@@ -210,6 +210,7 @@ private fun getPredefinedSeedColor(theme: ColorThemeType, darkTheme: Boolean): I
         ColorThemeType.GALAXY -> 0xFF8E5CFF.toInt()
         ColorThemeType.VERDEJANTE -> 0xFF00FF53.toInt()
         ColorThemeType.DESERT -> 0xFFD9A066.toInt()
+        ColorThemeType.CHOCOLATE -> 0xFF7B4A2A.toInt()
         ColorThemeType.GOLD -> 0xFFFFC21A.toInt()
         ColorThemeType.SAKURA -> 0xFFFF8DC0.toInt()
         ColorThemeType.SILVER -> 0xFFB8C2CE.toInt()
