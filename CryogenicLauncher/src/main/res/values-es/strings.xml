@@ -3157,4 +3157,5 @@
     <string name="cryo_wave_on_summary">Forma de la onda cuando la cinemática está desactivada.</string>
     <string name="cryo_wave_off_title">Onda al desactivar</string>
     <string name="cryo_wave_off_summary">Forma de la onda al volver a la interfaz predeterminada.</string>
+    <string name="cryo_liquid_entry_summary">Activar, cinemática y ondas al activar y desactivar</string>
 </resources>

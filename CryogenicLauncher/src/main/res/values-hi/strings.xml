@@ -3158,4 +3158,5 @@
     <string name="cryo_wave_on_summary">कटसीन बंद होने पर लहर का आकार।</string>
     <string name="cryo_wave_off_title">बंद करते समय लहर</string>
     <string name="cryo_wave_off_summary">डिफ़ॉल्ट इंटरफ़ेस पर लौटते समय लहर का आकार।</string>
+    <string name="cryo_liquid_entry_summary">चालू करना, कटसीन और चालू व बंद करते समय लहरें</string>
 </resources>

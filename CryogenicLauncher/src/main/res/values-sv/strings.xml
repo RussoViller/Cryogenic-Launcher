@@ -3158,4 +3158,5 @@
     <string name="cryo_wave_on_summary">Vågens form när mellansekvensen är av.</string>
     <string name="cryo_wave_off_title">Våg vid avstängning</string>
     <string name="cryo_wave_off_summary">Vågens form vid återgång till standardgränssnittet.</string>
+    <string name="cryo_liquid_entry_summary">Slå på, mellansekvens och vågor vid på- och avslagning</string>
 </resources>

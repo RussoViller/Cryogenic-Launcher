@@ -131,6 +131,9 @@ fun LauncherExtrasSettingsScreen(
             AnimatedItem { ctx ->
                 com.russoviller.cryogenic.ui.screens.content.settings.WallpaperBlock(modifier = Modifier.animated(ctx), submitError = submitError)
             }
+            AnimatedItem { ctx ->
+                com.russoviller.cryogenic.ui.screens.content.settings.LiquidGlassBlock(modifier = Modifier.animated(ctx))
+            }
         }
     }
 }

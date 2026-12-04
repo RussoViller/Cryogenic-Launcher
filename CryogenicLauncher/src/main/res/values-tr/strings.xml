@@ -3157,4 +3157,5 @@
     <string name="cryo_wave_on_summary">Ara sahne kapalıyken dalganın şekli.</string>
     <string name="cryo_wave_off_title">Kapatırken dalga</string>
     <string name="cryo_wave_off_summary">Varsayılan arayüze dönerken dalganın şekli.</string>
+    <string name="cryo_liquid_entry_summary">Açma, ara sahne ve açıp kapatırken dalgalar</string>
 </resources>

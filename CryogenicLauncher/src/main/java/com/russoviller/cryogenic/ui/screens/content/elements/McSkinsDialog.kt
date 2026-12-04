@@ -82,9 +82,8 @@ import java.util.concurrent.TimeUnit
 private enum class SkinSite(val label: String, val url: String) {
     NAMEMC("NameMC", "https://namemc.com/minecraft-skins"),
     SKINDEX("Skindex", "https://www.minecraftskins.com/"),
-    NOVASKIN("NovaSkin", "https://minecraft.novaskin.me/"),
-    PLANET("Planet Minecraft", "https://www.planetminecraft.com/skins/"),
-    SKINMC("SkinMC", "https://skinmc.net/skins")
+    //site de skins do NovaSkin (a página inicial abre o editor)
+    NOVASKIN("NovaSkin", "https://minecraft.novaskin.me/skins")
 }
 
 /** Skin baixada, esperando a pessoa escolher Wide/Slim. */

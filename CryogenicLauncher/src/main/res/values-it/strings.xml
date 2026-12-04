@@ -3158,4 +3158,5 @@
     <string name="cryo_wave_on_summary">Forma dell\'onda quando la cutscene è disattivata.</string>
     <string name="cryo_wave_off_title">Onda alla disattivazione</string>
     <string name="cryo_wave_off_summary">Forma dell\'onda al ritorno all\'interfaccia predefinita.</string>
+    <string name="cryo_liquid_entry_summary">Attivazione, cutscene e onde all\'attivazione e disattivazione</string>
 </resources>

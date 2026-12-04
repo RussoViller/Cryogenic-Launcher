@@ -3185,4 +3185,5 @@
     <string name="cryo_wave_off_title">Wave when turning off</string>
     <string name="cryo_wave_off_summary">Wave shape when going back to the default interface.</string>
     <string name="cryo_settings_tab_liquid" translatable="false">Liquid Glass</string>
+    <string name="cryo_liquid_entry_summary">Turn on, cutscene and waves when turning on and off</string>
 </resources>

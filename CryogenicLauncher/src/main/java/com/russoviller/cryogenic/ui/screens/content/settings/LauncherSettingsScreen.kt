@@ -71,6 +71,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -332,6 +334,121 @@ internal fun WallpaperBlock(
     if (showAppearance) {
         AppearanceSettingsDialog(onDismiss = { showAppearance = false }, submitError = submitError)
     }
+}
+
+/** Liquid Glass (aba Launcher): abre a janela com tudo do Liquid Glass. */
+@Composable
+internal fun LiquidGlassBlock(modifier: Modifier = Modifier) {
+    var show by remember { mutableStateOf(false) }
+    CryoSettingsEntryCard(
+        modifier = modifier,
+        iconRes = R.drawable.ic_star_filled,
+        title = stringResource(R.string.cryo_settings_tab_liquid),
+        summary = stringResource(R.string.cryo_liquid_entry_summary),
+        onOpen = { show = true }
+    )
+    if (show) LiquidGlassSettingsDialog(onDismiss = { show = false })
+}
+
+/**
+ * Janela "Liquid Glass": ligar/desligar (a onda sai de onde a pessoa tocou), cutscene, segurar
+ * para ligar e as formas da onda de quando liga (sem cutscene) e de quando desliga.
+ */
+@Composable
+internal fun LiquidGlassSettingsDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val activity = remember(context) { with(com.russoviller.cryogenic.ui.components.CryoInterface2) { context.activityOrNull() } }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    CryoSettingsDialog(
+        iconRes = R.drawable.ic_star_filled,
+        title = stringResource(R.string.cryo_settings_tab_liquid),
+        onDismiss = onDismiss
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
+                //o cartão inteiro liga/desliga; a onda sai do ponto tocado
+                val holder = remember { LiquidTouch() }
+                SwitchSettingsCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { holder.coords = it }
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                    val down = event.changes.firstOrNull { it.pressed } ?: continue
+                                    val c = holder.coords
+                                    if (c != null && c.isAttached) holder.lastOnScreen = c.localToScreen(down.position)
+                                }
+                            }
+                        },
+                    position = CardPosition.Top,
+                    checked = AllSettings.cryoInterface2.state,
+                    onCheckedChange = {
+                        val onScreen = holder.lastOnScreen
+                            ?: holder.coords?.takeIf { it.isAttached }?.let { it.localToScreen(androidx.compose.ui.geometry.Offset(it.size.width / 2f, it.size.height / 2f)) }
+                        //a janela fecha para a onda aparecer inteira, saindo do ponto tocado
+                        val origin = onScreen?.let { p ->
+                            val loc = IntArray(2)
+                            activity?.window?.decorView?.getLocationOnScreen(loc)
+                            androidx.compose.ui.geometry.Offset(p.x - loc[0], p.y - loc[1])
+                        } ?: androidx.compose.ui.geometry.Offset.Zero
+                        onDismiss()
+                        com.russoviller.cryogenic.ui.components.CryoInterface2.request(activity, origin, scope)
+                    },
+                    title = stringResource(R.string.cryo_ui2_setting_title),
+                    summary = stringResource(R.string.cryo_ui2_setting_summary)
+                )
+                SwitchSettingsCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    position = CardPosition.Middle,
+                    unit = AllSettings.cryoLiquidSkipCutscene,
+                    title = stringResource(R.string.cryo_ui2_cutscene_title),
+                    summary = stringResource(R.string.cryo_ui2_cutscene_summary)
+                )
+                SwitchSettingsCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    position = CardPosition.Bottom,
+                    unit = AllSettings.cryoLiquidSkipHold,
+                    title = stringResource(R.string.cryo_ui2_skiphold_title),
+                    summary = stringResource(R.string.cryo_ui2_skiphold_summary)
+                )
+            }
+            SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
+                ListSettingsCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    position = CardPosition.Top,
+                    unit = AllSettings.cryoLiquidWaveOn,
+                    items = com.russoviller.cryogenic.setting.enums.CryoLiquidWave.entries,
+                    title = stringResource(R.string.cryo_wave_on_title),
+                    summary = stringResource(R.string.cryo_wave_on_summary),
+                    getItemText = { stringResource(it.textRes) },
+                    //com a cutscene ativa, ligar toca a cutscene (a onda é só sem ela)
+                    enabled = AllSettings.cryoLiquidSkipCutscene.state
+                )
+                ListSettingsCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    position = CardPosition.Bottom,
+                    unit = AllSettings.cryoLiquidWaveOff,
+                    items = com.russoviller.cryogenic.setting.enums.CryoLiquidWave.entries,
+                    title = stringResource(R.string.cryo_wave_off_title),
+                    summary = stringResource(R.string.cryo_wave_off_summary),
+                    getItemText = { stringResource(it.textRes) }
+                )
+            }
+        }
+    }
+}
+
+/** Último toque no cartão do Liquid Glass (na tela). */
+private class LiquidTouch {
+    var coords: androidx.compose.ui.layout.LayoutCoordinates? = null
+    var lastOnScreen: androidx.compose.ui.geometry.Offset? = null
 }
 
 /** Janela "Wallpaper principal e outros": wallpaper, brilho e animações de transição. */

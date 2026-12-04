@@ -3158,4 +3158,5 @@
     <string name="cryo_wave_on_summary">Kształt fali, gdy przerywnik jest wyłączony.</string>
     <string name="cryo_wave_off_title">Fala przy wyłączaniu</string>
     <string name="cryo_wave_off_summary">Kształt fali przy powrocie do domyślnego interfejsu.</string>
+    <string name="cryo_liquid_entry_summary">Włączanie, przerywnik i fale przy włączaniu i wyłączaniu</string>
 </resources>

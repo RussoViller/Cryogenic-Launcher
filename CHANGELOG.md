@@ -17,7 +17,7 @@ Updates:
 - Secondary screen:
   - Own account for the secondary game (offline or another Microsoft account)
 - Liquid Glass:
-  - New Liquid Glass tab in the settings
+  - Liquid Glass options in the Launcher tab
   - Wave animation when turning Liquid Glass off
   - Wave shapes for turning on and off (random, top, bottom, left, 3 points)
   - The wave starts where you tap the Liquid Glass switch
@@ -42,7 +42,8 @@ Adjustments:
   - afdian sponsors update every day at 13:00
 - Wardrobe:
   - New wardrobe design
-  - Minecraft.How removed from the skin sites
+  - Minecraft.How, SkinMC and Planet Minecraft removed from the skin sites
+  - NovaSkin opens the skins site instead of the editor
 - RussoViller WebPage:
   - Sidebar sections updated to the new site layout
   - Discord button now opens the main server

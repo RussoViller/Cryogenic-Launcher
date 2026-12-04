@@ -104,6 +104,9 @@ object CryoInterface2 {
     /** Raio da onda (px na janela) para um progresso. */
     internal fun morphRadius(p: Float = morph.floatValue): Float = easeOut(p) * morphReach * morphMaxDim
 
+    /** Activity de um Context (para tirar a foto da janela). */
+    fun android.content.Context.activityOrNull(): android.app.Activity? = findActivity()
+
     /** Forma da onda da transformação atual. */
     internal var morphStyle: com.russoviller.cryogenic.setting.enums.CryoLiquidWave =
         com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM
