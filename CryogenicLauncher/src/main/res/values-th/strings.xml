@@ -1594,12 +1594,11 @@
     <string name="cryo_discord_app_id_summary">ไม่บังคับ โดยค่าเริ่มต้นลันเชอร์จะใช้แอป Discord ทางการของ Cryogenic Launcher วาง Application ID อื่นเฉพาะเมื่อคุณต้องการใช้แอปของคุณเอง</string>
     <string name="cryo_web_home">หน้าหลัก</string>
     <string name="cryo_web_downloads">ดาวน์โหลด</string>
-    <string name="cryo_web_arrows">ลูกศรเคลื่อนไหว</string>
-    <string name="cryo_web_wallpapers">วอลเปเปอร์</string>
-    <string name="cryo_web_hud">HUD ZL2</string>
-    <string name="cryo_web_launchers">ลันเชอร์</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge และ Modrinth</string>
+    <string name="cryo_web_arrows">แพ็กลูกศร Cryogenic</string>
+    <string name="cryo_web_wallpapers">พรีเซ็ต CryogenicLauncher</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic และอื่น ๆ</string>
+    <string name="cryo_web_projects">อื่น ๆ</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">โซเชียลมีเดีย</string>
     <string name="cryo_web_downloads_panel">ดาวน์โหลด // คิว</string>

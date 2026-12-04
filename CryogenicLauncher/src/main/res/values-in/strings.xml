@@ -1594,12 +1594,11 @@
     <string name="cryo_discord_app_id_summary">Opsional. Secara bawaan Launcher menggunakan aplikasi Discord resmi Cryogenic Launcher. Tempel Application ID lain hanya jika kamu ingin menggunakan aplikasimu sendiri.</string>
     <string name="cryo_web_home">Beranda</string>
     <string name="cryo_web_downloads">Unduhan</string>
-    <string name="cryo_web_arrows">Panah animasi</string>
-    <string name="cryo_web_wallpapers">Wallpaper</string>
-    <string name="cryo_web_hud">HUD ZL2</string>
-    <string name="cryo_web_launchers">Launcher</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge dan Modrinth</string>
+    <string name="cryo_web_arrows">Paket Panah Cryogenic</string>
+    <string name="cryo_web_wallpapers">Preset CryogenicLauncher</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic dan lainnya</string>
+    <string name="cryo_web_projects">Lainnya</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">Media sosial</string>
     <string name="cryo_web_downloads_panel">UNDUHAN // ANTREAN</string>

@@ -1595,12 +1595,11 @@
     <string name="cryo_discord_app_id_summary">اختياري. يستخدم المشغّل افتراضيًا تطبيق Discord الرسمي لـ Cryogenic Launcher. الصق Application ID آخر فقط إذا أردت استخدام تطبيقك الخاص.</string>
     <string name="cryo_web_home">الرئيسية</string>
     <string name="cryo_web_downloads">التنزيلات</string>
-    <string name="cryo_web_arrows">أسهم متحركة</string>
-    <string name="cryo_web_wallpapers">الخلفيات</string>
-    <string name="cryo_web_hud">ZL2 HUD</string>
-    <string name="cryo_web_launchers">المشغّلات</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge وModrinth</string>
+    <string name="cryo_web_arrows">حزمة أسهم Cryogenic</string>
+    <string name="cryo_web_wallpapers">إعدادات CryogenicLauncher المسبقة</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic وأخرى</string>
+    <string name="cryo_web_projects">أخرى</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">وسائل التواصل</string>
     <string name="cryo_web_downloads_panel">التنزيلات // قائمة الانتظار</string>

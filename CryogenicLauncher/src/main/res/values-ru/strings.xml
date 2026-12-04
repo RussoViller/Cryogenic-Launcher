@@ -1594,12 +1594,11 @@
     <string name="cryo_discord_app_id_summary">Необязательно. По умолчанию лаунчер использует официальное приложение Cryogenic Launcher в Discord. Вставляйте другой Application ID, только если хотите использовать своё приложение.</string>
     <string name="cryo_web_home">Главная</string>
     <string name="cryo_web_downloads">Загрузки</string>
-    <string name="cryo_web_arrows">Анимированные стрелки</string>
-    <string name="cryo_web_wallpapers">Обои</string>
-    <string name="cryo_web_hud">HUD ZL2</string>
-    <string name="cryo_web_launchers">Лаунчеры</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge и Modrinth</string>
+    <string name="cryo_web_arrows">Пак стрелок Cryogenic</string>
+    <string name="cryo_web_wallpapers">Пресеты CryogenicLauncher</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic и другое</string>
+    <string name="cryo_web_projects">Другое</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">Соцсети</string>
     <string name="cryo_web_downloads_panel">ЗАГРУЗКИ // ОЧЕРЕДЬ</string>

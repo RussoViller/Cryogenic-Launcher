@@ -1595,12 +1595,11 @@
     <string name="cryo_discord_app_id_summary">Valfritt. Som standard använder launchern den officiella Discord-appen för Cryogenic Launcher. Klistra bara in ett annat Application ID om du vill använda en egen app.</string>
     <string name="cryo_web_home">Hem</string>
     <string name="cryo_web_downloads">Nedladdningar</string>
-    <string name="cryo_web_arrows">Animerade pilar</string>
-    <string name="cryo_web_wallpapers">Bakgrunder</string>
-    <string name="cryo_web_hud">ZL2 HUD</string>
-    <string name="cryo_web_launchers">Launchers</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge och Modrinth</string>
+    <string name="cryo_web_arrows">Cryogenic pilpaket</string>
+    <string name="cryo_web_wallpapers">CryogenicLauncher-förinställningar</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic och annat</string>
+    <string name="cryo_web_projects">Övrigt</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">Sociala medier</string>
     <string name="cryo_web_downloads_panel">NEDLADDNINGAR // KÖ</string>

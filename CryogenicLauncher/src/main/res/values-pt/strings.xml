@@ -1594,12 +1594,11 @@
     <string name="cryo_discord_app_id_summary">Opcional. Por padrão o Launcher usa o app oficial do Cryogenic Launcher no Discord. Só cole outro Application ID se quiser usar um app seu.</string>
     <string name="cryo_web_home">Início</string>
     <string name="cryo_web_downloads">Downloads</string>
-    <string name="cryo_web_arrows">Setas animadas</string>
-    <string name="cryo_web_wallpapers">Wallpapers</string>
-    <string name="cryo_web_hud">HUD ZL2</string>
-    <string name="cryo_web_launchers">Launchers</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge e Modrinth</string>
+    <string name="cryo_web_arrows">Pack de Setas Cryogenic</string>
+    <string name="cryo_web_wallpapers">Predefinições CryogenicLauncher</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic e Outros</string>
+    <string name="cryo_web_projects">Outros</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">Redes sociais</string>
     <string name="cryo_web_downloads_panel">DOWNLOADS // FILA</string>

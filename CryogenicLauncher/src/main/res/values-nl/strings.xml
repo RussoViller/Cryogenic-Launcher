@@ -1595,12 +1595,11 @@
     <string name="cryo_discord_app_id_summary">Optioneel. Standaard gebruikt de launcher de officiële Discord-app van Cryogenic Launcher. Plak alleen een ander Application ID als je je eigen app wilt gebruiken.</string>
     <string name="cryo_web_home">Home</string>
     <string name="cryo_web_downloads">Downloads</string>
-    <string name="cryo_web_arrows">Geanimeerde pijlen</string>
-    <string name="cryo_web_wallpapers">Achtergronden</string>
-    <string name="cryo_web_hud">ZL2 HUD</string>
-    <string name="cryo_web_launchers">Launchers</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge en Modrinth</string>
+    <string name="cryo_web_arrows">Cryogenic Pijlenpakket</string>
+    <string name="cryo_web_wallpapers">CryogenicLauncher-presets</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic en overig</string>
+    <string name="cryo_web_projects">Overig</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">Sociale media</string>
     <string name="cryo_web_downloads_panel">DOWNLOADS // WACHTRIJ</string>

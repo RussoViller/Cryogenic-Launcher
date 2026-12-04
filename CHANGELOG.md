@@ -4,6 +4,7 @@ Adjustments:
 - Liquid Glass:
   - New Liquid Glass cutscene (shooting star and your character)
 - RussoViller WebPage:
+  - Sidebar sections updated to the new site layout
   - Discord button now opens the main server
 
 Fixes:

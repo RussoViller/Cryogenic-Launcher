@@ -1594,12 +1594,11 @@
     <string name="cryo_discord_app_id_summary">İsteğe bağlı. Varsayılan olarak Başlatıcı, Cryogenic Launcher\'ın resmi Discord uygulamasını kullanır. Yalnızca kendi uygulamanızı kullanmak istiyorsanız başka bir Application ID yapıştırın.</string>
     <string name="cryo_web_home">Ana sayfa</string>
     <string name="cryo_web_downloads">İndirmeler</string>
-    <string name="cryo_web_arrows">Hareketli oklar</string>
-    <string name="cryo_web_wallpapers">Duvar kağıtları</string>
-    <string name="cryo_web_hud">ZL2 HUD</string>
-    <string name="cryo_web_launchers">Başlatıcılar</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge ve Modrinth</string>
+    <string name="cryo_web_arrows">Cryogenic Ok Paketi</string>
+    <string name="cryo_web_wallpapers">CryogenicLauncher Ön Ayarları</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic ve diğerleri</string>
+    <string name="cryo_web_projects">Diğerleri</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">Sosyal medya</string>
     <string name="cryo_web_downloads_panel">İNDİRMELER // KUYRUK</string>

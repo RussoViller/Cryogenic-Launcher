@@ -1595,12 +1595,11 @@
     <string name="cryo_discord_app_id_summary">Valfrjálst. Sjálfgefið notar ræsiforritið opinbera Discord-forrit Cryogenic Launcher. Límdu aðeins inn annað Application ID ef þú vilt nota þitt eigið forrit.</string>
     <string name="cryo_web_home">Heim</string>
     <string name="cryo_web_downloads">Niðurhal</string>
-    <string name="cryo_web_arrows">Hreyfðar örvar</string>
-    <string name="cryo_web_wallpapers">Bakgrunnsmyndir</string>
-    <string name="cryo_web_hud">ZL2 HUD</string>
-    <string name="cryo_web_launchers">Ræsiforrit</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge og Modrinth</string>
+    <string name="cryo_web_arrows">Cryogenic örvapakki</string>
+    <string name="cryo_web_wallpapers">CryogenicLauncher forstillingar</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic og annað</string>
+    <string name="cryo_web_projects">Annað</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">Samfélagsmiðlar</string>
     <string name="cryo_web_downloads_panel">NIÐURHAL // RÖÐ</string>

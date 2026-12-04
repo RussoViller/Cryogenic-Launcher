@@ -152,9 +152,8 @@ private class CryoWebBridge(private val view: WebView, private val onViewChanged
 private val webSectionParents = mapOf(
     "cry" to "zalith",
     "mg" to "zalith",
-    "trabalho" to "downloads",
-    "curseMain" to "outros",
-    "modMain" to "outros",
+    "curseMain" to "trabalho",
+    "modMain" to "trabalho",
     "config" to "inicio"
 )
 
@@ -238,12 +237,11 @@ private data class WebSection(val anchor: String, val iconRes: Int, val labelRes
 private val webSections = listOf(
     WebSection("inicio", R.drawable.ic_home_filled, R.string.cryo_web_home),
     WebSection("downloads", R.drawable.ic_download_2_filled, R.string.cryo_web_downloads),
+    WebSection("trabalho", R.drawable.ic_extension_outlined, R.string.cryo_web_projects),
+    WebSection("zalith", R.drawable.ic_sports_esports_filled, R.string.cryo_web_launchers),
     WebSection("setas", R.drawable.ic_mouse_filled, R.string.cryo_web_arrows),
     WebSection("wall", R.drawable.ic_image_filled, R.string.cryo_web_wallpapers),
     WebSection("hud", R.drawable.ic_touch_app_filled, R.string.cryo_web_hud),
-    WebSection("zalith", R.drawable.ic_sports_esports_filled, R.string.cryo_web_launchers),
-    WebSection("github", R.drawable.ic_github, R.string.cryo_web_github),
-    WebSection("outros", R.drawable.ic_extension_outlined, R.string.cryo_web_projects),
     WebSection("social", R.drawable.ic_share_filled, R.string.cryo_web_social),
     WebSection("discord", R.drawable.ic_chat_info, R.string.cryo_web_discord, RV_DISCORD_URL)
 )

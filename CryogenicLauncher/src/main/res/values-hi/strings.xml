@@ -1595,12 +1595,11 @@
     <string name="cryo_discord_app_id_summary">वैकल्पिक। डिफ़ॉल्ट रूप से लॉन्चर Cryogenic Launcher का आधिकारिक Discord ऐप इस्तेमाल करता है। अपना ऐप इस्तेमाल करना हो तभी दूसरा Application ID डालें।</string>
     <string name="cryo_web_home">होम</string>
     <string name="cryo_web_downloads">डाउनलोड</string>
-    <string name="cryo_web_arrows">एनिमेटेड तीर</string>
-    <string name="cryo_web_wallpapers">वॉलपेपर</string>
-    <string name="cryo_web_hud">ZL2 HUD</string>
-    <string name="cryo_web_launchers">लॉन्चर</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge और Modrinth</string>
+    <string name="cryo_web_arrows">Cryogenic एरो पैक</string>
+    <string name="cryo_web_wallpapers">CryogenicLauncher प्रीसेट</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic और अन्य</string>
+    <string name="cryo_web_projects">अन्य</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">सोशल मीडिया</string>
     <string name="cryo_web_downloads_panel">डाउनलोड // कतार</string>

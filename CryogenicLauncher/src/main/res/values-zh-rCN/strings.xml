@@ -1594,12 +1594,11 @@
     <string name="cryo_discord_app_id_summary">可选。默认使用 Cryogenic Launcher 官方 Discord 应用。仅在想使用自己的应用时才粘贴其他 Application ID。</string>
     <string name="cryo_web_home">首页</string>
     <string name="cryo_web_downloads">下载</string>
-    <string name="cryo_web_arrows">动态箭头</string>
-    <string name="cryo_web_wallpapers">壁纸</string>
-    <string name="cryo_web_hud">ZL2 HUD</string>
-    <string name="cryo_web_launchers">启动器</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge 和 Modrinth</string>
+    <string name="cryo_web_arrows">Cryogenic 箭头包</string>
+    <string name="cryo_web_wallpapers">CryogenicLauncher 预设</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic 及其他</string>
+    <string name="cryo_web_projects">其他</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">社交媒体</string>
     <string name="cryo_web_downloads_panel">下载 // 队列</string>

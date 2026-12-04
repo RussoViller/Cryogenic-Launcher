@@ -1594,12 +1594,11 @@
     <string name="cryo_discord_app_id_summary">Tùy chọn. Mặc định Launcher dùng ứng dụng Discord chính thức của Cryogenic Launcher. Chỉ dán Application ID khác nếu bạn muốn dùng ứng dụng của riêng mình.</string>
     <string name="cryo_web_home">Trang chủ</string>
     <string name="cryo_web_downloads">Tải xuống</string>
-    <string name="cryo_web_arrows">Mũi tên động</string>
-    <string name="cryo_web_wallpapers">Hình nền</string>
-    <string name="cryo_web_hud">HUD ZL2</string>
-    <string name="cryo_web_launchers">Launcher</string>
-    <string name="cryo_web_github">GitHub</string>
-    <string name="cryo_web_projects">CurseForge và Modrinth</string>
+    <string name="cryo_web_arrows">Gói Mũi Tên Cryogenic</string>
+    <string name="cryo_web_wallpapers">Cài đặt sẵn CryogenicLauncher</string>
+    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
+    <string name="cryo_web_launchers">Cryogenic và khác</string>
+    <string name="cryo_web_projects">Khác</string>
     <string name="cryo_web_discord">Discord</string>
     <string name="cryo_web_social">Mạng xã hội</string>
     <string name="cryo_web_downloads_panel">TẢI XUỐNG // HÀNG ĐỢI</string>
