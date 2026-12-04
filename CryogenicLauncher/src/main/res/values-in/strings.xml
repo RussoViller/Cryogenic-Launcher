@@ -1596,7 +1596,6 @@
     <string name="cryo_web_downloads">Unduhan</string>
     <string name="cryo_web_arrows">Paket Panah Cryogenic</string>
     <string name="cryo_web_wallpapers">Preset CryogenicLauncher</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic dan lainnya</string>
     <string name="cryo_web_projects">Lainnya</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1890,6 +1889,7 @@
     <string name="cryo_fm_tools_open">Alat</string>
     <string name="cryo_hud_title">HUD kamu</string>
     <string name="cryo_hud_count">%d tata letak tersimpan</string>
+    <string name="cryo_hud_official">Resmi</string>
     <string name="cryo_hud_active">AKTIF</string>
     <string name="cryo_hud_selected">TATA LETAK TERPILIH</string>
     <string name="cryo_wardrobe_title">Lemari</string>
@@ -3101,4 +3101,21 @@
     <string name="hude_bedrock_title">Tombol Bedrock</string>
     <string name="hude_bedrock_hint">Tombol HUD Bedrock dari PojaRush. Ketuk untuk menambahkannya ke lapisan saat ini. Gambar diambil dari folder gambar PojaRush.</string>
     <string name="hude_bedrock_add_all">Tambah semua</string>
+    <string name="cryo_optim_official">Modpack resmi</string>
+    <string name="cryo_optim_zalith_desc">Modpack optimasi untuk ponsel, dari RussoViller.</string>
+    <string name="cryo_optim_mods_section">Dari CryoMods</string>
+    <string name="cryo_optim_mods_empty">Tidak ada CryoMod optimasi yang aktif. CryoMods bisa menambahkan modpack di sini.</string>
+    <string name="cryo_optim_by">oleh %1$s</string>
+    <string name="cryo_optim_direct_link">Tautan langsung</string>
+    <string name="cryo_optim_downloading">Mengunduh %1$s…</string>
+    <string name="cryo_optim_download_failed">Tidak dapat mengunduh modpack: %1$s</string>
+    <string name="cryo_gmods_empty">Tidak ada CryoMod dengan fitur dalam game yang aktif. Pasang di Pengaturan › Mod Launcher.</string>
+    <string name="cryo_gmods_restart">Mulai ulang</string>
+    <string name="cryo_gmods_failed">Gagal memulai: %1$s</string>
+    <string name="cryo_gmods_show">Tampilkan di layar</string>
+    <string name="cryo_gmods_widgets">Widget</string>
+    <string name="cryo_gmods_actions">Aksi</string>
+    <string name="cryo_gmods_windows">Jendela terbuka</string>
+    <string name="cryo_gmods_focus">Tampilkan</string>
+    <string name="cryo_gmods_close">Tutup</string>
 </resources>

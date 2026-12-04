@@ -46,6 +46,12 @@ import java.io.InputStream
 
 private const val TAG = "ControlManager"
 
+/** HUD oficial do RussoViller, que vem junto com o launcher (assets/control). */
+const val OFFICIAL_HUD_FILE = "russo_hud_cryogenic.json"
+private const val OFFICIAL_HUD_ASSET = "control/$OFFICIAL_HUD_FILE"
+/** Guarda o hash da última versão oficial instalada (não termina em .json, então não aparece na lista). */
+private const val OFFICIAL_HUD_MARK = ".russo_hud_cryogenic.sha256"
+
 /**
  * 控制布局管理者
  */
@@ -83,6 +89,7 @@ object ControlManager {
             if (files.isEmpty()) {
                 unpackDefaultControl(context)
             }
+            installOfficialHud(context)
             refresh()
         }
     }
@@ -160,6 +167,50 @@ object ControlManager {
             Logger.warning(TAG, "Failed to unpack default control layout", e)
         }
     }
+
+    /** O HUD oficial (Russo HUD Cryogenic) que acompanha o launcher. */
+    fun isOfficial(data: ControlData) = data.file.name == OFFICIAL_HUD_FILE
+
+    /**
+     * Instala o HUD oficial e o atualiza quando uma versão nova do launcher traz outro arquivo.
+     * - Se o jogador apagou o HUD oficial, ele não volta sozinho na mesma versão.
+     * - Se o jogador editou o HUD oficial e chega uma versão nova, a edição dele é guardada como uma
+     *   cópia separada antes de instalar a nova.
+     */
+    private suspend fun installOfficialHud(context: Context) = withContext(Dispatchers.IO) {
+        runCatching {
+            val bundled = context.assets.open(OFFICIAL_HUD_ASSET).use { it.readBytes() }
+            val bundledHash = sha256(bundled)
+            val dir = PathManager.DIR_CONTROL_LAYOUTS
+            dir.mkdirs()
+            val target = File(dir, OFFICIAL_HUD_FILE)
+            val mark = File(dir, OFFICIAL_HUD_MARK)
+            val installedHash = mark.takeIf { it.isFile }?.readText()?.trim().orEmpty()
+            if (installedHash == bundledHash) return@runCatching
+            if (target.isFile) {
+                val current = sha256(target.readBytes())
+                if (current != bundledHash && installedHash.isNotEmpty() && current != installedHash) {
+                    //editado pelo jogador: guarda a versão dele
+                    target.copyTo(getNewRandomFile(), overwrite = false)
+                }
+            } else if (installedHash.isNotEmpty()) {
+                //já tinha sido instalado e o jogador apagou: respeita, só registra a versão nova
+                mark.writeText(bundledHash)
+                return@runCatching
+            }
+            val tmp = File(dir, "$OFFICIAL_HUD_FILE.tmp")
+            tmp.writeBytes(bundled)
+            //confere se o arquivo abre antes de colocar no lugar
+            loadLayoutFromFile(tmp)
+            if (!tmp.renameTo(target)) { tmp.copyTo(target, overwrite = true); tmp.delete() }
+            mark.writeText(bundledHash)
+        }.onFailure { e ->
+            Logger.warning(TAG, "Failed to install the official HUD", e)
+        }
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     /**
      * 选择控制布局

@@ -1596,7 +1596,6 @@
     <string name="cryo_web_downloads">ダウンロード</string>
     <string name="cryo_web_arrows">Cryogenic 矢印パック</string>
     <string name="cryo_web_wallpapers">CryogenicLauncher プリセット</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic とその他</string>
     <string name="cryo_web_projects">その他</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1890,6 +1889,7 @@
     <string name="cryo_fm_tools_open">ツール</string>
     <string name="cryo_hud_title">あなたの HUD</string>
     <string name="cryo_hud_count">保存済みレイアウト %d 個</string>
+    <string name="cryo_hud_official">公式</string>
     <string name="cryo_hud_active">使用中</string>
     <string name="cryo_hud_selected">選択中のレイアウト</string>
     <string name="cryo_wardrobe_title">ワードローブ</string>
@@ -3101,4 +3101,21 @@
     <string name="hude_bedrock_title">Bedrockボタン</string>
     <string name="hude_bedrock_hint">PojaRushのBedrock HUDのボタン。タップすると現在のレイヤーに追加されます。画像はPojaRushの画像フォルダーから読み込まれます。</string>
     <string name="hude_bedrock_add_all">すべて追加</string>
+    <string name="cryo_optim_official">公式Modパック</string>
+    <string name="cryo_optim_zalith_desc">RussoViller によるスマホ向け最適化Modパック。</string>
+    <string name="cryo_optim_mods_section">CryoMods から</string>
+    <string name="cryo_optim_mods_empty">最適化 CryoMod が有効になっていません。CryoMods はここにModパックを追加できます。</string>
+    <string name="cryo_optim_by">%1$s より</string>
+    <string name="cryo_optim_direct_link">直接リンク</string>
+    <string name="cryo_optim_downloading">%1$s をダウンロード中…</string>
+    <string name="cryo_optim_download_failed">Modパックをダウンロードできませんでした：%1$s</string>
+    <string name="cryo_gmods_empty">ゲーム内機能を持つ CryoMod が有効になっていません。設定 › ランチャーMod からインストールしてください。</string>
+    <string name="cryo_gmods_restart">再起動</string>
+    <string name="cryo_gmods_failed">起動に失敗：%1$s</string>
+    <string name="cryo_gmods_show">画面に表示</string>
+    <string name="cryo_gmods_widgets">ウィジェット</string>
+    <string name="cryo_gmods_actions">アクション</string>
+    <string name="cryo_gmods_windows">開いているウィンドウ</string>
+    <string name="cryo_gmods_focus">表示</string>
+    <string name="cryo_gmods_close">閉じる</string>
 </resources>

@@ -215,7 +215,9 @@ fun XModeMenu(
     rightButtons: List<XModeButton>,
     modeLabel: String = "CRYO-MODE",
     /** Segunda página da asa direita (arrastando para a esquerda). */
-    rightPageButtons: List<XModeButton> = emptyList()
+    rightPageButtons: List<XModeButton> = emptyList(),
+    /** Botão redondo no painel central, ao lado da marca (CryoMods do jogo). */
+    centerButton: XModeButton? = null
 ) {
     var expanded by remember { mutableStateOf<XModeButton?>(null) }
     var expandedFromLeft by remember { mutableStateOf(true) }
@@ -226,7 +228,7 @@ fun XModeMenu(
     LaunchedEffect(visible, requested) {
         if (!visible || requested == null) return@LaunchedEffect
         val fromLeft = leftButtons.firstOrNull { it.id == requested }
-        val target = fromLeft ?: (rightButtons + rightPageButtons).firstOrNull { it.id == requested }
+        val target = fromLeft ?: (rightButtons + rightPageButtons + listOfNotNull(centerButton)).firstOrNull { it.id == requested }
         if (target?.panel != null) {
             expandedFromLeft = fromLeft != null
             expanded = target
@@ -275,6 +277,7 @@ fun XModeMenu(
                 leftButtons = leftButtons,
                 rightButtons = rightButtons,
                 rightPageButtons = rightPageButtons,
+                centerButton = centerButton,
                 modeLabel = modeLabel,
                 onOpen = { button, fromLeft ->
                     if (button.panel != null) {
@@ -566,6 +569,7 @@ private fun XModeDock(
     leftButtons: List<XModeButton>,
     rightButtons: List<XModeButton>,
     rightPageButtons: List<XModeButton>,
+    centerButton: XModeButton?,
     modeLabel: String,
     onOpen: (XModeButton, Boolean) -> Unit
 ) {
@@ -815,10 +819,11 @@ private fun XModeDock(
                 )
             }
             DockClockRow()
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
+                    .padding(start = if (centerButton != null) 30.dp else 0.dp)
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -841,6 +846,15 @@ private fun XModeDock(
                     color = aurora,
                     maxLines = 1
                 )
+            }
+            //botão redondo dos CryoMods do jogo, à esquerda da marca
+            if (centerButton != null) {
+                DockCenterOrb(
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
+                    button = centerButton,
+                    onClick = { onOpen(centerButton, true) }
+                )
+            }
             }
             //Rodapé: uso de CPU e GPU ao vivo (só ele recompõe a cada leitura)
             DockStatsRow()
@@ -868,6 +882,37 @@ private fun XModeDock(
             onOpen = { onOpen(it, false) },
             intro = intro,
             left = false
+        )
+    }
+}
+
+/** Botão redondo do painel central (ícone com anel de gelo e nome pequeno embaixo). */
+@Composable
+private fun DockCenterOrb(modifier: Modifier, button: XModeButton, onClick: () -> Unit) {
+    val ice = CryoGlassColors.Ice
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(ice.copy(alpha = if (button.active) 0.55f else 0.22f), CryoGlassColors.Navy.copy(alpha = 0.85f))))
+                .border(1.5.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.85f), ice.copy(alpha = 0.45f))), CircleShape)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                modifier = Modifier.size(22.dp),
+                painter = painterResource(button.iconRes),
+                contentDescription = button.label,
+                tint = Color.White
+            )
+        }
+        Text(
+            text = button.label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            fontWeight = FontWeight.Bold,
+            color = ice,
+            maxLines = 1
         )
     }
 }

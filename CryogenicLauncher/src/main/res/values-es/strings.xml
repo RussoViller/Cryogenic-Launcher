@@ -1596,7 +1596,6 @@
     <string name="cryo_web_downloads">Descargas</string>
     <string name="cryo_web_arrows">Pack de Flechas Cryogenic</string>
     <string name="cryo_web_wallpapers">Preajustes CryogenicLauncher</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic y otros</string>
     <string name="cryo_web_projects">Otros</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1890,6 +1889,7 @@
     <string name="cryo_fm_tools_open">Herramientas</string>
     <string name="cryo_hud_title">Tus HUDs</string>
     <string name="cryo_hud_count">%d diseños guardados</string>
+    <string name="cryo_hud_official">Oficial</string>
     <string name="cryo_hud_active">ACTIVO</string>
     <string name="cryo_hud_selected">DISEÑO SELECCIONADO</string>
     <string name="cryo_wardrobe_title">Guardarropa</string>
@@ -3101,4 +3101,21 @@
     <string name="hude_bedrock_title">Botones Bedrock</string>
     <string name="hude_bedrock_hint">Botones del HUD Bedrock de PojaRush. Toca uno para añadirlo a la capa actual. Las imágenes vienen de la carpeta de imágenes de PojaRush.</string>
     <string name="hude_bedrock_add_all">Añadir todos</string>
+    <string name="cryo_optim_official">Modpack oficial</string>
+    <string name="cryo_optim_zalith_desc">Modpack de optimización para móviles, de RussoViller.</string>
+    <string name="cryo_optim_mods_section">De los CryoMods</string>
+    <string name="cryo_optim_mods_empty">No hay ningún CryoMod de optimización activo. Los CryoMods pueden añadir modpacks aquí.</string>
+    <string name="cryo_optim_by">de %1$s</string>
+    <string name="cryo_optim_direct_link">Enlace directo</string>
+    <string name="cryo_optim_downloading">Descargando %1$s…</string>
+    <string name="cryo_optim_download_failed">No se pudo descargar el modpack: %1$s</string>
+    <string name="cryo_gmods_empty">No hay ningún CryoMod con funciones en el juego activo. Instala uno en Ajustes › Mods del Launcher.</string>
+    <string name="cryo_gmods_restart">Reiniciar</string>
+    <string name="cryo_gmods_failed">Error al iniciar: %1$s</string>
+    <string name="cryo_gmods_show">Mostrar en pantalla</string>
+    <string name="cryo_gmods_widgets">Widgets</string>
+    <string name="cryo_gmods_actions">Acciones</string>
+    <string name="cryo_gmods_windows">Ventanas abiertas</string>
+    <string name="cryo_gmods_focus">Mostrar</string>
+    <string name="cryo_gmods_close">Cerrar</string>
 </resources>

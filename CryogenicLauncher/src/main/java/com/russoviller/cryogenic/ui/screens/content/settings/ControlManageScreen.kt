@@ -683,6 +683,7 @@ private fun ControlLayoutItem(
                     )
                 } else {
                     if (selected) HudChip(stringResource(R.string.cryo_hud_active), CryoGlassColors.Aurora)
+                    if (com.russoviller.cryogenic.game.control.ControlManager.isOfficial(data)) HudChip(stringResource(R.string.cryo_hud_official), CryoGlassColors.Frost)
                     if (!info.versionName.isEmptyOrBlank()) HudChip("v" + info.versionName, ice)
                 }
             }

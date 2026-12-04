@@ -1,6 +1,17 @@
 package com.russoviller.cryogenic.cmod
 
 import android.app.Activity
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.runtime.mutableIntStateOf
+import com.russoviller.cryogenic.cmod.api.CryoGameWindow
+import com.russoviller.cryogenic.cmod.api.CryoWidget
+import com.russoviller.cryogenic.cmod.api.CryoWindowOptions
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -37,6 +48,20 @@ object CmodGameHost {
     private val background = Executors.newCachedThreadPool { r -> Thread(r, "CryoGameMod").apply { isDaemon = true } }
     private val mods = LinkedHashMap<String, GameApi>()
     private var overlay: FrameLayout? = null
+    /** Mods com lado do jogo que não conseguiram iniciar (id -> erro), para o painel. */
+    private val failed = LinkedHashMap<String, Pair<CmodInfo, String>>()
+    private var session: Session? = null
+
+    private class Session(val activity: Activity, val versionName: String, val minecraftVersion: String, val gameDir: File?)
+
+    /** Muda sempre que algo do painel de CryoMods do jogo muda (o Compose relê). */
+    val panelVersion = mutableIntStateOf(0)
+
+    internal fun bump() {
+        if (Looper.myLooper() == Looper.getMainLooper()) panelVersion.intValue++ else main.post { panelVersion.intValue++ }
+    }
+
+    private val ID_RE = Regex("[A-Za-z0-9_.-]{1,64}")
 
     /** Mods ativos e instalados, na ordem das dependências. */
     private fun enabledInfos(): List<CmodInfo> = runCatching {
@@ -60,6 +85,9 @@ object CmodGameHost {
         if (mods.isNotEmpty()) return
         val infos = enabledInfos().filter { it.hasGameSide }
         if (infos.isEmpty()) return
+        session = Session(activity, versionName, minecraftVersion, gameDir)
+        //WebView no processo do jogo precisa de pasta própria (widgets de YouTube, Spotify...)
+        com.russoviller.cryogenic.streamer.prepareWebViewProcess()
         val layer = FrameLayout(activity).apply {
             isClickable = false
             isFocusable = false
@@ -72,27 +100,74 @@ object CmodGameHost {
         }
         for (info in infos) {
             if (info.dependencies.any { it !in mods && infos.any { i -> i.id == it } }) continue
-            val dir = CmodPaths.modDir(info.id)
-            runCatching { CmodPaths.gameLogFile(info.id).apply { parentFile?.mkdirs(); writeText("") } }
-            val api = GameApi(activity, info, dir, layer, versionName, minecraftVersion, gameDir)
-            runCatching {
-                val loader = CmodClassLoader.forMod(dir)
-                val instance = loader.loadClass(info.gameMain).getDeclaredConstructor().newInstance() as? CryoGameMod
-                    ?: throw CmodManager.InvalidCmod("${info.gameMain} does not implement CryoGameMod")
-                api.instance = instance
-                mods[info.id] = api
-                instance.onGameStart(api)
-                api.log("Game side started (${info.name} ${info.version})")
-            }.onFailure { t ->
-                mods.remove(info.id)
-                api.dispose()
-                val msg = (t.cause ?: t).let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" }
-                api.writeLine('E', "Failed to start: $msg")
-                Logger.error(TAG, "Failed to start ${info.id}", t)
-                LoggerBridge.appendInfo("CryoMods: ${info.id} failed to start: $msg")
-            }
+            startOne(info, layer, clearLog = true)
+        }
+        bump()
+    }
+
+    private fun startOne(info: CmodInfo, layer: FrameLayout, clearLog: Boolean) {
+        val s = session ?: return
+        val dir = CmodPaths.modDir(info.id)
+        if (clearLog) runCatching { CmodPaths.gameLogFile(info.id).apply { parentFile?.mkdirs(); writeText("") } }
+        val api = GameApi(s.activity, info, dir, layer, s.versionName, s.minecraftVersion, s.gameDir)
+        failed.remove(info.id)
+        runCatching {
+            val loader = CmodClassLoader.forMod(dir)
+            val instance = loader.loadClass(info.gameMain).getDeclaredConstructor().newInstance() as? CryoGameMod
+                ?: throw CmodManager.InvalidCmod("${info.gameMain} does not implement CryoGameMod")
+            api.instance = instance
+            mods[info.id] = api
+            instance.onGameStart(api)
+            api.log("Game side started (${info.name} ${info.version})")
+        }.onFailure { t ->
+            mods.remove(info.id)
+            api.dispose()
+            val msg = (t.cause ?: t).let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" }
+            failed[info.id] = info to msg
+            api.writeLine('E', "Failed to start: $msg")
+            Logger.error(TAG, "Failed to start ${info.id}", t)
+            LoggerBridge.appendInfo("CryoMods: ${info.id} failed to start: $msg")
         }
     }
+
+    // ------------------------------------------------------------------ painel do jogo (Cryo-Mode)
+
+    class PanelItem(val id: String, val title: String, val icon: Bitmap?)
+    class PanelWidget(val id: String, val title: String, val icon: Bitmap?, val visible: Boolean)
+    class PanelMod(
+        val id: String, val name: String, val version: String, val icon: Bitmap?, val error: String?,
+        val hidden: Boolean, val menu: List<PanelItem>, val widgets: List<PanelWidget>, val windows: List<PanelItem>
+    )
+
+    /** Mods com lado do jogo nesta partida (rodando ou com erro). Thread principal. */
+    fun panelMods(): List<PanelMod> {
+        val out = ArrayList<PanelMod>()
+        for (api in mods.values) out += api.panel()
+        for ((id, p) in failed) if (id !in mods) out += PanelMod(id, p.first.name, p.first.version, iconOf(CmodPaths.modDir(id)), p.second, false, emptyList(), emptyList(), emptyList())
+        return out
+    }
+
+    fun runMenuItem(modId: String, itemId: String) { mods[modId]?.runMenuItem(itemId) }
+    fun setWidgetVisible(modId: String, widgetId: String, visible: Boolean) { mods[modId]?.setWidgetVisible(widgetId, visible) }
+    fun focusWindow(modId: String, windowId: String) { mods[modId]?.getWindow(windowId)?.show() }
+    fun closeWindow(modId: String, windowId: String) { mods[modId]?.getWindow(windowId)?.close() }
+    fun setModHidden(modId: String, hidden: Boolean) { mods[modId]?.setHidden(hidden) }
+
+    /** Recarrega o lado do jogo do mod a partir do disco (bom para quem está criando o mod). */
+    fun restart(modId: String) {
+        val layer = overlay ?: return
+        val info = enabledInfos().firstOrNull { it.id == modId && it.hasGameSide } ?: return
+        mods.remove(modId)?.let { api ->
+            api.guard { api.instance?.onGameExit(0) }
+            api.dispose()
+        }
+        startOne(info, layer, clearLog = false)
+        bump()
+    }
+
+    private fun iconOf(dir: File): Bitmap? = runCatching {
+        File(dir, "icon.png").takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) }
+    }.getOrNull()
 
     /** O jogo fechou. */
     fun dispatchExit(exitCode: Int) {
@@ -107,8 +182,11 @@ object CmodGameHost {
     fun stop() {
         mods.values.toList().reversed().forEach { it.dispose() }
         mods.clear()
+        failed.clear()
+        session = null
         overlay?.let { (it.parent as? ViewGroup)?.removeView(it) }
         overlay = null
+        bump()
     }
 
     private val inLogDispatch = ThreadLocal<Boolean>()
@@ -130,6 +208,16 @@ object CmodGameHost {
         private val logListeners = CopyOnWriteArrayList<CryoGameLogListener>()
         private val views = CopyOnWriteArrayList<View>()
         private val pending = StringBuilder()
+        private val icon: Bitmap? by lazy { iconOf(dir) }
+        private val windows = LinkedHashMap<String, CmodWindow>()
+        private class MenuEntry(val title: String, val icon: Bitmap?, val action: Runnable)
+        private val menuItems = LinkedHashMap<String, MenuEntry>()
+        private class WidgetEntry(val id: String, var title: String, var icon: Bitmap?, var opts: CryoWindowOptions, var widget: CryoWidget) {
+            var window: CmodWindow? = null
+        }
+        private val widgets = LinkedHashMap<String, WidgetEntry>()
+        private var hidden = false
+        private val widgetPrefs by lazy { activity.getSharedPreferences("cryo_cmod_widgets", Context.MODE_PRIVATE) }
 
         private val watcher = LoggerBridge.EventLogListener { chunk ->
             if (disposed || chunk == null) return@EventLogListener
@@ -176,7 +264,48 @@ object CmodGameHost {
             logListeners.clear()
             val v = views.toList()
             views.clear()
-            main.post { v.forEach { layer.removeView(it) } }
+            val ws = widgets.values.toList()
+            val wins = windows.values.toList()
+            widgets.clear()
+            windows.clear()
+            menuItems.clear()
+            val cleanup = {
+                v.forEach { layer.removeView(it) }
+                //widgets: avisa o mod (parar players) sem mudar o "ligado" salvo
+                ws.forEach { e -> e.window?.let { w -> guard { e.widget.onHidden(w) }; w.destroy() }; e.window = null }
+                wins.forEach { it.destroy() }
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) cleanup() else main.post(cleanup)
+        }
+
+        // ---------------------------------------------------------------- painel
+
+        fun panel(): PanelMod = PanelMod(
+            info.id, info.name, info.version, icon, null, hidden,
+            menuItems.map { (id, m) -> PanelItem(id, m.title, m.icon) },
+            widgets.values.map { PanelWidget(it.id, it.title, it.icon, it.window?.isClosed == false) },
+            windows.values.filter { !it.isClosed }.map { PanelItem(it.getId(), it.titleText(), null) }
+        )
+
+        fun runMenuItem(itemId: String) {
+            val m = menuItems[itemId] ?: return
+            guard { m.action.run() }
+        }
+
+        fun setHidden(value: Boolean) {
+            hidden = value
+            views.forEach { it.visibility = if (value) View.GONE else View.VISIBLE }
+            windows.values.forEach { it.setSuppressed(value) }
+            widgets.values.forEach { it.window?.setSuppressed(value) }
+            bump()
+        }
+
+        private fun requireMain() {
+            check(Looper.myLooper() == Looper.getMainLooper()) { "Call it on the main thread (api.runOnUiThread)" }
+        }
+
+        private fun checkId(id: String) {
+            require(ID_RE.matches(id)) { "Invalid id: \"$id\" (letters, numbers, _ . - up to 64)" }
         }
 
         private fun onUi(block: () -> Unit) {
@@ -212,6 +341,135 @@ object CmodGameHost {
         override fun removeOverlayView(view: View) {
             views.remove(view)
             layer.removeView(view)
+        }
+
+        // ---------------------------------------------------------------- API 3: janelas e widgets
+
+        override fun openWindow(options: CryoWindowOptions, content: View): CryoGameWindow {
+            requireMain()
+            checkId(options.id)
+            check(!disposed) { "The mod was stopped" }
+            windows[options.id]?.takeIf { !it.isClosed }?.let { w ->
+                w.setContent(content)
+                w.show()
+                return w
+            }
+            check(windows.size < 16) { "Too many windows (max 16 per mod)" }
+            val w = CmodWindow(activity, layer, info.id, options, icon, { b -> guard(b) }) { closed ->
+                if (windows[closed.getId()] === closed) windows.remove(closed.getId())
+                bump()
+            }
+            w.setContent(content)
+            w.attach()
+            if (hidden) w.setSuppressed(true)
+            windows[options.id] = w
+            bump()
+            return w
+        }
+
+        override fun getWindow(id: String): CryoGameWindow? = windows[id]?.takeIf { !it.isClosed }
+
+        override fun addMenuItem(id: String, title: String, icon: Bitmap?, onClick: Runnable) {
+            checkId(id)
+            onUi {
+                if (disposed) return@onUi
+                check(menuItems.containsKey(id) || menuItems.size < 12) { "Too many menu items (max 12 per mod)" }
+                menuItems[id] = MenuEntry(title.take(64), icon, onClick)
+                bump()
+            }
+        }
+
+        override fun removeMenuItem(id: String) = onUi {
+            if (menuItems.remove(id) != null) bump()
+        }
+
+        private fun widgetKey(id: String) = "${info.id}/$id"
+
+        override fun addWidget(id: String, title: String, icon: Bitmap?, options: CryoWindowOptions?, widget: CryoWidget) {
+            checkId(id)
+            onUi {
+                if (disposed) return@onUi
+                val existing = widgets[id]
+                val opts = options ?: CryoWindowOptions(id)
+                if (existing != null) {
+                    existing.title = title.take(64); existing.icon = icon; existing.opts = opts; existing.widget = widget
+                    bump()
+                    return@onUi
+                }
+                check(widgets.size < 12) { "Too many widgets (max 12 per mod)" }
+                val e = WidgetEntry(id, title.take(64), icon, opts, widget)
+                widgets[id] = e
+                if (widgetPrefs.getBoolean(widgetKey(id), false)) showWidget(e)
+                bump()
+            }
+        }
+
+        override fun removeWidget(id: String) = onUi {
+            val e = widgets.remove(id) ?: return@onUi
+            e.window?.let { w -> guard { e.widget.onHidden(w) }; w.destroy() }
+            e.window = null
+            bump()
+        }
+
+        override fun setWidgetVisible(id: String, visible: Boolean) = onUi {
+            val e = widgets[id] ?: return@onUi
+            runCatching { widgetPrefs.edit().putBoolean(widgetKey(id), visible).apply() }
+            if (visible) showWidget(e) else e.window?.close()
+            bump()
+        }
+
+        override fun isWidgetVisible(id: String): Boolean = widgets[id]?.window?.isClosed == false
+
+        private fun showWidget(e: WidgetEntry) {
+            e.window?.takeIf { !it.isClosed }?.let { it.show(); return }
+            val src = e.opts
+            //janela do widget: id próprio, título do widget se o mod não deu outro
+            val opts = CryoWindowOptions("widget.${e.id}").apply {
+                title = src.title.takeIf { it.isNotEmpty() } ?: e.title
+                icon = src.icon ?: e.icon
+                widthDp = src.widthDp; heightDp = src.heightDp; minWidthDp = src.minWidthDp; minHeightDp = src.minHeightDp
+                xDp = src.xDp; yDp = src.yDp; resizable = src.resizable; closable = src.closable
+                minimizable = src.minimizable; rememberBounds = src.rememberBounds; opacity = src.opacity; frameless = src.frameless
+            }
+            val w = CmodWindow(activity, layer, info.id, opts, icon, { b -> guard(b) }) { closed ->
+                if (e.window === closed) {
+                    e.window = null
+                    guard { e.widget.onHidden(closed) }
+                    //fechou no X: fica desligado nas próximas partidas
+                    runCatching { widgetPrefs.edit().putBoolean(widgetKey(e.id), false).apply() }
+                    bump()
+                }
+            }
+            val view = runCatching { e.widget.createView(w) }.onFailure {
+                Logger.error("CryoMod/${info.id}", "Widget ${e.id} failed", it)
+                writeLine('E', "Widget ${e.id}: ${it.javaClass.simpleName}: ${it.message.orEmpty()}")
+            }.getOrNull() ?: return
+            w.setContent(view)
+            w.attach()
+            if (hidden) w.setSuppressed(true)
+            e.window = w
+        }
+
+        @android.annotation.SuppressLint("SetJavaScriptEnabled")
+        override fun createWebView(url: String?): WebView {
+            requireMain()
+            com.russoviller.cryogenic.streamer.prepareWebViewProcess()
+            return WebView(activity).apply {
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = false
+                settings.loadWithOverviewMode = true
+                settings.useWideViewPort = true
+                settings.setSupportZoom(false)
+                settings.builtInZoomControls = false
+                settings.displayZoomControls = false
+                CookieManager.getInstance().setAcceptCookie(true)
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                webChromeClient = WebChromeClient()
+                webViewClient = WebViewClient()
+                if (!url.isNullOrBlank()) loadUrl(url)
+            }
         }
 
         // ---------------------------------------------------------------- entrada

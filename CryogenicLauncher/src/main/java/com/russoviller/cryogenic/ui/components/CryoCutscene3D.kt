@@ -193,7 +193,7 @@ class PlayerModel private constructor(private val faces: List<Face>) {
      */
     internal fun draw(
         scope: DrawScope, cam: Cam, pose: Pose, light: V3, lightPower: Float, lightTint: Color, alpha: Float,
-        mirror: Boolean = false, time: Float = 0f
+        mirror: Boolean = false, time: Float = 0f, sink: Float = 0f
     ) {
         if (alpha <= 0f) return
         val size = scope.size
@@ -218,7 +218,7 @@ class PlayerModel private constructor(private val faces: List<Face>) {
             }
             if (part != Part.RLEG && part != Part.LLEG) q = rotX(q, pose.lean, c(waist))
             q = rotY(q, pose.bodyYaw, o)
-            if (!normal) q = V3(q.x, q.y + pose.bob, q.z)
+            if (!normal) q = V3(q.x, q.y + pose.bob - sink, q.z)
             if (mirror) {
                 q = if (normal) V3(q.x, -q.y, q.z) else V3(q.x + sin(q.y * 0.35f + time * 2.4f) * 0.55f, -q.y, q.z)
             }
@@ -272,10 +272,21 @@ class PlayerModel private constructor(private val faces: List<Face>) {
             for (j in 0 until fc.nv) for (i in 0 until fc.nu) {
                 val c = fc.colors[j * fc.nu + i]
                 if (c == 0) continue
-                val r = min(255f, ((c shr 16) and 0xFF) * lr).toInt()
-                val g = min(255f, ((c shr 8) and 0xFF) * lg).toInt()
-                val b = min(255f, (c and 0xFF) * lb).toInt()
-                val col = (a shl 24) or (r shl 16) or (g shl 8) or b
+                // altura do pixel em relação à superfície da água (y = 0)
+                val cy = v.p0.y + v.du.y * (i + 0.5f) + v.dv.y * (j + 0.5f)
+                // o reflexo só mostra o que está fora da água
+                if (mirror && cy > 0f) continue
+                var r = min(255f, ((c shr 16) and 0xFF) * lr)
+                var g = min(255f, ((c shr 8) and 0xFF) * lg)
+                var b = min(255f, (c and 0xFF) * lb)
+                var pa = a
+                if (!mirror && cy < 0f) {
+                    // dentro da água: cor puxada para o azul do mar e mais apagada conforme afunda
+                    val k = (0.42f + (-cy) * 0.11f).coerceAtMost(0.86f)
+                    r += (WATER_R - r) * k; g += (WATER_G - g) * k; b += (WATER_B - b) * k
+                    pa = (a * (1f - 0.30f * k)).toInt()
+                }
+                val col = (pa shl 24) or (r.toInt() shl 16) or (g.toInt() shl 8) or b.toInt()
                 val i00 = j * gw + i; val i10 = i00 + 1; val i01 = i00 + gw; val i11 = i01 + 1
                 verts[vi++] = gx[i00]; verts[vi++] = gy[i00]
                 verts[vi++] = gx[i10]; verts[vi++] = gy[i10]
@@ -294,6 +305,14 @@ class PlayerModel private constructor(private val faces: List<Face>) {
         }
     }
 }
+
+/** Cor da água rasa (para as partes do personagem que ficam submersas). */
+private const val WATER_R = 14f
+private const val WATER_G = 32f
+private const val WATER_B = 58f
+
+/** Quanto os pés do personagem afundam na água (unidades = pixels da skin). */
+internal const val SINK = 4f
 
 /** Pose do personagem (ângulos em radianos). */
 internal class Pose {
@@ -360,7 +379,7 @@ internal fun cutsceneCam(t: Float, tBoom: Float): Cam = when {
         // 2) close de baixo para cima no rosto, girando devagar
         val k = smoothK((t - SHOT2) / (SHOT3 - SHOT2))
         val ang = lerpF(0.55f, -0.35f, k)
-        Cam(V3(sin(ang) * 25f, 21f + k * 2f, cos(ang) * 25f), V3(0f, 29f + k * 2f, 0f), 50f)
+        Cam(V3(sin(ang) * 25f, 17f + k * 2f, cos(ang) * 25f), V3(0f, 25f + k * 2f, 0f), 50f)
     }
     else -> {
         // 3) por trás do personagem; quando ele vira para ver o cometa, a câmera dá um zoom suave nele
@@ -382,6 +401,16 @@ class CutsceneScene(val model: PlayerModel?) {
     private var lastT = -1f
     private var stepPhase = 0f
     private var stepAmp = 0f
+    // giro: ângulo contínuo do olhar (sem pulo de ±π), alvo suavizado e velocidades das molas
+    private var yawRaw = Float.NaN
+    private var yawT = 0f
+    private var yawV = 0f
+    private var bodyV = 0f
+    private var headV = 0f
+    private var pitchV = 0f
+    private var leanV = 0f
+    // ondinhas que saem do pé a cada passo
+    private val stepRipples = ArrayDeque<FloatArray>()
     private val tmp = FloatArray(2)
     private val motes = Random(77).let { r ->
         List(90) { Mote(V3(-220f + r.nextFloat() * 440f, 4f + r.nextFloat() * 160f, -420f + r.nextFloat() * 600f), 0.5f + r.nextFloat() * 1.3f, r.nextFloat() * 6.28f) }
@@ -402,44 +431,71 @@ class CutsceneScene(val model: PlayerModel?) {
         return if (cam.project(IMPACT, size, tmp) > 0f) Offset(tmp[0], tmp[1]) else Offset(size.width * 0.6f, size.height * 0.7f)
     }
 
-    /** Anima o corpo: a cabeça vira primeiro e o corpo acompanha com passinhos quando o giro passa do limite. */
+    /**
+     * Anima o corpo com molas criticamente amortecidas (sem trancos): o olhar vira primeiro, a cabeça
+     * acompanha rápido e o corpo vem atrás devagar até ficar de frente. Os passinhos só acontecem
+     * enquanto o corpo gira de verdade; parado, braços e pernas ficam quietos.
+     */
     private fun updatePose(t: Float, dt: Float, star: V3, tBoom: Float) {
-        val neck = V3(0f, 26f, 0f)
+        val neck = V3(0f, 26f - SINK, 0f)
         val look = when {
-            t < SHOT1 + 0.4f -> V3(0f, 30f, 200f)
+            t < SHOT1 + 0.4f -> V3(0f, 30f - SINK, 200f)
             t >= tBoom -> IMPACT
             else -> star
         }
         val d = look - neck
         val horiz = sqrt(d.x * d.x + d.z * d.z)
-        val pitch = atan2(d.y, horiz).coerceIn(-0.45f, 1.2f)
+        val pitch = atan2(d.y, horiz).coerceIn(-0.45f, 1.15f)
+        val raw = atan2(d.x, d.z)
+        if (yawRaw.isNaN()) { yawRaw = raw; yawT = raw; pose.bodyYaw = raw }
+        // com a estrela quase em cima da cabeça o ângulo horizontal fica instável: muda devagar
+        yawRaw += wrapPi(raw - yawRaw) * smoothK((horiz - 4f) / 30f)
+        if (dt <= 0f) return
+        // olhar: mola com velocidade limitada
+        spring(yawT, yawV, yawRaw, 3.4f, dt).let { yawT = it[0]; yawV = it[1].coerceIn(-2.6f, 2.6f) }
+        // corpo: vem atrás do olhar, mais devagar
         val prevBody = pose.bodyYaw
-        if (horiz > 12f) {
-            val worldYaw = atan2(d.x, d.z)
-            val rel = wrapPi(worldYaw - pose.bodyYaw)
-            val limit = 0.85f
-            if (abs(rel) > limit) {
-                val target = worldYaw - kotlin.math.sign(rel) * limit
-                pose.bodyYaw += wrapPi(target - pose.bodyYaw) * (1f - kotlin.math.exp(-dt * 2.6f))
-            }
-            val headT = wrapPi(worldYaw - pose.bodyYaw).coerceIn(-1.0f, 1.0f)
-            pose.headYaw += (headT - pose.headYaw) * (1f - kotlin.math.exp(-dt * 6.5f))
-        }
+        spring(pose.bodyYaw, bodyV, yawT, 1.7f, dt).let { pose.bodyYaw = it[0]; bodyV = it[1] }
+        // cabeça: o que falta para o corpo, com limite suave do pescoço
+        val headTarget = 1.05f * kotlin.math.tanh((yawT - pose.bodyYaw) / 1.05f)
+        spring(pose.headYaw, headV, headTarget, 7f, dt).let { pose.headYaw = it[0]; headV = it[1] }
         // olhar para cima: cabeça faz a maior parte, o tronco inclina um pouco para trás
-        pose.headPitch += (pitch * 0.82f - pose.headPitch) * (1f - kotlin.math.exp(-dt * 5.5f))
-        pose.lean += (max(0f, pitch) * 0.24f - pose.lean) * (1f - kotlin.math.exp(-dt * 3.5f))
-        // passinhos enquanto o corpo gira
-        val vel = if (dt > 0f) abs(wrapPi(pose.bodyYaw - prevBody)) / dt else 0f
-        stepAmp += ((vel / 1.1f).coerceIn(0f, 1f) - stepAmp) * (1f - kotlin.math.exp(-dt * 8f))
-        stepPhase += dt * (3f + vel * 5f) * stepAmp
-        val leg = sin(stepPhase * 3.14159f) * 0.42f * stepAmp
+        spring(pose.headPitch, pitchV, pitch * 0.82f, 5.5f, dt).let { pose.headPitch = it[0]; pitchV = it[1] }
+        spring(pose.lean, leanV, max(0f, pitch) * 0.22f, 3.2f, dt).let { pose.lean = it[0]; leanV = it[1] }
+        // passinhos só quando o corpo gira rápido o bastante
+        val vel = abs(pose.bodyYaw - prevBody) / dt
+        val want = smoothK((vel - 0.35f) / 0.9f)
+        stepAmp += (want - stepAmp) * (1f - kotlin.math.exp(-dt * 7f))
+        val before = stepPhase
+        if (stepAmp > 0.03f) {
+            stepPhase += dt * (2.4f + vel * 1.4f)
+        } else {
+            // terminando o passo: anda até as pernas juntarem e para
+            val rest = kotlin.math.ceil(stepPhase.toDouble()).toFloat()
+            stepPhase = min(rest, stepPhase + dt * 2.4f)
+        }
+        // pé tocando a água: ondinha no pé que desceu
+        if (kotlin.math.floor(before) != kotlin.math.floor(stepPhase) && stepAmp > 0.05f) {
+            val side = if (kotlin.math.floor(stepPhase).toInt() % 2 == 0) -2f else 2f
+            stepRipples.addLast(floatArrayOf(cos(pose.bodyYaw) * side, -sin(pose.bodyYaw) * side, t))
+            while (stepRipples.size > 6) stepRipples.removeFirst()
+        }
+        val leg = sin(stepPhase * 3.14159f) * 0.34f * max(stepAmp, if (stepPhase % 1f > 0.001f) 0.2f else 0f)
         pose.rLeg = leg
         pose.lLeg = -leg
-        // braços: respiração + balanço contrário às pernas
-        val breath = sin(t * 1.6f)
-        pose.rArm = -leg * 0.7f + breath * 0.035f
-        pose.lArm = leg * 0.7f - breath * 0.035f
-        pose.bob = abs(sin(stepPhase * 3.14159f)) * 0.55f * stepAmp + breath * 0.12f
+        // braços soltos, só acompanham o passo
+        pose.rArm = -leg * 0.55f
+        pose.lArm = leg * 0.55f
+        pose.bob = abs(sin(stepPhase * 3.14159f)) * 0.45f * stepAmp
+    }
+
+    /** Mola criticamente amortecida (integração implícita, estável com qualquer dt). Devolve [x, v]. */
+    private fun spring(x: Float, v: Float, target: Float, w: Float, dt: Float): FloatArray {
+        val f = 1f + 2f * dt * w
+        val hoo = dt * w * w
+        val hhoo = dt * hoo
+        val inv = 1f / (f + hhoo)
+        return floatArrayOf((f * x + dt * v + hhoo * target) * inv, (v + hoo * (target - x)) * inv)
     }
 
     fun draw(scope: DrawScope, t: Float, tBoom: Float, alpha: Float, ice: Color, aurora: Color) {
@@ -483,7 +539,7 @@ class CutsceneScene(val model: PlayerModel?) {
         if (t < tBoom && horizon < size.height) drawStarReflection(scope, cam, t, star, alpha, ice, aurora)
         // reflexo do personagem
         val toStar = (star - V3(0f, 20f, 0f)).norm()
-        model?.draw(scope, cam, pose, V3(toStar.x, -toStar.y, toStar.z), 0.2f + 0.9f * starNear * starNear, Color(0xFFCFC0FF), alpha * 0.42f, mirror = true, time = t)
+        model?.draw(scope, cam, pose, V3(toStar.x, -toStar.y, toStar.z), 0.2f + 0.9f * starNear * starNear, Color(0xFFCFC0FF), alpha * 0.42f, mirror = true, time = t, sink = SINK)
         // superfície: brilhinhos, ondinhas em volta dos pés e a luz embaixo dele
         drawWater(scope, cam, t, star, alpha, ice, aurora, starNear)
         // poeira no ar
@@ -498,7 +554,11 @@ class CutsceneScene(val model: PlayerModel?) {
         // personagem e cometa na ordem certa
         val starBehind = (star - cam.eye).dot(cam.f) > (V3(0f, 20f, 0f) - cam.eye).dot(cam.f)
         if (starBehind) drawComet(scope, cam, t, tBoom, alpha, ice, aurora)
-        model?.draw(scope, cam, pose, toStar, 0.22f + 1.15f * starNear * starNear, Color(0xFFD9C8FF), alpha)
+        if (model != null) {
+            legWaterline(scope, cam, t, alpha, ice, front = false)
+            model.draw(scope, cam, pose, toStar, 0.22f + 1.15f * starNear * starNear, Color(0xFFD9C8FF), alpha, sink = SINK)
+            legWaterline(scope, cam, t, alpha, ice, front = true)
+        }
         if (!starBehind) drawComet(scope, cam, t, tBoom, alpha, ice, aurora)
         drawBars(scope, t, tBoom)
     }
@@ -518,11 +578,49 @@ class CutsceneScene(val model: PlayerModel?) {
         }
         // luz embaixo do personagem (fica mais forte com o cometa perto)
         ellipse3(scope, cam, V3(0f, 0f, 0f), 18f, Brush.radialGradient(listOf(aurora.copy(alpha = (0.10f + 0.30f * near) * alpha), ice.copy(alpha = 0.05f * alpha), Color.Transparent)))
-        // ondinhas saindo dos pés (o personagem está em cima de um mar raso)
+        // ondinhas lentas em volta das pernas (a água mexe com o corpo parado)
         for (i in 0 until 3) {
-            val ph = ((t * 0.55f + i / 3f) % 1f)
-            val r = 4f + ph * 34f
-            ring3(scope, cam, V3(0f, 0f, 0f), r, ice.copy(alpha = (1f - ph) * 0.28f * alpha), 1.2f * scope.density)
+            val ph = ((t * 0.32f + i / 3f) % 1f)
+            val r = 5f + ph * 30f
+            ring3(scope, cam, V3(0f, 0f, 0f), r, ice.copy(alpha = (1f - ph) * (1f - ph) * 0.22f * alpha), 1.1f * scope.density)
+        }
+        // ondinha de cada passo
+        for (rp in stepRipples) {
+            val age = t - rp[2]
+            if (age < 0f || age > 1.8f) continue
+            val k = age / 1.8f
+            ring3(scope, cam, V3(rp[0], 0f, rp[1]), 2.5f + k * 22f, ice.copy(alpha = (1f - k) * 0.5f * alpha), 1.3f * scope.density)
+        }
+    }
+
+    /**
+     * Linha da água em volta de cada perna (metade de trás antes do personagem, metade da frente depois),
+     * com uma espuminha que treme: é o que faz parecer que ele está pisando dentro da água.
+     */
+    private fun legWaterline(scope: DrawScope, cam: Cam, t: Float, alpha: Float, ice: Color, front: Boolean) {
+        val size = scope.size
+        for (side in floatArrayOf(-2f, 2f)) {
+            val leg = if (side < 0f) pose.rLeg else pose.lLeg
+            // perna inclinada: o ponto onde ela cruza a água anda um pouco para frente/trás
+            val off = kotlin.math.tan(leg) * (12f - SINK)
+            val lx = cos(pose.bodyYaw) * side + sin(pose.bodyYaw) * off
+            val lz = -sin(pose.bodyYaw) * side + cos(pose.bodyYaw) * off
+            val toCam = V3(cam.eye.x - lx, 0f, cam.eye.z - lz).norm()
+            val path = androidx.compose.ui.graphics.Path()
+            var started = false
+            for (i in 0..24) {
+                val a = i / 24f * 6.2832f
+                val rr = 3.1f + 0.25f * sin(a * 3f + t * 5f + side)
+                val px = lx + cos(a) * rr
+                val pz = lz + sin(a) * rr
+                val isFront = (cos(a) * toCam.x + sin(a) * toCam.z) > 0f
+                if (isFront != front) { started = false; continue }
+                val z = cam.project(V3(px, 0f, pz), size, tmp)
+                if (z < 2f) { started = false; continue }
+                if (!started) { path.moveTo(tmp[0], tmp[1]); started = true } else path.lineTo(tmp[0], tmp[1])
+            }
+            scope.drawPath(path, ice.copy(alpha = 0.22f * alpha), style = androidx.compose.ui.graphics.drawscope.Stroke(3.2f * scope.density, cap = StrokeCap.Round))
+            scope.drawPath(path, Color.White.copy(alpha = 0.55f * alpha), style = androidx.compose.ui.graphics.drawscope.Stroke(1.1f * scope.density, cap = StrokeCap.Round))
         }
     }
 
@@ -550,15 +648,33 @@ class CutsceneScene(val model: PlayerModel?) {
         }
     }
 
-    /** Cometa: núcleo branco quente, halo lilás/ciano, cauda cônica com íons soltando e um reflexo horizontal de lente. */
+    /** Estrela de 4 pontas com lados curvos para dentro ([pinch] = quão fina fica a cintura). */
+    private fun sparkle(c: Offset, r: Float, rot: Float, pinch: Float): androidx.compose.ui.graphics.Path {
+        val p = androidx.compose.ui.graphics.Path()
+        val q = (Math.PI / 2).toFloat()
+        p.moveTo(c.x + cos(rot) * r, c.y + sin(rot) * r)
+        for (k in 0 until 4) {
+            val mid = rot + q * (k + 0.5f)
+            val tip = rot + q * (k + 1)
+            p.quadraticTo(c.x + cos(mid) * r * pinch, c.y + sin(mid) * r * pinch, c.x + cos(tip) * r, c.y + sin(tip) * r)
+        }
+        p.close()
+        return p
+    }
+
+    /**
+     * Estrela cadente desenhada à mão: cabeça em forma de estrela de 4 pontas girando devagar,
+     * rastro liso e afiado (duas faixas: borda colorida e miolo branco) e faíscas em forma de
+     * estrelinha que se soltam do rastro, caem um pouco e piscam até sumir.
+     */
     private fun drawComet(scope: DrawScope, cam: Cam, t: Float, tBoom: Float, alpha: Float, ice: Color, aurora: Color) {
         if (t >= tBoom) return
         val size = scope.size
-        val n = 36
+        val n = 40
         val pts = ArrayList<Offset>(n + 1)
         val zs = ArrayList<Float>(n + 1)
         for (i in 0..n) {
-            val tt = t - 1.0f * i / n
+            val tt = t - 0.85f * i / n
             if (tt < SHOT1 - 0.2f) break
             val z = cam.project(starWorld(tt, tBoom), size, tmp)
             if (z < 2f) break
@@ -568,11 +684,14 @@ class CutsceneScene(val model: PlayerModel?) {
         }
         if (pts.isEmpty()) return
         val head = pts[0]
-        val pulse = 1f + 0.06f * sin(t * 18f)
-        val r = (cam.focal(size) * 4.2f / zs[0]).coerceIn(2.6f * scope.density, size.minDimension * 0.06f) * pulse
-        // cauda: faixa que afina até sumir
+        val r = (cam.focal(size) * 3.6f / zs[0]).coerceIn(2.4f * scope.density, size.minDimension * 0.05f)
+        // brilho baixinho em volta (só para a cabeça não ficar "recortada" no céu)
+        scope.drawCircle(
+            Brush.radialGradient(0f to ice.copy(alpha = 0.30f * alpha), 1f to Color.Transparent, center = head, radius = r * 3.2f),
+            radius = r * 3.2f, center = head
+        )
         if (pts.size >= 3) {
-            fun ribbon(widthK: Float): androidx.compose.ui.graphics.Path {
+            fun ribbon(widthK: Float, power: Double): androidx.compose.ui.graphics.Path {
                 val left = ArrayList<Offset>(pts.size)
                 val right = ArrayList<Offset>(pts.size)
                 for (i in pts.indices) {
@@ -582,7 +701,7 @@ class CutsceneScene(val model: PlayerModel?) {
                     val l = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
                     dx /= l; dy /= l
                     val k = i / (pts.size - 1f)
-                    val w = r * widthK * Math.pow((1f - k).toDouble(), 1.3).toFloat()
+                    val w = r * widthK * Math.pow((1f - k).toDouble(), power).toFloat()
                     left += Offset(pts[i].x - dy * w, pts[i].y + dx * w)
                     right += Offset(pts[i].x + dy * w, pts[i].y - dx * w)
                 }
@@ -594,51 +713,41 @@ class CutsceneScene(val model: PlayerModel?) {
                 }
             }
             val end = pts.last()
-            scope.drawPath(ribbon(2.1f), Brush.linearGradient(
-                0f to aurora.copy(alpha = 0.75f * alpha), 0.35f to Color(0xFF6FD6FF).copy(alpha = 0.35f * alpha), 1f to Color.Transparent,
+            scope.drawPath(ribbon(0.95f, 1.15), Brush.linearGradient(
+                0f to aurora.copy(alpha = 0.85f * alpha), 0.55f to aurora.copy(alpha = 0.30f * alpha), 1f to Color.Transparent,
                 start = head, end = end
             ))
-            scope.drawPath(ribbon(0.7f), Brush.linearGradient(
-                0f to Color.White.copy(alpha = 0.95f * alpha), 0.5f to ice.copy(alpha = 0.4f * alpha), 1f to Color.Transparent,
-                start = head, end = Offset(lerpF(head.x, end.x, 0.7f), lerpF(head.y, end.y, 0.7f))
+            scope.drawPath(ribbon(0.42f, 1.6), Brush.linearGradient(
+                0f to Color.White.copy(alpha = alpha), 0.45f to ice.copy(alpha = 0.65f * alpha), 1f to Color.Transparent,
+                start = head, end = Offset(lerpF(head.x, end.x, 0.75f), lerpF(head.y, end.y, 0.75f))
             ))
-            // íons soltando da cauda
-            for (i in 0 until 26) {
-                val u = ((i * 0.618f + t * 0.9f) % 1f)
-                val idx = (u * (pts.size - 1)).toInt().coerceIn(0, pts.size - 2)
-                val a = pts[idx]; val b = pts[idx + 1]
+            // faíscas: nascem no rastro, caem devagar e piscam
+            for (i in 0 until 16) {
+                val life = ((t * 0.75f + i * 0.0625f) % 1f)
+                val born = t - life * 0.9f
+                if (born < SHOT1) continue
+                val idx = ((life * 0.55f + (i % 4) * 0.06f) * (pts.size - 1)).toInt().coerceIn(0, pts.size - 1)
+                val a = pts[idx]
+                val side = sin(i * 2.399f) * r * (0.8f + 2.2f * life)
+                val b = pts[min(pts.size - 1, idx + 1)]
                 var dx = b.x - a.x; var dy = b.y - a.y
                 val l = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
                 dx /= l; dy /= l
-                val spread = sin(i * 2.399f) * r * (0.6f + 3.2f * u)
-                val p = Offset(a.x - dy * spread, a.y + dx * spread)
-                scope.drawCircle(
-                    (if (i % 3 == 0) Color(0xFF6FD6FF) else if (i % 3 == 1) aurora else Color.White).copy(alpha = ((1f - u) * 0.85f * alpha).coerceIn(0f, 1f)),
-                    (r * 0.16f * (1f - u * 0.6f)).coerceAtLeast(0.8f), p
-                )
+                val fall = life * life * r * 2.4f
+                val c = Offset(a.x - dy * side, a.y + dx * side + fall)
+                val tw = 0.55f + 0.45f * sin(t * 14f + i * 1.9f)
+                val sr = r * 0.85f * (1f - life) * tw
+                if (sr < 0.6f) continue
+                scope.drawPath(sparkle(c, sr, t * 1.3f + i, 0.16f), (if (i % 3 == 0) aurora else if (i % 3 == 1) ice else Color.White).copy(alpha = ((1f - life) * alpha).coerceIn(0f, 1f)))
             }
         }
-        // halo
-        scope.drawCircle(
-            Brush.radialGradient(
-                0f to Color.White.copy(alpha = 0.9f * alpha), 0.16f to aurora.copy(alpha = 0.45f * alpha),
-                0.45f to Color(0xFF6FD6FF).copy(alpha = 0.10f * alpha), 1f to Color.Transparent,
-                center = head, radius = r * 6f
-            ),
-            radius = r * 6f, center = head
-        )
-        // reflexo horizontal de lente
-        val fl = r * 16f
-        scope.drawLine(
-            Brush.horizontalGradient(
-                listOf(Color.Transparent, Color(0xFF6FD6FF).copy(alpha = 0.45f * alpha), Color.White.copy(alpha = 0.7f * alpha), Color(0xFF6FD6FF).copy(alpha = 0.45f * alpha), Color.Transparent),
-                startX = head.x - fl, endX = head.x + fl
-            ),
-            Offset(head.x - fl, head.y), Offset(head.x + fl, head.y), max(1f, r * 0.14f), StrokeCap.Round
-        )
-        // núcleo
-        scope.drawCircle(Color.White.copy(alpha = alpha), r * 0.55f, head)
-        scope.drawCircle(Color(0xFFF3EEFF).copy(alpha = alpha), r * 0.9f, head, alpha = 0.35f)
+        // cabeça: estrela grande fininha + estrela menor na diagonal + miolo
+        val spin = t * 0.7f
+        val pulse = 1f + 0.08f * sin(t * 9f)
+        scope.drawPath(sparkle(head, r * 4.4f * pulse, spin, 0.07f), ice.copy(alpha = 0.9f * alpha))
+        scope.drawPath(sparkle(head, r * 2.3f, spin + 0.785f, 0.12f), Color.White.copy(alpha = 0.75f * alpha))
+        scope.drawCircle(Color.White.copy(alpha = alpha), r * 0.62f, head)
+        scope.drawCircle(ice.copy(alpha = 0.6f * alpha), r * 0.62f, head, style = androidx.compose.ui.graphics.drawscope.Stroke(max(1f, r * 0.14f)))
     }
 
     private fun ellipse3(scope: DrawScope, cam: Cam, c: V3, radius: Float, brush: Brush) {

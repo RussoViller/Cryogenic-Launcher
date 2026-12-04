@@ -316,6 +316,14 @@ fun DownloadModPackScreen(
                         )
                     }
                 }
+                entry<NormalNavKey.OptimizationPacks> {
+                    CryoOptimizationPacksScreen(
+                        onOpenProject = { platform, projectId ->
+                            backStack.navigateTo(NormalNavKey.DownloadAssets(platform, projectId, PlatformClasses.MOD_PACK))
+                        },
+                        onImportFile = { uri -> importerViewModel.import(context = context, uri = uri) }
+                    )
+                }
                 entry<NormalNavKey.DownloadAssets> { assetsKey ->
                     DownloadAssetsScreen(
                         mainScreenKey = mainScreenKey,

@@ -1597,7 +1597,6 @@
     <string name="cryo_web_downloads">Lataukset</string>
     <string name="cryo_web_arrows">Cryogenic-nuolipaketti</string>
     <string name="cryo_web_wallpapers">CryogenicLauncher-esiasetukset</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic ja muut</string>
     <string name="cryo_web_projects">Muut</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1891,6 +1890,7 @@
     <string name="cryo_fm_tools_open">Työkalut</string>
     <string name="cryo_hud_title">Omat HUDit</string>
     <string name="cryo_hud_count">%d tallennettua asettelua</string>
+    <string name="cryo_hud_official">Virallinen</string>
     <string name="cryo_hud_active">AKTIIVINEN</string>
     <string name="cryo_hud_selected">VALITTU ASETTELU</string>
     <string name="cryo_wardrobe_title">Vaatekaappi</string>
@@ -3102,4 +3102,21 @@
     <string name="hude_bedrock_title">Bedrock-painikkeet</string>
     <string name="hude_bedrock_hint">PojaRushin Bedrock-HUDin painikkeet. Napauta lisätäksesi nykyiselle tasolle. Kuvat tulevat PojaRushin kuvakansiosta.</string>
     <string name="hude_bedrock_add_all">Lisää kaikki</string>
+    <string name="cryo_optim_official">Virallinen modipaketti</string>
+    <string name="cryo_optim_zalith_desc">RussoVillerin optimointimodipaketti puhelimille.</string>
+    <string name="cryo_optim_mods_section">CryoModeista</string>
+    <string name="cryo_optim_mods_empty">Yhtään optimointi-CryoModia ei ole käytössä. CryoModit voivat lisätä modipaketteja tähän.</string>
+    <string name="cryo_optim_by">tekijältä %1$s</string>
+    <string name="cryo_optim_direct_link">Suora linkki</string>
+    <string name="cryo_optim_downloading">Ladataan %1$s…</string>
+    <string name="cryo_optim_download_failed">Modipaketin lataus epäonnistui: %1$s</string>
+    <string name="cryo_gmods_empty">Yhtään pelinsisäisiä ominaisuuksia sisältävää CryoModia ei ole käytössä. Asenna sellainen kohdasta Asetukset › Launcherin modit.</string>
+    <string name="cryo_gmods_restart">Käynnistä uudelleen</string>
+    <string name="cryo_gmods_failed">Käynnistys epäonnistui: %1$s</string>
+    <string name="cryo_gmods_show">Näytä ruudulla</string>
+    <string name="cryo_gmods_widgets">Widgetit</string>
+    <string name="cryo_gmods_actions">Toiminnot</string>
+    <string name="cryo_gmods_windows">Avoimet ikkunat</string>
+    <string name="cryo_gmods_focus">Näytä</string>
+    <string name="cryo_gmods_close">Sulje</string>
 </resources>

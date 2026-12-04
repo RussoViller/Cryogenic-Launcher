@@ -1596,7 +1596,6 @@
     <string name="cryo_web_downloads">下载</string>
     <string name="cryo_web_arrows">Cryogenic 箭头包</string>
     <string name="cryo_web_wallpapers">CryogenicLauncher 预设</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic 及其他</string>
     <string name="cryo_web_projects">其他</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1890,6 +1889,7 @@
     <string name="cryo_fm_tools_open">工具</string>
     <string name="cryo_hud_title">你的 HUD</string>
     <string name="cryo_hud_count">已保存 %d 个布局</string>
+    <string name="cryo_hud_official">官方</string>
     <string name="cryo_hud_active">使用中</string>
     <string name="cryo_hud_selected">已选布局</string>
     <string name="cryo_wardrobe_title">衣柜</string>
@@ -3101,4 +3101,21 @@
     <string name="hude_bedrock_title">Bedrock 按钮</string>
     <string name="hude_bedrock_hint">PojaRush Bedrock HUD 的按钮。点击即可添加到当前图层。图片来自 PojaRush 图片文件夹。</string>
     <string name="hude_bedrock_add_all">全部添加</string>
+    <string name="cryo_optim_official">官方整合包</string>
+    <string name="cryo_optim_zalith_desc">RussoViller 为手机制作的优化整合包。</string>
+    <string name="cryo_optim_mods_section">来自 CryoMods</string>
+    <string name="cryo_optim_mods_empty">没有启用优化类 CryoMod。CryoMods 可以在这里添加整合包。</string>
+    <string name="cryo_optim_by">来自 %1$s</string>
+    <string name="cryo_optim_direct_link">直链</string>
+    <string name="cryo_optim_downloading">正在下载 %1$s…</string>
+    <string name="cryo_optim_download_failed">无法下载整合包：%1$s</string>
+    <string name="cryo_gmods_empty">没有启用带游戏内功能的 CryoMod。请在 设置 › 启动器模组 中安装。</string>
+    <string name="cryo_gmods_restart">重启</string>
+    <string name="cryo_gmods_failed">启动失败：%1$s</string>
+    <string name="cryo_gmods_show">在屏幕上显示</string>
+    <string name="cryo_gmods_widgets">小组件</string>
+    <string name="cryo_gmods_actions">操作</string>
+    <string name="cryo_gmods_windows">已打开的窗口</string>
+    <string name="cryo_gmods_focus">显示</string>
+    <string name="cryo_gmods_close">关闭</string>
 </resources>

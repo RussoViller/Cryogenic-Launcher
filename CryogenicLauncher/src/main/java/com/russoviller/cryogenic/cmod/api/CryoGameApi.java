@@ -1,6 +1,8 @@
 package com.russoviller.cryogenic.cmod.api;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
+import android.webkit.WebView;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -130,4 +132,44 @@ public interface CryoGameApi {
     CryoModTask schedule(long delayMs, Runnable action);
 
     CryoModTask scheduleRepeating(long initialDelayMs, long periodMs, Runnable action);
+
+    // ------------------------------------------------------------------ API 3: windows and widgets
+
+    /**
+     * API 3: opens a floating window over the game with your View inside. If a window with the
+     * same id is already open, it gets the new content and comes to the front. Main thread.
+     */
+    CryoGameWindow openWindow(CryoWindowOptions options, View content);
+
+    /** API 3: the open window with this id, or null. */
+    CryoGameWindow getWindow(String id);
+
+    /**
+     * API 3: adds an entry for your mod in the in-game CryoMods panel (Cryo-Mode menu). When the
+     * user taps it, the menu closes and onClick runs on the main thread (open a window, run a
+     * macro...). Up to 12 entries per mod. Same id = update.
+     */
+    void addMenuItem(String id, String title, Bitmap icon, Runnable onClick);
+
+    void removeMenuItem(String id);
+
+    /**
+     * API 3: registers a floating widget that the user turns on/off in the in-game CryoMods
+     * panel. The launcher remembers if it was on (and where) for the next games. A widget starts
+     * off the first time, unless you call {@link #setWidgetVisible}. Up to 12 widgets per mod.
+     */
+    void addWidget(String id, String title, Bitmap icon, CryoWindowOptions options, CryoWidget widget);
+
+    void removeWidget(String id);
+
+    void setWidgetVisible(String id, boolean visible);
+
+    boolean isWidgetVisible(String id);
+
+    /**
+     * API 3: a WebView ready for widgets: JavaScript, local storage, cookies, media that plays
+     * without a tap, zoom off and a transparent background. Loads url (null = nothing).
+     * Main thread. Destroy it (webView.destroy()) when your widget is hidden if you don't reuse it.
+     */
+    WebView createWebView(String url);
 }

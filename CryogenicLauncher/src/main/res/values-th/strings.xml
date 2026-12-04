@@ -1596,7 +1596,6 @@
     <string name="cryo_web_downloads">ดาวน์โหลด</string>
     <string name="cryo_web_arrows">แพ็กลูกศร Cryogenic</string>
     <string name="cryo_web_wallpapers">พรีเซ็ต CryogenicLauncher</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic และอื่น ๆ</string>
     <string name="cryo_web_projects">อื่น ๆ</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1890,6 +1889,7 @@
     <string name="cryo_fm_tools_open">เครื่องมือ</string>
     <string name="cryo_hud_title">HUD ของคุณ</string>
     <string name="cryo_hud_count">เลย์เอาต์ที่บันทึกไว้ %d รายการ</string>
+    <string name="cryo_hud_official">ทางการ</string>
     <string name="cryo_hud_active">ใช้งานอยู่</string>
     <string name="cryo_hud_selected">เลย์เอาต์ที่เลือก</string>
     <string name="cryo_wardrobe_title">ตู้เสื้อผ้า</string>
@@ -3101,4 +3101,21 @@
     <string name="hude_bedrock_title">ปุ่ม Bedrock</string>
     <string name="hude_bedrock_hint">ปุ่มของ HUD แบบ Bedrock ของ PojaRush แตะเพื่อเพิ่มในเลเยอร์ปัจจุบัน รูปมาจากโฟลเดอร์รูปของ PojaRush</string>
     <string name="hude_bedrock_add_all">เพิ่มทั้งหมด</string>
+    <string name="cryo_optim_official">ม็อดแพ็กทางการ</string>
+    <string name="cryo_optim_zalith_desc">ม็อดแพ็กปรับประสิทธิภาพสำหรับมือถือ โดย RussoViller</string>
+    <string name="cryo_optim_mods_section">จาก CryoMods</string>
+    <string name="cryo_optim_mods_empty">ไม่มี CryoMod ปรับประสิทธิภาพที่เปิดใช้ CryoMods สามารถเพิ่มม็อดแพ็กที่นี่ได้</string>
+    <string name="cryo_optim_by">โดย %1$s</string>
+    <string name="cryo_optim_direct_link">ลิงก์ตรง</string>
+    <string name="cryo_optim_downloading">กำลังดาวน์โหลด %1$s…</string>
+    <string name="cryo_optim_download_failed">ดาวน์โหลดม็อดแพ็กไม่ได้: %1$s</string>
+    <string name="cryo_gmods_empty">ไม่มี CryoMod ที่มีฟีเจอร์ในเกมเปิดใช้อยู่ ติดตั้งได้ที่ การตั้งค่า › ม็อดของ Launcher</string>
+    <string name="cryo_gmods_restart">รีสตาร์ท</string>
+    <string name="cryo_gmods_failed">เริ่มไม่สำเร็จ: %1$s</string>
+    <string name="cryo_gmods_show">แสดงบนหน้าจอ</string>
+    <string name="cryo_gmods_widgets">วิดเจ็ต</string>
+    <string name="cryo_gmods_actions">การทำงาน</string>
+    <string name="cryo_gmods_windows">หน้าต่างที่เปิดอยู่</string>
+    <string name="cryo_gmods_focus">แสดง</string>
+    <string name="cryo_gmods_close">ปิด</string>
 </resources>

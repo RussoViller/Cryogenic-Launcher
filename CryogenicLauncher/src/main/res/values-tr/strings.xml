@@ -1596,7 +1596,6 @@
     <string name="cryo_web_downloads">İndirmeler</string>
     <string name="cryo_web_arrows">Cryogenic Ok Paketi</string>
     <string name="cryo_web_wallpapers">CryogenicLauncher Ön Ayarları</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic ve diğerleri</string>
     <string name="cryo_web_projects">Diğerleri</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1890,6 +1889,7 @@
     <string name="cryo_fm_tools_open">Araçlar</string>
     <string name="cryo_hud_title">HUD\'larınız</string>
     <string name="cryo_hud_count">%d kayıtlı düzen</string>
+    <string name="cryo_hud_official">Resmî</string>
     <string name="cryo_hud_active">AKTİF</string>
     <string name="cryo_hud_selected">SEÇİLİ DÜZEN</string>
     <string name="cryo_wardrobe_title">Gardırop</string>
@@ -3101,4 +3101,21 @@
     <string name="hude_bedrock_title">Bedrock düğmeleri</string>
     <string name="hude_bedrock_hint">PojaRush Bedrock HUD düğmeleri. Geçerli katmana eklemek için birine dokunun. Görseller PojaRush görsel klasöründen gelir.</string>
     <string name="hude_bedrock_add_all">Tümünü ekle</string>
+    <string name="cryo_optim_official">Resmî modpack</string>
+    <string name="cryo_optim_zalith_desc">Telefonlar için optimizasyon modpack’i, RussoViller’dan.</string>
+    <string name="cryo_optim_mods_section">CryoMod’lardan</string>
+    <string name="cryo_optim_mods_empty">Etkin optimizasyon CryoMod’u yok. CryoMod’lar buraya modpack ekleyebilir.</string>
+    <string name="cryo_optim_by">%1$s tarafından</string>
+    <string name="cryo_optim_direct_link">Doğrudan bağlantı</string>
+    <string name="cryo_optim_downloading">%1$s indiriliyor…</string>
+    <string name="cryo_optim_download_failed">Modpack indirilemedi: %1$s</string>
+    <string name="cryo_gmods_empty">Oyunda özelliği olan etkin CryoMod yok. Ayarlar › Launcher Modları’ndan bir tane kurun.</string>
+    <string name="cryo_gmods_restart">Yeniden başlat</string>
+    <string name="cryo_gmods_failed">Başlatılamadı: %1$s</string>
+    <string name="cryo_gmods_show">Ekranda göster</string>
+    <string name="cryo_gmods_widgets">Widget’lar</string>
+    <string name="cryo_gmods_actions">Eylemler</string>
+    <string name="cryo_gmods_windows">Açık pencereler</string>
+    <string name="cryo_gmods_focus">Göster</string>
+    <string name="cryo_gmods_close">Kapat</string>
 </resources>

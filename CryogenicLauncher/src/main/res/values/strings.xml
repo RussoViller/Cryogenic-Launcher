@@ -1596,7 +1596,6 @@
     <string name="cryo_web_downloads">Downloads</string>
     <string name="cryo_web_arrows">Cryogenic Arrow Pack</string>
     <string name="cryo_web_wallpapers">CryogenicLauncher Presets</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic &amp; Others</string>
     <string name="cryo_web_projects">Others</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1890,6 +1889,7 @@
     <string name="cryo_fm_tools_open">Tools</string>
     <string name="cryo_hud_title">Your HUDs</string>
     <string name="cryo_hud_count">%d saved layouts</string>
+    <string name="cryo_hud_official">Official</string>
     <string name="cryo_hud_active">ACTIVE</string>
     <string name="cryo_hud_selected">SELECTED LAYOUT</string>
     <string name="cryo_wardrobe_title">Wardrobe</string>
@@ -3128,4 +3128,21 @@
     <string name="hude_bedrock_title">Bedrock buttons</string>
     <string name="hude_bedrock_hint">Buttons of the PojaRush Bedrock HUD. Tap one to add it to the current layer. Images come from the PojaRush image folder.</string>
     <string name="hude_bedrock_add_all">Add all</string>
+    <string name="cryo_optim_official">Official modpack</string>
+    <string name="cryo_optim_zalith_desc">Optimization modpack for phones, by RussoViller.</string>
+    <string name="cryo_optim_mods_section">From CryoMods</string>
+    <string name="cryo_optim_mods_empty">No optimization CryoMod is enabled. CryoMods can add modpacks here.</string>
+    <string name="cryo_optim_by">by %1$s</string>
+    <string name="cryo_optim_direct_link">Direct link</string>
+    <string name="cryo_optim_downloading">Downloading %1$s…</string>
+    <string name="cryo_optim_download_failed">Could not download the modpack: %1$s</string>
+    <string name="cryo_gmods_empty">No CryoMod with in-game features is enabled. Install one in Settings › Launcher Mods.</string>
+    <string name="cryo_gmods_restart">Restart</string>
+    <string name="cryo_gmods_failed">Failed to start: %1$s</string>
+    <string name="cryo_gmods_show">Show on screen</string>
+    <string name="cryo_gmods_widgets">Widgets</string>
+    <string name="cryo_gmods_actions">Actions</string>
+    <string name="cryo_gmods_windows">Open windows</string>
+    <string name="cryo_gmods_focus">Show</string>
+    <string name="cryo_gmods_close">Close</string>
 </resources>

@@ -17,7 +17,7 @@ import java.util.List;
 public interface CryoModApi {
 
     /** Version of this API. A mod with a bigger "apiVersion" in cmod.json is not loaded. */
-    int API_VERSION = 2;
+    int API_VERSION = 3;
 
     /** API version of the installed Launcher. */
     int getApiVersion();
@@ -138,4 +138,16 @@ public interface CryoModApi {
 
     /** API 2: stops receiving Launcher events on this listener. */
     void removeLauncherListener(CryoLauncherListener listener);
+
+    // ------------------------------------------------------------------ API 3
+
+    /**
+     * API 3: shows a modpack in the launcher's "Optimization" tab (section of your mod). Calling
+     * again with the same id updates it. Removed automatically when the mod is disabled.
+     * Up to 20 modpacks per mod.
+     */
+    void addModpack(CryoModpack modpack);
+
+    /** API 3: removes a modpack added by this mod. */
+    void removeModpack(String id);
 }

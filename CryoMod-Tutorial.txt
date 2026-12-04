@@ -1,6 +1,6 @@
 =====================================================================
   CRYOMOD TUTORIAL — How to make Launcher Mods (.cmod)
-  Cryogenic Launcher (r1.8.0+) · CryoMod API v2
+  Cryogenic Launcher (r1.8.1+) · CryoMod API v3
 =====================================================================
 
 A .cmod is a mod for the Cryogenic Launcher ITSELF (not a Minecraft
@@ -22,7 +22,11 @@ In the launcher:
 To try it right now: install CryoMod-Example.cmod (in the root of this
 repository), enable it and open the CryoMods page. For the API 2
 features (in-game HUD, quick command, auto-walk, chat alerts), install
-CryoMod-CryoHUD.cmod and open a game.
+CryoMod-CryoHUD.cmod and open a game. For API 3 (floating widgets and
+windows in the game), install CryoMod-Widgets.cmod, open a game and
+tap the CryoMods button next to the "CRYOGENIC" logo in the Cryo-Mode
+menu. For optimization modpacks, install CryoMod-Optimization.cmod and
+open Download > Optimization.
 
 ---------------------------------------------------------------------
  1. WHAT YOU NEED
@@ -338,13 +342,15 @@ Send the AI:
        (CryoMod, CryoModApi, CryoModButton, CryoModScreen, CryoModUi,
         CryoModPrefs, CryoModTask, CryoModInfo, CryoModMessageListener,
         CryoLauncherListener, CryoGameMod, CryoGameApi,
-        CryoGameLogListener, CryoKeys)
-  3) The examples: cmod-sdk/example/ and cmod-sdk/example-hud/
+        CryoGameLogListener, CryoKeys, CryoGameWindow,
+        CryoWindowOptions, CryoWidget, CryoModpack)
+  3) The examples: cmod-sdk/example/, cmod-sdk/example-hud/,
+     cmod-sdk/example-widgets/ and cmod-sdk/example-optimization/
 
 And a request like:
 
   "Create a Launcher Mod (.cmod) for Cryogenic Launcher using the
-   CryoMod API v2 from the attached files. Java 8, Android Views only
+   CryoMod API v3 from the attached files. Java 8, Android Views only
    (no Compose), ONE feature only (one addButton). Heavy work in
    api.runInBackground. Use screen.getUi() for a launcher-style UI.
    The mod must: <describe what you want>. Give me the cmod.json and
@@ -486,7 +492,102 @@ The arguments only apply while the mod is enabled. They are written in
 the game log ("CryoMods: JVM args ...").
 
 ---------------------------------------------------------------------
-17. IDEAS
+17. API 3: FLOATING WIDGETS AND WINDOWS IN THE GAME
+---------------------------------------------------------------------
+
+Set "apiVersion": 3. Everything is on CryoGameApi (gameMain side) and
+runs on the main thread (use api.runOnUiThread from other threads).
+
+In the game, the Cryo-Mode menu has a round CryoMods button next to the
+"CRYOGENIC" logo. It opens the in-game CryoMods panel, where the user
+sees every mod with an in-game side and can:
+  - turn your WIDGETS on/off,
+  - tap your MENU ENTRIES (actions),
+  - bring to front or close your OPEN WINDOWS,
+  - hide everything of a mod ("Show on screen") and Restart the mod.
+
+Floating windows (CryoGameWindow): a rounded card over the game with a
+title bar (drag it), minimize and close buttons and a resize handle.
+Touches inside go to your Views, touches outside go to the game. The
+launcher keeps it inside the screen and remembers where the user left
+it (position, size, minimized) for the next games.
+
+  api.openWindow(new CryoWindowOptions("calc")
+          .title("Calculator").size(260, 200).opacity(0.95f),
+      myView);
+
+  CryoWindowOptions: title, icon, size, minSize, position (dp or
+  CryoWindowOptions.CENTER), resizable, closable, minimizable,
+  rememberBounds, opacity, frameless (no title bar: drag it from your
+  own View with window.startDrag(downEvent)).
+
+  CryoGameWindow: setContent, setTitle, show, hide, isShowing, close,
+  setMinimized, setSize, setPosition, setOpacity, bringToFront,
+  setOnCloseListener. Same id again = the same window (new content).
+  Up to 16 windows per mod.
+
+Menu entries (actions in the in-game CryoMods panel):
+
+  api.addMenuItem("calc", "Calculator", iconBitmapOrNull,
+      () -> api.openWindow(options, buildCalculator()));
+
+  The menu closes and your Runnable runs. Up to 12 per mod.
+
+Widgets (the user turns them on/off; the launcher remembers it):
+
+  api.addWidget("player", "Music player", null,
+      new CryoWindowOptions("player").size(340, 220),
+      new CryoWidget() {
+          WebView web;
+          public View createView(CryoGameWindow w) {
+              web = api.createWebView("https://m.youtube.com");
+              return web;
+          }
+          public void onHidden(CryoGameWindow w) {   // optional
+              if (web != null) { web.destroy(); web = null; }
+          }
+      });
+
+  A widget starts OFF the first time (call setWidgetVisible(id, true)
+  if yours should start on). Closing it with X turns it off. Up to 12
+  widgets per mod. Also: removeWidget, setWidgetVisible,
+  isWidgetVisible.
+
+  api.createWebView(url) gives a WebView ready for widgets: JavaScript,
+  local storage, cookies, media that plays without a tap and a
+  transparent background. YouTube, Spotify Web, Twitch chat, a wiki, a
+  map site, your own page with your own HTML/JS... what works depends
+  on the site and on how much work you put in (logins, players, APIs).
+
+Example: cmod-sdk/example-widgets (CryoMod-Widgets.cmod): a YouTube
+widget, a Notes widget and a "Quick commands" window.
+
+---------------------------------------------------------------------
+18. API 3: OPTIMIZATION MODPACKS
+---------------------------------------------------------------------
+
+A mod can put modpacks in the launcher's Download > Optimization tab
+(section "From CryoMods", under the official ZALITH OPTIMIZED). The
+user taps it and the launcher's own installer does the rest.
+
+  api.addModpack(CryoModpack.modrinth("fps", "my-modpack-slug")
+          .title("FPS Boost 1.21.1")
+          .description("Sodium, Lithium and my configs")
+          .minecraft("1.21.1").loader("Fabric"));
+
+  CryoModpack.curseForge(id, projectId)   opens the CurseForge page
+  CryoModpack.modrinth(id, projectIdOrSlug) opens the Modrinth page
+  CryoModpack.url(id, "https://.../pack.mrpack")  downloads the file
+                    (.mrpack or CurseForge .zip, https only) and imports it
+
+  Same id again = update. removeModpack(id). Up to 20 per mod. They
+  disappear when the mod is disabled. The mod doesn't need a CryoMods
+  page button (addButton) for this.
+
+Example: cmod-sdk/example-optimization (CryoMod-Optimization.cmod).
+
+---------------------------------------------------------------------
+19. IDEAS
 ---------------------------------------------------------------------
 
   - In-game: FPS/ping/clock HUD, auto-walk/auto-click buttons,
@@ -496,6 +597,9 @@ the game log ("CryoMods: JVM args ...").
     a mod pack downloader, screenshot galleries, a skin editor.
   - Mods of mods: a "library" mod with exposeService that other mods
     use through "dependencies".
+  - API 3: a YouTube/Spotify/Twitch widget, a notes pad, a timer, a
+    calculator window, a server list window, a "best settings" modpack
+    pack for weak phones in the Optimization tab.
 
 =====================================================================
  Cryogenic Launcher — created by RussoViller

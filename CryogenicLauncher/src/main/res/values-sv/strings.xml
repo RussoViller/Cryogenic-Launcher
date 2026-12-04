@@ -1597,7 +1597,6 @@
     <string name="cryo_web_downloads">Nedladdningar</string>
     <string name="cryo_web_arrows">Cryogenic pilpaket</string>
     <string name="cryo_web_wallpapers">CryogenicLauncher-förinställningar</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic och annat</string>
     <string name="cryo_web_projects">Övrigt</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1891,6 +1890,7 @@
     <string name="cryo_fm_tools_open">Verktyg</string>
     <string name="cryo_hud_title">Dina HUD:er</string>
     <string name="cryo_hud_count">%d sparade layouter</string>
+    <string name="cryo_hud_official">Officiell</string>
     <string name="cryo_hud_active">AKTIV</string>
     <string name="cryo_hud_selected">VALD LAYOUT</string>
     <string name="cryo_wardrobe_title">Garderob</string>
@@ -3102,4 +3102,21 @@
     <string name="hude_bedrock_title">Bedrock-knappar</string>
     <string name="hude_bedrock_hint">Knappar från PojaRush Bedrock-HUD. Tryck på en för att lägga till den i aktuellt lager. Bilderna kommer från PojaRush bildmapp.</string>
     <string name="hude_bedrock_add_all">Lägg till alla</string>
+    <string name="cryo_optim_official">Officiellt modpaket</string>
+    <string name="cryo_optim_zalith_desc">Optimeringsmodpaket för mobiler, av RussoViller.</string>
+    <string name="cryo_optim_mods_section">Från CryoMods</string>
+    <string name="cryo_optim_mods_empty">Ingen optimerings-CryoMod är aktiv. CryoMods kan lägga till modpaket här.</string>
+    <string name="cryo_optim_by">av %1$s</string>
+    <string name="cryo_optim_direct_link">Direktlänk</string>
+    <string name="cryo_optim_downloading">Laddar ned %1$s…</string>
+    <string name="cryo_optim_download_failed">Kunde inte ladda ned modpaketet: %1$s</string>
+    <string name="cryo_gmods_empty">Ingen CryoMod med funktioner i spelet är aktiv. Installera en under Inställningar › Launcher-moddar.</string>
+    <string name="cryo_gmods_restart">Starta om</string>
+    <string name="cryo_gmods_failed">Kunde inte starta: %1$s</string>
+    <string name="cryo_gmods_show">Visa på skärmen</string>
+    <string name="cryo_gmods_widgets">Widgetar</string>
+    <string name="cryo_gmods_actions">Åtgärder</string>
+    <string name="cryo_gmods_windows">Öppna fönster</string>
+    <string name="cryo_gmods_focus">Visa</string>
+    <string name="cryo_gmods_close">Stäng</string>
 </resources>

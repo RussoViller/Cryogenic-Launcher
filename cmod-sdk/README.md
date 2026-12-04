@@ -10,6 +10,11 @@ The full guide is [`CryoMod-Tutorial.txt`](../CryoMod-Tutorial.txt), in the root
 - `example-hud/` — API 2 showcase (CryoHUD): settings in the launcher, and in game
   an FPS/clock HUD, a quick command button, auto-walk and chat mention alerts.
   Its ready-made `.cmod` is [`CryoMod-CryoHUD.cmod`](../CryoMod-CryoHUD.cmod).
+- `example-widgets/` — API 3 showcase (CryoWidgets): floating widgets in the game
+  (YouTube player and notes) and a "Quick commands" window, managed in Cryo-Mode › CryoMods.
+  Its ready-made `.cmod` is [`CryoMod-Widgets.cmod`](../CryoMod-Widgets.cmod).
+- `example-optimization/` — API 3 showcase: modpacks in the launcher's Optimization tab.
+  Its ready-made `.cmod` is [`CryoMod-Optimization.cmod`](../CryoMod-Optimization.cmod).
 
 ```bash
 cd cmod-sdk
@@ -22,4 +27,4 @@ Optional folders next to `src/`: `assets/`, `game/` (files for the game side, e.
 
 Requires JDK 17+ and the Android SDK (platform + build-tools).
 
-> ⚠ A .cmod runs code inside the launcher (and, with API 2, inside the game). Only install mods from people you trust.
+> ⚠ A .cmod runs code inside the launcher (and, with API 2+, inside the game). Only install mods from people you trust.

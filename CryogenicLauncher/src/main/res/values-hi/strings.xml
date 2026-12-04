@@ -1597,7 +1597,6 @@
     <string name="cryo_web_downloads">डाउनलोड</string>
     <string name="cryo_web_arrows">Cryogenic एरो पैक</string>
     <string name="cryo_web_wallpapers">CryogenicLauncher प्रीसेट</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic और अन्य</string>
     <string name="cryo_web_projects">अन्य</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1891,6 +1890,7 @@
     <string name="cryo_fm_tools_open">टूल</string>
     <string name="cryo_hud_title">आपके HUD</string>
     <string name="cryo_hud_count">%d सेव लेआउट</string>
+    <string name="cryo_hud_official">आधिकारिक</string>
     <string name="cryo_hud_active">सक्रिय</string>
     <string name="cryo_hud_selected">चुना गया लेआउट</string>
     <string name="cryo_wardrobe_title">वार्डरोब</string>
@@ -3102,4 +3102,21 @@
     <string name="hude_bedrock_title">Bedrock बटन</string>
     <string name="hude_bedrock_hint">PojaRush के Bedrock HUD के बटन। मौजूदा लेयर में जोड़ने के लिए किसी पर टैप करें। तस्वीरें PojaRush इमेज फ़ोल्डर से आती हैं।</string>
     <string name="hude_bedrock_add_all">सभी जोड़ें</string>
+    <string name="cryo_optim_official">आधिकारिक मॉडपैक</string>
+    <string name="cryo_optim_zalith_desc">फ़ोन के लिए ऑप्टिमाइज़ेशन मॉडपैक, RussoViller का।</string>
+    <string name="cryo_optim_mods_section">CryoMods से</string>
+    <string name="cryo_optim_mods_empty">कोई ऑप्टिमाइज़ेशन CryoMod चालू नहीं है। CryoMods यहाँ मॉडपैक जोड़ सकते हैं।</string>
+    <string name="cryo_optim_by">%1$s द्वारा</string>
+    <string name="cryo_optim_direct_link">सीधा लिंक</string>
+    <string name="cryo_optim_downloading">%1$s डाउनलोड हो रहा है…</string>
+    <string name="cryo_optim_download_failed">मॉडपैक डाउनलोड नहीं हो सका: %1$s</string>
+    <string name="cryo_gmods_empty">गेम के अंदर वाले फ़ीचर वाला कोई CryoMod चालू नहीं है। सेटिंग्स › लॉन्चर मॉड्स में इंस्टॉल करें।</string>
+    <string name="cryo_gmods_restart">रीस्टार्ट</string>
+    <string name="cryo_gmods_failed">शुरू नहीं हो सका: %1$s</string>
+    <string name="cryo_gmods_show">स्क्रीन पर दिखाएँ</string>
+    <string name="cryo_gmods_widgets">विजेट</string>
+    <string name="cryo_gmods_actions">क्रियाएँ</string>
+    <string name="cryo_gmods_windows">खुली विंडो</string>
+    <string name="cryo_gmods_focus">दिखाएँ</string>
+    <string name="cryo_gmods_close">बंद करें</string>
 </resources>

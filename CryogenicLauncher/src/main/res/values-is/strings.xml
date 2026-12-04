@@ -1597,7 +1597,6 @@
     <string name="cryo_web_downloads">Niðurhal</string>
     <string name="cryo_web_arrows">Cryogenic örvapakki</string>
     <string name="cryo_web_wallpapers">CryogenicLauncher forstillingar</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic og annað</string>
     <string name="cryo_web_projects">Annað</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1891,6 +1890,7 @@
     <string name="cryo_fm_tools_open">Verkfæri</string>
     <string name="cryo_hud_title">HUD-útlitin þín</string>
     <string name="cryo_hud_count">%d vistuð útlit</string>
+    <string name="cryo_hud_official">Opinbert</string>
     <string name="cryo_hud_active">VIRKT</string>
     <string name="cryo_hud_selected">VALIÐ ÚTLIT</string>
     <string name="cryo_wardrobe_title">Fataskápur</string>
@@ -3102,4 +3102,21 @@
     <string name="hude_bedrock_title">Bedrock-hnappar</string>
     <string name="hude_bedrock_hint">Hnappar úr Bedrock HUD PojaRush. Ýttu á einn til að bæta honum við núverandi lag. Myndirnar koma úr myndamöppu PojaRush.</string>
     <string name="hude_bedrock_add_all">Bæta öllum við</string>
+    <string name="cryo_optim_official">Opinber modpakki</string>
+    <string name="cryo_optim_zalith_desc">Hagræðingarmodpakki fyrir síma, frá RussoViller.</string>
+    <string name="cryo_optim_mods_section">Frá CryoMods</string>
+    <string name="cryo_optim_mods_empty">Enginn hagræðingar-CryoMod er virkur. CryoMods geta bætt modpökkum hér við.</string>
+    <string name="cryo_optim_by">frá %1$s</string>
+    <string name="cryo_optim_direct_link">Bein tenging</string>
+    <string name="cryo_optim_downloading">Sæki %1$s…</string>
+    <string name="cryo_optim_download_failed">Ekki tókst að sækja modpakkann: %1$s</string>
+    <string name="cryo_gmods_empty">Enginn CryoMod með eiginleikum í leiknum er virkur. Settu einn upp í Stillingar › Mod ræsiforritsins.</string>
+    <string name="cryo_gmods_restart">Endurræsa</string>
+    <string name="cryo_gmods_failed">Mistókst að ræsa: %1$s</string>
+    <string name="cryo_gmods_show">Sýna á skjá</string>
+    <string name="cryo_gmods_widgets">Græjur</string>
+    <string name="cryo_gmods_actions">Aðgerðir</string>
+    <string name="cryo_gmods_windows">Opnir gluggar</string>
+    <string name="cryo_gmods_focus">Sýna</string>
+    <string name="cryo_gmods_close">Loka</string>
 </resources>

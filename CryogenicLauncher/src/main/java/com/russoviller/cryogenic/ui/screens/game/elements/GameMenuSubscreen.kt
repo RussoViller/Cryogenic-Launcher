@@ -114,6 +114,9 @@ private val controlTabs = listOf(
 /** Id do painel "Música" (o player flutuante abre ele direto). */
 const val MUSIC_PANEL_ID = "music"
 
+/** Id do painel "CryoMods" do jogo. */
+const val CRYOMODS_PANEL_ID = "cryomods"
+
 @Composable
 fun GameMenuSubscreen(
     state: MenuState,
@@ -141,6 +144,10 @@ fun GameMenuSubscreen(
         topLabel = stringResource(R.string.cryo_xmode_force_close),
         onTopAction = onForceClose,
         modeLabel = "CRYO-MODE",
+        //CryoMods do jogo: widgets, janelas e ações dos mods (botão ao lado da marca)
+        centerButton = XModeButton(R.drawable.ic_extension_outlined, stringResource(R.string.cryo_cmods_title), id = CRYOMODS_PANEL_ID, panel = {
+            CryoModsGamePanel(modifier = Modifier.fillMaxSize(), closeScreen = closeScreen)
+        }),
         leftButtons = listOf(
             XModeButton(R.drawable.ic_dashboard_filled, stringResource(R.string.cryo_xmode_controls), panel = {
                 CryoControlOverview(

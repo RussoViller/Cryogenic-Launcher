@@ -122,6 +122,9 @@ class InstalledCmod(val info: CmodInfo, val dir: File, val icon: Bitmap?, val si
 /** Botão registrado por um mod. */
 class CmodButtonEntry(val modId: String, val modName: String, val modIcon: Bitmap?, val button: CryoModButton)
 
+/** Modpack oferecido por um mod na aba Otimização (API 3). */
+class CmodModpackEntry(val modId: String, val modName: String, val modIcon: Bitmap?, val pack: com.russoviller.cryogenic.cmod.api.CryoModpack)
+
 /**
  * Mods do Launcher (.cmod).
  *
@@ -178,6 +181,9 @@ object CmodManager {
 
     /** Selo de cada mod na tela CryoMods (setButtonBadge). */
     val badges = mutableStateMapOf<String, String>()
+
+    /** Modpacks que os mods ativos oferecem na aba Otimização (API 3). */
+    val modpacks = mutableStateListOf<CmodModpackEntry>()
 
     /** Erro ao carregar/ativar, por id de mod. */
     val errors = mutableStateMapOf<String, String>()
@@ -319,6 +325,7 @@ object CmodManager {
         active.remove(id)
         removeButtons(id)
         badges.remove(id)
+        modpacks.removeAll { it.modId == id }
     }
 
     private fun removeButtons(id: String) {
@@ -647,5 +654,34 @@ object CmodManager {
 
         override fun addLauncherListener(listener: CryoLauncherListener) { if (!disposed) launcherListeners.addIfAbsent(listener) }
         override fun removeLauncherListener(listener: CryoLauncherListener) { launcherListeners.remove(listener) }
-    }
+    
+        // ---------------------------------------------------------------- API 3
+
+        override fun addModpack(modpack: com.russoviller.cryogenic.cmod.api.CryoModpack) {
+            require(Regex("[A-Za-z0-9_.-]{1,64}").matches(modpack.id)) { "Invalid modpack id: \"${modpack.id}\"" }
+            val platform = modpack.platform
+            require(platform == com.russoviller.cryogenic.cmod.api.CryoModpack.CURSEFORGE ||
+                platform == com.russoviller.cryogenic.cmod.api.CryoModpack.MODRINTH ||
+                platform == com.russoviller.cryogenic.cmod.api.CryoModpack.URL) { "Unknown platform: $platform" }
+            val target = modpack.target?.trim().orEmpty()
+            require(target.isNotEmpty() && target.length <= 2048) { "Empty modpack target" }
+            if (platform == com.russoviller.cryogenic.cmod.api.CryoModpack.URL) {
+                require(target.startsWith("https://", ignoreCase = true)) { "Modpack links must use https://" }
+            }
+            runOnUiThread {
+                if (disposed || mod.info.id !in running) return@runOnUiThread
+                val index = modpacks.indexOfFirst { it.modId == mod.info.id && it.pack.id == modpack.id }
+                if (index < 0 && modpacks.count { it.modId == mod.info.id } >= 20) {
+                    log("addModpack ignored: max 20 modpacks per mod")
+                    return@runOnUiThread
+                }
+                val entry = CmodModpackEntry(mod.info.id, mod.info.name, mod.icon, modpack)
+                if (index >= 0) modpacks[index] = entry else modpacks.add(entry)
+            }
+        }
+
+        override fun removeModpack(id: String) {
+            runOnUiThread { modpacks.removeAll { it.modId == mod.info.id && it.pack.id == id } }
+        }
+}
 }

@@ -1597,7 +1597,6 @@
     <string name="cryo_web_downloads">Nedlastinger</string>
     <string name="cryo_web_arrows">Cryogenic pilpakke</string>
     <string name="cryo_web_wallpapers">CryogenicLauncher-forhåndsinnstillinger</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic og annet</string>
     <string name="cryo_web_projects">Annet</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1891,6 +1890,7 @@
     <string name="cryo_fm_tools_open">Verktøy</string>
     <string name="cryo_hud_title">Dine HUD-er</string>
     <string name="cryo_hud_count">%d lagrede oppsett</string>
+    <string name="cryo_hud_official">Offisiell</string>
     <string name="cryo_hud_active">AKTIV</string>
     <string name="cryo_hud_selected">VALGT OPPSETT</string>
     <string name="cryo_wardrobe_title">Garderobe</string>
@@ -3102,4 +3102,21 @@
     <string name="hude_bedrock_title">Bedrock-knapper</string>
     <string name="hude_bedrock_hint">Knapper fra PojaRush sin Bedrock-HUD. Trykk på en for å legge den til i gjeldende lag. Bildene kommer fra PojaRush-bildemappen.</string>
     <string name="hude_bedrock_add_all">Legg til alle</string>
+    <string name="cryo_optim_official">Offisiell modpakke</string>
+    <string name="cryo_optim_zalith_desc">Optimaliseringsmodpakke for telefoner, fra RussoViller.</string>
+    <string name="cryo_optim_mods_section">Fra CryoMods</string>
+    <string name="cryo_optim_mods_empty">Ingen optimaliserings-CryoMod er aktiv. CryoMods kan legge til modpakker her.</string>
+    <string name="cryo_optim_by">av %1$s</string>
+    <string name="cryo_optim_direct_link">Direkte lenke</string>
+    <string name="cryo_optim_downloading">Laster ned %1$s…</string>
+    <string name="cryo_optim_download_failed">Kunne ikke laste ned modpakken: %1$s</string>
+    <string name="cryo_gmods_empty">Ingen CryoMod med funksjoner i spillet er aktiv. Installer en under Innstillinger › Launcher-mods.</string>
+    <string name="cryo_gmods_restart">Start på nytt</string>
+    <string name="cryo_gmods_failed">Kunne ikke starte: %1$s</string>
+    <string name="cryo_gmods_show">Vis på skjermen</string>
+    <string name="cryo_gmods_widgets">Widgeter</string>
+    <string name="cryo_gmods_actions">Handlinger</string>
+    <string name="cryo_gmods_windows">Åpne vinduer</string>
+    <string name="cryo_gmods_focus">Vis</string>
+    <string name="cryo_gmods_close">Lukk</string>
 </resources>

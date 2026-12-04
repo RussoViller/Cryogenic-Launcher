@@ -1596,7 +1596,6 @@
     <string name="cryo_web_downloads">Tải xuống</string>
     <string name="cryo_web_arrows">Gói Mũi Tên Cryogenic</string>
     <string name="cryo_web_wallpapers">Cài đặt sẵn CryogenicLauncher</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic và khác</string>
     <string name="cryo_web_projects">Khác</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1890,6 +1889,7 @@
     <string name="cryo_fm_tools_open">Công cụ</string>
     <string name="cryo_hud_title">HUD của bạn</string>
     <string name="cryo_hud_count">%d bố cục đã lưu</string>
+    <string name="cryo_hud_official">Chính thức</string>
     <string name="cryo_hud_active">ĐANG DÙNG</string>
     <string name="cryo_hud_selected">BỐ CỤC ĐÃ CHỌN</string>
     <string name="cryo_wardrobe_title">Tủ đồ</string>
@@ -3101,4 +3101,21 @@
     <string name="hude_bedrock_title">Nút Bedrock</string>
     <string name="hude_bedrock_hint">Các nút của HUD Bedrock PojaRush. Chạm để thêm vào lớp hiện tại. Hình lấy từ thư mục hình của PojaRush.</string>
     <string name="hude_bedrock_add_all">Thêm tất cả</string>
+    <string name="cryo_optim_official">Modpack chính thức</string>
+    <string name="cryo_optim_zalith_desc">Modpack tối ưu cho điện thoại, của RussoViller.</string>
+    <string name="cryo_optim_mods_section">Từ CryoMods</string>
+    <string name="cryo_optim_mods_empty">Chưa bật CryoMod tối ưu nào. CryoMods có thể thêm modpack vào đây.</string>
+    <string name="cryo_optim_by">bởi %1$s</string>
+    <string name="cryo_optim_direct_link">Liên kết trực tiếp</string>
+    <string name="cryo_optim_downloading">Đang tải %1$s…</string>
+    <string name="cryo_optim_download_failed">Không thể tải modpack: %1$s</string>
+    <string name="cryo_gmods_empty">Chưa bật CryoMod nào có tính năng trong game. Cài trong Cài đặt › Mod của Launcher.</string>
+    <string name="cryo_gmods_restart">Khởi động lại</string>
+    <string name="cryo_gmods_failed">Khởi động thất bại: %1$s</string>
+    <string name="cryo_gmods_show">Hiện trên màn hình</string>
+    <string name="cryo_gmods_widgets">Widget</string>
+    <string name="cryo_gmods_actions">Hành động</string>
+    <string name="cryo_gmods_windows">Cửa sổ đang mở</string>
+    <string name="cryo_gmods_focus">Hiện</string>
+    <string name="cryo_gmods_close">Đóng</string>
 </resources>

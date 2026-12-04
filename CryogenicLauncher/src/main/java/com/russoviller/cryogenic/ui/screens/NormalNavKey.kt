@@ -195,6 +195,8 @@ sealed interface NormalNavKey : TitledNavKey {
 
     /** 搜索整合包屏幕 */
     @Serializable data object SearchModPack : NormalNavKey
+    /** Aba Otimização: modpack oficial + modpacks oferecidos pelos CryoMods */
+    @Serializable data object OptimizationPacks : NormalNavKey
     /** 搜索模组屏幕 */
     @Serializable data object SearchMod : NormalNavKey
     /** 搜索资源包屏幕 */

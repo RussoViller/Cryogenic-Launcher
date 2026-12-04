@@ -1597,7 +1597,6 @@
     <string name="cryo_web_downloads">Downloads</string>
     <string name="cryo_web_arrows">Cryogenic Pijlenpakket</string>
     <string name="cryo_web_wallpapers">CryogenicLauncher-presets</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic en overig</string>
     <string name="cryo_web_projects">Overig</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1891,6 +1890,7 @@
     <string name="cryo_fm_tools_open">Hulpmiddelen</string>
     <string name="cryo_hud_title">Jouw HUD\'s</string>
     <string name="cryo_hud_count">%d opgeslagen indelingen</string>
+    <string name="cryo_hud_official">Officieel</string>
     <string name="cryo_hud_active">ACTIEF</string>
     <string name="cryo_hud_selected">GESELECTEERDE INDELING</string>
     <string name="cryo_wardrobe_title">Garderobe</string>
@@ -3102,4 +3102,21 @@
     <string name="hude_bedrock_title">Bedrock-knoppen</string>
     <string name="hude_bedrock_hint">Knoppen van de Bedrock-HUD van PojaRush. Tik op een knop om hem aan de huidige laag toe te voegen. Afbeeldingen komen uit de PojaRush-afbeeldingenmap.</string>
     <string name="hude_bedrock_add_all">Alles toevoegen</string>
+    <string name="cryo_optim_official">Officieel modpack</string>
+    <string name="cryo_optim_zalith_desc">Optimalisatie-modpack voor telefoons, van RussoViller.</string>
+    <string name="cryo_optim_mods_section">Van CryoMods</string>
+    <string name="cryo_optim_mods_empty">Geen optimalisatie-CryoMod actief. CryoMods kunnen hier modpacks toevoegen.</string>
+    <string name="cryo_optim_by">van %1$s</string>
+    <string name="cryo_optim_direct_link">Directe link</string>
+    <string name="cryo_optim_downloading">%1$s downloaden…</string>
+    <string name="cryo_optim_download_failed">Kon het modpack niet downloaden: %1$s</string>
+    <string name="cryo_gmods_empty">Geen CryoMod met functies in het spel actief. Installeer er een via Instellingen › Launcher-mods.</string>
+    <string name="cryo_gmods_restart">Herstarten</string>
+    <string name="cryo_gmods_failed">Starten mislukt: %1$s</string>
+    <string name="cryo_gmods_show">Tonen op scherm</string>
+    <string name="cryo_gmods_widgets">Widgets</string>
+    <string name="cryo_gmods_actions">Acties</string>
+    <string name="cryo_gmods_windows">Open vensters</string>
+    <string name="cryo_gmods_focus">Tonen</string>
+    <string name="cryo_gmods_close">Sluiten</string>
 </resources>

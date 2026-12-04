@@ -241,7 +241,6 @@ private val webSections = listOf(
     WebSection("zalith", R.drawable.ic_sports_esports_filled, R.string.cryo_web_launchers),
     WebSection("setas", R.drawable.ic_mouse_filled, R.string.cryo_web_arrows),
     WebSection("wall", R.drawable.ic_image_filled, R.string.cryo_web_wallpapers),
-    WebSection("hud", R.drawable.ic_touch_app_filled, R.string.cryo_web_hud),
     WebSection("social", R.drawable.ic_share_filled, R.string.cryo_web_social),
     WebSection("discord", R.drawable.ic_chat_info, R.string.cryo_web_discord, RV_DISCORD_URL)
 )

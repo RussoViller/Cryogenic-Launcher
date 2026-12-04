@@ -1,5 +1,13 @@
 # ❄️ Cryogenic Launcher — r1.8.1
 
+Updates:
+- CryoMods (API 3):
+  - Floating widgets and windows in the game
+  - CryoMods button in the Cryo-Mode menu
+  - Optimization modpacks from CryoMods
+- HUD:
+  - Russo HUD Cryogenic built in as the official HUD
+
 Adjustments:
 - Liquid Glass:
   - New Liquid Glass cutscene (shooting star and your character)

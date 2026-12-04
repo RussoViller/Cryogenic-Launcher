@@ -91,7 +91,7 @@ sealed interface NestedNavKey {
         init {
             backStack.addIfEmpty(
                 if (optimization) {
-                    NormalNavKey.DownloadAssets(Platform.CURSEFORGE, OPTIMIZATION_MODPACK_ID, PlatformClasses.MOD_PACK)
+                    NormalNavKey.OptimizationPacks
                 } else {
                     NormalNavKey.SearchModPack
                 }

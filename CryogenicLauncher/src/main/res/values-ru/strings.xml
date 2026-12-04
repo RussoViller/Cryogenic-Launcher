@@ -1596,7 +1596,6 @@
     <string name="cryo_web_downloads">Загрузки</string>
     <string name="cryo_web_arrows">Пак стрелок Cryogenic</string>
     <string name="cryo_web_wallpapers">Пресеты CryogenicLauncher</string>
-    <string name="cryo_web_hud">Russo HUD Cryogenic</string>
     <string name="cryo_web_launchers">Cryogenic и другое</string>
     <string name="cryo_web_projects">Другое</string>
     <string name="cryo_web_discord">Discord</string>
@@ -1890,6 +1889,7 @@
     <string name="cryo_fm_tools_open">Инструменты</string>
     <string name="cryo_hud_title">Ваши HUD</string>
     <string name="cryo_hud_count">Сохранено раскладок: %d</string>
+    <string name="cryo_hud_official">Официальный</string>
     <string name="cryo_hud_active">АКТИВНА</string>
     <string name="cryo_hud_selected">ВЫБРАННАЯ РАСКЛАДКА</string>
     <string name="cryo_wardrobe_title">Гардероб</string>
@@ -3101,4 +3101,21 @@
     <string name="hude_bedrock_title">Кнопки Bedrock</string>
     <string name="hude_bedrock_hint">Кнопки HUD Bedrock из PojaRush. Нажмите, чтобы добавить на текущий слой. Картинки берутся из папки изображений PojaRush.</string>
     <string name="hude_bedrock_add_all">Добавить все</string>
+    <string name="cryo_optim_official">Официальная сборка</string>
+    <string name="cryo_optim_zalith_desc">Сборка для оптимизации на телефонах от RussoViller.</string>
+    <string name="cryo_optim_mods_section">Из CryoMods</string>
+    <string name="cryo_optim_mods_empty">Нет активных CryoMod для оптимизации. CryoMods могут добавлять сюда сборки.</string>
+    <string name="cryo_optim_by">от %1$s</string>
+    <string name="cryo_optim_direct_link">Прямая ссылка</string>
+    <string name="cryo_optim_downloading">Загрузка %1$s…</string>
+    <string name="cryo_optim_download_failed">Не удалось загрузить сборку: %1$s</string>
+    <string name="cryo_gmods_empty">Нет активных CryoMod с функциями в игре. Установите их в Настройки › Моды лаунчера.</string>
+    <string name="cryo_gmods_restart">Перезапустить</string>
+    <string name="cryo_gmods_failed">Ошибка запуска: %1$s</string>
+    <string name="cryo_gmods_show">Показывать на экране</string>
+    <string name="cryo_gmods_widgets">Виджеты</string>
+    <string name="cryo_gmods_actions">Действия</string>
+    <string name="cryo_gmods_windows">Открытые окна</string>
+    <string name="cryo_gmods_focus">Показать</string>
+    <string name="cryo_gmods_close">Закрыть</string>
 </resources>
