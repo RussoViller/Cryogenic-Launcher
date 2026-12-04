@@ -23,8 +23,10 @@ import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.game.download.assets.platform.Platform
 import com.russoviller.cryogenic.game.download.assets.platform.PlatformSortField
-import com.russoviller.cryogenic.ui.screens.content.download.DownloadCategoryRail
-import com.russoviller.cryogenic.ui.screens.content.download.DownloadRailItem
+import com.russoviller.cryogenic.ui.components.CryoTab
+import com.russoviller.cryogenic.ui.components.CryoTabStrip
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverCard
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverCommandBar
 import org.junit.Rule
@@ -49,11 +51,11 @@ class R181DiscoverPreview {
         com.russoviller.cryogenic.path.PathManager.refreshPaths(app)
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                Row(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF1B2B44), Color(0xFF0A1220), Color(0xFF3A4B66))))) {
+                Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF1B2B44), Color(0xFF0A1220), Color(0xFF3A4B66))))) {
                     val names = listOf("Minecraft", "Otimização", "Mods", "Shaders", "ModPack", "Texturas", "Mundos")
                     val icons = listOf(R.drawable.ic_sports_esports_outlined, R.drawable.ic_bolt, R.drawable.ic_extension_outlined, R.drawable.ic_lightbulb, R.drawable.ic_package_2_outlined, R.drawable.ic_format_paint_outlined, R.drawable.ic_public)
-                    DownloadCategoryRail(items = names.mapIndexed { i, n -> DownloadRailItem(icons[i], n, i == 2) {} })
-                    Column(Modifier.weight(1f).padding(start = 12.dp, top = 10.dp, end = 12.dp)) {
+                    CryoTabStrip(tabs = names.mapIndexed { i, n -> CryoTab({ Icon(painterResource(icons[i]), null) }, n, i == 2, {}) })
+                    Column(Modifier.weight(1f).padding(start = 12.dp, top = 4.dp, end = 12.dp)) {
                         DiscoverCommandBar(
                             modifier = Modifier.fillMaxWidth(),
                             searchName = "", onSearchNameChange = {}, onSearch = {},
@@ -62,7 +64,7 @@ class R181DiscoverPreview {
                             activeFilters = 2, filtersOpen = false, onToggleFilters = {}
                         )
                         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            DiscoverCard(Modifier.weight(1f), Platform.MODRINTH, "Fabric API", "Lightweight and modular API providing common hooks and intercompatibility measures utilized by mods using the Fabric toolchain.", null, "modmuss50", 295_000_000, null, null, false, true, {}, {})
+                            DiscoverCard(Modifier.weight(1f), Platform.MODRINTH, "Fabric API", "Lightweight and modular API providing common hooks and intercompatibility measures utilized by mods using the Fabric toolchain.", null, "modmuss50", 295_000_000, null, null, false, true, {}, {}, bannerUrl = null)
                             DiscoverCard(Modifier.weight(1f), Platform.MODRINTH, "Sodium", "A high-performance rendering engine replacement for Minecraft, which greatly improves frame rates.", null, "jellysquid3", 259_000_000, null, null, true, false, {}, {})
                             DiscoverCard(Modifier.weight(1f), Platform.CURSEFORGE, "Iris Shaders", "A modern shader pack loader for Minecraft intended to be compatible with existing OptiFine shader packs.", null, "coderbot", 120_000_000, null, null, false, false, {}, {})
                         }

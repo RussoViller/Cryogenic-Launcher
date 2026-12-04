@@ -108,6 +108,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.russoviller.cryogenic.game.version.installed.VersionThumbs
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.game.addons.modloader.ModLoader
 import com.russoviller.cryogenic.game.path.GamePath
@@ -1127,12 +1128,13 @@ fun rememberVersionAccent(version: Version): Color {
         else -> CryoGlassColors.Ice
     }
     val iconFile = remember(version) { version.getVersionIconFile() }
-    val stamp = iconFile.takeIf { it.exists() }?.let { "${it.absolutePath}:${it.lastModified()}" }
+    val stamp = iconFile.takeIf { it.exists() }?.let { "${it.absolutePath}:${it.lastModified()}:${it.length()}" }
     val color by produceState<Color?>(stamp?.let { versionAccentCache[it]?.let(::Color) }, stamp) {
         if (stamp == null) { value = null; return@produceState }
         versionAccentCache[stamp]?.let { value = Color(it); return@produceState }
         value = withContext(Dispatchers.IO) {
-            runCatching { accentFromImage(iconFile) }.getOrNull()
+            //usa a miniatura (a mesma que o cartão carrega), não o arquivo original
+            runCatching { accentFromImage(VersionThumbs.resolve(iconFile, stamp)) }.getOrNull()
         }?.also { versionAccentCache[stamp] = it.toArgb() }
     }
     return color ?: fallback
@@ -1408,34 +1410,41 @@ fun VersionIconImage(
     //mostra a imagem antiga depois de trocar o ícone da versão
     val iconFile = remember(version) { version?.getVersionIconFile() }
     val stamp = iconFile?.takeIf { it.exists() }?.let { "${it.absolutePath}:${it.lastModified()}:${it.length()}" }
-    val model = remember(version, refreshKey, stamp) {
-        if (iconFile != null && stamp != null) {
-            coil3.request.ImageRequest.Builder(context)
-                .data(iconFile)
-                .memoryCacheKey(stamp)
-                .diskCachePolicy(coil3.request.CachePolicy.DISABLED)
-                .build()
-        } else defaultIcon
+    //Carrega a miniatura (gerada uma vez no cache), não a imagem original inteira
+    val shown by produceState(stamp?.let { VersionThumbs.cached(it) }, stamp, refreshKey) {
+        if (stamp == null || iconFile == null) { value = null; return@produceState }
+        VersionThumbs.cached(stamp)?.let { value = it; return@produceState }
+        value = withContext(Dispatchers.IO) { VersionThumbs.resolve(iconFile, stamp) }
     }
 
-    when (model) {
-        is Painter -> {
-            Image(
-                painter = model,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = if (fill) modifier.padding(14.dp) else modifier
-            )
-        }
-        else -> {
-            AsyncImage(
-                model = model,
-                contentDescription = null,
-                contentScale = if (fill) ContentScale.Crop else ContentScale.Fit,
-                modifier = modifier
-            )
-        }
+    if (stamp == null) {
+        Image(
+            painter = defaultIcon,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = if (fill) modifier.padding(14.dp) else modifier
+        )
+        return
     }
+    val file = shown
+    if (file == null) {
+        //gerando a miniatura: espaço reservado, sem piscar o ícone padrão
+        Box(modifier = modifier)
+        return
+    }
+    val model = remember(file, stamp, refreshKey) {
+        coil3.request.ImageRequest.Builder(context)
+            .data(file)
+            .memoryCacheKey("vthumb:$stamp")
+            .diskCachePolicy(coil3.request.CachePolicy.DISABLED)
+            .build()
+    }
+    AsyncImage(
+        model = model,
+        contentDescription = null,
+        contentScale = if (fill) ContentScale.Crop else ContentScale.Fit,
+        modifier = modifier
+    )
 }
 
 /**

@@ -215,6 +215,9 @@ class ModrinthSearchResult(
 
         override fun platformIconUrl(): String? = iconUrl
 
+        override fun platformBannerUrl(): String? =
+            featuredGallery?.takeIf { it.isNotBlank() } ?: gallery?.firstOrNull { it.isNotBlank() }
+
         override fun platformDownloadCount(): Long = downloads
 
         override fun platformFollows(): Long = follows

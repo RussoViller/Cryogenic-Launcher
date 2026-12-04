@@ -1653,6 +1653,7 @@ fun ChangeSkinDialog(
         //fundo escurecido atrás da janela: o que está atrás não atrapalha
         WardrobeWindowBackdrop()
         val liquid = com.russoviller.cryogenic.ui.components.cryoLiquid
+        val skinsGrid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
         Row(
             modifier = Modifier
                 .padding(all = 14.dp)
@@ -1672,7 +1673,8 @@ fun ChangeSkinDialog(
                 cape = previewCape,
                 arm = previewArm,
                 frozen = frozen,
-                paused = showMcSkins || showOfflineCapes || showCapeSelector || showMsCapes
+                paused = showMcSkins || showOfflineCapes || showCapeSelector || showMsCapes,
+                busy = skinsGrid.isScrollInProgress
             )
 
             //direita: conta, Baixar Skins / Capas, skins salvas, aplicar
@@ -1875,11 +1877,12 @@ fun ChangeSkinDialog(
                     } else {
                         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                             modifier = Modifier.weight(1f).fillMaxWidth(),
+                            state = skinsGrid,
                             columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(92.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(library.size, key = { library[it].file.absolutePath }) { index ->
+                            items(library.size, key = { library[it].file.absolutePath }, contentType = { "skin" }) { index ->
                                 val entry = library[index]
                                 WardrobeSkinCard(
                                     entry = entry,
@@ -2494,8 +2497,19 @@ private fun WardrobeBigButton(
     }
 }
 
+/** Miniaturas já montadas (rolar a lista não decodifica a skin de novo). */
+private val skinFrontCache = android.util.LruCache<String, ImageBitmap>(160)
+
+private fun skinFrontKey(file: File, slim: Boolean) = "${file.absolutePath}:${file.lastModified()}:${file.length()}:$slim"
+
 /** Frente da skin (corpo inteiro, 16 x 32 px) para os cartões das skins salvas. */
-private fun skinFrontBitmap(file: File, slim: Boolean): ImageBitmap? = runCatching {
+private fun skinFrontBitmap(file: File, slim: Boolean): ImageBitmap? {
+    val key = skinFrontKey(file, slim)
+    skinFrontCache.get(key)?.let { return it }
+    return buildSkinFrontBitmap(file, slim)?.also { skinFrontCache.put(key, it) }
+}
+
+private fun buildSkinFrontBitmap(file: File, slim: Boolean): ImageBitmap? = runCatching {
     val src = android.graphics.BitmapFactory.decodeFile(file.absolutePath) ?: return@runCatching null
     val modern = src.height >= 64
     val out = android.graphics.Bitmap.createBitmap(16, 32, android.graphics.Bitmap.Config.ARGB_8888)
@@ -2537,8 +2551,9 @@ private fun WardrobeSkinCard(
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val body by produceState<ImageBitmap?>(null, entry.file, entry.model) {
-        value = withContext(Dispatchers.IO) { skinFrontBitmap(entry.file, entry.model == SkinModelType.ALEX) }
+    val slim = entry.model == SkinModelType.ALEX
+    val body by produceState(skinFrontCache.get(skinFrontKey(entry.file, slim)), entry.file, entry.model) {
+        if (value == null) value = withContext(Dispatchers.IO) { skinFrontBitmap(entry.file, slim) }
     }
     val shape = RoundedCornerShape(20.dp)
     Box(modifier = Modifier.fillMaxWidth().height(136.dp)) {

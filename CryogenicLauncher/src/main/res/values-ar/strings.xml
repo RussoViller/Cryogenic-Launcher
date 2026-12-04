@@ -2101,7 +2101,7 @@
     <string name="cryo_donate_afdian_summary">خارج البرازيل، خاصة في آسيا؟ ادعم عبر afdian باستخدام Alipay أو WeChat Pay.</string>
     <string name="cryo_donate_afdian_step1">اختر خطة أو اكتب مبلغًا في الصفحة المجاورة.</string>
     <string name="cryo_donate_afdian_step2">ادفع عبر Alipay أو WeChat Pay.</string>
-    <string name="cryo_donate_afdian_step3">يظهر اسمك في الداعمين الحاليين خلال 3 أيام.</string>
+    <string name="cryo_donate_afdian_step3">يظهر اسمك في الداعمين الحاليين خلال يوم واحد.</string>
     <string name="cryo_donate_afdian_note">يبقى كل دعم في قائمة داعمي المشغّل لمدة 30 يومًا. شكرًا لك!</string>
     <string name="cryo_sponsors_title">الداعمون الحاليون</string>
     <string name="cryo_sponsors_count">داعم نشط</string>
@@ -2110,7 +2110,7 @@
     <string name="cryo_sponsors_offline">تعذر تحميل القائمة الآن.</string>
     <string name="cryo_sponsors_loading">جارٍ التحميل…</string>
     <string name="cryo_sponsors_until">حتى %1$s</string>
-    <string name="cryo_sponsors_next">يتحدّث كل 3 أيام · التالي في %1$s</string>
+    <string name="cryo_sponsors_next">يتحدّث كل يوم الساعة 13:00 (UTC-3) · التالي في %1$s</string>
     <string name="cryo_sponsors_support">ادعم</string>
     <string name="cryo_sponsors_close">إغلاق</string>
     <string name="cryo_sponsors_view">عرض</string>
@@ -3135,4 +3135,18 @@
     <string name="cryo_wardrobe_import_png">استيراد PNG</string>
     <string name="cryo_discover_filters">عوامل التصفية</string>
     <string name="cryo_theme_chocolate">شوكولاتة</string>
+    <string name="cryo_secondary_account_title">حساب الشاشة الثانوية</string>
+    <string name="cryo_secondary_account_desc">لا يستخدم أبدًا حساب اللعبة الرئيسية (%1$s).</string>
+    <string name="cryo_secondary_account_none">اختر أو أنشئ حسابًا للعبة الثانوية.</string>
+    <string name="cryo_secondary_account_offline">إنشاء دون اتصال</string>
+    <string name="cryo_secondary_account_microsoft">تسجيل الدخول بـ Microsoft</string>
+    <string name="cryo_secondary_account_name_hint">اسم اللاعب</string>
+    <string name="cryo_secondary_account_create">إنشاء</string>
+    <string name="cryo_secondary_account_err_invalid">استخدم من 3 إلى 16 حرفًا أو رقمًا أو _.</string>
+    <string name="cryo_secondary_account_err_same">هذا اسم الحساب الرئيسي.</string>
+    <string name="cryo_secondary_account_err_exists">يوجد حساب بهذا الاسم بالفعل.</string>
+    <string name="cryo_secondary_account_logging">جارٍ تسجيل الدخول…</string>
+    <string name="cryo_secondary_account_login_failed">تعذّر تسجيل الدخول: %1$s</string>
+    <string name="cryo_secondary_account_only">للشاشة الثانوية فقط</string>
+    <string name="cryo_secondary_account_launcher">من المشغّل</string>
 </resources>

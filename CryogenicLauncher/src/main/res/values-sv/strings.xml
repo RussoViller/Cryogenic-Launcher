@@ -2101,7 +2101,7 @@
     <string name="cryo_donate_afdian_summary">Utanför Brasilien, särskilt i Asien? Stöd via afdian med Alipay eller WeChat Pay.</string>
     <string name="cryo_donate_afdian_step1">Välj en plan eller skriv ett belopp på sidan bredvid.</string>
     <string name="cryo_donate_afdian_step2">Betala med Alipay eller WeChat Pay.</string>
-    <string name="cryo_donate_afdian_step3">Ditt namn visas under Aktuella sponsorer inom 3 dagar.</string>
+    <string name="cryo_donate_afdian_step3">Ditt namn visas under Aktuella sponsorer inom 1 dag.</string>
     <string name="cryo_donate_afdian_note">Varje sponsring ligger kvar på launcherns sponsorlista i 30 dagar. Tack!</string>
     <string name="cryo_sponsors_title">Aktuella sponsorer</string>
     <string name="cryo_sponsors_count">aktiva sponsorer</string>
@@ -2110,7 +2110,7 @@
     <string name="cryo_sponsors_offline">Det gick inte att läsa in listan just nu.</string>
     <string name="cryo_sponsors_loading">Läser in…</string>
     <string name="cryo_sponsors_until">Till %1$s</string>
-    <string name="cryo_sponsors_next">Uppdateras var 3:e dag · nästa %1$s</string>
+    <string name="cryo_sponsors_next">Uppdateras varje dag kl. 13:00 (UTC-3) · nästa %1$s</string>
     <string name="cryo_sponsors_support">Stöd</string>
     <string name="cryo_sponsors_close">Stäng</string>
     <string name="cryo_sponsors_view">Visa</string>
@@ -3135,4 +3135,18 @@
     <string name="cryo_wardrobe_import_png">Importera PNG</string>
     <string name="cryo_discover_filters">Filter</string>
     <string name="cryo_theme_chocolate">Choklad</string>
+    <string name="cryo_secondary_account_title">Konto för sekundärskärmen</string>
+    <string name="cryo_secondary_account_desc">Använder aldrig huvudspelets konto (%1$s).</string>
+    <string name="cryo_secondary_account_none">Välj eller skapa ett konto för sekundärspelet.</string>
+    <string name="cryo_secondary_account_offline">Skapa offline</string>
+    <string name="cryo_secondary_account_microsoft">Logga in med Microsoft</string>
+    <string name="cryo_secondary_account_name_hint">Spelarnamn</string>
+    <string name="cryo_secondary_account_create">Skapa</string>
+    <string name="cryo_secondary_account_err_invalid">Använd 3 till 16 bokstäver, siffror eller _.</string>
+    <string name="cryo_secondary_account_err_same">Det är huvudkontots namn.</string>
+    <string name="cryo_secondary_account_err_exists">Det finns redan ett konto med det namnet.</string>
+    <string name="cryo_secondary_account_logging">Loggar in…</string>
+    <string name="cryo_secondary_account_login_failed">Kunde inte logga in: %1$s</string>
+    <string name="cryo_secondary_account_only">Endast sekundärskärm</string>
+    <string name="cryo_secondary_account_launcher">Från Launcher</string>
 </resources>

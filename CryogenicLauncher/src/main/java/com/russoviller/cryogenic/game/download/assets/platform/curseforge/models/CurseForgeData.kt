@@ -337,6 +337,9 @@ class CurseForgeData(
 
     override fun platformIconUrl(): String? = logo?.url
 
+    override fun platformBannerUrl(): String? =
+        screenshots.firstOrNull()?.let { it.url.takeIf { u -> u.isNotBlank() } ?: it.thumbnailUrl.takeIf { u -> u.isNotBlank() } }
+
     override fun platformDownloadCount(): Long = downloadCount
 
     override fun platformFollows(): Long? = null

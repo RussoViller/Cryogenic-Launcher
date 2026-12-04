@@ -17,7 +17,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import com.russoviller.cryogenic.game.account.microsoft.MicrosoftWebLogin
 
-class MicrosoftLoginActivity : ComponentActivity() {
+open class MicrosoftLoginActivity : ComponentActivity() {
     private var done = false
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -87,5 +87,17 @@ class MicrosoftLoginActivity : ComponentActivity() {
             MicrosoftWebLogin.deliverError(null)
         }
         super.onDestroy()
+    }
+}
+
+/**
+ * Mesmo login da Microsoft, no processo do jogo (:game): usado pela tela secundária para entrar com
+ * outra conta sem sair do jogo. O código volta para o MicrosoftWebLogin deste processo.
+ */
+class MicrosoftLoginGameActivity : MicrosoftLoginActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        //o WebView do processo do jogo usa uma pasta própria (dois processos não dividem a mesma)
+        com.russoviller.cryogenic.streamer.prepareWebViewProcess()
+        super.onCreate(savedInstanceState)
     }
 }

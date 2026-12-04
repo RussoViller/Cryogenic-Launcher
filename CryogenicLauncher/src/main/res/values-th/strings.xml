@@ -2100,7 +2100,7 @@
     <string name="cryo_donate_afdian_summary">อยู่นอกบราซิล โดยเฉพาะในเอเชีย? สนับสนุนผ่าน afdian ด้วย Alipay หรือ WeChat Pay</string>
     <string name="cryo_donate_afdian_step1">เลือกแพ็กเกจหรือพิมพ์จำนวนเงินในหน้าข้าง ๆ</string>
     <string name="cryo_donate_afdian_step2">ชำระเงินด้วย Alipay หรือ WeChat Pay</string>
-    <string name="cryo_donate_afdian_step3">ชื่อของคุณจะปรากฏในผู้สนับสนุนปัจจุบันภายใน 3 วัน</string>
+    <string name="cryo_donate_afdian_step3">ชื่อของคุณจะปรากฏในผู้สนับสนุนปัจจุบันภายใน 1 วัน</string>
     <string name="cryo_donate_afdian_note">การสนับสนุนแต่ละครั้งจะอยู่ในรายชื่อผู้สนับสนุนของ Launcher เป็นเวลา 30 วัน ขอบคุณ!</string>
     <string name="cryo_sponsors_title">ผู้สนับสนุนปัจจุบัน</string>
     <string name="cryo_sponsors_count">ผู้สนับสนุนที่ใช้งานอยู่</string>
@@ -2109,7 +2109,7 @@
     <string name="cryo_sponsors_offline">ไม่สามารถโหลดรายชื่อได้ในขณะนี้</string>
     <string name="cryo_sponsors_loading">กำลังโหลด…</string>
     <string name="cryo_sponsors_until">ถึง %1$s</string>
-    <string name="cryo_sponsors_next">อัปเดตทุก 3 วัน · ครั้งถัดไป %1$s</string>
+    <string name="cryo_sponsors_next">อัปเดตทุกวันเวลา 13:00 (UTC-3) · ครั้งถัดไป %1$s</string>
     <string name="cryo_sponsors_support">สนับสนุน</string>
     <string name="cryo_sponsors_close">ปิด</string>
     <string name="cryo_sponsors_view">ดู</string>
@@ -3134,4 +3134,18 @@
     <string name="cryo_wardrobe_import_png">นำเข้า PNG</string>
     <string name="cryo_discover_filters">ตัวกรอง</string>
     <string name="cryo_theme_chocolate">ช็อกโกแลต</string>
+    <string name="cryo_secondary_account_title">บัญชีหน้าจอที่สอง</string>
+    <string name="cryo_secondary_account_desc">ไม่ใช้บัญชีของเกมหลัก (%1$s) เด็ดขาด</string>
+    <string name="cryo_secondary_account_none">เลือกหรือสร้างบัญชีสำหรับเกมที่สอง</string>
+    <string name="cryo_secondary_account_offline">สร้างแบบออฟไลน์</string>
+    <string name="cryo_secondary_account_microsoft">เข้าสู่ระบบด้วย Microsoft</string>
+    <string name="cryo_secondary_account_name_hint">ชื่อผู้เล่น</string>
+    <string name="cryo_secondary_account_create">สร้าง</string>
+    <string name="cryo_secondary_account_err_invalid">ใช้ตัวอักษร ตัวเลข หรือ _ 3 ถึง 16 ตัว</string>
+    <string name="cryo_secondary_account_err_same">นี่คือชื่อของบัญชีหลัก</string>
+    <string name="cryo_secondary_account_err_exists">มีบัญชีชื่อนี้อยู่แล้ว</string>
+    <string name="cryo_secondary_account_logging">กำลังเข้าสู่ระบบ…</string>
+    <string name="cryo_secondary_account_login_failed">เข้าสู่ระบบไม่ได้: %1$s</string>
+    <string name="cryo_secondary_account_only">เฉพาะหน้าจอที่สอง</string>
+    <string name="cryo_secondary_account_launcher">จาก Launcher</string>
 </resources>

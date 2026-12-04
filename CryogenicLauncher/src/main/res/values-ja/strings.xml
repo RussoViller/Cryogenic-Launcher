@@ -2100,7 +2100,7 @@
     <string name="cryo_donate_afdian_summary">ブラジル国外、特にアジアの方は afdian から Alipay や WeChat Pay で支援できます。</string>
     <string name="cryo_donate_afdian_step1">横のページでプランを選ぶか金額を入力してください。</string>
     <string name="cryo_donate_afdian_step2">Alipay または WeChat Pay で支払います。</string>
-    <string name="cryo_donate_afdian_step3">3日以内に「現在のスポンサー」に名前が表示されます。</string>
+    <string name="cryo_donate_afdian_step3">1日以内に「現在のスポンサー」に名前が表示されます。</string>
     <string name="cryo_donate_afdian_note">支援は30日間、Launcher のスポンサー一覧に表示されます。ありがとうございます！</string>
     <string name="cryo_sponsors_title">現在のスポンサー</string>
     <string name="cryo_sponsors_count">人のスポンサー</string>
@@ -2109,7 +2109,7 @@
     <string name="cryo_sponsors_offline">今は一覧を読み込めませんでした。</string>
     <string name="cryo_sponsors_loading">読み込み中…</string>
     <string name="cryo_sponsors_until">%1$s まで</string>
-    <string name="cryo_sponsors_next">3日ごとに更新 · 次回 %1$s</string>
+    <string name="cryo_sponsors_next">毎日 13:00 (UTC-3) に更新 · 次回 %1$s</string>
     <string name="cryo_sponsors_support">支援する</string>
     <string name="cryo_sponsors_close">閉じる</string>
     <string name="cryo_sponsors_view">表示</string>
@@ -3134,4 +3134,18 @@
     <string name="cryo_wardrobe_import_png">PNGを読み込む</string>
     <string name="cryo_discover_filters">フィルター</string>
     <string name="cryo_theme_chocolate">チョコレート</string>
+    <string name="cryo_secondary_account_title">サブ画面のアカウント</string>
+    <string name="cryo_secondary_account_desc">メインゲームのアカウント（%1$s）は使いません。</string>
+    <string name="cryo_secondary_account_none">サブゲーム用のアカウントを選ぶか作成してください。</string>
+    <string name="cryo_secondary_account_offline">オフラインで作成</string>
+    <string name="cryo_secondary_account_microsoft">Microsoft でサインイン</string>
+    <string name="cryo_secondary_account_name_hint">プレイヤー名</string>
+    <string name="cryo_secondary_account_create">作成</string>
+    <string name="cryo_secondary_account_err_invalid">3〜16 文字の英数字か _ を使ってください。</string>
+    <string name="cryo_secondary_account_err_same">それはメインアカウントの名前です。</string>
+    <string name="cryo_secondary_account_err_exists">その名前のアカウントは既にあります。</string>
+    <string name="cryo_secondary_account_logging">サインイン中…</string>
+    <string name="cryo_secondary_account_login_failed">サインインできません: %1$s</string>
+    <string name="cryo_secondary_account_only">サブ画面専用</string>
+    <string name="cryo_secondary_account_launcher">ランチャーから</string>
 </resources>

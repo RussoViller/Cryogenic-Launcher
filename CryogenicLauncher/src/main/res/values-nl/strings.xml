@@ -2101,7 +2101,7 @@
     <string name="cryo_donate_afdian_summary">Buiten Brazilië, vooral in Azië? Steun via afdian met Alipay of WeChat Pay.</string>
     <string name="cryo_donate_afdian_step1">Kies een abonnement of typ een bedrag op de pagina hiernaast.</string>
     <string name="cryo_donate_afdian_step2">Betaal met Alipay of WeChat Pay.</string>
-    <string name="cryo_donate_afdian_step3">Je naam verschijnt binnen 3 dagen bij Huidige sponsors.</string>
+    <string name="cryo_donate_afdian_step3">Je naam verschijnt binnen 1 dag bij Huidige sponsors.</string>
     <string name="cryo_donate_afdian_note">Elke sponsoring staat 30 dagen op de sponsorlijst van de launcher. Bedankt!</string>
     <string name="cryo_sponsors_title">Huidige sponsors</string>
     <string name="cryo_sponsors_count">actieve sponsors</string>
@@ -2110,7 +2110,7 @@
     <string name="cryo_sponsors_offline">Kan de lijst nu niet laden.</string>
     <string name="cryo_sponsors_loading">Laden…</string>
     <string name="cryo_sponsors_until">Tot %1$s</string>
-    <string name="cryo_sponsors_next">Elke 3 dagen bijgewerkt · volgende op %1$s</string>
+    <string name="cryo_sponsors_next">Elke dag om 13:00 (UTC-3) bijgewerkt · volgende op %1$s</string>
     <string name="cryo_sponsors_support">Steunen</string>
     <string name="cryo_sponsors_close">Sluiten</string>
     <string name="cryo_sponsors_view">Bekijken</string>
@@ -3135,4 +3135,18 @@
     <string name="cryo_wardrobe_import_png">PNG importeren</string>
     <string name="cryo_discover_filters">Filters</string>
     <string name="cryo_theme_chocolate">Chocolade</string>
+    <string name="cryo_secondary_account_title">Account van het tweede scherm</string>
+    <string name="cryo_secondary_account_desc">Gebruikt nooit het account van het hoofdspel (%1$s).</string>
+    <string name="cryo_secondary_account_none">Kies of maak een account voor het tweede spel.</string>
+    <string name="cryo_secondary_account_offline">Offline maken</string>
+    <string name="cryo_secondary_account_microsoft">Inloggen met Microsoft</string>
+    <string name="cryo_secondary_account_name_hint">Spelernaam</string>
+    <string name="cryo_secondary_account_create">Maken</string>
+    <string name="cryo_secondary_account_err_invalid">Gebruik 3 tot 16 letters, cijfers of _.</string>
+    <string name="cryo_secondary_account_err_same">Dat is de naam van het hoofdaccount.</string>
+    <string name="cryo_secondary_account_err_exists">Er bestaat al een account met die naam.</string>
+    <string name="cryo_secondary_account_logging">Inloggen…</string>
+    <string name="cryo_secondary_account_login_failed">Inloggen mislukt: %1$s</string>
+    <string name="cryo_secondary_account_only">Alleen tweede scherm</string>
+    <string name="cryo_secondary_account_launcher">Uit de Launcher</string>
 </resources>

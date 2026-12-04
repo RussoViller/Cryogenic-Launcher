@@ -2101,7 +2101,7 @@
     <string name="cryo_donate_afdian_summary">Utan Brasilíu, sérstaklega í Asíu? Styrktu gegnum afdian með Alipay eða WeChat Pay.</string>
     <string name="cryo_donate_afdian_step1">Veldu áskrift eða sláðu inn upphæð á síðunni hér við hliðina.</string>
     <string name="cryo_donate_afdian_step2">Greiddu með Alipay eða WeChat Pay.</string>
-    <string name="cryo_donate_afdian_step3">Nafnið þitt birtist í Núverandi styrktaraðilar innan 3 daga.</string>
+    <string name="cryo_donate_afdian_step3">Nafnið þitt birtist í Núverandi styrktaraðilar innan 1 dags.</string>
     <string name="cryo_donate_afdian_note">Hver styrkur helst á styrktarlista ræsiforritsins í 30 daga. Takk!</string>
     <string name="cryo_sponsors_title">Núverandi styrktaraðilar</string>
     <string name="cryo_sponsors_count">virkir styrktaraðilar</string>
@@ -2110,7 +2110,7 @@
     <string name="cryo_sponsors_offline">Ekki tókst að hlaða listanum núna.</string>
     <string name="cryo_sponsors_loading">Hleður…</string>
     <string name="cryo_sponsors_until">Til %1$s</string>
-    <string name="cryo_sponsors_next">Uppfærist á 3 daga fresti · næst %1$s</string>
+    <string name="cryo_sponsors_next">Uppfærist daglega kl. 13:00 (UTC-3) · næst %1$s</string>
     <string name="cryo_sponsors_support">Styrkja</string>
     <string name="cryo_sponsors_close">Loka</string>
     <string name="cryo_sponsors_view">Skoða</string>
@@ -3135,4 +3135,18 @@
     <string name="cryo_wardrobe_import_png">Flytja inn PNG</string>
     <string name="cryo_discover_filters">Síur</string>
     <string name="cryo_theme_chocolate">Súkkulaði</string>
+    <string name="cryo_secondary_account_title">Aðgangur aukaskjás</string>
+    <string name="cryo_secondary_account_desc">Notar aldrei aðgang aðalleiksins (%1$s).</string>
+    <string name="cryo_secondary_account_none">Veldu eða búðu til aðgang fyrir aukaleikinn.</string>
+    <string name="cryo_secondary_account_offline">Búa til án nets</string>
+    <string name="cryo_secondary_account_microsoft">Skrá inn með Microsoft</string>
+    <string name="cryo_secondary_account_name_hint">Nafn leikmanns</string>
+    <string name="cryo_secondary_account_create">Búa til</string>
+    <string name="cryo_secondary_account_err_invalid">Notaðu 3 til 16 stafi, tölur eða _.</string>
+    <string name="cryo_secondary_account_err_same">Þetta er nafn aðalaðgangsins.</string>
+    <string name="cryo_secondary_account_err_exists">Aðgangur með þessu nafni er þegar til.</string>
+    <string name="cryo_secondary_account_logging">Skrái inn…</string>
+    <string name="cryo_secondary_account_login_failed">Innskráning tókst ekki: %1$s</string>
+    <string name="cryo_secondary_account_only">Aðeins aukaskjár</string>
+    <string name="cryo_secondary_account_launcher">Úr Launcher</string>
 </resources>

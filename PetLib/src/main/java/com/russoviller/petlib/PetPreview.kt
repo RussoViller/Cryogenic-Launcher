@@ -60,6 +60,11 @@ fun PetPreview(
     modifier: Modifier = Modifier,
     tapReaction: PetTapReaction = PetTapReaction.Squash,
     dragYaw: Boolean = true,
+    /**
+     * Escala do buffer de renderização (0,4 a 1). Abaixo de 1 o rasterizador desenha menos pixels e o
+     * TextureView amplia a imagem na tela: bem mais leve em prévias grandes.
+     */
+    renderScale: Float = 1f,
 ) {
     val gestureModifier = Modifier.let {
         if (tapReaction != PetTapReaction.None) it.then(Modifier.pointerInput(controller, tapReaction) {
@@ -110,7 +115,7 @@ fun PetPreview(
         if (view == null) {
             onDispose { }
         } else {
-            val listener = TextureLifecycle(controller)
+            val listener = TextureLifecycle(controller, renderScale.coerceIn(0.4f, 1f))
             view.surfaceTextureListener = listener
             // 视图附着即渲染、分离即停止：窗口分离时宿主会废弃底层缓冲队列，
             // 该信号不依赖导航实现与生命周期分发，是停帧的最后防线。
@@ -164,18 +169,31 @@ fun PetPreview(
     }
 }
 
-private class TextureLifecycle(private val controller: PetController) :
+private class TextureLifecycle(
+    private val controller: PetController,
+    private val renderScale: Float = 1f
+) :
     TextureView.SurfaceTextureListener {
     private var surface: Surface? = null
 
+    /** Tamanho do buffer: o tamanho da view vezes a escala (o TextureView amplia na tela). */
+    private fun scaled(st: SurfaceTexture, width: Int, height: Int): Pair<Int, Int> {
+        if (renderScale >= 1f || width <= 0 || height <= 0) return width to height
+        val w = (width * renderScale).toInt().coerceAtLeast(1)
+        val h = (height * renderScale).toInt().coerceAtLeast(1)
+        st.setDefaultBufferSize(w, h)
+        return w to h
+    }
+
     fun ensureAttached(st: SurfaceTexture, width: Int, height: Int) {
+        val (w, h) = scaled(st, width, height)
         val existing = surface
         if (existing != null) {
-            controller.attachSurface(existing, width, height)
+            controller.attachSurface(existing, w, h)
         } else {
             Surface(st).let { wrapped ->
                 surface = wrapped
-                controller.attachSurface(wrapped, width, height)
+                controller.attachSurface(wrapped, w, h)
             }
         }
     }
@@ -185,7 +203,8 @@ private class TextureLifecycle(private val controller: PetController) :
     }
 
     override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) {
-        controller.updateSurfaceSize(width, height)
+        val (w, h) = scaled(st, width, height)
+        controller.updateSurfaceSize(w, h)
     }
 
     override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {

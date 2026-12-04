@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -374,13 +375,32 @@ fun WardrobeCharacter(
     cape: ByteArray?,
     arm: ArmModel?,
     frozen: Boolean,
-    paused: Boolean
+    paused: Boolean,
+    /** Outra parte da tela está rolando: a prévia baixa o FPS para não disputar a CPU. */
+    busy: Boolean = false
 ) {
-    BoxWithConstraints(modifier = modifier) {
-        //o personagem ocupa ~88% da altura da coluna
-        val modelH = (maxHeight * 0.88f).coerceAtMost(maxWidth * 1.6f)
+    //Girando/tocando: 60 FPS. Parado (só a animação de respirar): 30 FPS.
+    var touching by remember { mutableStateOf(false) }
+    BoxWithConstraints(
+        modifier = modifier.pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    touching = event.changes.any { it.pressed }
+                }
+            }
+        }
+    ) {
+        //o personagem ocupa ~84% da altura da coluna
+        val modelH = (maxHeight * 0.845f).coerceAtMost(maxWidth * 1.55f)
         val viewSize = modelH / MODEL_HEIGHT_FRACTION
         val feetY = maxHeight * 0.95f
+        //Rasterizador na CPU: o buffer fica com no máx. ~760 px de lado e o TextureView amplia
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val renderScale = remember(viewSize, density) {
+            val px = with(density) { viewSize.toPx() }
+            if (px <= 0f) 1f else (760f / px).coerceIn(0.5f, 1f)
+        }
         PetModelView(
             modifier = Modifier
                 .requiredSize(viewSize)
@@ -392,10 +412,15 @@ fun WardrobeCharacter(
             animation = if (frozen) null else PetAnimation.Idle,
             tapReaction = PetTapReaction.Squash,
             gazeEnabled = false,
-            maxFps = 60,
+            maxFps = when {
+                touching -> 60
+                busy -> 20
+                else -> 30
+            },
             superSample = 1f,
             threadCap = 3,
-            paused = paused
+            paused = paused,
+            renderScale = renderScale
         )
     }
 }

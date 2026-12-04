@@ -84,6 +84,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.game.renderer.Renderers
 import com.russoviller.cryogenic.game.secondary.SecondaryGame
+import com.russoviller.cryogenic.game.secondary.SecondaryAccounts
+import com.russoviller.cryogenic.game.account.Account
+import com.russoviller.cryogenic.game.account.isLocalAccount
+import com.russoviller.cryogenic.game.account.isMicrosoftAccount
+import com.russoviller.cryogenic.game.account.microsoftLoginDetached
+import com.russoviller.cryogenic.game.account.refreshMicrosoftDetached
+import kotlinx.coroutines.launch
 import com.russoviller.cryogenic.game.version.installed.Version
 import com.russoviller.cryogenic.game.version.installed.VersionsManager
 import com.russoviller.cryogenic.setting.AllSettings
@@ -141,6 +148,10 @@ fun SecondaryVersionPanel(
     }
     var ram by remember { mutableIntStateOf(SecondaryGame.clampRam(AllSettings.cryoSecondaryRam.getValue(), total)) }
     val renderer = remember { runCatching { Renderers.getCurrentRenderer() }.getOrNull() }
+    var accountId by remember { mutableStateOf(AllSettings.cryoSecondaryAccount.getValue()) }
+    var accountsVersion by remember { mutableIntStateOf(0) }
+    var starting by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val phase = SecondaryGame.phase
     val listState = rememberLazyListState()
 
@@ -306,6 +317,16 @@ fun SecondaryVersionPanel(
         }
 
         item {
+            SecondaryAccountCard(
+                main = SecondaryGame.mainAccount,
+                selectedId = accountId,
+                onSelected = { accountId = it.uniqueUUID },
+                refreshKey = accountsVersion,
+                onChanged = { accountsVersion++ }
+            )
+        }
+
+        item {
             Text(
                 stringResource(R.string.cryo_secondary_versions),
                 style = MaterialTheme.typography.labelLarge,
@@ -341,19 +362,53 @@ fun SecondaryVersionPanel(
 
         item {
             val target = candidates.firstOrNull { it.getVersionName() == selected }
-            val account = SecondaryGame.mainAccount
+            //nunca a conta do jogo principal: só a conta escolhida para a tela secundária
+            val account = remember(accountId, accountsVersion) {
+                SecondaryAccounts.selected(SecondaryGame.mainAccount)
+            }
+            if (account == null) {
+                Text(
+                    stringResource(R.string.cryo_secondary_account_none),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CryoDanger,
+                    modifier = Modifier.padding(start = 6.dp)
+                )
+            }
             SecondaryButton(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                text = stringResource(R.string.cryo_secondary_start),
+                text = stringResource(if (starting) R.string.cryo_secondary_account_logging else R.string.cryo_secondary_start),
                 icon = R.drawable.ic_play_arrow_filled,
                 filled = true,
-                enabled = target != null && account != null && renderer != null,
+                enabled = target != null && account != null && renderer != null && !starting,
                 onClick = {
                     if (target != null && account != null && renderer != null) {
                         AllSettings.cryoSecondaryVersion.save(target.getVersionName())
                         AllSettings.cryoSecondaryRam.save(ram)
-                        SecondaryGame.start(context, target, account, ram, renderer.getUniqueIdentifier())
-                        closeScreen()
+                        val launch = {
+                            SecondaryGame.start(context, target, account, ram, renderer.getUniqueIdentifier())
+                            closeScreen()
+                        }
+                        val expired = account.isMicrosoftAccount() &&
+                            System.currentTimeMillis() > account.expiresAt - 5 * 60 * 1000
+                        if (!expired) {
+                            launch()
+                        } else {
+                            //token vencido: renova antes (sem isso o servidor recusa a entrada)
+                            starting = true
+                            scope.launch {
+                                val ok = runCatching { account.refreshMicrosoftDetached() }
+                                    .onSuccess { SecondaryAccounts.update(account) }
+                                    .onFailure { t ->
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            context.getString(R.string.cryo_secondary_account_login_failed, t.message ?: t.javaClass.simpleName),
+                                            android.widget.Toast.LENGTH_LONG
+                                        ).show()
+                                    }.isSuccess
+                                starting = false
+                                if (ok) launch()
+                            }
+                        }
                     }
                 }
             )
@@ -428,6 +483,218 @@ private fun SecondaryVersionRow(
             ) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(CryoGlassColors.Deep))
             }
+        }
+    }
+}
+
+/**
+ * Conta da tela secundária: escolhe uma conta do Launcher (menos a principal) ou cria uma só para
+ * ela (offline ou outra Microsoft).
+ */
+@Composable
+private fun SecondaryAccountCard(
+    main: Account?,
+    selectedId: String,
+    onSelected: (Account) -> Unit,
+    refreshKey: Int,
+    onChanged: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val launcherAccounts by com.russoviller.cryogenic.game.account.AccountsManager.accountsFlow.collectAsState()
+    val list = remember(main, refreshKey, launcherAccounts) { SecondaryAccounts.candidates(main) }
+    var creating by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<Int?>(null) }
+    var logging by remember { mutableStateOf(false) }
+
+    SecondaryCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_person_outlined), null, Modifier.size(20.dp), tint = CryoGlassColors.Ice)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(R.string.cryo_secondary_account_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Text(
+            stringResource(R.string.cryo_secondary_account_desc, main?.username ?: "--"),
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.65f)
+        )
+        Spacer(Modifier.height(8.dp))
+        list.forEach { account ->
+            val selected = account.uniqueUUID == selectedId
+            val own = remember(account, refreshKey) { SecondaryAccounts.isOwn(account) }
+            val shape = RoundedCornerShape(14.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+                    .clip(shape)
+                    .background(
+                        if (selected) Brush.horizontalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.30f), CryoGlassColors.Aurora.copy(alpha = 0.12f)))
+                        else Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.03f)))
+                    )
+                    .border(1.dp, if (selected) CryoGlassColors.Ice else Color.White.copy(alpha = 0.12f), shape)
+                    .clickable {
+                        SecondaryAccounts.select(account)
+                        onSelected(account)
+                    }
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(if (selected) CryoGlassColors.Ice else Color.White.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        account.username.take(1).uppercase(),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Black,
+                        color = if (selected) CryoGlassColors.Deep else Color.White
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        account.username,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        (if (account.isMicrosoftAccount()) "Microsoft" else if (account.isLocalAccount()) "Offline" else (account.otherBaseUrl ?: "")) +
+                            " · " + stringResource(if (own) R.string.cryo_secondary_account_only else R.string.cryo_secondary_account_launcher),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.6f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (own) {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(CryoDanger.copy(alpha = 0.18f))
+                            .border(1.dp, CryoDanger.copy(alpha = 0.7f), CircleShape)
+                            .clickable {
+                                SecondaryAccounts.remove(account)
+                                onChanged()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(painterResource(R.drawable.ic_close), null, Modifier.size(14.dp), tint = CryoDanger)
+                    }
+                }
+            }
+        }
+        if (creating) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.foundation.text.BasicTextField(
+                    value = name,
+                    onValueChange = { name = it.take(16); error = null },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(CryoGlassColors.Ice),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.3f))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.6f), CircleShape)
+                        .padding(horizontal = 16.dp),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.fillMaxSize()) {
+                            if (name.isEmpty()) {
+                                Text(
+                                    stringResource(R.string.cryo_secondary_account_name_hint),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.White.copy(alpha = 0.45f)
+                                )
+                            }
+                            inner()
+                        }
+                    }
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.cryo_secondary_account_create),
+                    icon = R.drawable.ic_add,
+                    filled = true,
+                    onClick = {
+                        val (result, account) = SecondaryAccounts.addOffline(name, main)
+                        error = when (result) {
+                            SecondaryAccounts.OfflineResult.OK -> null
+                            SecondaryAccounts.OfflineResult.SAME_AS_MAIN -> R.string.cryo_secondary_account_err_same
+                            SecondaryAccounts.OfflineResult.EXISTS -> R.string.cryo_secondary_account_err_exists
+                            else -> R.string.cryo_secondary_account_err_invalid
+                        }
+                        if (account != null) {
+                            creating = false
+                            name = ""
+                            onSelected(account)
+                            onChanged()
+                        }
+                    }
+                )
+            }
+            error?.let {
+                Text(
+                    stringResource(it),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CryoDanger,
+                    modifier = Modifier.padding(start = 8.dp, top = 4.dp)
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SecondaryButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.cryo_secondary_account_offline),
+                icon = R.drawable.ic_add,
+                onClick = { creating = !creating; error = null }
+            )
+            SecondaryButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(if (logging) R.string.cryo_secondary_account_logging else R.string.cryo_secondary_account_microsoft),
+                icon = R.drawable.ic_person_outlined,
+                enabled = !logging,
+                onClick = {
+                    logging = true
+                    scope.launch {
+                        runCatching { microsoftLoginDetached(context) }
+                            .onSuccess { account ->
+                                if (SecondaryAccounts.isSameAsMain(account, main)) {
+                                    android.widget.Toast.makeText(context, R.string.cryo_secondary_account_err_same, android.widget.Toast.LENGTH_LONG).show()
+                                } else {
+                                    SecondaryAccounts.addMicrosoft(account)
+                                    onSelected(account)
+                                    onChanged()
+                                }
+                            }
+                            .onFailure { t ->
+                                if (t !is kotlinx.coroutines.CancellationException) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        context.getString(R.string.cryo_secondary_account_login_failed, t.message ?: t.javaClass.simpleName),
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            }
+                        logging = false
+                    }
+                }
+            )
         }
     }
 }

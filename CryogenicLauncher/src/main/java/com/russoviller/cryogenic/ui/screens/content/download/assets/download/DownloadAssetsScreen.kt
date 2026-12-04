@@ -713,6 +713,7 @@ private fun ProjectInfo(
                     val summary = remember { project.platformSummary() }
                     val urls = remember(classes) { project.platformUrls(classes) }
                     val screenshots = remember { project.platformScreenshots() }
+                    val bannerUrl = remember { project.platformBannerUrl() }
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -721,10 +722,21 @@ private fun ProjectInfo(
                     ) {
                         //图标、标题、简介
                         item {
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                            if (bannerUrl != null) {
+                                com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverBanner(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(150.dp),
+                                    bannerUrl = bannerUrl,
+                                    requestWidth = 1400,
+                                    requestHeight = 420
+                                )
+                            }
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 32.dp),
+                                    .padding(top = if (bannerUrl != null) 96.dp else 32.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Box(
@@ -739,7 +751,7 @@ private fun ProjectInfo(
                                 ) {
                                     AssetsIcon(
                                         modifier = Modifier.clip(shape = RoundedCornerShape(14.dp)),
-                                        size = 76.dp,
+                                        size = 92.dp,
                                         iconUrl = iconUrl
                                     )
                                 }
@@ -766,6 +778,7 @@ private fun ProjectInfo(
                                         )
                                     }
                                 }
+                            }
                             }
                         }
 

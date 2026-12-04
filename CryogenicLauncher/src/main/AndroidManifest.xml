@@ -120,6 +120,14 @@
             android:screenOrientation="sensorLandscape"
             android:theme="@style/AppTheme.Cryogenic"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation|uiMode" />
+        <!-- Login da Microsoft no processo do jogo (conta só da tela secundária) -->
+        <activity
+            android:name=".ui.activities.MicrosoftLoginGameActivity"
+            android:process=":game"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/AppTheme.Cryogenic"
+            android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation|uiMode" />
 
         <activity
             android:name=".ui.activities.MainActivity"

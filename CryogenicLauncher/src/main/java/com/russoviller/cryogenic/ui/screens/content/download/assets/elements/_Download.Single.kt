@@ -617,7 +617,7 @@ private fun AssetsUnavailableDependencyItem(
             ) {
                 AssetsIcon(
                     modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
-                    size = 48.dp,
+                    size = 56.dp,
                     iconUrl = null
                 )
                 Text(
@@ -686,7 +686,7 @@ private fun AssetsVersionDependencyItem(
             ) {
                 AssetsIcon(
                     modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
-                    size = 48.dp,
+                    size = 56.dp,
                     iconUrl = iconUrl
                 )
                 Spacer(modifier = Modifier.weight(1f))

@@ -51,6 +51,7 @@ import com.russoviller.cryogenic.viewmodel.ErrorViewModel
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ensureActive
 import okhttp3.Request
 import okhttp3.Response
@@ -260,6 +261,43 @@ suspend fun Account.refreshMicrosoft(
         this.username = newAcc.username
         this.refreshToken = newAcc.refreshToken
         this.xUid = newAcc.xUid
+    }
+}
+
+/**
+ * Login da Microsoft só para a tela secundária: devolve a conta sem salvar na lista do Launcher.
+ */
+suspend fun microsoftLoginDetached(context: Context): Account = withContext(Dispatchers.IO) {
+    val code = MicrosoftWebLogin.requestCode(context)
+    val (accessToken, refreshToken) = MicrosoftWebLogin.exchangeCode(code)
+    microsoftAuth(
+        AuthType.Access,
+        refreshToken,
+        accessToken,
+        coroutineContext = coroutineContext,
+        updateProgress = {},
+        updateMessage = {},
+    )
+}
+
+/** Renova o token de uma conta Microsoft sem Task (tela secundária). */
+suspend fun Account.refreshMicrosoftDetached() = withContext(Dispatchers.IO) {
+    val newAcc = microsoftAuth(
+        AuthType.Refresh,
+        refreshToken,
+        accessToken,
+        coroutineContext = coroutineContext,
+        updateProgress = {},
+        updateMessage = {},
+    )
+    this@refreshMicrosoftDetached.apply {
+        this.accessToken = newAcc.accessToken
+        this.clientToken = newAcc.clientToken
+        this.profileId = newAcc.profileId
+        this.username = newAcc.username
+        this.refreshToken = newAcc.refreshToken
+        this.xUid = newAcc.xUid
+        this.expiresAt = newAcc.expiresAt
     }
 }
 

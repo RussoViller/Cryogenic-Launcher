@@ -2101,7 +2101,7 @@
     <string name="cryo_donate_afdian_summary">Spoza Brazylii, zwłaszcza z Azji? Wesprzyj przez afdian za pomocą Alipay lub WeChat Pay.</string>
     <string name="cryo_donate_afdian_step1">Wybierz plan lub wpisz kwotę na stronie obok.</string>
     <string name="cryo_donate_afdian_step2">Zapłać przez Alipay lub WeChat Pay.</string>
-    <string name="cryo_donate_afdian_step3">Twoja nazwa pojawi się w Obecnych sponsorach w ciągu 3 dni.</string>
+    <string name="cryo_donate_afdian_step3">Twoja nazwa pojawi się w Obecnych sponsorach w ciągu 1 dnia.</string>
     <string name="cryo_donate_afdian_note">Każde wsparcie zostaje na liście sponsorów launchera przez 30 dni. Dziękujemy!</string>
     <string name="cryo_sponsors_title">Obecni sponsorzy</string>
     <string name="cryo_sponsors_count">aktywnych sponsorów</string>
@@ -2110,7 +2110,7 @@
     <string name="cryo_sponsors_offline">Nie udało się teraz wczytać listy.</string>
     <string name="cryo_sponsors_loading">Wczytywanie…</string>
     <string name="cryo_sponsors_until">Do %1$s</string>
-    <string name="cryo_sponsors_next">Aktualizacja co 3 dni · następna %1$s</string>
+    <string name="cryo_sponsors_next">Aktualizacja codziennie o 13:00 (UTC-3) · następna %1$s</string>
     <string name="cryo_sponsors_support">Wesprzyj</string>
     <string name="cryo_sponsors_close">Zamknij</string>
     <string name="cryo_sponsors_view">Zobacz</string>
@@ -3135,4 +3135,18 @@
     <string name="cryo_wardrobe_import_png">Importuj PNG</string>
     <string name="cryo_discover_filters">Filtry</string>
     <string name="cryo_theme_chocolate">Czekolada</string>
+    <string name="cryo_secondary_account_title">Konto drugiego ekranu</string>
+    <string name="cryo_secondary_account_desc">Nigdy nie używa konta głównej gry (%1$s).</string>
+    <string name="cryo_secondary_account_none">Wybierz lub utwórz konto dla drugiej gry.</string>
+    <string name="cryo_secondary_account_offline">Utwórz offline</string>
+    <string name="cryo_secondary_account_microsoft">Zaloguj przez Microsoft</string>
+    <string name="cryo_secondary_account_name_hint">Nazwa gracza</string>
+    <string name="cryo_secondary_account_create">Utwórz</string>
+    <string name="cryo_secondary_account_err_invalid">Użyj od 3 do 16 liter, cyfr lub _.</string>
+    <string name="cryo_secondary_account_err_same">To nazwa konta głównego.</string>
+    <string name="cryo_secondary_account_err_exists">Konto o tej nazwie już istnieje.</string>
+    <string name="cryo_secondary_account_logging">Logowanie…</string>
+    <string name="cryo_secondary_account_login_failed">Nie udało się zalogować: %1$s</string>
+    <string name="cryo_secondary_account_only">Tylko drugi ekran</string>
+    <string name="cryo_secondary_account_launcher">Z Launchera</string>
 </resources>

@@ -175,6 +175,13 @@ private class LensNode(var cornerRadius: Dp) : Modifier.Node(), DrawModifierNode
         //quadro, em todos os painéis da página. Durante a troca a lente só acompanha passos
         //maiores que LENS_STEP, e acerta a posição exata quando a página termina de entrar.
         if (hasOrigin && com.russoviller.cryogenic.utils.animation.SwapClock.isSwapping(now)) {
+            //Estilos que escalam/giram os itens (Gelatina, Zoom, Girar, Quicar) mexem a posição em
+            //todo quadro: a lente fica parada durante a entrada e só acerta no fim (refazer shader +
+            //desfoque de todos os painéis a cada quadro era o que travava a troca de página)
+            if (lensFrozenDuringSwap()) {
+                scheduleSettle()
+                return
+            }
             val step = LENS_STEP_DP * requireDensityScale()
             if (kotlin.math.abs(position.x - origin.x) < step && kotlin.math.abs(position.y - origin.y) < step) {
                 scheduleSettle()
@@ -256,7 +263,17 @@ private class LensNode(var cornerRadius: Dp) : Modifier.Node(), DrawModifierNode
 }
 
 /** Passo mínimo (dp) para a lente acompanhar um vidro em movimento durante a troca de página. */
-private const val LENS_STEP_DP = 6f
+private const val LENS_STEP_DP = 12f
+
+private fun lensFrozenDuringSwap(): Boolean = runCatching {
+    when (com.russoviller.cryogenic.setting.AllSettings.cryoTransitionStyle.getValue()) {
+        com.russoviller.cryogenic.setting.enums.CryoTransitionStyle.JELLY,
+        com.russoviller.cryogenic.setting.enums.CryoTransitionStyle.ZOOM,
+        com.russoviller.cryogenic.setting.enums.CryoTransitionStyle.FLIP,
+        com.russoviller.cryogenic.setting.enums.CryoTransitionStyle.BOUNCE -> true
+        else -> false
+    }
+}.getOrDefault(false)
 
 /**
  * Efeitos da lente reaproveitados: o shader AGSL era compilado de novo para cada painel que

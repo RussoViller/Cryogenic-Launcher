@@ -184,15 +184,15 @@ fun FavoriteProjectLayout(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(60.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(74.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .background(CryoGlassColors.Deep)
-                        .border(1.5.dp, Brush.linearGradient(listOf(ice, aurora)), RoundedCornerShape(16.dp)),
+                        .border(1.5.dp, Brush.linearGradient(listOf(ice, aurora)), RoundedCornerShape(18.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     AssetsIcon(
-                        modifier = Modifier.clip(RoundedCornerShape(13.dp)),
-                        size = 54.dp,
+                        modifier = Modifier.clip(RoundedCornerShape(15.dp)),
+                        size = 68.dp,
                         iconUrl = iconUrl
                     )
                 }

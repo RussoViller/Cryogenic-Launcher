@@ -2100,7 +2100,7 @@
     <string name="cryo_donate_afdian_summary">Di luar Brasil, terutama di Asia? Dukung lewat afdian dengan Alipay atau WeChat Pay.</string>
     <string name="cryo_donate_afdian_step1">Pilih paket atau ketik jumlah di halaman sebelah.</string>
     <string name="cryo_donate_afdian_step2">Bayar dengan Alipay atau WeChat Pay.</string>
-    <string name="cryo_donate_afdian_step3">Namamu muncul di Sponsor saat ini dalam 3 hari.</string>
+    <string name="cryo_donate_afdian_step3">Namamu muncul di Sponsor saat ini dalam 1 hari.</string>
     <string name="cryo_donate_afdian_note">Setiap dukungan tetap ada di daftar sponsor Launcher selama 30 hari. Terima kasih!</string>
     <string name="cryo_sponsors_title">Sponsor saat ini</string>
     <string name="cryo_sponsors_count">sponsor aktif</string>
@@ -2109,7 +2109,7 @@
     <string name="cryo_sponsors_offline">Daftar tidak dapat dimuat sekarang.</string>
     <string name="cryo_sponsors_loading">Memuat…</string>
     <string name="cryo_sponsors_until">Sampai %1$s</string>
-    <string name="cryo_sponsors_next">Diperbarui setiap 3 hari · berikutnya %1$s</string>
+    <string name="cryo_sponsors_next">Diperbarui setiap hari pukul 13:00 (UTC-3) · berikutnya %1$s</string>
     <string name="cryo_sponsors_support">Dukung</string>
     <string name="cryo_sponsors_close">Tutup</string>
     <string name="cryo_sponsors_view">Lihat</string>
@@ -3134,4 +3134,18 @@
     <string name="cryo_wardrobe_import_png">Impor PNG</string>
     <string name="cryo_discover_filters">Filter</string>
     <string name="cryo_theme_chocolate">Cokelat</string>
+    <string name="cryo_secondary_account_title">Akun layar kedua</string>
+    <string name="cryo_secondary_account_desc">Tidak pernah memakai akun game utama (%1$s).</string>
+    <string name="cryo_secondary_account_none">Pilih atau buat akun untuk game kedua.</string>
+    <string name="cryo_secondary_account_offline">Buat offline</string>
+    <string name="cryo_secondary_account_microsoft">Masuk dengan Microsoft</string>
+    <string name="cryo_secondary_account_name_hint">Nama pemain</string>
+    <string name="cryo_secondary_account_create">Buat</string>
+    <string name="cryo_secondary_account_err_invalid">Gunakan 3 sampai 16 huruf, angka, atau _.</string>
+    <string name="cryo_secondary_account_err_same">Itu nama akun utama.</string>
+    <string name="cryo_secondary_account_err_exists">Akun dengan nama itu sudah ada.</string>
+    <string name="cryo_secondary_account_logging">Masuk…</string>
+    <string name="cryo_secondary_account_login_failed">Tidak bisa masuk: %1$s</string>
+    <string name="cryo_secondary_account_only">Hanya layar kedua</string>
+    <string name="cryo_secondary_account_launcher">Dari Launcher</string>
 </resources>

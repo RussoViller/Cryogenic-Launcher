@@ -12,6 +12,10 @@ Updates:
   - Type the RAM amount in the version settings and in the modpack export
 - Themes:
   - New Chocolate color theme
+- Home:
+  - "Your versions" can switch between list and square cards
+- Secondary screen:
+  - Own account for the secondary game (offline or another Microsoft account)
 
 Adjustments:
 - Liquid Glass:
@@ -20,6 +24,15 @@ Adjustments:
   - Better brown support in the custom color (light, normal and dark brown)
 - Download:
   - New Download screens design
+  - Project banners and bigger icons
+- Versions:
+  - Version images load faster
+- Animations:
+  - Smoother transition styles
+- Top bar:
+  - Clock shows only the time
+- Sponsors:
+  - afdian sponsors update every day at 13:00
 - Wardrobe:
   - New wardrobe design
   - Minecraft.How removed from the skin sites

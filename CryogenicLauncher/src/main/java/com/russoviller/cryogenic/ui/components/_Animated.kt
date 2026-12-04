@@ -190,6 +190,8 @@ fun Modifier.animated(
     scaleX = sx
     scaleY = sy
     rotationX = rx
+    //Girar: câmera mais longe = menos distorção (o item não estica para fora da tela no meio do giro)
+    if (rx != 0f) cameraDistance = 16f * density
     alpha = if (fade) ctx.alphaProgress.value else 1f
     //Durante o esmaecimento, a transparência é aplicada direto em cada desenho, sem pintar o item
     //inteiro numa textura extra a cada quadro (o que pesava muito com vidros e desfoques dentro)

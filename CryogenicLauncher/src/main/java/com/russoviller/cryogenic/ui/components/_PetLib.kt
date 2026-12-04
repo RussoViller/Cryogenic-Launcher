@@ -97,6 +97,8 @@ fun PetModelView(
     paused: Boolean = false,
     /** Tempo (s) da passagem suave de uma animação para a outra (null = padrão, 0,2 s). */
     crossFadeSeconds: Float? = null,
+    /** Escala do buffer de renderização (menos pixels no rasterizador; a tela amplia). */
+    renderScale: Float = 1f,
 ) {
     val context = LocalContext.current
     val petController = remember {
@@ -159,6 +161,7 @@ fun PetModelView(
         controller = petController,
         modifier = modifier.onGloballyPositioned { previewBounds = it.boundsInWindow() },
         tapReaction = tapReaction,
-        dragYaw = dragYaw
+        dragYaw = dragYaw,
+        renderScale = renderScale
     )
 }

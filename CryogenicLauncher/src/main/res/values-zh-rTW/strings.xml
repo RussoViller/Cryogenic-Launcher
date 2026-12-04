@@ -2100,7 +2100,7 @@
     <string name="cryo_donate_afdian_summary">在巴西以外，尤其是亞洲？可以透過愛發電使用支付寶或微信支付贊助。</string>
     <string name="cryo_donate_afdian_step1">在旁邊的頁面選擇方案或輸入金額。</string>
     <string name="cryo_donate_afdian_step2">使用支付寶或微信支付付款。</string>
-    <string name="cryo_donate_afdian_step3">你的名字會在 3 天內出現在「目前的贊助者」中。</string>
+    <string name="cryo_donate_afdian_step3">你的名字會在 1 天內出現在「目前的贊助者」中。</string>
     <string name="cryo_donate_afdian_note">每次贊助都會在啟動器的贊助者名單中保留 30 天。謝謝你！</string>
     <string name="cryo_sponsors_title">目前的贊助者</string>
     <string name="cryo_sponsors_count">位贊助者</string>
@@ -2109,7 +2109,7 @@
     <string name="cryo_sponsors_offline">目前無法載入名單。</string>
     <string name="cryo_sponsors_loading">載入中…</string>
     <string name="cryo_sponsors_until">至 %1$s</string>
-    <string name="cryo_sponsors_next">每 3 天更新 · 下次 %1$s</string>
+    <string name="cryo_sponsors_next">每天 13:00 (UTC-3) 更新 · 下次 %1$s</string>
     <string name="cryo_sponsors_support">支持</string>
     <string name="cryo_sponsors_close">關閉</string>
     <string name="cryo_sponsors_view">查看</string>
@@ -3134,4 +3134,18 @@
     <string name="cryo_wardrobe_import_png">匯入 PNG</string>
     <string name="cryo_discover_filters">篩選</string>
     <string name="cryo_theme_chocolate">巧克力</string>
+    <string name="cryo_secondary_account_title">副螢幕帳號</string>
+    <string name="cryo_secondary_account_desc">絕不使用主遊戲的帳號（%1$s）。</string>
+    <string name="cryo_secondary_account_none">為副螢幕遊戲選擇或建立一個帳號。</string>
+    <string name="cryo_secondary_account_offline">建立離線帳號</string>
+    <string name="cryo_secondary_account_microsoft">用 Microsoft 登入</string>
+    <string name="cryo_secondary_account_name_hint">玩家名稱</string>
+    <string name="cryo_secondary_account_create">建立</string>
+    <string name="cryo_secondary_account_err_invalid">使用 3 到 16 個字母、數字或 _。</string>
+    <string name="cryo_secondary_account_err_same">這是主帳號的名稱。</string>
+    <string name="cryo_secondary_account_err_exists">已有同名帳號。</string>
+    <string name="cryo_secondary_account_logging">正在登入…</string>
+    <string name="cryo_secondary_account_login_failed">無法登入：%1$s</string>
+    <string name="cryo_secondary_account_only">僅副螢幕</string>
+    <string name="cryo_secondary_account_launcher">來自啟動器</string>
 </resources>

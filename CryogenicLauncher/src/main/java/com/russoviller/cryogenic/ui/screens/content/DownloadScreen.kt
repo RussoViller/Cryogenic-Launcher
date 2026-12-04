@@ -18,10 +18,6 @@
 
 package com.russoviller.cryogenic.ui.screens.content
 
-import com.russoviller.cryogenic.ui.screens.content.download.DownloadCategoryRail
-import com.russoviller.cryogenic.ui.screens.content.download.DownloadRailItem
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import com.russoviller.cryogenic.ui.components.CryoTab
 import com.russoviller.cryogenic.ui.components.CryoTabStrip
 import com.russoviller.cryogenic.ui.components.CryoRailItem
@@ -143,10 +139,9 @@ fun DownloadScreen(
         currentKey = backScreenViewModel.mainScreen.currentKey,
         useClassEquality = true
     ) { isVisible: Boolean ->
-        //Cryo Discover: trilho vertical de categorias à esquerda + conteúdo
-        Row(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
             TabMenu(
-                modifier = Modifier.fillMaxHeight(),
+                modifier = Modifier.fillMaxWidth(),
                 isVisible = isVisible,
                 backStack = key.backStack,
                 backScreenViewModel = backScreenViewModel,
@@ -158,13 +153,11 @@ fun DownloadScreen(
                 eventViewModel = eventViewModel,
                 modpackImportViewModel = modpackImportViewModel,
                 submitError = submitError,
-                modifier = Modifier.fillMaxHeight().weight(1f)
+                modifier = Modifier.fillMaxWidth().weight(1f)
             )
         }
     }
 }
-
-private class RailEntry(val key: TitledNavKey, val iconRes: Int, val textRes: Int)
 
 @Composable
 private fun TabMenu(
@@ -174,23 +167,23 @@ private fun TabMenu(
     backScreenViewModel: ScreenBackStackViewModel,
 ) {
     val downloadsList = listOf(
-        RailEntry(backScreenViewModel.downloadGameScreen, R.drawable.ic_sports_esports_outlined, R.string.download_category_game),
-        RailEntry(backScreenViewModel.downloadOptimizationScreen, R.drawable.ic_bolt, R.string.cryo_download_category_optimization).takeIf { Platform.CURSEFORGE.isEnabled },
-        RailEntry(backScreenViewModel.downloadModScreen, R.drawable.ic_extension_outlined, R.string.download_category_mod),
-        RailEntry(backScreenViewModel.downloadShadersScreen, R.drawable.ic_lightbulb, R.string.download_category_shaders),
-        RailEntry(backScreenViewModel.downloadModPackScreen, R.drawable.ic_package_2_outlined, R.string.download_category_modpack),
-        RailEntry(backScreenViewModel.downloadResourcePackScreen, R.drawable.ic_format_paint_outlined, R.string.download_category_resource_pack),
-        RailEntry(backScreenViewModel.downloadSavesScreen, R.drawable.ic_public, R.string.download_category_saves).takeIf { Platform.CURSEFORGE.isEnabled },
-        RailEntry(backScreenViewModel.downloadFavoritesScreen, R.drawable.ic_favorite_outlined, R.string.download_category_favorites),
-        RailEntry(NormalNavKey.SearchId, R.drawable.ic_card, R.string.download_category_by_id),
+        CategoryItem(backScreenViewModel.downloadGameScreen, { CategoryIcon(R.drawable.ic_sports_esports_outlined, R.string.download_category_game) }, R.string.download_category_game),
+        CategoryItem(backScreenViewModel.downloadOptimizationScreen, { CategoryIcon(R.drawable.ic_bolt, R.string.cryo_download_category_optimization) }, R.string.cryo_download_category_optimization).takeIf { Platform.CURSEFORGE.isEnabled },
+        CategoryItem(backScreenViewModel.downloadModScreen, { CategoryIcon(R.drawable.ic_extension_outlined, R.string.download_category_mod) }, R.string.download_category_mod),
+        CategoryItem(backScreenViewModel.downloadShadersScreen, { CategoryIcon(R.drawable.ic_lightbulb, R.string.download_category_shaders) }, R.string.download_category_shaders),
+        CategoryItem(backScreenViewModel.downloadModPackScreen, { CategoryIcon(R.drawable.ic_package_2_outlined, R.string.download_category_modpack) }, R.string.download_category_modpack),
+        CategoryItem(backScreenViewModel.downloadResourcePackScreen, { CategoryIcon(R.drawable.ic_format_paint_outlined, R.string.download_category_resource_pack) }, R.string.download_category_resource_pack),
+        CategoryItem(backScreenViewModel.downloadSavesScreen, { CategoryIcon(R.drawable.ic_public, R.string.download_category_saves) }, R.string.download_category_saves).takeIf { Platform.CURSEFORGE.isEnabled },
+        CategoryItem(backScreenViewModel.downloadFavoritesScreen, { CategoryIcon(R.drawable.ic_favorite_outlined, R.string.download_category_favorites) }, R.string.download_category_favorites),
+        CategoryItem(NormalNavKey.SearchId, { CategoryIcon(R.drawable.ic_card, R.string.download_category_by_id) }, R.string.download_category_by_id),
 ).filterNotNull()
 
     val ctx = rememberAnimatedContext(isVisible = isVisible)
-    DownloadCategoryRail(
-        modifier = modifier.animated(ctx, from = AnimatedDirection.Left),
-        items = downloadsList.map { item ->
-            DownloadRailItem(
-                iconRes = item.iconRes,
+    CryoTabStrip(
+        modifier = modifier.animated(ctx, from = AnimatedDirection.Top),
+        tabs = downloadsList.map { item ->
+            CryoTab(
+                icon = { item.icon() },
                 label = stringResource(item.textRes),
                 selected = backScreenViewModel.downloadScreen.currentKey == item.key,
                 onClick = { backStack.navigateOnce(item.key) }

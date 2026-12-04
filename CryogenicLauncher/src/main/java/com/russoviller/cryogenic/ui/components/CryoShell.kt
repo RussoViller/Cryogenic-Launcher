@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.graphicsLayer
@@ -523,13 +524,18 @@ fun CryoTabStrip(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CryoDockTab(index: Int, tab: CryoTab, blob: LiquidBlob? = null) {
     val fill by animateFloatAsState(if (tab.selected) 1f else 0f, label = "tab_fill")
     val interaction = remember { MutableInteractionSource() }
     val liquid = blob != null
+    //A aba escolhida sempre fica visível na faixa (rola sozinha até ela)
+    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(tab.selected) { if (tab.selected) runCatching { bring.bringIntoView() } }
     Row(
         modifier = Modifier
+            .then(Modifier.bringIntoViewRequester(bring))
             .liquidBlobTarget(blob, tab.selected)
             .height(36.dp)
             .cryoLiquidPress(interaction)

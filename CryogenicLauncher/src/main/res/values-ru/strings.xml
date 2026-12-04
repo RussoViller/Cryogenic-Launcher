@@ -2100,7 +2100,7 @@
     <string name="cryo_donate_afdian_summary">Вы не в Бразилии, особенно в Азии? Поддержите через afdian с помощью Alipay или WeChat Pay.</string>
     <string name="cryo_donate_afdian_step1">Выберите план или введите сумму на странице рядом.</string>
     <string name="cryo_donate_afdian_step2">Оплатите через Alipay или WeChat Pay.</string>
-    <string name="cryo_donate_afdian_step3">Ваше имя появится в разделе «Текущие спонсоры» в течение 3 дней.</string>
+    <string name="cryo_donate_afdian_step3">Ваше имя появится в разделе «Текущие спонсоры» в течение 1 дня.</string>
     <string name="cryo_donate_afdian_note">Каждая поддержка остаётся в списке спонсоров Launcher 30 дней. Спасибо!</string>
     <string name="cryo_sponsors_title">Текущие спонсоры</string>
     <string name="cryo_sponsors_count">активных спонсоров</string>
@@ -2109,7 +2109,7 @@
     <string name="cryo_sponsors_offline">Сейчас не удалось загрузить список.</string>
     <string name="cryo_sponsors_loading">Загрузка…</string>
     <string name="cryo_sponsors_until">До %1$s</string>
-    <string name="cryo_sponsors_next">Обновляется каждые 3 дня · следующее %1$s</string>
+    <string name="cryo_sponsors_next">Обновляется каждый день в 13:00 (UTC-3) · следующее %1$s</string>
     <string name="cryo_sponsors_support">Поддержать</string>
     <string name="cryo_sponsors_close">Закрыть</string>
     <string name="cryo_sponsors_view">Открыть</string>
@@ -3134,4 +3134,18 @@
     <string name="cryo_wardrobe_import_png">Импорт PNG</string>
     <string name="cryo_discover_filters">Фильтры</string>
     <string name="cryo_theme_chocolate">Шоколад</string>
+    <string name="cryo_secondary_account_title">Аккаунт второго экрана</string>
+    <string name="cryo_secondary_account_desc">Никогда не использует аккаунт основной игры (%1$s).</string>
+    <string name="cryo_secondary_account_none">Выберите или создайте аккаунт для второй игры.</string>
+    <string name="cryo_secondary_account_offline">Создать офлайн</string>
+    <string name="cryo_secondary_account_microsoft">Войти через Microsoft</string>
+    <string name="cryo_secondary_account_name_hint">Имя игрока</string>
+    <string name="cryo_secondary_account_create">Создать</string>
+    <string name="cryo_secondary_account_err_invalid">Используйте от 3 до 16 букв, цифр или _.</string>
+    <string name="cryo_secondary_account_err_same">Это имя основного аккаунта.</string>
+    <string name="cryo_secondary_account_err_exists">Аккаунт с таким именем уже есть.</string>
+    <string name="cryo_secondary_account_logging">Вход…</string>
+    <string name="cryo_secondary_account_login_failed">Не удалось войти: %1$s</string>
+    <string name="cryo_secondary_account_only">Только второй экран</string>
+    <string name="cryo_secondary_account_launcher">Из лаунчера</string>
 </resources>

@@ -478,7 +478,7 @@ fun ResultProjectLayout(
                 .clip(shape = RoundedCornerShape(14.dp))
                 .border(1.5.dp, Brush.linearGradient(listOf(CryoGlassColors.Ice, CryoGlassColors.Aurora.copy(alpha = 0.4f))), RoundedCornerShape(14.dp))
                 .align(Alignment.CenterVertically),
-            size = 64.dp,
+            size = 76.dp,
             iconUrl = iconUrl
         )
 

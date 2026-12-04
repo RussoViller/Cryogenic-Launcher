@@ -117,6 +117,7 @@ object VersionsManager {
                 }
 
                 _versions.update { newVersions.sortedWith(VersionComparator) }
+                prewarmThumbs(newVersions)
 
                 gameInfo = refreshCurrentInfo(gameHome)
                 Logger.debug(TAG, "Version list refreshed, refreshing the current version now.")
@@ -185,6 +186,18 @@ object VersionsManager {
             isVersion,
             versionInfo.getVersionType()
         )
+    }
+
+    /** Gera em segundo plano as miniaturas das imagens das versões (a tela de versões já abre com elas prontas). */
+    private fun prewarmThumbs(list: List<Version>) {
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            list.forEach { version ->
+                runCatching {
+                    val file = version.getVersionIconFile()
+                    if (file.isFile) VersionThumbs.resolve(file, "${file.absolutePath}:${file.lastModified()}:${file.length()}")
+                }
+            }
+        }
     }
 
     private fun refreshCurrentVersion() {

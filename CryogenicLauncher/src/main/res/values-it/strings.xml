@@ -2101,7 +2101,7 @@
     <string name="cryo_donate_afdian_summary">Fuori dal Brasile, soprattutto in Asia? Sostieni tramite afdian con Alipay o WeChat Pay.</string>
     <string name="cryo_donate_afdian_step1">Scegli un piano o inserisci un importo nella pagina qui accanto.</string>
     <string name="cryo_donate_afdian_step2">Paga con Alipay o WeChat Pay.</string>
-    <string name="cryo_donate_afdian_step3">Il tuo nome compare in Sostenitori attuali entro 3 giorni.</string>
+    <string name="cryo_donate_afdian_step3">Il tuo nome compare in Sostenitori attuali entro 1 giorno.</string>
     <string name="cryo_donate_afdian_note">Ogni sostegno resta nell\'elenco dei sostenitori del launcher per 30 giorni. Grazie!</string>
     <string name="cryo_sponsors_title">Sostenitori attuali</string>
     <string name="cryo_sponsors_count">sostenitori attivi</string>
@@ -2110,7 +2110,7 @@
     <string name="cryo_sponsors_offline">Impossibile caricare l\'elenco al momento.</string>
     <string name="cryo_sponsors_loading">Caricamento…</string>
     <string name="cryo_sponsors_until">Fino al %1$s</string>
-    <string name="cryo_sponsors_next">Aggiornato ogni 3 giorni · prossimo il %1$s</string>
+    <string name="cryo_sponsors_next">Aggiornato ogni giorno alle 13:00 (UTC-3) · prossimo il %1$s</string>
     <string name="cryo_sponsors_support">Sostieni</string>
     <string name="cryo_sponsors_close">Chiudi</string>
     <string name="cryo_sponsors_view">Vedi</string>
@@ -3135,4 +3135,18 @@
     <string name="cryo_wardrobe_import_png">Importa PNG</string>
     <string name="cryo_discover_filters">Filtri</string>
     <string name="cryo_theme_chocolate">Cioccolato</string>
+    <string name="cryo_secondary_account_title">Account dello schermo secondario</string>
+    <string name="cryo_secondary_account_desc">Non usa mai l\'account del gioco principale (%1$s).</string>
+    <string name="cryo_secondary_account_none">Scegli o crea un account per il gioco secondario.</string>
+    <string name="cryo_secondary_account_offline">Crea offline</string>
+    <string name="cryo_secondary_account_microsoft">Accedi con Microsoft</string>
+    <string name="cryo_secondary_account_name_hint">Nome del giocatore</string>
+    <string name="cryo_secondary_account_create">Crea</string>
+    <string name="cryo_secondary_account_err_invalid">Usa da 3 a 16 lettere, numeri o _.</string>
+    <string name="cryo_secondary_account_err_same">Questo è il nome dell\'account principale.</string>
+    <string name="cryo_secondary_account_err_exists">Esiste già un account con questo nome.</string>
+    <string name="cryo_secondary_account_logging">Accesso…</string>
+    <string name="cryo_secondary_account_login_failed">Impossibile accedere: %1$s</string>
+    <string name="cryo_secondary_account_only">Solo schermo secondario</string>
+    <string name="cryo_secondary_account_launcher">Dal Launcher</string>
 </resources>

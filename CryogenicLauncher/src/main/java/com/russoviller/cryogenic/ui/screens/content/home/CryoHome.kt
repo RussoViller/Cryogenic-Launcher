@@ -564,7 +564,8 @@ private fun CardHeader(
     iconRes: Int,
     title: String,
     action: String? = null,
-    onAction: () -> Unit = {}
+    onAction: () -> Unit = {},
+    trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -607,6 +608,7 @@ private fun CardHeader(
                 )
             }
         }
+        trailing?.invoke()
     }
 }
 
@@ -880,12 +882,30 @@ private fun VersionsListCard(
     actions: CryoHomeActions,
     modifier: Modifier = Modifier
 ) {
+    val grid = AllSettings.cryoHomeVersionsGrid.state
     GlassCard(modifier = modifier) {
         CardHeader(
             iconRes = R.drawable.ic_package_2_outlined,
             title = stringResource(R.string.cryo_home_versions),
-            action = stringResource(R.string.cryo_home_see_all),
-            onAction = actions.openVersions
+            trailing = {
+                //Lista ⇄ cartões quadrados
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(CryoGlassColors.Ice.copy(alpha = 0.14f))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.45f), CircleShape)
+                        .clickable { AllSettings.cryoHomeVersionsGrid.save(!grid) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        modifier = Modifier.size(17.dp),
+                        painter = painterResource(if (grid) R.drawable.ic_cryo_view_rows else R.drawable.ic_cryo_view_grid),
+                        contentDescription = stringResource(R.string.cryo_versions_style),
+                        tint = CryoGlassColors.Ice
+                    )
+                }
+            }
         )
         Spacer(Modifier.height(8.dp))
         if (versions.isEmpty()) {
@@ -900,6 +920,26 @@ private fun VersionsListCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = CryoGlassColors.Frost.copy(alpha = 0.7f)
                 )
+            }
+        } else if (grid) {
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .nestedScroll(ContainScrollConnection),
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(112.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(versions.size, key = { versions[it].getVersionName() }) { index ->
+                    val item = versions[index]
+                    HomeVersionTile(
+                        version = item,
+                        selected = item.getVersionName() == current?.getVersionName(),
+                        onSelect = { VersionsManager.saveVersion(item) },
+                        onPlay = { actions.launch(item) }
+                    )
+                }
             }
         } else {
             androidx.compose.foundation.lazy.LazyColumn(
@@ -949,6 +989,100 @@ private fun VersionsListCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * Versão em cartão quadrado (mesmo visual dos cartões da aba Versões, em tamanho de widget):
+ * imagem de fundo, Play no canto, nome e loader embaixo. Tocar seleciona; Play abre o jogo.
+ */
+@Composable
+private fun HomeVersionTile(
+    version: Version,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onPlay: () -> Unit
+) {
+    val info = remember(version) { version.getVersionInfo() }
+    val isValid = remember(version) { version.isValid() }
+    val accent = com.russoviller.cryogenic.ui.screens.content.elements.rememberVersionAccent(version)
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.55f), CryoGlassColors.Navy, CryoGlassColors.Deep)))
+            .clickable { if (!selected) onSelect() }
+    ) {
+        VersionIconImage(modifier = Modifier.fillMaxSize(), version = version, fill = true)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to CryoGlassColors.Deep.copy(alpha = 0.35f),
+                        0.3f to Color.Transparent,
+                        0.5f to CryoGlassColors.Deep.copy(alpha = 0.55f),
+                        1f to CryoGlassColors.Deep.copy(alpha = 0.96f)
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(7.dp)
+                .size(34.dp)
+                .alpha(if (isValid) 1f else 0.4f)
+                .clip(CircleShape)
+                .cryoBackground(cryoGradient())
+                .border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape)
+                .clickable(enabled = isValid, onClick = onPlay),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_play_arrow_filled),
+                contentDescription = stringResource(R.string.main_launch_game),
+                tint = CryoGlassColors.Deep
+            )
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(start = 10.dp, end = 8.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = version.getVersionName(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Black,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 16.sp
+            )
+            Text(
+                text = buildString {
+                    append(info?.minecraftVersion ?: "")
+                    info?.primaryLoader?.let { append(" • ").append(it.loader.displayName) }
+                },
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                fontWeight = FontWeight.Bold,
+                color = accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .border(
+                    if (selected) 2.5.dp else 1.dp,
+                    if (selected) cryoGradient() else Brush.linearGradient(listOf(accent.copy(alpha = 0.7f), accent.copy(alpha = 0.2f))),
+                    shape
+                )
+        )
     }
 }
 

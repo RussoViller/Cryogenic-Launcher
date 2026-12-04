@@ -58,6 +58,11 @@ interface PlatformSearchData {
     fun platformIconUrl(): String?
 
     /**
+     * Banner do projeto (imagem em destaque da galeria), quando houver.
+     */
+    fun platformBannerUrl(): String? = null
+
+    /**
      * 在平台上的下载数量
      */
     fun platformDownloadCount(): Long

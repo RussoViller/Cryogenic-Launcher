@@ -295,6 +295,9 @@ class ModrinthSingleProject(
         )
     }
 
+    override fun platformBannerUrl(): String? =
+        (gallery.firstOrNull { it.featured } ?: gallery.firstOrNull())?.url?.takeIf { it.isNotBlank() }
+
     override fun platformScreenshots(): List<PlatformProject.Screenshot> {
         return gallery.map { gallery ->
             PlatformProject.Screenshot(

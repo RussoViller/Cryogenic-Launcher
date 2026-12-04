@@ -41,7 +41,13 @@ object MicrosoftWebLogin {
         val deferred = CompletableDeferred<String>()
         pending = deferred
         withContext(Dispatchers.Main) {
-            val intent = Intent(context, MicrosoftLoginActivity::class.java)
+            //no processo do jogo (tela secundária) o login abre a tela do próprio processo
+            val inGame = android.os.Build.VERSION.SDK_INT >= 28 && android.app.Application.getProcessName().endsWith(":game")
+            val intent = Intent(
+                context,
+                if (inGame) com.russoviller.cryogenic.ui.activities.MicrosoftLoginGameActivity::class.java
+                else MicrosoftLoginActivity::class.java
+            )
             if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
         }

@@ -1,6 +1,6 @@
 package com.russoviller.cryogenic.ui.screens.content.download.assets.elements
 
-import androidx.compose.animation.core.Animatable
+import coil3.request.crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -73,7 +73,6 @@ import com.russoviller.cryogenic.ui.components.cryoLiquid
 import com.russoviller.cryogenic.ui.components.cryoLiquidRim
 import com.russoviller.cryogenic.game.download.assets.favorites.FavoriteProjectsRepository
 import com.russoviller.cryogenic.game.download.assets.utils.getMcmodTitle
-import com.russoviller.cryogenic.utils.animation.getAnimateTween
 import com.russoviller.cryogenic.utils.formatNumberByLocale
 import org.jackhuang.hmcl.addon.AddonProjectInfo
 
@@ -386,6 +385,7 @@ fun DiscoverGrid(
         items(data, key = { it.first.platform().name + it.first.platformId() }) { (item, mcmod) ->
             val platform = remember(item) { item.platform() }
             val iconUrl = remember(item) { item.platformIconUrl() }
+            val bannerUrl = remember(item) { item.platformBannerUrl() }
             val categories = remember(item, classes) { item.platformCategories(classes)?.sortedWith { o1, o2 -> o1.index() - o2.index() } }
             DiscoverCard(
                 platform = platform,
@@ -399,15 +399,16 @@ fun DiscoverGrid(
                 isInstalled = installedInfo?.invoke(platform, item.platformId()) != null,
                 isFavorite = FavoriteProjectsRepository.isFavorite(platform, item.platformId()),
                 onFavoriteClick = { FavoriteProjectsRepository.toggle(item, classes) },
-                onClick = { swapToDownload(platform, item.platformId(), iconUrl) }
+                onClick = { swapToDownload(platform, item.platformId(), iconUrl) },
+                bannerUrl = bannerUrl
             )
         }
     }
 }
 
 /**
- * Cartão vertical do Discover: ícone grande + título/autor em cima, descrição, etiquetas e no
- * rodapé os downloads, instalado e favorito.
+ * Cartão vertical do Discover: banner do projeto (quando tiver) em cima, ícone grande sobreposto,
+ * título/autor, descrição, etiquetas e no rodapé os downloads, instalado e plataforma.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -424,55 +425,34 @@ fun DiscoverCard(
     isInstalled: Boolean,
     isFavorite: Boolean,
     onFavoriteClick: (() -> Unit)?,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    bannerUrl: String? = null
 ) {
     val context = LocalContext.current
-    val scale = remember { Animatable(0.94f) }
-    LaunchedEffect(Unit) { scale.animateTo(1f, getAnimateTween()) }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(200.dp)
-            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+            .height(DISCOVER_CARD_HEIGHT)
             .discoverGlass(24.dp)
             .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AssetsIcon(
+        Box(modifier = Modifier.fillMaxWidth()) {
+            DiscoverBanner(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(18.dp))
-                    .border(1.5.dp, cryoBorderBrush(), RoundedCornerShape(18.dp)),
-                size = 56.dp,
-                iconUrl = iconUrl
+                    .padding(6.dp)
+                    .fillMaxWidth()
+                    .height(DISCOVER_BANNER_HEIGHT),
+                bannerUrl = bannerUrl
             )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Black,
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                author?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = CryoGlassColors.Ice.copy(alpha = 0.85f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
             onFavoriteClick?.let { fav ->
                 Box(
                     modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(if (isFavorite) Color(0xFFFF6B8A).copy(alpha = 0.25f) else Color.White.copy(alpha = 0.06f))
-                        .border(1.dp, if (isFavorite) Color(0xFFFF8FA6) else CryoGlassColors.Ice.copy(alpha = 0.3f), CircleShape)
+                        .background(if (isFavorite) Color(0xFFFF6B8A).copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.35f))
+                        .border(1.dp, if (isFavorite) Color(0xFFFF8FA6) else CryoGlassColors.Ice.copy(alpha = 0.4f), CircleShape)
                         .clickable(onClick = fav),
                     contentAlignment = Alignment.Center
                 ) {
@@ -484,53 +464,156 @@ fun DiscoverCard(
                     )
                 }
             }
-        }
-        Text(
-            modifier = Modifier.weight(1f),
-            text = description,
-            style = MaterialTheme.typography.bodySmall,
-            color = CryoGlassColors.Frost.copy(alpha = 0.78f),
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            maxLines = 1
-        ) {
-            modloaders?.take(3)?.forEach { CryoTag(text = it.getDisplayName(), accent = CryoGlassColors.Ice) }
-            categories?.take(2)?.forEach { CryoTag(text = stringResource(it.getDisplayName()), muted = true) }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .cryoBackground(cryoGradient())
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Icon(modifier = Modifier.size(14.dp), painter = painterResource(R.drawable.ic_download_2_outlined), contentDescription = null, tint = CryoGlassColors.Deep)
-                Text(
-                    text = formatNumberByLocale(context, downloads),
-                    style = MaterialTheme.typography.labelMedium.copy(shadow = null),
-                    fontWeight = FontWeight.Black,
-                    color = CryoGlassColors.Deep
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            if (isInstalled) InstalledModBadge()
             Text(
                 modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.07f))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                    .background(Color.Black.copy(alpha = 0.4f))
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
                 text = platform.displayName,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, shadow = null),
                 fontWeight = FontWeight.Bold,
-                color = CryoGlassColors.Frost.copy(alpha = 0.8f),
+                color = Color.White,
                 maxLines = 1
             )
+            Row(
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = DISCOVER_BANNER_HEIGHT - 26.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(CryoGlassColors.Deep)
+                        .border(2.dp, cryoBorderBrush(), RoundedCornerShape(20.dp))
+                        .padding(3.dp)
+                ) {
+                    AssetsIcon(
+                        modifier = Modifier.clip(RoundedCornerShape(17.dp)),
+                        size = DISCOVER_ICON_SIZE,
+                        iconUrl = iconUrl
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(bottom = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    author?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CryoGlassColors.Ice.copy(alpha = 0.9f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Text(
+                modifier = Modifier.weight(1f),
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = CryoGlassColors.Frost.copy(alpha = 0.78f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                maxLines = 1
+            ) {
+                modloaders?.take(3)?.forEach { CryoTag(text = it.getDisplayName(), accent = CryoGlassColors.Ice) }
+                categories?.take(2)?.forEach { CryoTag(text = stringResource(it.getDisplayName()), muted = true) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .cryoBackground(cryoGradient())
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(modifier = Modifier.size(14.dp), painter = painterResource(R.drawable.ic_download_2_outlined), contentDescription = null, tint = CryoGlassColors.Deep)
+                    Text(
+                        text = formatNumberByLocale(context, downloads),
+                        style = MaterialTheme.typography.labelMedium.copy(shadow = null),
+                        fontWeight = FontWeight.Black,
+                        color = CryoGlassColors.Deep
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                if (isInstalled) InstalledModBadge()
+            }
+        }
+    }
+}
+
+private val DISCOVER_CARD_HEIGHT = 268.dp
+private val DISCOVER_BANNER_HEIGHT = 96.dp
+private val DISCOVER_ICON_SIZE = 66.dp
+
+/**
+ * Banner do projeto (galeria em destaque do Modrinth / primeira captura do CurseForge). Sem banner,
+ * fica um degradê do tema. A imagem é pedida já no tamanho do cartão (largura máx. ~ 420 px de
+ * altura), para não decodificar a imagem inteira da galeria.
+ */
+@Composable
+internal fun DiscoverBanner(modifier: Modifier, bannerUrl: String?, requestWidth: Int = 720, requestHeight: Int = 260) {
+    val context = LocalContext.current
+    val shape = RoundedCornerShape(18.dp)
+    val fallback = Brush.linearGradient(
+        listOf(
+            CryoGlassColors.Ice.copy(alpha = 0.38f),
+            CryoGlassColors.Navy.copy(alpha = 0.9f),
+            CryoGlassColors.Aurora.copy(alpha = 0.22f)
+        )
+    )
+    Box(modifier = modifier.clip(shape).background(fallback)) {
+        val url = bannerUrl?.takeIf { it.isNotBlank() }
+        if (url != null) {
+            val request = remember(url, requestWidth, requestHeight) {
+                coil3.request.ImageRequest.Builder(context)
+                    .data(url)
+                    .size(requestWidth, requestHeight)
+                    .precision(coil3.size.Precision.INEXACT)
+                    .crossfade(true)
+                    .build()
+            }
+            coil3.compose.AsyncImage(
+                modifier = Modifier.matchParentSize(),
+                model = request,
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+            )
+        }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.35f to Color.Transparent,
+                        1f to CryoGlassColors.Deep.copy(alpha = 0.92f)
+                    )
+                )
+        )
     }
 }

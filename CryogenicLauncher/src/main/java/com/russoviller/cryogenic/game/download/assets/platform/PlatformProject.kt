@@ -108,6 +108,11 @@ interface PlatformProject {
     fun platformScreenshots(): List<Screenshot>
 
     /**
+     * Banner do projeto (imagem em destaque), quando houver.
+     */
+    fun platformBannerUrl(): String? = platformScreenshots().firstOrNull { it.imageUrl.isNotBlank() }?.imageUrl
+
+    /**
      * 资源项目各类外链
      * @param projectUrl 平台项目链接
      * @param sourceUrl 源代码仓库链接

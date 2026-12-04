@@ -716,12 +716,18 @@ object AllSettings : SettingsRegistry() {
     val cryoHomeSwapAccount = boolSetting("cryoHomeSwapAccount", false)
     val cryoHomeSwapExtras = boolSetting("cryoHomeSwapExtras", false)
 
+    /** Tela inicial: "Suas versões" em lista ou em cartões quadrados */
+    val cryoHomeVersionsGrid = boolSetting("cryoHomeVersionsGrid", false)
+
     /** Botões dos CryoMods nas páginas da barra lateral (desligado até a pessoa ativar em Mods do Launcher) */
     val cryoModSidebarButtons = boolSetting("cryoModSidebarButtons", false)
 
     /** Versão Secundária (janela flutuante): RAM escolhida e última versão usada */
     val cryoSecondaryRam = intSetting("cryoSecondaryRam", 1250, 1024..3500)
     val cryoSecondaryVersion = stringSetting("cryoSecondaryVersion", "")
+
+    /** Conta usada só pela tela secundária (uniqueUUID); nunca a conta do jogo principal */
+    val cryoSecondaryAccount = stringSetting("cryoSecondaryAccount", "")
 
     val cryoAccountPanelSide = enumSetting("cryoAccountPanelSide", ActionMenuSide.START)
 

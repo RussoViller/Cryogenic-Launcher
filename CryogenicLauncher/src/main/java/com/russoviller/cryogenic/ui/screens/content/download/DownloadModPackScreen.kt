@@ -41,6 +41,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import com.russoviller.cryogenic.ui.components.cryoBackground
+import com.russoviller.cryogenic.ui.components.cryoGradient
+import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -288,7 +295,7 @@ fun DownloadModPackScreen(
         }
     )
 
-    if (backStack.isNotEmpty()) {
+    if (backStack.isNotEmpty()) Box(Modifier.fillMaxSize()) {
         NestedNavDisplay(
             ownerKey = key,
             backStack = backStack,
@@ -348,6 +355,38 @@ fun DownloadModPackScreen(
                 }
             }
         )
+        //Otimização abre direto o ZALITH OPTIMIZED; os modpacks dos CryoMods ficam num botão
+        val cmodPacks = com.russoviller.cryogenic.cmod.CmodManager.modpacks
+        if (key.optimization && cmodPacks.isNotEmpty() && stackTopKey is NormalNavKey.DownloadAssets &&
+            stackTopKey.projectId == NestedNavKey.DownloadModPack.OPTIMIZATION_MODPACK_ID
+        ) {
+            Box(modifier = Modifier.fillMaxSize().padding(14.dp), contentAlignment = androidx.compose.ui.Alignment.BottomEnd) {
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier
+                        .height(44.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .cryoBackground(cryoGradient())
+                        .clickable { backStack.navigateTo(NormalNavKey.OptimizationPacks) }
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    androidx.compose.material3.Icon(
+                        modifier = Modifier.size(18.dp),
+                        painter = androidx.compose.ui.res.painterResource(R.drawable.ic_extension_outlined),
+                        contentDescription = null,
+                        tint = CryoGlassColors.Deep
+                    )
+                    androidx.compose.material3.Text(
+                        text = stringResource(R.string.cryo_optim_mods_section) + " · " + cmodPacks.size,
+                        style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(shadow = null),
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                        color = CryoGlassColors.Deep,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
     } else {
         Box(Modifier.fillMaxSize())
     }

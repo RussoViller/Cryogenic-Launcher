@@ -150,7 +150,8 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             .memoryCachePolicy(CachePolicy.ENABLED)
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizeBytes(20L * 1024 * 1024) // 20MB
+                    //20 MB enchia com poucas imagens (versões, banners) e elas recarregavam ao rolar
+                    .maxSizeBytes((Runtime.getRuntime().maxMemory() * 0.15).toLong().coerceIn(32L * 1024 * 1024, 160L * 1024 * 1024))
                     .weakReferencesEnabled(true) //弱引用
                     .build()
             }

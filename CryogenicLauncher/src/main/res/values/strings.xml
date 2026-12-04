@@ -2128,7 +2128,7 @@
     <string name="cryo_donate_afdian_summary">Outside Brazil, especially in Asia? Support through afdian with Alipay or WeChat Pay.</string>
     <string name="cryo_donate_afdian_step1">Pick a plan or type an amount on the page next to this.</string>
     <string name="cryo_donate_afdian_step2">Pay with Alipay or WeChat Pay.</string>
-    <string name="cryo_donate_afdian_step3">Your name shows up in Current sponsors within 3 days.</string>
+    <string name="cryo_donate_afdian_step3">Your name shows up in Current sponsors within 1 day.</string>
     <string name="cryo_donate_afdian_note">Each sponsorship stays on the Launcher\'s sponsor list for 30 days. Thank you!</string>
     <string name="cryo_sponsors_title">Current sponsors</string>
     <string name="cryo_sponsors_count">active sponsors</string>
@@ -2137,7 +2137,7 @@
     <string name="cryo_sponsors_offline">Could not load the list right now.</string>
     <string name="cryo_sponsors_loading">Loading…</string>
     <string name="cryo_sponsors_until">Until %1$s</string>
-    <string name="cryo_sponsors_next">Updates every 3 days · next on %1$s</string>
+    <string name="cryo_sponsors_next">Updates every day at 13:00 (UTC-3) · next on %1$s</string>
     <string name="cryo_sponsors_support">Support</string>
     <string name="cryo_sponsors_close">Close</string>
     <string name="cryo_sponsors_view">View</string>
@@ -3161,4 +3161,18 @@
     <string name="cryo_wardrobe_import_png">Import PNG</string>
     <string name="cryo_discover_filters">Filters</string>
     <string name="cryo_theme_chocolate">Chocolate</string>
+    <string name="cryo_secondary_account_title">Secondary screen account</string>
+    <string name="cryo_secondary_account_desc">Never uses the main game\'s account (%1$s).</string>
+    <string name="cryo_secondary_account_none">Pick or create an account for the secondary game.</string>
+    <string name="cryo_secondary_account_offline">Create offline</string>
+    <string name="cryo_secondary_account_microsoft">Sign in with Microsoft</string>
+    <string name="cryo_secondary_account_name_hint">Player name</string>
+    <string name="cryo_secondary_account_create">Create</string>
+    <string name="cryo_secondary_account_err_invalid">Use 3 to 16 letters, numbers or _.</string>
+    <string name="cryo_secondary_account_err_same">That is the main account\'s name.</string>
+    <string name="cryo_secondary_account_err_exists">An account with that name already exists.</string>
+    <string name="cryo_secondary_account_logging">Signing in…</string>
+    <string name="cryo_secondary_account_login_failed">Could not sign in: %1$s</string>
+    <string name="cryo_secondary_account_only">Secondary only</string>
+    <string name="cryo_secondary_account_launcher">From the Launcher</string>
 </resources>

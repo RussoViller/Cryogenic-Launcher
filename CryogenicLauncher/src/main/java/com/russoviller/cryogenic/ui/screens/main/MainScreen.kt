@@ -835,7 +835,6 @@ private fun <E: TitledNavKey> TopBar(
  */
 @Composable
 private fun TopBarClock() {
-    val label = stringResource(R.string.cryo_topbar_time)
     val formatter = remember { java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss", java.util.Locale.ROOT) }
     var now by remember { mutableStateOf(java.time.LocalTime.now().format(formatter)) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -865,12 +864,12 @@ private fun TopBarClock() {
             Icon(
                 modifier = Modifier.size(17.dp),
                 painter = painterResource(R.drawable.ic_schedule_outlined),
-                contentDescription = null,
+                contentDescription = stringResource(R.string.cryo_topbar_time),
                 tint = CryoGlassColors.Deep
             )
         }
         Text(
-            text = "$label: $now",
+            text = now,
             style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
             fontWeight = FontWeight.Bold,
             color = Color.White,

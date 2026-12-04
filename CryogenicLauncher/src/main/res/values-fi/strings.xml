@@ -2101,7 +2101,7 @@
     <string name="cryo_donate_afdian_summary">Brasilian ulkopuolella, etenkin Aasiassa? Tue afdianin kautta Alipaylla tai WeChat Paylla.</string>
     <string name="cryo_donate_afdian_step1">Valitse tilaus tai kirjoita summa viereiselle sivulle.</string>
     <string name="cryo_donate_afdian_step2">Maksa Alipaylla tai WeChat Paylla.</string>
-    <string name="cryo_donate_afdian_step3">Nimesi näkyy Nykyisissä sponsoreissa 3 päivän kuluessa.</string>
+    <string name="cryo_donate_afdian_step3">Nimesi näkyy Nykyisissä sponsoreissa 1 päivän kuluessa.</string>
     <string name="cryo_donate_afdian_note">Jokainen sponsorointi pysyy käynnistimen sponsoriluettelossa 30 päivää. Kiitos!</string>
     <string name="cryo_sponsors_title">Nykyiset sponsorit</string>
     <string name="cryo_sponsors_count">aktiivista sponsoria</string>
@@ -2110,7 +2110,7 @@
     <string name="cryo_sponsors_offline">Luetteloa ei voitu ladata juuri nyt.</string>
     <string name="cryo_sponsors_loading">Ladataan…</string>
     <string name="cryo_sponsors_until">%1$s asti</string>
-    <string name="cryo_sponsors_next">Päivittyy 3 päivän välein · seuraava %1$s</string>
+    <string name="cryo_sponsors_next">Päivittyy joka päivä klo 13:00 (UTC-3) · seuraava %1$s</string>
     <string name="cryo_sponsors_support">Tue</string>
     <string name="cryo_sponsors_close">Sulje</string>
     <string name="cryo_sponsors_view">Näytä</string>
@@ -3135,4 +3135,18 @@
     <string name="cryo_wardrobe_import_png">Tuo PNG</string>
     <string name="cryo_discover_filters">Suodattimet</string>
     <string name="cryo_theme_chocolate">Suklaa</string>
+    <string name="cryo_secondary_account_title">Toisen näytön tili</string>
+    <string name="cryo_secondary_account_desc">Ei koskaan käytä pääpelin tiliä (%1$s).</string>
+    <string name="cryo_secondary_account_none">Valitse tai luo tili toiselle pelille.</string>
+    <string name="cryo_secondary_account_offline">Luo offline</string>
+    <string name="cryo_secondary_account_microsoft">Kirjaudu Microsoftilla</string>
+    <string name="cryo_secondary_account_name_hint">Pelaajan nimi</string>
+    <string name="cryo_secondary_account_create">Luo</string>
+    <string name="cryo_secondary_account_err_invalid">Käytä 3–16 kirjainta, numeroa tai _.</string>
+    <string name="cryo_secondary_account_err_same">Se on päätilin nimi.</string>
+    <string name="cryo_secondary_account_err_exists">Tällä nimellä on jo tili.</string>
+    <string name="cryo_secondary_account_logging">Kirjaudutaan…</string>
+    <string name="cryo_secondary_account_login_failed">Kirjautuminen epäonnistui: %1$s</string>
+    <string name="cryo_secondary_account_only">Vain toinen näyttö</string>
+    <string name="cryo_secondary_account_launcher">Launcherista</string>
 </resources>

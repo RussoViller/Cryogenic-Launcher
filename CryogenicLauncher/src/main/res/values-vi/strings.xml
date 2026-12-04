@@ -2100,7 +2100,7 @@
     <string name="cryo_donate_afdian_summary">Ở ngoài Brazil, nhất là ở châu Á? Hãy ủng hộ qua afdian bằng Alipay hoặc WeChat Pay.</string>
     <string name="cryo_donate_afdian_step1">Chọn một gói hoặc nhập số tiền ở trang bên cạnh.</string>
     <string name="cryo_donate_afdian_step2">Thanh toán bằng Alipay hoặc WeChat Pay.</string>
-    <string name="cryo_donate_afdian_step3">Tên của bạn sẽ xuất hiện trong Nhà tài trợ hiện tại trong vòng 3 ngày.</string>
+    <string name="cryo_donate_afdian_step3">Tên của bạn sẽ xuất hiện trong Nhà tài trợ hiện tại trong vòng 1 ngày.</string>
     <string name="cryo_donate_afdian_note">Mỗi lần tài trợ sẽ nằm trong danh sách nhà tài trợ của Launcher trong 30 ngày. Cảm ơn bạn!</string>
     <string name="cryo_sponsors_title">Nhà tài trợ hiện tại</string>
     <string name="cryo_sponsors_count">nhà tài trợ đang hoạt động</string>
@@ -2109,7 +2109,7 @@
     <string name="cryo_sponsors_offline">Không thể tải danh sách lúc này.</string>
     <string name="cryo_sponsors_loading">Đang tải…</string>
     <string name="cryo_sponsors_until">Đến %1$s</string>
-    <string name="cryo_sponsors_next">Cập nhật mỗi 3 ngày · lần tới %1$s</string>
+    <string name="cryo_sponsors_next">Cập nhật mỗi ngày lúc 13:00 (UTC-3) · lần tới %1$s</string>
     <string name="cryo_sponsors_support">Ủng hộ</string>
     <string name="cryo_sponsors_close">Đóng</string>
     <string name="cryo_sponsors_view">Xem</string>
@@ -3134,4 +3134,18 @@
     <string name="cryo_wardrobe_import_png">Nhập PNG</string>
     <string name="cryo_discover_filters">Bộ lọc</string>
     <string name="cryo_theme_chocolate">Sô-cô-la</string>
+    <string name="cryo_secondary_account_title">Tài khoản màn hình phụ</string>
+    <string name="cryo_secondary_account_desc">Không bao giờ dùng tài khoản của game chính (%1$s).</string>
+    <string name="cryo_secondary_account_none">Chọn hoặc tạo tài khoản cho game phụ.</string>
+    <string name="cryo_secondary_account_offline">Tạo offline</string>
+    <string name="cryo_secondary_account_microsoft">Đăng nhập bằng Microsoft</string>
+    <string name="cryo_secondary_account_name_hint">Tên người chơi</string>
+    <string name="cryo_secondary_account_create">Tạo</string>
+    <string name="cryo_secondary_account_err_invalid">Dùng 3 đến 16 chữ cái, số hoặc _.</string>
+    <string name="cryo_secondary_account_err_same">Đó là tên của tài khoản chính.</string>
+    <string name="cryo_secondary_account_err_exists">Đã có tài khoản với tên này.</string>
+    <string name="cryo_secondary_account_logging">Đang đăng nhập…</string>
+    <string name="cryo_secondary_account_login_failed">Không thể đăng nhập: %1$s</string>
+    <string name="cryo_secondary_account_only">Chỉ màn hình phụ</string>
+    <string name="cryo_secondary_account_launcher">Từ Launcher</string>
 </resources>
