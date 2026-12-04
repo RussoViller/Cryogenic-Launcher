@@ -89,6 +89,32 @@ abstract class Launcher(
             "lwjgl/${lwjglVersionDir(version)}/natives/${Architecture.archAsStringAndroid(Architecture.getDeviceArchitecture())}"
         ).absolutePath
         verifyLwjglNatives(context)
+        verifyCoreComponents(context)
+    }
+
+    /**
+     * Agentes e bibliotecas pequenas que a JVM carrega no início (MioLibPatcher, MioLaunchWrapper,
+     * Caciocavallo, authlib-injector): se algum arquivo estiver corrompido ou faltando, o componente
+     * é extraído de novo do APK antes de abrir o jogo (antes a JVM fechava com "processing of
+     * -javaagent failed").
+     */
+    private suspend fun verifyCoreComponents(context: Context) = withContext(Dispatchers.IO) {
+        val components = listOf(Components.LAUNCHER, Components.CACIOCAVALLO17, Components.CACIOCAVALLO, Components.AUTH_LIBS)
+        for (component in components) {
+            val check = runCatching { com.russoviller.cryogenic.components.ComponentIntegrity.damagedFiles(context, component) }
+            check.exceptionOrNull()?.let { e ->
+                LoggerBridge.appendInfo("Components: could not check ${component.displayName}: ${e.getMessageOrToString()}")
+            }
+            val damaged = check.getOrNull() ?: continue
+            if (damaged.isEmpty()) continue
+            LoggerBridge.appendInfo("Components: ${component.displayName} has damaged or missing files (${damaged.joinToString()}), re-unpacking it now")
+            runCatching { UnpackComponentsTask(context, component).run() }.onFailure { e ->
+                LoggerBridge.appendInfo("Components: failed to re-unpack ${component.displayName}: ${e.getMessageOrToString()}")
+            }
+            val still = runCatching { com.russoviller.cryogenic.components.ComponentIntegrity.damagedFiles(context, component) }.getOrDefault(damaged)
+            if (still.isEmpty()) LoggerBridge.appendInfo("Components: ${component.displayName} repaired")
+            else LoggerBridge.appendInfo("Components: ${component.displayName} is still damaged after re-unpack (${still.joinToString()}), check the free storage space")
+        }
     }
 
     private suspend fun verifyLwjglNatives(context: Context) {

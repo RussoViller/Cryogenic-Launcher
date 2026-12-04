@@ -81,12 +81,22 @@ fun Context.copyAssetFile(
 ) {
     val destinationFile = output.ensureParentDirectory()
     if (destinationFile.exists() && !overwrite) return
-    assets.open(fileName).use { input ->
-        FileOutputStream(output).use { out ->
-            input.copyTo(out)
-            out.flush()
-            out.fd.sync()
+    //grava num arquivo temporário e só troca no fim: uma cópia interrompida não deixa o arquivo pela metade
+    val tmp = File(output.parentFile, output.name + ".cryotmp")
+    try {
+        assets.open(fileName).use { input ->
+            FileOutputStream(tmp).use { out ->
+                input.copyTo(out)
+                out.flush()
+                out.fd.sync()
+            }
         }
+        if (!tmp.renameTo(output)) {
+            output.delete()
+            if (!tmp.renameTo(output)) throw IOException("Could not move ${tmp.name} to ${output.name}")
+        }
+    } finally {
+        if (tmp.exists()) tmp.delete()
     }
 }
 

@@ -49,6 +49,8 @@ Adjustments:
   - Discord button now opens the main server
 
 Fixes:
+- Game:
+  - Game closing on start when a launcher component file was damaged (-javaagent error)
 - Wardrobe:
   - Launcher capes not showing on servers
 - Versions:
