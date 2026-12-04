@@ -32,6 +32,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -362,8 +363,16 @@ internal fun LiquidGlassSettingsDialog(onDismiss: () -> Unit) {
     CryoSettingsDialog(
         iconRes = R.drawable.ic_star_filled,
         title = stringResource(R.string.cryo_settings_tab_liquid),
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        //a janela fica aberta: a onda passa por ela também
+        overlay = {
+            com.russoviller.cryogenic.ui.components.Interface2Morph(
+                modifier = Modifier.fillMaxSize(),
+                overWindow = true
+            )
+        }
     ) {
+        val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -392,14 +401,13 @@ internal fun LiquidGlassSettingsDialog(onDismiss: () -> Unit) {
                     onCheckedChange = {
                         val onScreen = holder.lastOnScreen
                             ?: holder.coords?.takeIf { it.isAttached }?.let { it.localToScreen(androidx.compose.ui.geometry.Offset(it.size.width / 2f, it.size.height / 2f)) }
-                        //a janela fecha para a onda aparecer inteira, saindo do ponto tocado
+                        //a onda sai do ponto tocado e passa pela tela e por esta janela
                         val origin = onScreen?.let { p ->
                             val loc = IntArray(2)
                             activity?.window?.decorView?.getLocationOnScreen(loc)
                             androidx.compose.ui.geometry.Offset(p.x - loc[0], p.y - loc[1])
                         } ?: androidx.compose.ui.geometry.Offset.Zero
-                        onDismiss()
-                        com.russoviller.cryogenic.ui.components.CryoInterface2.request(activity, origin, scope)
+                        com.russoviller.cryogenic.ui.components.CryoInterface2.request(activity, origin, scope, dialogWindow)
                     },
                     title = stringResource(R.string.cryo_ui2_setting_title),
                     summary = stringResource(R.string.cryo_ui2_setting_summary)
@@ -811,6 +819,8 @@ private fun CryoSettingsDialog(
     iconRes: Int,
     title: String,
     onDismiss: () -> Unit,
+    /** Desenhado por cima da janela inteira, no formato dela (ex.: a onda do Liquid Glass). */
+    overlay: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val glass = com.russoviller.cryogenic.ui.components.CryoGlassColors
@@ -821,12 +831,16 @@ private fun CryoSettingsDialog(
         androidx.compose.runtime.CompositionLocalProvider(
             com.russoviller.cryogenic.ui.components.LocalCryoGlassFixed provides true
         ) {
-        Column(
+        androidx.compose.foundation.layout.Box(
             modifier = Modifier
                 .padding(all = 12.dp)
                 .widthIn(max = 720.dp)
                 .fillMaxWidth(0.94f)
                 .heightIn(max = rememberDialogMaxHeight())
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
                 //Segue a opacidade da interface escolhida pelo usuário
                 .cryoGlass(shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp), cornerRadius = 26.dp, window = true)
                 .padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 6.dp)
@@ -875,6 +889,14 @@ private fun CryoSettingsDialog(
             ) {
                 content()
             }
+        }
+        overlay?.let { draw ->
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
+            ) { draw() }
+        }
         }
         }
     }

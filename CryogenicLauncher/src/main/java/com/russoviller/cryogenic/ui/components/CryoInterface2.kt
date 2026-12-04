@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -93,6 +94,11 @@ object CryoInterface2 {
         private set
     internal var morphSnapshot: androidx.compose.ui.graphics.ImageBitmap? = null
     private var morphBitmap: android.graphics.Bitmap? = null
+    /** Foto de uma janela por cima (ex.: a janela de ajustes do Liquid Glass), dissolvida na mesma onda. */
+    internal var morphDialogSnapshot: androidx.compose.ui.graphics.ImageBitmap? = null
+    private var morphDialogBitmap: android.graphics.Bitmap? = null
+    /** Onde a janela do Launcher começa na tela (a onda é calculada nas coordenadas dela). */
+    internal var morphWindowOnScreen: Offset = Offset.Zero
     /** Ponto de partida da onda (centro do botão), na janela. */
     internal var morphOrigin: Offset = Offset.Zero
     /** Progresso da onda (0..1), lido só na hora de desenhar. */
@@ -125,11 +131,12 @@ object CryoInterface2 {
         activity: android.app.Activity,
         originInWindow: Offset,
         scope: kotlinx.coroutines.CoroutineScope,
-        target: Boolean = true
+        target: Boolean = true,
+        extraWindow: android.view.Window? = null
     ) {
         if (playing || morphing || AllSettings.cryoInterface2.getValue() == target) return
         scope.launch {
-            val bmp = captureWindow(activity)
+            val bmp = activity.window?.let { captureWindow(it) }
             if (bmp == null) {
                 AllSettings.cryoInterface2.save(target)
                 return@launch
@@ -151,6 +158,12 @@ object CryoInterface2 {
             morphPoints = listOf(Offset(w * 0.17f, h * 0.22f), Offset(w * 0.83f, h * 0.30f), Offset(w * 0.50f, h * 0.86f))
             morphPointsReach = coverRadius(morphPoints, w, h) * 1.12f
             morphBitmap = bmp
+            val loc = IntArray(2)
+            runCatching { activity.window.decorView.getLocationOnScreen(loc) }
+            morphWindowOnScreen = Offset(loc[0].toFloat(), loc[1].toFloat())
+            val extra = extraWindow?.let { runCatching { captureWindow(it) }.getOrNull() }
+            morphDialogBitmap = extra
+            morphDialogSnapshot = extra?.asImageBitmap()
             morphSnapshot = bmp.asImageBitmap()
             morphOrigin = originInWindow
             morph.floatValue = 0f
@@ -175,15 +188,21 @@ object CryoInterface2 {
      * Liga ou desliga pelo toque em [originInWindow]: desligar e ligar sem cutscene usam a onda;
      * ligar com a cutscene ativa toca a cutscene.
      */
-    fun request(activity: android.app.Activity?, originInWindow: Offset, scope: kotlinx.coroutines.CoroutineScope) {
+    fun request(
+        activity: android.app.Activity?,
+        originInWindow: Offset,
+        scope: kotlinx.coroutines.CoroutineScope,
+        /** Janela por cima do Launcher (ex.: janela de ajustes) que também se transforma na onda. */
+        extraWindow: android.view.Window? = null
+    ) {
         if (playing || morphing) return
         val on = AllSettings.cryoInterface2.getValue()
         val canMorph = activity != null && android.os.Build.VERSION.SDK_INT >= 26
         when {
-            on && canMorph -> startMorph(activity!!, originInWindow, scope, target = false)
+            on && canMorph -> startMorph(activity!!, originInWindow, scope, target = false, extraWindow = extraWindow)
             on -> AllSettings.cryoInterface2.save(false)
             !AllSettings.cryoLiquidSkipCutscene.getValue() -> playing = true
-            canMorph -> startMorph(activity!!, originInWindow, scope, target = true)
+            canMorph -> startMorph(activity!!, originInWindow, scope, target = true, extraWindow = extraWindow)
             else -> AllSettings.cryoInterface2.save(true)
         }
     }
@@ -194,6 +213,9 @@ object CryoInterface2 {
         morph.floatValue = 0f
         morphBitmap?.let { b -> android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ b.recycle() }, 300L) }
         morphBitmap = null
+        morphDialogSnapshot = null
+        morphDialogBitmap?.let { b -> android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ b.recycle() }, 300L) }
+        morphDialogBitmap = null
     }
 
     /** Centro da onda de vidro na janela durante a transformação (null = centro da tela). */
@@ -391,15 +413,15 @@ internal tailrec fun android.content.Context.findActivity(): android.app.Activit
 }
 
 /** Foto exata da janela (inclui vídeo do wallpaper e efeitos), pelo PixelCopy. */
-private suspend fun captureWindow(activity: android.app.Activity): android.graphics.Bitmap? {
+private suspend fun captureWindow(window: android.view.Window): android.graphics.Bitmap? {
     if (android.os.Build.VERSION.SDK_INT < 26) return null
-    val view = activity.window?.decorView ?: return null
+    val view = window.decorView
     if (view.width <= 0 || view.height <= 0) return null
     val bmp = runCatching { android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888) }
         .getOrNull() ?: return null
     return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
         runCatching {
-            android.view.PixelCopy.request(activity.window, bmp, { result ->
+            android.view.PixelCopy.request(window, bmp, { result ->
                 if (result == android.view.PixelCopy.SUCCESS) cont.resumeWith(Result.success(bmp)) else {
                     bmp.recycle()
                     cont.resumeWith(Result.success(null))
@@ -433,11 +455,18 @@ private fun morphWavePath(center: Offset, radius: Float, phase: Float, amp: Floa
  * vidro brilhante. 1,5 s.
  */
 @Composable
-fun Interface2Morph(modifier: Modifier = Modifier) {
+fun Interface2Morph(
+    modifier: Modifier = Modifier,
+    /** true: desenha a foto da janela de cima (ajustes), seguindo a onda da tela principal. */
+    overWindow: Boolean = false
+) {
     if (!CryoInterface2.morphing) return
-    val img = CryoInterface2.morphSnapshot ?: return
+    val img = (if (overWindow) CryoInterface2.morphDialogSnapshot else CryoInterface2.morphSnapshot) ?: return
+    //pos: onde o Canvas está na própria janela (para a foto); shift: deslocamento das
+    //coordenadas da onda (janela do Launcher) para as do Canvas
     var pos by remember { mutableStateOf(Offset.Zero) }
-    LaunchedEffect(img) {
+    var shift by remember { mutableStateOf(Offset.Zero) }
+    if (!overWindow) LaunchedEffect(img) {
         val start = withFrameNanos { it }
         val duration = 1500_000_000L
         while (true) {
@@ -448,13 +477,17 @@ fun Interface2Morph(modifier: Modifier = Modifier) {
         }
         CryoInterface2.endMorph()
     }
-    Canvas(modifier = modifier.onGloballyPositioned { pos = it.positionInWindow() }) {
+    Canvas(modifier = modifier.onGloballyPositioned {
+        pos = it.positionInWindow()
+        shift = if (overWindow) it.positionOnScreen() - CryoInterface2.morphWindowOnScreen else pos
+    }) {
         val p = CryoInterface2.morph.floatValue
+        val full = CryoInterface2.morphSize.takeIf { it.width > 0f && it.height > 0f } ?: size
         val phase = p * 9f
         val fade = (1f - p).coerceIn(0f, 1f)
         when (val style = CryoInterface2.morphStyle) {
             com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM -> {
-                val origin = CryoInterface2.morphOrigin - pos
+                val origin = CryoInterface2.morphOrigin - shift
                 val radius = CryoInterface2.morphRadius(p)
                 val amp = 1f - p * 0.4f
                 val hole = morphWavePath(origin, radius, phase, amp)
@@ -474,7 +507,7 @@ fun Interface2Morph(modifier: Modifier = Modifier) {
                 val circles = CryoInterface2.morphPoints.mapIndexed { index, point ->
                     val delay = index * 0.09f
                     val k = ((p - delay) / (1f - delay)).coerceIn(0f, 1f)
-                    Triple(point - pos, easeOut(k) * reach, index)
+                    Triple(point - shift, easeOut(k) * reach, index)
                 }
                 var hole = Path()
                 circles.forEach { (c, r, index) ->
@@ -494,16 +527,16 @@ fun Interface2Morph(modifier: Modifier = Modifier) {
             else -> {
                 //frente reta ondulada atravessando a tela
                 val vertical = style != com.russoviller.cryogenic.setting.enums.CryoLiquidWave.LEFT_RIGHT
-                val along = if (vertical) size.height else size.width
-                val across = if (vertical) size.width else size.height
+                val along = if (vertical) full.height else full.width
+                val across = if (vertical) full.width else full.height
                 val amp = 22.dp.toPx() * (1f - p * 0.35f)
                 val band = 64.dp.toPx()
                 val front = easeOut(p) * (along + amp * 2f + band) - amp
                 fun map(a: Float, f: Float): Offset = when (style) {
-                    com.russoviller.cryogenic.setting.enums.CryoLiquidWave.BOTTOM_UP -> Offset(a, size.height - f)
+                    com.russoviller.cryogenic.setting.enums.CryoLiquidWave.BOTTOM_UP -> Offset(a, full.height - f)
                     com.russoviller.cryogenic.setting.enums.CryoLiquidWave.LEFT_RIGHT -> Offset(f, a)
                     else -> Offset(a, f)
-                }
+                } - shift
                 fun wobble(a: Float, ph: Float): Float {
                     val x = a / across * 6.2832f
                     return amp * (0.55f * sin(3f * x + ph) + 0.3f * sin(7f * x - ph * 1.7f) + 0.15f * sin(13f * x + ph * 0.6f))
