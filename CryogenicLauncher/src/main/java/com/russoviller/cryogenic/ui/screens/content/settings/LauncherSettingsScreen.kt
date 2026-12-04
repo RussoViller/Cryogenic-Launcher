@@ -165,12 +165,6 @@ fun LauncherSettingsScreen(
                         .fillMaxWidth()
                         .animated(ctx)
                 ) {
-                    var customColorOperation by remember { mutableStateOf<CustomColorOperation>(CustomColorOperation.None) }
-                    CustomColorOperation(
-                        customColorOperation = customColorOperation,
-                        updateOperation = { customColorOperation = it }
-                    )
-
                     ListSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Top,
@@ -182,15 +176,6 @@ fun LauncherSettingsScreen(
                         onValueChange = { applyLanguage(it) }
                     )
 
-                    var showThemeStudio by remember { mutableStateOf(false) }
-                    ThemeStudioCard(onOpen = { showThemeStudio = true })
-                    if (showThemeStudio) {
-                        ThemeStudioDialog(
-                            onDismiss = { showThemeStudio = false },
-                            onEditCustomColor = { customColorOperation = CustomColorOperation.Dialog }
-                        )
-                    }
-
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Bottom,
@@ -198,37 +183,6 @@ fun LauncherSettingsScreen(
                         title = stringResource(R.string.settings_launcher_full_screen_title),
                         summary = stringResource(R.string.settings_launcher_full_screen_summary)
                     )
-                }
-            }
-
-            //Modo inativo: bloco próprio, separado do Estúdio de temas
-            AnimatedItem { ctx ->
-                var showIdleMode by remember { mutableStateOf(false) }
-                IdleModeCard(
-                    modifier = Modifier.animated(ctx),
-                    onOpen = { showIdleMode = true }
-                )
-                if (showIdleMode) {
-                    IdleModeDialog(onDismiss = { showIdleMode = false })
-                }
-            }
-
-            //Wallpaper principal e outros: wallpaper, brilho e animações em uma janela própria
-            AnimatedItem { ctx ->
-                var showAppearance by remember { mutableStateOf(false) }
-                CryoSettingsEntryCard(
-                    modifier = Modifier.animated(ctx),
-                    iconRes = R.drawable.ic_image_outlined,
-                    title = stringResource(R.string.cryo_tab_appearance),
-                    summary = listOf(
-                        stringResource(R.string.cryo_cat_wallpaper),
-                        stringResource(R.string.cryo_cat_glow),
-                        stringResource(R.string.cryo_cat_transitions)
-                    ).joinToString(" · "),
-                    onOpen = { showAppearance = true }
-                )
-                if (showAppearance) {
-                    AppearanceSettingsDialog(onDismiss = { showAppearance = false }, submitError = submitError)
                 }
             }
 
@@ -324,6 +278,59 @@ fun LauncherSettingsScreen(
                 }
             }
         }
+    }
+}
+
+/** Estúdio de temas (aba Launcher). */
+@Composable
+internal fun ThemeStudioBlock(modifier: Modifier = Modifier) {
+    SettingsCardColumn(modifier = modifier.fillMaxWidth()) {
+        var customColorOperation by remember { mutableStateOf<CustomColorOperation>(CustomColorOperation.None) }
+        CustomColorOperation(
+            customColorOperation = customColorOperation,
+            updateOperation = { customColorOperation = it }
+        )
+        var showThemeStudio by remember { mutableStateOf(false) }
+        ThemeStudioCard(onOpen = { showThemeStudio = true })
+        if (showThemeStudio) {
+            ThemeStudioDialog(
+                onDismiss = { showThemeStudio = false },
+                onEditCustomColor = { customColorOperation = CustomColorOperation.Dialog }
+            )
+        }
+    }
+}
+
+/** Modo descanso (aba Launcher). */
+@Composable
+internal fun IdleModeBlock(modifier: Modifier = Modifier) {
+    var showIdleMode by remember { mutableStateOf(false) }
+    IdleModeCard(modifier = modifier, onOpen = { showIdleMode = true })
+    if (showIdleMode) {
+        IdleModeDialog(onDismiss = { showIdleMode = false })
+    }
+}
+
+/** Wallpaper principal e outros (aba Launcher): wallpaper, brilho e animações em uma janela própria. */
+@Composable
+internal fun WallpaperBlock(
+    modifier: Modifier = Modifier,
+    submitError: (ErrorViewModel.ThrowableMessage) -> Unit
+) {
+    var showAppearance by remember { mutableStateOf(false) }
+    CryoSettingsEntryCard(
+        modifier = modifier,
+        iconRes = R.drawable.ic_image_outlined,
+        title = stringResource(R.string.cryo_tab_appearance),
+        summary = listOf(
+            stringResource(R.string.cryo_cat_wallpaper),
+            stringResource(R.string.cryo_cat_glow),
+            stringResource(R.string.cryo_cat_transitions)
+        ).joinToString(" · "),
+        onOpen = { showAppearance = true }
+    )
+    if (showAppearance) {
+        AppearanceSettingsDialog(onDismiss = { showAppearance = false }, submitError = submitError)
     }
 }
 
@@ -443,32 +450,10 @@ internal fun AppearanceSettingsDialog(
                         .fillMaxWidth()
                         .animated(ctx)
                 ) {
-                    //Liquid Glass e a cutscene de entrada
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Top,
-                        unit = AllSettings.cryoInterface2,
-                        title = stringResource(R.string.cryo_ui2_setting_title),
-                        summary = stringResource(R.string.cryo_ui2_setting_summary)
-                    )
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.cryoLiquidSkipCutscene,
-                        title = stringResource(R.string.cryo_ui2_cutscene_title),
-                        summary = stringResource(R.string.cryo_ui2_cutscene_summary)
-                    )
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.cryoLiquidSkipHold,
-                        title = stringResource(R.string.cryo_ui2_skiphold_title),
-                        summary = stringResource(R.string.cryo_ui2_skiphold_summary)
-                    )
                     val glowEnabled = AllSettings.cryoGlowEnabled.state
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
+                        position = CardPosition.Top,
                         unit = AllSettings.cryoGlowEnabled,
                         title = stringResource(R.string.cryo_settings_glow_title),
                         summary = stringResource(R.string.cryo_settings_glow_summary)

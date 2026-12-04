@@ -3148,4 +3148,13 @@
     <string name="cryo_secondary_account_login_failed">Anmeldung fehlgeschlagen: %1$s</string>
     <string name="cryo_secondary_account_only">Nur Zweitbildschirm</string>
     <string name="cryo_secondary_account_launcher">Aus dem Launcher</string>
+    <string name="cryo_wave_random">Zufällig (Standard)</string>
+    <string name="cryo_wave_top_down">Von oben nach unten</string>
+    <string name="cryo_wave_bottom_up">Von unten nach oben</string>
+    <string name="cryo_wave_left_right">Von links nach rechts</string>
+    <string name="cryo_wave_three_points">3 Punkte, die sich vereinen</string>
+    <string name="cryo_wave_on_title">Welle beim Einschalten</string>
+    <string name="cryo_wave_on_summary">Form der Welle, wenn die Zwischensequenz aus ist.</string>
+    <string name="cryo_wave_off_title">Welle beim Ausschalten</string>
+    <string name="cryo_wave_off_summary">Form der Welle beim Zurück zur Standardoberfläche.</string>
 </resources>

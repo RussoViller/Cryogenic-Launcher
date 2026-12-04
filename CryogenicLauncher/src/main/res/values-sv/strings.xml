@@ -3149,4 +3149,13 @@
     <string name="cryo_secondary_account_login_failed">Kunde inte logga in: %1$s</string>
     <string name="cryo_secondary_account_only">Endast sekundärskärm</string>
     <string name="cryo_secondary_account_launcher">Från Launcher</string>
+    <string name="cryo_wave_random">Slumpmässig (standard)</string>
+    <string name="cryo_wave_top_down">Uppifrån och ner</string>
+    <string name="cryo_wave_bottom_up">Nerifrån och upp</string>
+    <string name="cryo_wave_left_right">Från vänster till höger</string>
+    <string name="cryo_wave_three_points">3 punkter som möts</string>
+    <string name="cryo_wave_on_title">Våg vid påslagning</string>
+    <string name="cryo_wave_on_summary">Vågens form när mellansekvensen är av.</string>
+    <string name="cryo_wave_off_title">Våg vid avstängning</string>
+    <string name="cryo_wave_off_summary">Vågens form vid återgång till standardgränssnittet.</string>
 </resources>

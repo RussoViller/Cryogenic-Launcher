@@ -3149,4 +3149,13 @@
     <string name="cryo_secondary_account_login_failed">تعذّر تسجيل الدخول: %1$s</string>
     <string name="cryo_secondary_account_only">للشاشة الثانوية فقط</string>
     <string name="cryo_secondary_account_launcher">من المشغّل</string>
+    <string name="cryo_wave_random">عشوائية (افتراضي)</string>
+    <string name="cryo_wave_top_down">من الأعلى إلى الأسفل</string>
+    <string name="cryo_wave_bottom_up">من الأسفل إلى الأعلى</string>
+    <string name="cryo_wave_left_right">من اليسار إلى اليمين</string>
+    <string name="cryo_wave_three_points">3 نقاط تتحد</string>
+    <string name="cryo_wave_on_title">موجة عند التشغيل</string>
+    <string name="cryo_wave_on_summary">شكل الموجة عند إيقاف المشهد السينمائي.</string>
+    <string name="cryo_wave_off_title">موجة عند الإيقاف</string>
+    <string name="cryo_wave_off_summary">شكل الموجة عند العودة إلى الواجهة الافتراضية.</string>
 </resources>

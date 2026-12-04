@@ -115,6 +115,7 @@ private val settingItems = listOf(
     CategoryItem(NormalNavKey.Settings.Launcher, { CategoryIcon(R.drawable.ic_setting_launcher, R.string.settings_tab_launcher) }, R.string.settings_tab_launcher),
     CategoryItem(NormalNavKey.Settings.Game, { CategoryIcon(R.drawable.ic_rocket_launch_filled, R.string.settings_tab_game) }, R.string.settings_tab_game),
     CategoryItem(NormalNavKey.Settings.LauncherExtras, { CategoryIcon(R.drawable.ic_extension_outlined, R.string.settings_tab_launcher_extras) }, R.string.settings_tab_launcher_extras),
+    CategoryItem(NormalNavKey.Settings.LiquidGlass, { CategoryIcon(R.drawable.ic_star_filled, R.string.cryo_settings_tab_liquid) }, R.string.cryo_settings_tab_liquid),
     CategoryItem(NormalNavKey.Settings.Renderer, { CategoryIcon(R.drawable.ic_video_settings, R.string.settings_tab_renderer) }, R.string.settings_tab_renderer),
     CategoryItem(NormalNavKey.Settings.Control, { CategoryIcon(R.drawable.ic_touch_app_filled, R.string.settings_tab_control) }, R.string.settings_tab_control),
     CategoryItem(NormalNavKey.Settings.Gamepad, { CategoryIcon(R.drawable.ic_cryo_gamepad, R.string.settings_tab_gamepad) }, R.string.settings_tab_gamepad),
@@ -179,7 +180,10 @@ private fun NavigationUI(
                     GameSettingsScreen(key, settingsScreenKey, mainScreenKey, eventViewModel)
                 }
                 entry<NormalNavKey.Settings.LauncherExtras> {
-                    com.russoviller.cryogenic.cmod.LauncherExtrasSettingsScreen(key, settingsScreenKey, mainScreenKey)
+                    com.russoviller.cryogenic.cmod.LauncherExtrasSettingsScreen(key, settingsScreenKey, mainScreenKey, submitError)
+                }
+                entry<NormalNavKey.Settings.LiquidGlass> {
+                    com.russoviller.cryogenic.ui.screens.content.settings.LiquidGlassSettingsScreen(key, settingsScreenKey, mainScreenKey)
                 }
                 entry<NormalNavKey.Settings.Control> {
                     ControlSettingsScreen(key, settingsScreenKey, mainScreenKey, eventViewModel, submitError)

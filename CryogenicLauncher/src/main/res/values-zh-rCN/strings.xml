@@ -3148,4 +3148,13 @@
     <string name="cryo_secondary_account_login_failed">无法登录：%1$s</string>
     <string name="cryo_secondary_account_only">仅副屏</string>
     <string name="cryo_secondary_account_launcher">来自启动器</string>
+    <string name="cryo_wave_random">随机（默认）</string>
+    <string name="cryo_wave_top_down">从上到下</string>
+    <string name="cryo_wave_bottom_up">从下到上</string>
+    <string name="cryo_wave_left_right">从左到右</string>
+    <string name="cryo_wave_three_points">3 个点汇合</string>
+    <string name="cryo_wave_on_title">开启时的波浪</string>
+    <string name="cryo_wave_on_summary">关闭过场动画时波浪的形状。</string>
+    <string name="cryo_wave_off_title">关闭时的波浪</string>
+    <string name="cryo_wave_off_summary">返回默认界面时波浪的形状。</string>
 </resources>

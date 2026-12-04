@@ -477,6 +477,10 @@ object AllSettings : SettingsRegistry() {
     val cryoLiquidSkipCutscene = boolSetting("cryoLiquidSkipCutscene", false)
     /** Ligar o Liquid Glass com um toque, sem segurar o botão. */
     val cryoLiquidSkipHold = boolSetting("cryoLiquidSkipHold", false)
+    /** Forma da onda ao ligar o Liquid Glass sem cutscene. */
+    val cryoLiquidWaveOn = enumSetting("cryoLiquidWaveOn", com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM)
+    /** Forma da onda ao desligar o Liquid Glass (com ou sem cutscene). */
+    val cryoLiquidWaveOff = enumSetting("cryoLiquidWaveOff", com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM)
     val cryoGlowEnabled = boolSetting("cryoGlowEnabled", false)
 
     /** Brilho neon animado (na cor do tema) nas bordas dos cartões e botões. Padrão: desligado. */

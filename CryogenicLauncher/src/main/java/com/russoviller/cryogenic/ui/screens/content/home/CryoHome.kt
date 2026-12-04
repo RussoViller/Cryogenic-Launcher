@@ -927,7 +927,7 @@ private fun VersionsListCard(
                     .fillMaxWidth()
                     .weight(1f)
                     .nestedScroll(ContainScrollConnection),
-                columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(112.dp),
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -1006,7 +1006,7 @@ private fun HomeVersionTile(
     val info = remember(version) { version.getVersionInfo() }
     val isValid = remember(version) { version.isValid() }
     val accent = com.russoviller.cryogenic.ui.screens.content.elements.rememberVersionAccent(version)
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     Box(
         modifier = Modifier
             .aspectRatio(1f)
@@ -1030,8 +1030,8 @@ private fun HomeVersionTile(
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(7.dp)
-                .size(34.dp)
+                .padding(5.dp)
+                .size(26.dp)
                 .alpha(if (isValid) 1f else 0.4f)
                 .clip(CircleShape)
                 .cryoBackground(cryoGradient())
@@ -1040,7 +1040,7 @@ private fun HomeVersionTile(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(16.dp),
                 painter = painterResource(R.drawable.ic_play_arrow_filled),
                 contentDescription = stringResource(R.string.main_launch_game),
                 tint = CryoGlassColors.Deep
@@ -1050,24 +1050,23 @@ private fun HomeVersionTile(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 10.dp, end = 8.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+                .padding(start = 7.dp, end = 6.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             Text(
                 text = version.getVersionName(),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Black,
                 color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                lineHeight = 16.sp
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = buildString {
                     append(info?.minecraftVersion ?: "")
                     info?.primaryLoader?.let { append(" • ").append(it.loader.displayName) }
                 },
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                 fontWeight = FontWeight.Bold,
                 color = accent,
                 maxLines = 1,

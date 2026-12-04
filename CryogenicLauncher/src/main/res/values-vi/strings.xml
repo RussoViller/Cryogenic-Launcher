@@ -3148,4 +3148,13 @@
     <string name="cryo_secondary_account_login_failed">Không thể đăng nhập: %1$s</string>
     <string name="cryo_secondary_account_only">Chỉ màn hình phụ</string>
     <string name="cryo_secondary_account_launcher">Từ Launcher</string>
+    <string name="cryo_wave_random">Ngẫu nhiên (mặc định)</string>
+    <string name="cryo_wave_top_down">Từ trên xuống dưới</string>
+    <string name="cryo_wave_bottom_up">Từ dưới lên trên</string>
+    <string name="cryo_wave_left_right">Từ trái sang phải</string>
+    <string name="cryo_wave_three_points">3 điểm hợp lại</string>
+    <string name="cryo_wave_on_title">Sóng khi bật</string>
+    <string name="cryo_wave_on_summary">Hình dạng sóng khi tắt cutscene.</string>
+    <string name="cryo_wave_off_title">Sóng khi tắt</string>
+    <string name="cryo_wave_off_summary">Hình dạng sóng khi trở về giao diện mặc định.</string>
 </resources>

@@ -91,7 +91,8 @@ import kotlinx.coroutines.launch
 fun LauncherExtrasSettingsScreen(
     key: NestedNavKey.Settings,
     settingsScreenKey: TitledNavKey?,
-    mainScreenKey: TitledNavKey?
+    mainScreenKey: TitledNavKey?,
+    submitError: (com.russoviller.cryogenic.viewmodel.ErrorViewModel.ThrowableMessage) -> Unit = {}
 ) {
     BaseScreen(
         Triple(key, mainScreenKey, false),
@@ -119,6 +120,16 @@ fun LauncherExtrasSettingsScreen(
                     onOpen = { open = true }
                 )
                 if (open) LauncherModsDialog(onDismiss = { open = false })
+            }
+            //Estúdio de temas, Modo descanso e Wallpaper principal (vieram de Aparência)
+            AnimatedItem { ctx ->
+                com.russoviller.cryogenic.ui.screens.content.settings.ThemeStudioBlock(modifier = Modifier.animated(ctx))
+            }
+            AnimatedItem { ctx ->
+                com.russoviller.cryogenic.ui.screens.content.settings.IdleModeBlock(modifier = Modifier.animated(ctx))
+            }
+            AnimatedItem { ctx ->
+                com.russoviller.cryogenic.ui.screens.content.settings.WallpaperBlock(modifier = Modifier.animated(ctx), submitError = submitError)
             }
         }
     }

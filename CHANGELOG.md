@@ -16,6 +16,11 @@ Updates:
   - "Your versions" can switch between list and square cards
 - Secondary screen:
   - Own account for the secondary game (offline or another Microsoft account)
+- Liquid Glass:
+  - New Liquid Glass tab in the settings
+  - Wave animation when turning Liquid Glass off
+  - Wave shapes for turning on and off (random, top, bottom, left, 3 points)
+  - The wave starts where you tap the Liquid Glass switch
 
 Adjustments:
 - Liquid Glass:
@@ -31,6 +36,8 @@ Adjustments:
   - Smoother transition styles
 - Top bar:
   - Clock shows only the time
+- Settings:
+  - Theme studio, Rest mode and Wallpapers moved to the Launcher tab
 - Sponsors:
   - afdian sponsors update every day at 13:00
 - Wardrobe:

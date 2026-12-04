@@ -3148,4 +3148,13 @@
     <string name="cryo_secondary_account_login_failed">Giriş yapılamadı: %1$s</string>
     <string name="cryo_secondary_account_only">Yalnızca ikinci ekran</string>
     <string name="cryo_secondary_account_launcher">Launcher\'dan</string>
+    <string name="cryo_wave_random">Rastgele (varsayılan)</string>
+    <string name="cryo_wave_top_down">Yukarıdan aşağıya</string>
+    <string name="cryo_wave_bottom_up">Aşağıdan yukarıya</string>
+    <string name="cryo_wave_left_right">Soldan sağa</string>
+    <string name="cryo_wave_three_points">Birleşen 3 nokta</string>
+    <string name="cryo_wave_on_title">Açarken dalga</string>
+    <string name="cryo_wave_on_summary">Ara sahne kapalıyken dalganın şekli.</string>
+    <string name="cryo_wave_off_title">Kapatırken dalga</string>
+    <string name="cryo_wave_off_summary">Varsayılan arayüze dönerken dalganın şekli.</string>
 </resources>

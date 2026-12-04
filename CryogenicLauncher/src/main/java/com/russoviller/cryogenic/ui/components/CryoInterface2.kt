@@ -104,16 +104,31 @@ object CryoInterface2 {
     /** Raio da onda (px na janela) para um progresso. */
     internal fun morphRadius(p: Float = morph.floatValue): Float = easeOut(p) * morphReach * morphMaxDim
 
+    /** Forma da onda da transformação atual. */
+    internal var morphStyle: com.russoviller.cryogenic.setting.enums.CryoLiquidWave =
+        com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM
+    /** Tamanho da janela na foto (px). */
+    internal var morphSize: Size = Size.Zero
+    /** Onda de 3 pontos: os pontos e o raio que cobre a tela inteira. */
+    internal var morphPoints: List<Offset> = emptyList()
+    internal var morphPointsReach = 1f
+
     /**
-     * Liga o Liquid Glass sem cutscene: tira uma foto da tela, troca a interface na hora e a foto
-     * vai sumindo numa onda que sai do botão e transforma tudo em Liquid Glass por onde passa.
+     * Troca a interface numa onda, sem cutscene: tira uma foto da tela, troca a interface na hora
+     * (liga ou desliga o Liquid Glass) e a foto some na onda escolhida em Ajustes > Liquid Glass.
+     * A onda "Aleatória" sai de [originInWindow] (o botão ou o ponto tocado).
      */
-    internal fun startMorph(activity: android.app.Activity, originInWindow: Offset, scope: kotlinx.coroutines.CoroutineScope) {
-        if (playing || morphing || AllSettings.cryoInterface2.getValue()) return
+    internal fun startMorph(
+        activity: android.app.Activity,
+        originInWindow: Offset,
+        scope: kotlinx.coroutines.CoroutineScope,
+        target: Boolean = true
+    ) {
+        if (playing || morphing || AllSettings.cryoInterface2.getValue() == target) return
         scope.launch {
             val bmp = captureWindow(activity)
             if (bmp == null) {
-                AllSettings.cryoInterface2.save(true)
+                AllSettings.cryoInterface2.save(target)
                 return@launch
             }
             val w = bmp.width.toFloat()
@@ -126,12 +141,47 @@ object CryoInterface2 {
             )
             morphMaxDim = maxOf(w, h)
             morphReach = far / morphMaxDim * 1.12f + 0.05f
+            morphSize = Size(w, h)
+            morphStyle = runCatching {
+                if (target) AllSettings.cryoLiquidWaveOn.getValue() else AllSettings.cryoLiquidWaveOff.getValue()
+            }.getOrDefault(com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM)
+            morphPoints = listOf(Offset(w * 0.17f, h * 0.22f), Offset(w * 0.83f, h * 0.30f), Offset(w * 0.50f, h * 0.86f))
+            morphPointsReach = coverRadius(morphPoints, w, h) * 1.12f
             morphBitmap = bmp
             morphSnapshot = bmp.asImageBitmap()
             morphOrigin = originInWindow
             morph.floatValue = 0f
             morphing = true
-            AllSettings.cryoInterface2.save(true)
+            AllSettings.cryoInterface2.save(target)
+        }
+    }
+
+    /** Menor raio que, saindo dos pontos, cobre a tela toda (amostrado numa grade). */
+    private fun coverRadius(points: List<Offset>, w: Float, h: Float): Float {
+        var worst = 0f
+        val n = 24
+        for (i in 0..n) for (j in 0..n) {
+            val q = Offset(w * i / n, h * j / n)
+            val near = points.minOf { (it - q).getDistance() }
+            if (near > worst) worst = near
+        }
+        return worst
+    }
+
+    /**
+     * Liga ou desliga pelo toque em [originInWindow]: desligar e ligar sem cutscene usam a onda;
+     * ligar com a cutscene ativa toca a cutscene.
+     */
+    fun request(activity: android.app.Activity?, originInWindow: Offset, scope: kotlinx.coroutines.CoroutineScope) {
+        if (playing || morphing) return
+        val on = AllSettings.cryoInterface2.getValue()
+        val canMorph = activity != null && android.os.Build.VERSION.SDK_INT >= 26
+        when {
+            on && canMorph -> startMorph(activity!!, originInWindow, scope, target = false)
+            on -> AllSettings.cryoInterface2.save(false)
+            !AllSettings.cryoLiquidSkipCutscene.getValue() -> playing = true
+            canMorph -> startMorph(activity!!, originInWindow, scope, target = true)
+            else -> AllSettings.cryoInterface2.save(true)
         }
     }
 
@@ -164,7 +214,7 @@ object CryoInterface2 {
      * aparece por um círculo que cresce do centro (e a onda de vidro corre na borda dele).
      */
     fun revealFraction(): Float {
-        if (morphing) return morphRadius() / morphMaxDim
+        if (morphing) return if (morphStyle == com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM) morphRadius() / morphMaxDim else 0f
         if (!playing) return 0f
         val p = time.floatValue - T_BOOM - 0.35f
         if (p <= 0f) return 0f
@@ -176,6 +226,8 @@ object CryoInterface2 {
     /** Força da onda de vidro sobre a interface (0 quando parada). */
     fun waveAmplitude(): Float {
         if (morphing) {
+            //a onda de vidro do Android 13+ é circular: só acompanha a onda "Aleatória"
+            if (morphStyle != com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM) return 0f
             val p = morph.floatValue
             return (p / 0.08f).coerceIn(0f, 1f) * (1f - p).coerceIn(0f, 1f) * 0.85f
         }
@@ -225,11 +277,7 @@ fun Interface2Button(modifier: Modifier = Modifier) {
     var center by remember { mutableStateOf(Offset.Zero) }
     //liga: sem cutscene, a onda sai deste botão
     fun activate() {
-        val activity = context.findActivity()
-        if (!AllSettings.cryoInterface2.getValue() && AllSettings.cryoLiquidSkipCutscene.getValue() &&
-            activity != null && android.os.Build.VERSION.SDK_INT >= 26
-        ) CryoInterface2.startMorph(activity, center, scope)
-        else CryoInterface2.toggle()
+        CryoInterface2.request(context.findActivity(), center, scope)
     }
     Row(
         modifier = modifier
@@ -266,7 +314,8 @@ fun Interface2Button(modifier: Modifier = Modifier) {
                         //ligado: um toque volta para a interface padrão
                         val up = waitForUpOrCancellation()
                         if (up != null) {
-                            CryoInterface2.toggle()
+                            //desliga numa onda que sai deste botão
+                            CryoInterface2.request(context.findActivity(), center, scope)
                             Toast.makeText(context, offText, Toast.LENGTH_SHORT).show()
                         }
                         return@awaitEachGesture
@@ -332,7 +381,7 @@ fun Interface2Button(modifier: Modifier = Modifier) {
     }
 }
 
-private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+internal tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
     is android.app.Activity -> this
     is android.content.ContextWrapper -> baseContext.findActivity()
     else -> null
@@ -375,9 +424,10 @@ private fun morphWavePath(center: Offset, radius: Float, phase: Float, amp: Floa
 }
 
 /**
- * Transformação em Liquid Glass sem cutscene: a foto da interface antiga fica por cima e vai
- * sendo "dissolvida" por uma onda multidirecional que sai do botão; na borda da onda corre um
- * aro de vidro brilhante (e, no Android 13+, a interface nova entorta na passagem). 1,5 s.
+ * Transformação da interface (ligar sem cutscene ou desligar o Liquid Glass): a foto da interface
+ * antiga fica por cima e vai sendo "dissolvida" pela onda escolhida (aleatória a partir do toque,
+ * de cima, de baixo, da esquerda ou de 3 pontos que se juntam). Na frente da onda corre um aro de
+ * vidro brilhante. 1,5 s.
  */
 @Composable
 fun Interface2Morph(modifier: Modifier = Modifier) {
@@ -397,40 +447,133 @@ fun Interface2Morph(modifier: Modifier = Modifier) {
     }
     Canvas(modifier = modifier.onGloballyPositioned { pos = it.positionInWindow() }) {
         val p = CryoInterface2.morph.floatValue
-        val origin = CryoInterface2.morphOrigin - pos
-        val radius = CryoInterface2.morphRadius(p)
         val phase = p * 9f
-        val amp = 1f - p * 0.4f
-        val hole = morphWavePath(origin, radius, phase, amp)
-        //interface antiga, menos onde a onda já passou
-        clipPath(hole, clipOp = androidx.compose.ui.graphics.ClipOp.Difference) {
-            drawImage(img, topLeft = Offset(-pos.x, -pos.y))
-            //faixa de gelo à frente da onda: a interface antiga começa a virar vidro
-            val band = 64.dp.toPx()
-            drawCircle(
-                brush = Brush.radialGradient(
-                    0f to Color.Transparent,
-                    (radius / (radius + band)).coerceIn(0f, 0.999f) to Color.White.copy(alpha = 0.26f),
-                    1f to Color.Transparent,
-                    center = origin,
-                    radius = radius + band
-                ),
-                radius = radius + band,
-                center = origin
-            )
-        }
-        if (radius > 1f) {
-            //aro de vidro: brilho largo + linha clara + reflexo colorido por dentro
-            val fade = (1f - p).coerceIn(0f, 1f)
-            drawPath(hole, color = CryoGlassColors.Ice.copy(alpha = 0.22f * fade + 0.06f), style = Stroke(width = 26.dp.toPx()))
-            drawPath(hole, color = Color.White.copy(alpha = 0.75f * fade + 0.1f), style = Stroke(width = 3.dp.toPx()))
-            val inner = morphWavePath(origin, (radius - 9.dp.toPx()).coerceAtLeast(0f), phase + 0.8f, amp)
-            drawPath(inner, color = CryoGlassColors.Aurora.copy(alpha = 0.35f * fade), style = Stroke(width = 2.dp.toPx()))
-            //segunda onda, mais fraca, logo atrás
-            val trail = morphWavePath(origin, (radius * 0.72f).coerceAtLeast(0f), -phase, amp * 0.8f)
-            drawPath(trail, color = Color.White.copy(alpha = 0.22f * fade), style = Stroke(width = 1.5.dp.toPx()))
+        val fade = (1f - p).coerceIn(0f, 1f)
+        when (val style = CryoInterface2.morphStyle) {
+            com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM -> {
+                val origin = CryoInterface2.morphOrigin - pos
+                val radius = CryoInterface2.morphRadius(p)
+                val amp = 1f - p * 0.4f
+                val hole = morphWavePath(origin, radius, phase, amp)
+                clipPath(hole, clipOp = androidx.compose.ui.graphics.ClipOp.Difference) {
+                    drawImage(img, topLeft = Offset(-pos.x, -pos.y))
+                    drawFrontGlow(origin, radius)
+                }
+                if (radius > 1f) {
+                    drawRim(hole, fade)
+                    drawPath(morphWavePath(origin, (radius - 9.dp.toPx()).coerceAtLeast(0f), phase + 0.8f, amp), color = CryoGlassColors.Aurora.copy(alpha = 0.35f * fade), style = Stroke(width = 2.dp.toPx()))
+                    drawPath(morphWavePath(origin, (radius * 0.72f).coerceAtLeast(0f), -phase, amp * 0.8f), color = Color.White.copy(alpha = 0.22f * fade), style = Stroke(width = 1.5.dp.toPx()))
+                }
+            }
+            com.russoviller.cryogenic.setting.enums.CryoLiquidWave.THREE_POINTS -> {
+                //três ondas nascem em pontos diferentes (uma depois da outra) e se juntam
+                val reach = CryoInterface2.morphPointsReach
+                val circles = CryoInterface2.morphPoints.mapIndexed { index, point ->
+                    val delay = index * 0.09f
+                    val k = ((p - delay) / (1f - delay)).coerceIn(0f, 1f)
+                    Triple(point - pos, easeOut(k) * reach, index)
+                }
+                var hole = Path()
+                circles.forEach { (c, r, index) ->
+                    if (r > 0.5f) {
+                        val wave = morphWavePath(c, r, phase + index * 2.1f, 1f - p * 0.4f)
+                        val union = Path()
+                        union.op(hole, wave, androidx.compose.ui.graphics.PathOperation.Union)
+                        hole = union
+                    }
+                }
+                clipPath(hole, clipOp = androidx.compose.ui.graphics.ClipOp.Difference) {
+                    drawImage(img, topLeft = Offset(-pos.x, -pos.y))
+                    circles.forEach { (c, r, _) -> if (r > 0.5f) drawFrontGlow(c, r) }
+                }
+                drawRim(hole, fade)
+            }
+            else -> {
+                //frente reta ondulada atravessando a tela
+                val vertical = style != com.russoviller.cryogenic.setting.enums.CryoLiquidWave.LEFT_RIGHT
+                val along = if (vertical) size.height else size.width
+                val across = if (vertical) size.width else size.height
+                val amp = 22.dp.toPx() * (1f - p * 0.35f)
+                val band = 64.dp.toPx()
+                val front = easeOut(p) * (along + amp * 2f + band) - amp
+                fun map(a: Float, f: Float): Offset = when (style) {
+                    com.russoviller.cryogenic.setting.enums.CryoLiquidWave.BOTTOM_UP -> Offset(a, size.height - f)
+                    com.russoviller.cryogenic.setting.enums.CryoLiquidWave.LEFT_RIGHT -> Offset(f, a)
+                    else -> Offset(a, f)
+                }
+                fun wobble(a: Float, ph: Float): Float {
+                    val x = a / across * 6.2832f
+                    return amp * (0.55f * sin(3f * x + ph) + 0.3f * sin(7f * x - ph * 1.7f) + 0.15f * sin(13f * x + ph * 0.6f))
+                }
+                val steps = 90
+                val line = Path()
+                val hole = Path().apply {
+                    val m0 = map(0f, -band * 4f)
+                    moveTo(m0.x, m0.y)
+                    val m1 = map(across, -band * 4f)
+                    lineTo(m1.x, m1.y)
+                    for (i in steps downTo 0) {
+                        val a = across * i / steps
+                        val q = map(a, front + wobble(a, phase))
+                        lineTo(q.x, q.y)
+                    }
+                    close()
+                }
+                for (i in 0..steps) {
+                    val a = across * i / steps
+                    val q = map(a, front + wobble(a, phase))
+                    if (i == 0) line.moveTo(q.x, q.y) else line.lineTo(q.x, q.y)
+                }
+                clipPath(hole, clipOp = androidx.compose.ui.graphics.ClipOp.Difference) {
+                    drawImage(img, topLeft = Offset(-pos.x, -pos.y))
+                    //faixa de gelo à frente da onda
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            0f to Color.White.copy(alpha = 0.26f),
+                            1f to Color.Transparent,
+                            start = map(0f, front),
+                            end = map(0f, front + band)
+                        )
+                    )
+                }
+                if (front > -amp) {
+                    drawRim(line, fade)
+                    val inner = Path()
+                    val trail = Path()
+                    for (i in 0..steps) {
+                        val a = across * i / steps
+                        val q = map(a, front - 9.dp.toPx() + wobble(a, phase + 0.8f))
+                        val t = map(a, front * 0.72f + wobble(a, -phase) * 0.8f)
+                        if (i == 0) { inner.moveTo(q.x, q.y); trail.moveTo(t.x, t.y) } else { inner.lineTo(q.x, q.y); trail.lineTo(t.x, t.y) }
+                    }
+                    drawPath(inner, color = CryoGlassColors.Aurora.copy(alpha = 0.35f * fade), style = Stroke(width = 2.dp.toPx()))
+                    drawPath(trail, color = Color.White.copy(alpha = 0.22f * fade), style = Stroke(width = 1.5.dp.toPx()))
+                }
+            }
         }
     }
+}
+
+/** Faixa de gelo à frente de uma onda circular: a interface antiga começa a virar vidro. */
+private fun DrawScope.drawFrontGlow(origin: Offset, radius: Float) {
+    val band = 64.dp.toPx()
+    drawCircle(
+        brush = Brush.radialGradient(
+            0f to Color.Transparent,
+            (radius / (radius + band)).coerceIn(0f, 0.999f) to Color.White.copy(alpha = 0.26f),
+            1f to Color.Transparent,
+            center = origin,
+            radius = radius + band
+        ),
+        radius = radius + band,
+        center = origin
+    )
+}
+
+/** Aro de vidro na frente da onda: brilho largo + linha clara. */
+private fun DrawScope.drawRim(path: Path, fade: Float) {
+    drawPath(path, color = CryoGlassColors.Ice.copy(alpha = 0.22f * fade + 0.06f), style = Stroke(width = 26.dp.toPx()))
+    drawPath(path, color = Color.White.copy(alpha = 0.75f * fade + 0.1f), style = Stroke(width = 3.dp.toPx()))
 }
 
 private fun hapticConfirm(view: android.view.View) {
