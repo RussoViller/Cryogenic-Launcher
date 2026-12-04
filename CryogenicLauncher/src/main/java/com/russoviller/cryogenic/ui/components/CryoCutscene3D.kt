@@ -185,51 +185,53 @@ class PlayerModel private constructor(private val faces: List<Face>) {
     private var verts = FloatArray(0)
     private var cols = IntArray(0)
     private val tmp = FloatArray(2)
+    private val paint = android.graphics.Paint().apply { isAntiAlias = false }
 
     /**
-     * Desenha o personagem.
-     * @param bodyYaw giro do corpo todo; [headYaw]/[headPitch] relativos ao corpo
-     * @param light direção (normalizada) da luz da estrela e sua força
+     * Desenha o personagem na [pose].
+     * @param mirror reflexo na água (espelhado no chão, ondulando e mais escuro)
      */
     internal fun draw(
-        scope: DrawScope, cam: Cam, bodyYaw: Float, headYaw: Float, headPitch: Float, armSwing: Float,
-        light: V3, lightPower: Float, lightTint: Color, alpha: Float
+        scope: DrawScope, cam: Cam, pose: Pose, light: V3, lightPower: Float, lightTint: Color, alpha: Float,
+        mirror: Boolean = false, time: Float = 0f
     ) {
         if (alpha <= 0f) return
         val size = scope.size
+        val o = V3(0f, 0f, 0f)
+        val waist = V3(0f, 12f, 0f)
         val neck = V3(0f, 24f, 0f)
-        val origin = V3(0f, 0f, 0f)
         val rShoulder = V3(-5f, 22f, 0f)
         val lShoulder = V3(5f, 22f, 0f)
-        fun xf(p: V3, part: Part): V3 {
+        val rHip = V3(-2f, 12f, 0f)
+        val lHip = V3(2f, 12f, 0f)
+        // pose no espaço do corpo; depois inclinação do tronco (cintura), giro do corpo e posição
+        fun local(p: V3, part: Part, normal: Boolean): V3 {
+            fun c(v: V3) = if (normal) o else v
             var q = p
             when (part) {
-                Part.HEAD -> { q = rotX(q, headPitch, neck); q = rotY(q, headYaw, neck) }
-                Part.RARM -> q = rotX(q, armSwing, rShoulder)
-                Part.LARM -> q = rotX(q, -armSwing, lShoulder)
+                Part.HEAD -> { q = rotX(q, pose.headPitch, c(neck)); q = rotY(q, pose.headYaw, c(neck)) }
+                Part.RARM -> q = rotX(q, pose.rArm, c(rShoulder))
+                Part.LARM -> q = rotX(q, pose.lArm, c(lShoulder))
+                Part.RLEG -> q = rotX(q, pose.rLeg, c(rHip))
+                Part.LLEG -> q = rotX(q, pose.lLeg, c(lHip))
                 else -> {}
             }
-            return rotY(q, bodyYaw, origin)
-        }
-        fun xn(n: V3, part: Part): V3 {
-            var q = n
-            when (part) {
-                Part.HEAD -> { q = rotX(q, headPitch, origin); q = rotY(q, headYaw, origin) }
-                Part.RARM -> q = rotX(q, armSwing, origin)
-                Part.LARM -> q = rotX(q, -armSwing, origin)
-                else -> {}
+            if (part != Part.RLEG && part != Part.LLEG) q = rotX(q, pose.lean, c(waist))
+            q = rotY(q, pose.bodyYaw, o)
+            if (!normal) q = V3(q.x, q.y + pose.bob, q.z)
+            if (mirror) {
+                q = if (normal) V3(q.x, -q.y, q.z) else V3(q.x + sin(q.y * 0.35f + time * 2.4f) * 0.55f, -q.y, q.z)
             }
-            return rotY(q, bodyYaw, origin)
+            return q
         }
-        // faces visíveis, ordenadas de trás para a frente
         class Vis(val face: Face, val depth: Float, val n: V3, val p0: V3, val du: V3, val dv: V3)
         val vis = ArrayList<Vis>(faces.size)
         var quads = 0
         for (fc in faces) {
-            val n = xn(fc.normal, fc.part)
-            val p0 = xf(fc.p0, fc.part)
-            val pu = xf(fc.p0 + fc.du, fc.part) - p0
-            val pv = xf(fc.p0 + fc.dv, fc.part) - p0
+            val n = local(fc.normal, fc.part, true)
+            val p0 = local(fc.p0, fc.part, false)
+            val pu = local(fc.p0 + fc.du, fc.part, false) - p0
+            val pv = local(fc.p0 + fc.dv, fc.part, false) - p0
             val center = p0 + pu * (fc.nu / 2f) + pv * (fc.nv / 2f)
             if (n.dot(center - cam.eye) >= 0f) continue
             val depth = (center - cam.eye).dot(cam.f)
@@ -241,16 +243,21 @@ class PlayerModel private constructor(private val faces: List<Face>) {
         if (verts.size < quads * 12) { verts = FloatArray(quads * 12); cols = IntArray(quads * 6) }
         var vi = 0
         var ci = 0
-        val fill = V3(0.3f, 0.6f, 0.75f).norm()
+        val fill = V3(0.25f, 0.55f, 0.8f).norm()
+        val rim = cam.f * -1f
         val tr = lightTint.red; val tg = lightTint.green; val tb = lightTint.blue
+        val a = (255 * alpha).toInt().coerceIn(0, 255)
         for (v in vis) {
             val fc = v.face
-            // luz: ambiente fraca + preenchimento frio + luz da estrela (colorida)
             val key = max(0f, v.n.dot(light)) * lightPower
-            val fl = max(0f, v.n.dot(fill)) * 0.22f
-            val base = (0.30f + fl) * fc.faceShade
-            val lr = base + key * tr; val lg = base + key * tg; val lb = base + key * tb
-            // grade de vértices projetados da face
+            val fl = max(0f, v.n.dot(fill)) * 0.16f
+            // contorno azulado: destaca o personagem no escuro
+            val rimK = (1f - abs(v.n.dot(rim))) * 0.10f
+            val base = (0.20f + fl) * fc.faceShade
+            var lr = base + key * tr + rimK * 0.55f
+            var lg = base + key * tg + rimK * 0.75f
+            var lb = base + key * tb + rimK
+            if (mirror) { lr *= 0.45f; lg *= 0.55f; lb *= 0.75f }
             val gw = fc.nu + 1
             val gh = fc.nv + 1
             val gx = FloatArray(gw * gh)
@@ -268,10 +275,8 @@ class PlayerModel private constructor(private val faces: List<Face>) {
                 val r = min(255f, ((c shr 16) and 0xFF) * lr).toInt()
                 val g = min(255f, ((c shr 8) and 0xFF) * lg).toInt()
                 val b = min(255f, (c and 0xFF) * lb).toInt()
-                val a = (255 * alpha).toInt().coerceIn(0, 255)
                 val col = (a shl 24) or (r shl 16) or (g shl 8) or b
                 val i00 = j * gw + i; val i10 = i00 + 1; val i01 = i00 + gw; val i11 = i01 + 1
-                // dois triângulos
                 verts[vi++] = gx[i00]; verts[vi++] = gy[i00]
                 verts[vi++] = gx[i10]; verts[vi++] = gy[i10]
                 verts[vi++] = gx[i11]; verts[vi++] = gy[i11]
@@ -282,7 +287,6 @@ class PlayerModel private constructor(private val faces: List<Face>) {
             }
         }
         if (vi == 0) return
-        val paint = android.graphics.Paint().apply { isAntiAlias = false }
         scope.drawIntoCanvas { canvas ->
             canvas.nativeCanvas.drawVertices(
                 android.graphics.Canvas.VertexMode.TRIANGLES, vi, verts, 0, null, 0, cols, 0, null, 0, 0, paint
@@ -291,20 +295,40 @@ class PlayerModel private constructor(private val faces: List<Face>) {
     }
 }
 
+/** Pose do personagem (ângulos em radianos). */
+internal class Pose {
+    var bodyYaw = 0f
+    var headYaw = 0f      // relativo ao corpo
+    var headPitch = 0f    // + olha para cima
+    var lean = 0f         // tronco inclinado para trás (+)
+    var rArm = 0f
+    var lArm = 0f
+    var rLeg = 0f
+    var lLeg = 0f
+    var bob = 0f
+}
+
+private fun wrapPi(a: Float): Float {
+    var x = a
+    while (x > Math.PI) x -= (2 * Math.PI).toFloat()
+    while (x < -Math.PI) x += (2 * Math.PI).toFloat()
+    return x
+}
+
 // ---------------------------------------------------------------- roteiro 3D
 
 /** Tempos dos planos (s). */
-internal const val SHOT1 = 1.8f   // céu: a estrela cadente cruza o céu
-internal const val SHOT2 = 3.5f   // close de baixo: o personagem olha para cima seguindo a estrela
-internal const val SHOT3 = 5.4f   // por trás do personagem: a estrela desce e bate no chão
+internal const val SHOT1 = 1.8f   // céu: o cometa cruza o céu
+internal const val SHOT2 = 3.5f   // close de baixo: o personagem olha para cima seguindo o cometa
+internal const val SHOT3 = 5.4f   // por trás do personagem: zoom suave no cometa caindo no mar
 
-/** Caminho da estrela no mundo (Catmull-Rom com tempos), até o impacto no chão em [tBoom]. */
+/** Caminho do cometa no mundo (Catmull-Rom com tempos), até o impacto na água em [tBoom]. */
 internal fun starWorld(t: Float, tBoom: Float): V3 {
     val keys = floatArrayOf(SHOT1 - 0.2f, SHOT2 - 0.2f, 4.7f, SHOT3 + 0.1f, tBoom)
     val pts = arrayOf(
         V3(-260f, 170f, 300f),
         V3(-70f, 105f, 95f),
-        V3(4f, 56f, 6f),
+        V3(4f, 58f, 6f),
         V3(80f, 72f, -150f),
         IMPACT
     )
@@ -321,152 +345,324 @@ internal fun starWorld(t: Float, tBoom: Float): V3 {
     return (p1 * 2f + (p2 - p0) * k + (p0 * 2f - p1 * 5f + p2 * 4f - p3) * k2 + (p1 * 3f - p0 - p2 * 3f + p3) * k3) * 0.5f
 }
 
-/** Ponto do chão onde a estrela bate. */
+/** Ponto da água onde o cometa cai. */
 internal val IMPACT = V3(150f, 0f, -360f)
 
 /** Câmera de cada plano. */
 internal fun cutsceneCam(t: Float, tBoom: Float): Cam = when {
     t < SHOT2 -> {
-        // 1) do lado do personagem olhando o céu; acompanha a estrela de leve
+        // 1) ao lado do personagem olhando o céu; acompanha o cometa
         val k = smoothK((t - SHOT1) / (SHOT2 - SHOT1))
         val star = starWorld(t, tBoom)
-        val base = V3(-160f, 190f, 260f)
-        Cam(V3(14f, 26f, 40f), lerp(base, star, 0.55f + 0.25f * k), 62f)
+        Cam(V3(14f, 26f, 40f), lerp(V3(-160f, 190f, 260f), star, 0.55f + 0.25f * k), 62f)
     }
     t < SHOT3 -> {
         // 2) close de baixo para cima no rosto, girando devagar
         val k = smoothK((t - SHOT2) / (SHOT3 - SHOT2))
         val ang = lerpF(0.55f, -0.35f, k)
-        val eye = V3(sin(ang) * 25f, 21f + k * 2f, cos(ang) * 25f)
-        Cam(eye, V3(0f, 29f + k * 2f, 0f), 50f)
+        Cam(V3(sin(ang) * 25f, 21f + k * 2f, cos(ang) * 25f), V3(0f, 29f + k * 2f, 0f), 50f)
     }
     else -> {
-        // 3) por trás do personagem, baixo: ele de costas olhando a estrela cair longe
+        // 3) por trás do personagem; quando ele vira para ver o cometa, a câmera dá um zoom suave nele
         val k = smoothK((t - SHOT3) / (tBoom - SHOT3))
-        Cam(V3(20f + k * 3f, 11f, 60f + k * 6f), V3(70f, 36f - k * 10f, -230f), 60f)
+        val zoom = smoothK((t - 5.9f) / (tBoom - 0.1f - 5.9f))
+        val star = starWorld(min(t, tBoom), tBoom)
+        val base = V3(70f, 36f - k * 10f, -230f)
+        Cam(V3(20f + k * 3f, 11f, 60f + k * 6f), lerp(base, star, 0.85f * zoom), lerpF(60f, 22f, zoom))
     }
 }
 
-/** Giro do corpo: de frente no início, vira para trás seguindo a estrela que passou por cima. */
-internal fun bodyYawAt(t: Float): Float = 3.14159f * smoothK((t - 5.25f) / 0.9f) * 0.9f
-
 private class Mote(val p: V3, val s: Float, val ph: Float)
+private class SkyStar(val dir: V3, val s: Float, val ph: Float)
+private class Glint(val x: Float, val z: Float, val ph: Float)
 
 /** Estado e desenho da cena 3D. */
 class CutsceneScene(val model: PlayerModel?) {
-    private var headYaw = 0f
-    private var headPitch = 0f
+    private val pose = Pose()
     private var lastT = -1f
+    private var stepPhase = 0f
+    private var stepAmp = 0f
     private val tmp = FloatArray(2)
     private val motes = Random(77).let { r ->
-        List(160) { Mote(V3(-260f + r.nextFloat() * 520f, r.nextFloat() * 220f, -480f + r.nextFloat() * 700f), 0.6f + r.nextFloat() * 1.6f, r.nextFloat() * 6.28f) }
+        List(90) { Mote(V3(-220f + r.nextFloat() * 440f, 4f + r.nextFloat() * 160f, -420f + r.nextFloat() * 600f), 0.5f + r.nextFloat() * 1.3f, r.nextFloat() * 6.28f) }
     }
+    private val sky = Random(5).let { r ->
+        List(260) {
+            val a = r.nextFloat() * 6.2832f
+            val y = 0.03f + r.nextFloat() * 0.97f
+            val h = sqrt(1f - y * y)
+            SkyStar(V3(cos(a) * h, y, sin(a) * h), 0.4f + r.nextFloat() * r.nextFloat() * 1.6f, r.nextFloat() * 6.28f)
+        }
+    }
+    private val glints = Random(9).let { r -> List(140) { Glint(-300f + r.nextFloat() * 600f, -520f + r.nextFloat() * 620f, r.nextFloat() * 6.28f) } }
 
-    /** Ponto da tela onde a estrela bate (câmera do plano 3 no momento do impacto). */
+    /** Ponto da tela onde o cometa cai (câmera do plano 3 no momento do impacto). */
     fun impactOnScreen(size: Size, tBoom: Float): Offset {
         val cam = cutsceneCam(tBoom, tBoom)
         return if (cam.project(IMPACT, size, tmp) > 0f) Offset(tmp[0], tmp[1]) else Offset(size.width * 0.6f, size.height * 0.7f)
     }
 
-    fun draw(scope: DrawScope, t: Float, tBoom: Float, alpha: Float, ice: Color, aurora: Color, drawStarHead: DrawScope.(Offset, Float) -> Unit) {
+    /** Anima o corpo: a cabeça vira primeiro e o corpo acompanha com passinhos quando o giro passa do limite. */
+    private fun updatePose(t: Float, dt: Float, star: V3, tBoom: Float) {
+        val neck = V3(0f, 26f, 0f)
+        val look = when {
+            t < SHOT1 + 0.4f -> V3(0f, 30f, 200f)
+            t >= tBoom -> IMPACT
+            else -> star
+        }
+        val d = look - neck
+        val horiz = sqrt(d.x * d.x + d.z * d.z)
+        val pitch = atan2(d.y, horiz).coerceIn(-0.45f, 1.2f)
+        val prevBody = pose.bodyYaw
+        if (horiz > 12f) {
+            val worldYaw = atan2(d.x, d.z)
+            val rel = wrapPi(worldYaw - pose.bodyYaw)
+            val limit = 0.85f
+            if (abs(rel) > limit) {
+                val target = worldYaw - kotlin.math.sign(rel) * limit
+                pose.bodyYaw += wrapPi(target - pose.bodyYaw) * (1f - kotlin.math.exp(-dt * 2.6f))
+            }
+            val headT = wrapPi(worldYaw - pose.bodyYaw).coerceIn(-1.0f, 1.0f)
+            pose.headYaw += (headT - pose.headYaw) * (1f - kotlin.math.exp(-dt * 6.5f))
+        }
+        // olhar para cima: cabeça faz a maior parte, o tronco inclina um pouco para trás
+        pose.headPitch += (pitch * 0.82f - pose.headPitch) * (1f - kotlin.math.exp(-dt * 5.5f))
+        pose.lean += (max(0f, pitch) * 0.24f - pose.lean) * (1f - kotlin.math.exp(-dt * 3.5f))
+        // passinhos enquanto o corpo gira
+        val vel = if (dt > 0f) abs(wrapPi(pose.bodyYaw - prevBody)) / dt else 0f
+        stepAmp += ((vel / 1.1f).coerceIn(0f, 1f) - stepAmp) * (1f - kotlin.math.exp(-dt * 8f))
+        stepPhase += dt * (3f + vel * 5f) * stepAmp
+        val leg = sin(stepPhase * 3.14159f) * 0.42f * stepAmp
+        pose.rLeg = leg
+        pose.lLeg = -leg
+        // braços: respiração + balanço contrário às pernas
+        val breath = sin(t * 1.6f)
+        pose.rArm = -leg * 0.7f + breath * 0.035f
+        pose.lArm = leg * 0.7f - breath * 0.035f
+        pose.bob = abs(sin(stepPhase * 3.14159f)) * 0.55f * stepAmp + breath * 0.12f
+    }
+
+    fun draw(scope: DrawScope, t: Float, tBoom: Float, alpha: Float, ice: Color, aurora: Color) {
         if (alpha <= 0f || t < SHOT1) return
         val size = scope.size
         val cam = cutsceneCam(t, tBoom)
         val star = starWorld(t, tBoom)
         val dt = if (lastT < 0f) 0.016f else (t - lastT).coerceIn(0f, 0.1f)
         lastT = t
-        // cabeça segue a estrela (relativo ao corpo), suave
-        val bodyYaw = bodyYawAt(t)
-        val neck = V3(0f, 26f, 0f)
-        val look = if (t >= tBoom) IMPACT else star
-        val d = rotY(look - neck, -bodyYaw, V3(0f, 0f, 0f))
-        val wantYaw = atan2(d.x, d.z).coerceIn(-1.35f, 1.35f)
-        val wantPitch = atan2(d.y, sqrt(d.x * d.x + d.z * d.z)).coerceIn(-0.6f, 0.85f)
-        val follow = 1f - kotlin.math.exp(-dt * 7f)
-        headYaw += (wantYaw - headYaw) * follow
-        headPitch += (wantPitch - headPitch) * follow
+        updatePose(t, dt, star, tBoom)
 
-        // chão do limbo: linhas finas em perspectiva que somem na distância
-        val ground = Color(0xFF8FA6FF)
-        for (gz in -14..3) {
-            val z = gz * 40f
-            line3(scope, cam, V3(-320f, 0f, z), V3(320f, 0f, z), ground, 0.05f * alpha * fadeZ(z), 1f)
+        // céu e mar: linha do horizonte
+        val far = V3(cam.eye.x + cam.f.x * 100000f, 0f, cam.eye.z + cam.f.z * 100000f)
+        val horizon = if (cam.project(far, size, tmp) > 0f) tmp[1].coerceIn(-size.height, size.height * 2f) else size.height * 2f
+        val hz = horizon.coerceIn(0f, size.height)
+        scope.drawRect(
+            Brush.verticalGradient(listOf(Color(0xFF000104), Color(0xFF03050C), Color(0xFF080D1C)), startY = 0f, endY = max(1f, hz)),
+            Offset.Zero, Size(size.width, hz), alpha = alpha
+        )
+        // estrelas fixas no céu (longe, só giram com a câmera)
+        for (st in sky) {
+            val z = cam.project(cam.eye + st.dir * 5000f, size, tmp)
+            if (z < 1f || tmp[1] > horizon) continue
+            val tw = 0.55f + 0.45f * sin(t * 2.6f + st.ph)
+            scope.drawCircle(Color(0xFFDDE7FF).copy(alpha = (0.55f * tw * alpha).coerceIn(0f, 1f)), st.s * scope.density * 0.6f, Offset(tmp[0], tmp[1]))
         }
-        for (gx in -8..8) {
-            val x = gx * 40f
-            line3(scope, cam, V3(x, 0f, -560f), V3(x, 0f, 120f), ground, 0.04f * alpha, 1f)
-        }
-        // luz da estrela no chão
-        val sg = V3(star.x, 0f, star.z)
-        val glowPow = (1f - star.y / 260f).coerceIn(0f, 1f) * alpha
-        if (cam.project(sg, size, tmp) > 70f && t < tBoom) {
-            val r = (cam.focal(size) * 70f / max(1f, (sg - cam.eye).dot(cam.f))).coerceAtMost(size.minDimension * 0.5f)
-            scope.drawOval(
-                brush = Brush.radialGradient(listOf(aurora.copy(alpha = 0.35f * glowPow), Color.Transparent), center = Offset(tmp[0], tmp[1]), radius = r.coerceAtLeast(1f)),
-                topLeft = Offset(tmp[0] - r, tmp[1] - r * 0.35f),
-                size = Size(r * 2f, r * 0.7f)
+        // mar raso escuro
+        if (horizon < size.height) {
+            scope.drawRect(
+                Brush.verticalGradient(listOf(Color(0xFF0A1226), Color(0xFF040812), Color(0xFF010205)), startY = hz, endY = size.height),
+                Offset(0f, hz), Size(size.width, size.height - hz), alpha = alpha
+            )
+            // névoa clara na linha do horizonte
+            scope.drawRect(
+                Brush.verticalGradient(listOf(Color.Transparent, aurora.copy(alpha = 0.06f * alpha), Color.Transparent), startY = hz - 28f * scope.density, endY = hz + 28f * scope.density),
+                Offset(0f, hz - 28f * scope.density), Size(size.width, 56f * scope.density)
             )
         }
-        // sombra/brilho embaixo do personagem
-        if (cam.project(V3(0f, 0f, 0f), size, tmp) > 1f) {
-            val r = cam.focal(size) * 20f / max(1f, (V3(0f, 0f, 0f) - cam.eye).dot(cam.f))
-            scope.drawOval(
-                brush = Brush.radialGradient(listOf(ice.copy(alpha = 0.16f * alpha), Color.Transparent), center = Offset(tmp[0], tmp[1]), radius = r.coerceAtLeast(1f)),
-                topLeft = Offset(tmp[0] - r, tmp[1] - r * 0.4f),
-                size = Size(r * 2f, r * 0.8f)
-            )
-        }
-        // poeira flutuando no ar (profundidade de verdade)
+        val starNear = (1f - (star - V3(0f, 20f, 0f)).len() / 260f).coerceIn(0f, 1f)
+        // reflexo do cometa na água: coluna de brilhos tremendo
+        if (t < tBoom && horizon < size.height) drawStarReflection(scope, cam, t, star, alpha, ice, aurora)
+        // reflexo do personagem
+        val toStar = (star - V3(0f, 20f, 0f)).norm()
+        model?.draw(scope, cam, pose, V3(toStar.x, -toStar.y, toStar.z), 0.2f + 0.9f * starNear * starNear, Color(0xFFCFC0FF), alpha * 0.42f, mirror = true, time = t)
+        // superfície: brilhinhos, ondinhas em volta dos pés e a luz embaixo dele
+        drawWater(scope, cam, t, star, alpha, ice, aurora, starNear)
+        // poeira no ar
         for (m in motes) {
             val p = V3(m.p.x, m.p.y + sin(t * 0.8f + m.ph) * 3f, m.p.z)
             val z = cam.project(p, size, tmp)
             if (z < 4f) continue
-            val rr = (cam.focal(size) * m.s * 0.4f / z).coerceIn(0.4f, 6f)
+            val rr = (cam.focal(size) * m.s * 0.35f / z).coerceIn(0.4f, 5f)
             val tw = 0.5f + 0.5f * sin(t * 2.2f + m.ph)
-            scope.drawCircle(ice.copy(alpha = (0.45f * tw * alpha * fadeZ(p.z)).coerceIn(0f, 1f)), rr, Offset(tmp[0], tmp[1]))
+            scope.drawCircle(ice.copy(alpha = (0.35f * tw * alpha).coerceIn(0f, 1f)), rr, Offset(tmp[0], tmp[1]))
         }
-        // personagem e estrela na ordem certa (a estrela some atrás dele quando está mais longe)
-        val toStar = (star - V3(0f, 20f, 0f))
-        val near = (1f - toStar.len() / 260f).coerceIn(0f, 1f)
+        // personagem e cometa na ordem certa
         val starBehind = (star - cam.eye).dot(cam.f) > (V3(0f, 20f, 0f) - cam.eye).dot(cam.f)
-        if (starBehind) drawShootingStar(scope, cam, t, tBoom, star, alpha, ice, aurora, drawStarHead)
-        model?.draw(
-            scope, cam, bodyYaw, headYaw, headPitch, sin(t * 1.7f) * 0.06f,
-            toStar.norm(), 0.25f + 1.1f * near * near, Color(0xFFD9C8FF), alpha
-        )
-        if (!starBehind) drawShootingStar(scope, cam, t, tBoom, star, alpha, ice, aurora, drawStarHead)
+        if (starBehind) drawComet(scope, cam, t, tBoom, alpha, ice, aurora)
+        model?.draw(scope, cam, pose, toStar, 0.22f + 1.15f * starNear * starNear, Color(0xFFD9C8FF), alpha)
+        if (!starBehind) drawComet(scope, cam, t, tBoom, alpha, ice, aurora)
         drawBars(scope, t, tBoom)
     }
 
-    private fun drawShootingStar(
-        scope: DrawScope, cam: Cam, t: Float, tBoom: Float, star: V3, alpha: Float, ice: Color, aurora: Color,
-        drawStarHead: DrawScope.(Offset, Float) -> Unit
-    ) {
+    private fun drawWater(scope: DrawScope, cam: Cam, t: Float, star: V3, alpha: Float, ice: Color, aurora: Color, near: Float) {
         val size = scope.size
-        if (t < tBoom) {
-            var prev: Offset? = null
-            var prevW = 0f
-            val steps = 30
-            for (i in steps downTo 0) {
-                val tt = t - 0.75f * i / steps
-                if (tt < SHOT1 - 0.2f) continue
-                val q = starWorld(tt, tBoom)
-                val z = cam.project(q, size, tmp)
-                if (z < 2f) { prev = null; continue }
-                val k = 1f - i / steps.toFloat()
-                val w = (cam.focal(size) * 3.2f / z * k).coerceIn(1.2f * scope.density * k, 46f)
-                val cur = Offset(tmp[0], tmp[1])
-                if (prev != null && (cur - prev).getDistance() < size.maxDimension) {
-                    scope.drawLine((if (i % 2 == 0) aurora else ice).copy(alpha = (0.15f + 0.7f * k) * k * alpha), prev, cur, (w + prevW) / 2f, StrokeCap.Round)
+        // brilhinhos na água, mais fortes perto do reflexo do cometa
+        for (g in glints) {
+            val z = cam.project(V3(g.x, 0f, g.z), size, tmp)
+            if (z < 6f) continue
+            val toward = (1f - abs(g.x - star.x) / 160f).coerceIn(0f, 1f) * (if (star.y > 0f) 1f else 0f)
+            val fl = max(0f, sin(t * 3.3f + g.ph * 3f))
+            val a = (0.06f + 0.5f * toward) * fl * alpha
+            if (a < 0.01f) continue
+            val w = (cam.focal(size) * 1.6f / z).coerceIn(1f, 14f)
+            scope.drawLine(ice.copy(alpha = a.coerceIn(0f, 1f)), Offset(tmp[0] - w, tmp[1]), Offset(tmp[0] + w, tmp[1]), max(1f, w * 0.18f), StrokeCap.Round)
+        }
+        // luz embaixo do personagem (fica mais forte com o cometa perto)
+        ellipse3(scope, cam, V3(0f, 0f, 0f), 18f, Brush.radialGradient(listOf(aurora.copy(alpha = (0.10f + 0.30f * near) * alpha), ice.copy(alpha = 0.05f * alpha), Color.Transparent)))
+        // ondinhas saindo dos pés (o personagem está em cima de um mar raso)
+        for (i in 0 until 3) {
+            val ph = ((t * 0.55f + i / 3f) % 1f)
+            val r = 4f + ph * 34f
+            ring3(scope, cam, V3(0f, 0f, 0f), r, ice.copy(alpha = (1f - ph) * 0.28f * alpha), 1.2f * scope.density)
+        }
+    }
+
+    private fun drawStarReflection(scope: DrawScope, cam: Cam, t: Float, star: V3, alpha: Float, ice: Color, aurora: Color) {
+        val size = scope.size
+        if (star.y <= 0f) return
+        val mz = cam.project(V3(star.x, -star.y, star.z), size, tmp)
+        if (mz < 2f) return
+        val mx = tmp[0]; val my = tmp[1]
+        val gz = cam.project(V3(star.x, 0f, star.z), size, tmp)
+        if (gz < 2f) return
+        val top = tmp[1]
+        val w = (cam.focal(size) * 6f / mz).coerceIn(3f, size.width * 0.06f)
+        val steps = 16
+        for (i in 0..steps) {
+            val k = i / steps.toFloat()
+            val y = lerpF(top, my, k)
+            val flick = 0.5f + 0.5f * sin(t * 9f + i * 1.7f)
+            val ww = w * (0.6f + 0.8f * flick) * (1f - 0.4f * k)
+            scope.drawLine(
+                (if (i % 2 == 0) ice else aurora).copy(alpha = (0.35f * flick * (1f - k * 0.6f) * alpha).coerceIn(0f, 1f)),
+                Offset(mx - ww + sin(t * 4f + i) * w * 0.3f, y), Offset(mx + ww + sin(t * 4f + i) * w * 0.3f, y),
+                max(1f, w * 0.16f), StrokeCap.Round
+            )
+        }
+    }
+
+    /** Cometa: núcleo branco quente, halo lilás/ciano, cauda cônica com íons soltando e um reflexo horizontal de lente. */
+    private fun drawComet(scope: DrawScope, cam: Cam, t: Float, tBoom: Float, alpha: Float, ice: Color, aurora: Color) {
+        if (t >= tBoom) return
+        val size = scope.size
+        val n = 36
+        val pts = ArrayList<Offset>(n + 1)
+        val zs = ArrayList<Float>(n + 1)
+        for (i in 0..n) {
+            val tt = t - 1.0f * i / n
+            if (tt < SHOT1 - 0.2f) break
+            val z = cam.project(starWorld(tt, tBoom), size, tmp)
+            if (z < 2f) break
+            val o = Offset(tmp[0], tmp[1])
+            if (pts.isNotEmpty() && (o - pts.last()).getDistance() > size.maxDimension) break
+            pts += o; zs += z
+        }
+        if (pts.isEmpty()) return
+        val head = pts[0]
+        val pulse = 1f + 0.06f * sin(t * 18f)
+        val r = (cam.focal(size) * 4.2f / zs[0]).coerceIn(2.6f * scope.density, size.minDimension * 0.06f) * pulse
+        // cauda: faixa que afina até sumir
+        if (pts.size >= 3) {
+            fun ribbon(widthK: Float): androidx.compose.ui.graphics.Path {
+                val left = ArrayList<Offset>(pts.size)
+                val right = ArrayList<Offset>(pts.size)
+                for (i in pts.indices) {
+                    val a = pts[max(0, i - 1)]
+                    val b = pts[min(pts.size - 1, i + 1)]
+                    var dx = b.x - a.x; var dy = b.y - a.y
+                    val l = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+                    dx /= l; dy /= l
+                    val k = i / (pts.size - 1f)
+                    val w = r * widthK * Math.pow((1f - k).toDouble(), 1.3).toFloat()
+                    left += Offset(pts[i].x - dy * w, pts[i].y + dx * w)
+                    right += Offset(pts[i].x + dy * w, pts[i].y - dx * w)
                 }
-                prev = cur; prevW = w
+                return androidx.compose.ui.graphics.Path().apply {
+                    moveTo(left[0].x, left[0].y)
+                    for (i in 1 until left.size) lineTo(left[i].x, left[i].y)
+                    for (i in right.indices.reversed()) lineTo(right[i].x, right[i].y)
+                    close()
+                }
             }
-            val z = cam.project(star, size, tmp)
-            if (z > 2f) {
-                val r = (cam.focal(size) * 5.5f / z).coerceIn(3.5f * scope.density, size.minDimension * 0.08f)
-                scope.drawStarHead(Offset(tmp[0], tmp[1]), r * alpha)
+            val end = pts.last()
+            scope.drawPath(ribbon(2.1f), Brush.linearGradient(
+                0f to aurora.copy(alpha = 0.75f * alpha), 0.35f to Color(0xFF6FD6FF).copy(alpha = 0.35f * alpha), 1f to Color.Transparent,
+                start = head, end = end
+            ))
+            scope.drawPath(ribbon(0.7f), Brush.linearGradient(
+                0f to Color.White.copy(alpha = 0.95f * alpha), 0.5f to ice.copy(alpha = 0.4f * alpha), 1f to Color.Transparent,
+                start = head, end = Offset(lerpF(head.x, end.x, 0.7f), lerpF(head.y, end.y, 0.7f))
+            ))
+            // íons soltando da cauda
+            for (i in 0 until 26) {
+                val u = ((i * 0.618f + t * 0.9f) % 1f)
+                val idx = (u * (pts.size - 1)).toInt().coerceIn(0, pts.size - 2)
+                val a = pts[idx]; val b = pts[idx + 1]
+                var dx = b.x - a.x; var dy = b.y - a.y
+                val l = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+                dx /= l; dy /= l
+                val spread = sin(i * 2.399f) * r * (0.6f + 3.2f * u)
+                val p = Offset(a.x - dy * spread, a.y + dx * spread)
+                scope.drawCircle(
+                    (if (i % 3 == 0) Color(0xFF6FD6FF) else if (i % 3 == 1) aurora else Color.White).copy(alpha = ((1f - u) * 0.85f * alpha).coerceIn(0f, 1f)),
+                    (r * 0.16f * (1f - u * 0.6f)).coerceAtLeast(0.8f), p
+                )
             }
         }
+        // halo
+        scope.drawCircle(
+            Brush.radialGradient(
+                0f to Color.White.copy(alpha = 0.9f * alpha), 0.16f to aurora.copy(alpha = 0.45f * alpha),
+                0.45f to Color(0xFF6FD6FF).copy(alpha = 0.10f * alpha), 1f to Color.Transparent,
+                center = head, radius = r * 6f
+            ),
+            radius = r * 6f, center = head
+        )
+        // reflexo horizontal de lente
+        val fl = r * 16f
+        scope.drawLine(
+            Brush.horizontalGradient(
+                listOf(Color.Transparent, Color(0xFF6FD6FF).copy(alpha = 0.45f * alpha), Color.White.copy(alpha = 0.7f * alpha), Color(0xFF6FD6FF).copy(alpha = 0.45f * alpha), Color.Transparent),
+                startX = head.x - fl, endX = head.x + fl
+            ),
+            Offset(head.x - fl, head.y), Offset(head.x + fl, head.y), max(1f, r * 0.14f), StrokeCap.Round
+        )
+        // núcleo
+        scope.drawCircle(Color.White.copy(alpha = alpha), r * 0.55f, head)
+        scope.drawCircle(Color(0xFFF3EEFF).copy(alpha = alpha), r * 0.9f, head, alpha = 0.35f)
+    }
+
+    private fun ellipse3(scope: DrawScope, cam: Cam, c: V3, radius: Float, brush: Brush) {
+        val size = scope.size
+        val z = cam.project(c, size, tmp)
+        if (z < 2f) return
+        val cx = tmp[0]; val cy = tmp[1]
+        cam.project(V3(c.x + radius, 0f, c.z), size, tmp); val rx = abs(tmp[0] - cx).coerceAtLeast(abs(radius * cam.focal(size) / z))
+        cam.project(V3(c.x, 0f, c.z + radius), size, tmp); val ry = abs(tmp[1] - cy).coerceAtLeast(rx * 0.15f)
+        scope.drawOval(brush, Offset(cx - rx, cy - ry), Size(rx * 2f, ry * 2f))
+    }
+
+    private fun ring3(scope: DrawScope, cam: Cam, c: V3, radius: Float, color: Color, width: Float) {
+        if (color.alpha <= 0.005f) return
+        val size = scope.size
+        val path = androidx.compose.ui.graphics.Path()
+        var started = false
+        for (i in 0..40) {
+            val a = i / 40f * 6.2832f
+            val z = cam.project(V3(c.x + cos(a) * radius, 0f, c.z + sin(a) * radius), size, tmp)
+            if (z < 2f) { started = false; continue }
+            if (!started) { path.moveTo(tmp[0], tmp[1]); started = true } else path.lineTo(tmp[0], tmp[1])
+        }
+        scope.drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width))
     }
 
     private fun drawBars(scope: DrawScope, t: Float, tBoom: Float) {
@@ -481,22 +677,5 @@ class CutsceneScene(val model: PlayerModel?) {
         for (c in floatArrayOf(SHOT2, SHOT3)) cut = max(cut, 1f - smoothK(abs(t - c) / 0.14f))
         cut = max(cut, 1f - smoothK((t - SHOT1) / 0.5f))
         if (cut > 0f) scope.drawRect(Color.Black.copy(alpha = cut))
-    }
-
-    private fun fadeZ(z: Float) = (1f - (-z - 200f) / 380f).coerceIn(0f, 1f)
-
-    private fun line3(scope: DrawScope, cam: Cam, a: V3, b: V3, color: Color, alpha: Float, width: Float) {
-        if (alpha <= 0.002f) return
-        // recorta o segmento na frente da câmera
-        val za = (a - cam.eye).dot(cam.f)
-        val zb = (b - cam.eye).dot(cam.f)
-        if (za < 2f && zb < 2f) return
-        var pa = a; var pb = b
-        if (za < 2f) pa = lerp(a, b, (2f - za) / (zb - za))
-        if (zb < 2f) pb = lerp(b, a, (2f - zb) / (za - zb))
-        val o = FloatArray(2)
-        cam.project(pa, scope.size, o); val sa = Offset(o[0], o[1])
-        cam.project(pb, scope.size, o); val sb = Offset(o[0], o[1])
-        scope.drawLine(color.copy(alpha = alpha.coerceIn(0f, 1f)), sa, sb, width * scope.density)
     }
 }

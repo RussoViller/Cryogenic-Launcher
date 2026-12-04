@@ -17,6 +17,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Environment
 import android.webkit.CookieManager
+import android.webkit.MimeTypeMap
 import android.webkit.URLUtil
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -79,6 +80,8 @@ import com.russoviller.cryogenic.ui.components.cryoGradient
 
 const val RV_WEBPAGE_URL = "https://russoviller.shardweb.app/index.html"
 private const val RV_HOST = "russoviller.shardweb.app"
+/** Servidor principal do Discord: o site não tem mais a seção de servidores, então o botão abre o convite direto. */
+private const val RV_DISCORD_URL = "https://discord.gg/63brwP8wpS"
 
 /**
  * @param fresh usa um carimbo único, o que força o WebView a recarregar a página inteira
@@ -152,8 +155,7 @@ private val webSectionParents = mapOf(
     "trabalho" to "downloads",
     "curseMain" to "outros",
     "modMain" to "outros",
-    "config" to "inicio",
-    "avaliar" to "inicio"
+    "config" to "inicio"
 )
 
 private fun isInternal(uri: Uri): Boolean {
@@ -190,10 +192,22 @@ fun cryoDownloadName(url: String, contentDisposition: String?, mimeType: String?
     )
     var name = candidates.firstOrNull { it.isNotBlank() } ?: URLUtil.guessFileName(url, contentDisposition, mimeType)
     name = name.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "download" }
-    if (!name.endsWith(".zip", ignoreCase = true)) {
-        name = name.removeSuffix(".bin").removeSuffix(".BIN").substringBeforeLast(".zip") + ".zip"
+    //Mantém a extensão real (.apk, .cryo, .json, .zip...); só arquivos sem extensão útil ganham uma pelo tipo
+    val ext = name.substringAfterLast('.', "").lowercase()
+    if (ext.isEmpty() || ext == "bin") {
+        val base = if (ext.isEmpty()) name else name.dropLast(4)
+        val byMime = mimeType?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+            ?.takeIf { it != "bin" }
+        name = "$base.${byMime ?: "zip"}"
     }
     return name
+}
+
+private fun downloadMime(fileName: String, mimeType: String?): String {
+    val ext = fileName.substringAfterLast('.', "").lowercase()
+    return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+        ?: mimeType?.takeIf { it.isNotBlank() && it != "application/octet-stream" }
+        ?: "application/octet-stream"
 }
 
 data class CryoWebDownload(
@@ -208,7 +222,7 @@ private fun startDownload(context: Context, url: String, contentDisposition: Str
         val fileName = cryoDownloadName(url, contentDisposition, mimeType)
         val request = DownloadManager.Request(Uri.parse(url))
             .setTitle(fileName)
-            .setMimeType("application/zip")
+            .setMimeType(downloadMime(fileName, mimeType))
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Cryogenic/$fileName")
         val id = (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
@@ -219,7 +233,7 @@ private fun startDownload(context: Context, url: String, contentDisposition: Str
     }.getOrNull()
 }
 
-private data class WebSection(val anchor: String, val iconRes: Int, val labelRes: Int)
+private data class WebSection(val anchor: String, val iconRes: Int, val labelRes: Int, val externalUrl: String? = null)
 
 private val webSections = listOf(
     WebSection("inicio", R.drawable.ic_home_filled, R.string.cryo_web_home),
@@ -230,8 +244,8 @@ private val webSections = listOf(
     WebSection("zalith", R.drawable.ic_sports_esports_filled, R.string.cryo_web_launchers),
     WebSection("github", R.drawable.ic_github, R.string.cryo_web_github),
     WebSection("outros", R.drawable.ic_extension_outlined, R.string.cryo_web_projects),
-    WebSection("discord", R.drawable.ic_chat_info, R.string.cryo_web_discord),
-    WebSection("social", R.drawable.ic_share_filled, R.string.cryo_web_social)
+    WebSection("social", R.drawable.ic_share_filled, R.string.cryo_web_social),
+    WebSection("discord", R.drawable.ic_chat_info, R.string.cryo_web_discord, RV_DISCORD_URL)
 )
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -386,8 +400,10 @@ fun CryoWebView(
                 webSections.forEach { section ->
                     WebSectionItem(
                         section = section,
-                        selected = highlighted == section.anchor,
-                        onClick = { go(section.anchor) }
+                        selected = section.externalUrl == null && highlighted == section.anchor,
+                        onClick = {
+                            section.externalUrl?.let { openExternal(context, Uri.parse(it)) } ?: go(section.anchor)
+                        }
                     )
                 }
             }

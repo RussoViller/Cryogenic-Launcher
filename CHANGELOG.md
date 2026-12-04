@@ -3,6 +3,12 @@
 Adjustments:
 - Liquid Glass:
   - New Liquid Glass cutscene (shooting star and your character)
+- RussoViller WebPage:
+  - Discord button now opens the main server
+
+Fixes:
+- RussoViller WebPage:
+  - Downloaded files being renamed to .zip
 
 # ❄️ Cryogenic Launcher — r1.8.0 - HOTFIX
 

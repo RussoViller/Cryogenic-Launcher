@@ -458,7 +458,7 @@ private class Ember(val x: Float, val delay: Float, val speed: Float, val sway: 
 /** Sons da cutscene (gerados para o Cryogenic). SoundPool: toca sem travar a animação. */
 private class CutsceneSounds(context: android.content.Context) {
     private val pool = android.media.SoundPool.Builder()
-        .setMaxStreams(3)
+        .setMaxStreams(5)
         .setAudioAttributes(
             android.media.AudioAttributes.Builder()
                 .setUsage(android.media.AudioAttributes.USAGE_GAME)
@@ -467,24 +467,35 @@ private class CutsceneSounds(context: android.content.Context) {
         )
         .build()
     private val loaded = java.util.Collections.synchronizedSet(HashSet<Int>())
-    private val appear: Int
-    private val charge: Int
-    private val boom: Int
+    private val ocean: Int
+    private val twinkle: Int
+    private val flyby: Int
+    private val fall: Int
+    private val impact: Int
 
     init {
         pool.setOnLoadCompleteListener { _, id, status -> if (status == 0) loaded.add(id) }
-        appear = pool.load(context, R.raw.cryo_star_appear, 1)
-        charge = pool.load(context, R.raw.cryo_star_charge, 1)
-        boom = pool.load(context, R.raw.cryo_star_boom, 1)
+        ocean = pool.load(context, R.raw.cryo_cutscene_ocean, 1)
+        twinkle = pool.load(context, R.raw.cryo_comet_twinkle, 1)
+        flyby = pool.load(context, R.raw.cryo_comet_flyby, 1)
+        fall = pool.load(context, R.raw.cryo_comet_fall, 1)
+        impact = pool.load(context, R.raw.cryo_comet_impact, 1)
     }
 
-    private fun play(id: Int, volume: Float) {
-        if (id in loaded) pool.play(id, volume, volume, 1, 0, 1f)
+    private fun play(id: Int, volume: Float, l: Float = 1f, r: Float = 1f) {
+        if (id in loaded) pool.play(id, volume * l, volume * r, 1, 0, 1f)
     }
 
-    fun appear() = play(appear, 0.8f)
-    fun charge() = play(charge, 0.85f)
-    fun boom() = play(boom, 1f)
+    /** mar raso + grave no escuro */
+    fun ocean() = play(ocean, 0.55f)
+    /** o cometa aparece no céu */
+    fun twinkle() = play(twinkle, 0.75f)
+    /** passa por cima do personagem (da esquerda para a direita) */
+    fun flyby() = play(flyby, 0.9f, 0.85f, 1f)
+    /** mergulho até a água (termina no impacto) */
+    fun fall() = play(fall, 0.85f)
+    /** impacto na água */
+    fun impact() = play(impact, 1f)
     fun release() = runCatching { pool.release() }
 }
 
@@ -551,6 +562,8 @@ fun Interface2Cutscene(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         var start = -1L
         var switched = false
+        var playedOcean = false
+        var playedFlyby = false
         var playedAppear = false
         var playedCharge = false
         var playedBoom = false
@@ -567,16 +580,19 @@ fun Interface2Cutscene(modifier: Modifier = Modifier) {
                 pb < 1.2f -> 0f
                 else -> smooth((pb - 1.2f) / (T_END - T_BOOM - 1.2f))
             }
+            if (!playedOcean && t >= T_DARK - 0.6f) { playedOcean = true; sounds?.ocean() }
             if (!playedAppear && t >= T_STAR) {
                 playedAppear = true
-                sounds?.appear()
+                sounds?.twinkle()
                 view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
             }
-            //o som da carga termina exatamente na explosão
-            if (!playedCharge && t >= T_BOOM - 1.8f) { playedCharge = true; sounds?.charge() }
+            //o pico do som de passagem bate com o cometa passando por cima da cabeça (4,7 s)
+            if (!playedFlyby && t >= 4.05f) { playedFlyby = true; sounds?.flyby() }
+            //o mergulho termina exatamente no impacto
+            if (!playedCharge && t >= T_BOOM - 2.0f) { playedCharge = true; sounds?.fall() }
             if (!playedBoom && t >= T_BOOM) {
                 playedBoom = true
-                sounds?.boom()
+                sounds?.impact()
                 view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             }
             if (!switched && t >= T_BOOM + 0.2f) {
@@ -681,9 +697,7 @@ fun Interface2Cutscene(modifier: Modifier = Modifier) {
 
             // 3) cena 3D: céu com a estrela, close de baixo do personagem olhando para cima, e a
             //    estrela descendo até bater no chão do limbo (some no clarão da explosão)
-            scene?.draw(this, t, T_BOOM, 1f - smooth(p / 0.12f), ice, aurora) { c, r ->
-                drawStar(c, r, t, 0.4f, ice, aurora)
-            }
+            scene?.draw(this, t, T_BOOM, 1f - smooth(p / 0.12f), ice, aurora)
 
             // 5) explosão: no ponto em que a estrela bateu no chão
             if (p >= 0f) {
