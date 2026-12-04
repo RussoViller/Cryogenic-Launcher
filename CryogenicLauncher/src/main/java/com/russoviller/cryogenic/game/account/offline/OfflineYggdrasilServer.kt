@@ -195,6 +195,21 @@ class OfflineYggdrasilServer(
 
 
 
+    /** Texturas do jogador e a chave que assina (para o CryoCapeAgent, capa em servidores). */
+    class AgentTextures(val capeUrl: String?, val skinUrl: String?, val slim: Boolean, val privateKeyBase64: String)
+
+    fun agentTextures(account: Account): AgentTextures? {
+        val port = getPort() ?: return null
+        val character = charactersByUuid[account.profileId.replace("-", "").lowercase()] ?: return null
+        val root = "http://localhost:$port"
+        return AgentTextures(
+            capeUrl = character.skin?.capeHash?.let { "$root/textures/$it" },
+            skinUrl = character.skin?.skinHash?.let { "$root/textures/$it" },
+            slim = character.skin?.model == SkinModelType.ALEX,
+            privateKeyBase64 = Base64.getEncoder().encodeToString(keyPair.private.encoded)
+        )
+    }
+
     private fun PublicKey.toPEMPublicKey(): String {
         val base64Key = Base64.getEncoder().encodeToString(this.encoded)
         return "-----BEGIN PUBLIC KEY-----\n$base64Key\n-----END PUBLIC KEY-----"

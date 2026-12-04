@@ -3118,4 +3118,19 @@
     <string name="cryo_gmods_windows">Cửa sổ đang mở</string>
     <string name="cryo_gmods_focus">Hiện</string>
     <string name="cryo_gmods_close">Đóng</string>
+    <string name="cryo_ram_type_title">Nhập bộ nhớ</string>
+    <string name="cryo_ram_type_range">Từ %1$d đến %2$d MB</string>
+    <string name="cryo_cmods_select">Chọn nhiều</string>
+    <string name="cryo_cmods_select_all">Chọn tất cả</string>
+    <string name="cryo_cmods_select_none">Bỏ chọn tất cả</string>
+    <string name="cryo_cmods_selected_count">Đã chọn %1$d</string>
+    <string name="cryo_cmods_bulk_enabled">Đã bật %1$d mod</string>
+    <string name="cryo_cmods_bulk_disabled">Đã tắt %1$d mod</string>
+    <string name="cryo_cmods_bulk_deleted">Đã xóa %1$d mod</string>
+    <string name="cryo_cmods_delete_selected">Xóa (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">Xóa %1$d mod? Không thể hoàn tác.</string>
+    <string name="cryo_wardrobe_download_skins">Tải skin</string>
+    <string name="cryo_wardrobe_capes">Áo choàng</string>
+    <string name="cryo_wardrobe_import_png">Nhập PNG</string>
+    <string name="cryo_discover_filters">Bộ lọc</string>
 </resources>

@@ -399,8 +399,6 @@ private class Glint(val x: Float, val z: Float, val ph: Float)
 class CutsceneScene(val model: PlayerModel?) {
     private val pose = Pose()
     private var lastT = -1f
-    private var stepPhase = 0f
-    private var stepAmp = 0f
     // giro: ângulo contínuo do olhar (sem pulo de ±π), alvo suavizado e velocidades das molas
     private var yawRaw = Float.NaN
     private var yawT = 0f
@@ -408,9 +406,6 @@ class CutsceneScene(val model: PlayerModel?) {
     private var bodyV = 0f
     private var headV = 0f
     private var pitchV = 0f
-    private var leanV = 0f
-    // ondinhas que saem do pé a cada passo
-    private val stepRipples = ArrayDeque<FloatArray>()
     private val tmp = FloatArray(2)
     private val motes = Random(77).let { r ->
         List(90) { Mote(V3(-220f + r.nextFloat() * 440f, 4f + r.nextFloat() * 160f, -420f + r.nextFloat() * 600f), 0.5f + r.nextFloat() * 1.3f, r.nextFloat() * 6.28f) }
@@ -432,9 +427,9 @@ class CutsceneScene(val model: PlayerModel?) {
     }
 
     /**
-     * Anima o corpo com molas criticamente amortecidas (sem trancos): o olhar vira primeiro, a cabeça
-     * acompanha rápido e o corpo vem atrás devagar até ficar de frente. Os passinhos só acontecem
-     * enquanto o corpo gira de verdade; parado, braços e pernas ficam quietos.
+     * Anima como o personagem do Minecraft, com molas criticamente amortecidas (sem trancos): o olhar
+     * vira primeiro, a cabeça acompanha e o corpo inteiro gira junto, rígido, até ficar de frente.
+     * Braços, pernas e tronco não se mexem.
      */
     private fun updatePose(t: Float, dt: Float, star: V3, tBoom: Float) {
         val neck = V3(0f, 26f - SINK, 0f)
@@ -454,39 +449,19 @@ class CutsceneScene(val model: PlayerModel?) {
         // olhar: mola com velocidade limitada
         spring(yawT, yawV, yawRaw, 3.4f, dt).let { yawT = it[0]; yawV = it[1].coerceIn(-2.6f, 2.6f) }
         // corpo: vem atrás do olhar, mais devagar
-        val prevBody = pose.bodyYaw
         spring(pose.bodyYaw, bodyV, yawT, 1.7f, dt).let { pose.bodyYaw = it[0]; bodyV = it[1] }
         // cabeça: o que falta para o corpo, com limite suave do pescoço
         val headTarget = 1.05f * kotlin.math.tanh((yawT - pose.bodyYaw) / 1.05f)
         spring(pose.headYaw, headV, headTarget, 7f, dt).let { pose.headYaw = it[0]; headV = it[1] }
-        // olhar para cima: cabeça faz a maior parte, o tronco inclina um pouco para trás
-        spring(pose.headPitch, pitchV, pitch * 0.82f, 5.5f, dt).let { pose.headPitch = it[0]; pitchV = it[1] }
-        spring(pose.lean, leanV, max(0f, pitch) * 0.22f, 3.2f, dt).let { pose.lean = it[0]; leanV = it[1] }
-        // passinhos só quando o corpo gira rápido o bastante
-        val vel = abs(pose.bodyYaw - prevBody) / dt
-        val want = smoothK((vel - 0.35f) / 0.9f)
-        stepAmp += (want - stepAmp) * (1f - kotlin.math.exp(-dt * 7f))
-        val before = stepPhase
-        if (stepAmp > 0.03f) {
-            stepPhase += dt * (2.4f + vel * 1.4f)
-        } else {
-            // terminando o passo: anda até as pernas juntarem e para
-            val rest = kotlin.math.ceil(stepPhase.toDouble()).toFloat()
-            stepPhase = min(rest, stepPhase + dt * 2.4f)
-        }
-        // pé tocando a água: ondinha no pé que desceu
-        if (kotlin.math.floor(before) != kotlin.math.floor(stepPhase) && stepAmp > 0.05f) {
-            val side = if (kotlin.math.floor(stepPhase).toInt() % 2 == 0) -2f else 2f
-            stepRipples.addLast(floatArrayOf(cos(pose.bodyYaw) * side, -sin(pose.bodyYaw) * side, t))
-            while (stepRipples.size > 6) stepRipples.removeFirst()
-        }
-        val leg = sin(stepPhase * 3.14159f) * 0.34f * max(stepAmp, if (stepPhase % 1f > 0.001f) 0.2f else 0f)
-        pose.rLeg = leg
-        pose.lLeg = -leg
-        // braços soltos, só acompanham o passo
-        pose.rArm = -leg * 0.55f
-        pose.lArm = leg * 0.55f
-        pose.bob = abs(sin(stepPhase * 3.14159f)) * 0.45f * stepAmp
+        // olhar para cima: só a cabeça (o tronco não inclina, igual ao jogo)
+        spring(pose.headPitch, pitchV, pitch, 5.5f, dt).let { pose.headPitch = it[0]; pitchV = it[1] }
+        pose.lean = 0f
+        // como o personagem do Minecraft: o corpo só gira, braços e pernas ficam parados
+        pose.rLeg = 0f
+        pose.lLeg = 0f
+        pose.rArm = 0f
+        pose.lArm = 0f
+        pose.bob = 0f
     }
 
     /** Mola criticamente amortecida (integração implícita, estável com qualquer dt). Devolve [x, v]. */
@@ -583,13 +558,6 @@ class CutsceneScene(val model: PlayerModel?) {
             val ph = ((t * 0.32f + i / 3f) % 1f)
             val r = 5f + ph * 30f
             ring3(scope, cam, V3(0f, 0f, 0f), r, ice.copy(alpha = (1f - ph) * (1f - ph) * 0.22f * alpha), 1.1f * scope.density)
-        }
-        // ondinha de cada passo
-        for (rp in stepRipples) {
-            val age = t - rp[2]
-            if (age < 0f || age > 1.8f) continue
-            val k = age / 1.8f
-            ring3(scope, cam, V3(rp[0], 0f, rp[1]), 2.5f + k * 22f, ice.copy(alpha = (1f - k) * 0.5f * alpha), 1.3f * scope.density)
         }
     }
 

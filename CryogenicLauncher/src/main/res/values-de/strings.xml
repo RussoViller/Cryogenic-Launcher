@@ -3118,4 +3118,19 @@
     <string name="cryo_gmods_windows">Offene Fenster</string>
     <string name="cryo_gmods_focus">Zeigen</string>
     <string name="cryo_gmods_close">Schließen</string>
+    <string name="cryo_ram_type_title">Speicher eingeben</string>
+    <string name="cryo_ram_type_range">Zwischen %1$d und %2$d MB</string>
+    <string name="cryo_cmods_select">Mehrere auswählen</string>
+    <string name="cryo_cmods_select_all">Alle auswählen</string>
+    <string name="cryo_cmods_select_none">Auswahl aufheben</string>
+    <string name="cryo_cmods_selected_count">%1$d ausgewählt</string>
+    <string name="cryo_cmods_bulk_enabled">%1$d Mods aktiviert</string>
+    <string name="cryo_cmods_bulk_disabled">%1$d Mods deaktiviert</string>
+    <string name="cryo_cmods_bulk_deleted">%1$d Mods gelöscht</string>
+    <string name="cryo_cmods_delete_selected">Löschen (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">%1$d Mods löschen? Das kann nicht rückgängig gemacht werden.</string>
+    <string name="cryo_wardrobe_download_skins">Skins herunterladen</string>
+    <string name="cryo_wardrobe_capes">Umhänge</string>
+    <string name="cryo_wardrobe_import_png">PNG importieren</string>
+    <string name="cryo_discover_filters">Filter</string>
 </resources>

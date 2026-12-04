@@ -47,5 +47,7 @@ class LibPath {
         @JvmField val AUTHLIB_INJECTOR = File(AUTH_LIBS_DIR, "authlib-injector.jar")
         @JvmField val NIDE_8_AUTH = File(AUTH_LIBS_DIR, "nide8auth.jar")
         @JvmField val CRYO_KEY_AGENT = File(AUTH_LIBS_DIR, "CryoKeyAgent.jar")
+        /** Mostra a capa do launcher no próprio jogador em qualquer servidor (carrega depois do authlib-injector). */
+        @JvmField val CRYO_CAPE_AGENT = File(AUTH_LIBS_DIR, "CryoCapeAgent.jar")
     }
 }

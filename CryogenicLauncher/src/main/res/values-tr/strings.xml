@@ -3118,4 +3118,19 @@
     <string name="cryo_gmods_windows">Açık pencereler</string>
     <string name="cryo_gmods_focus">Göster</string>
     <string name="cryo_gmods_close">Kapat</string>
+    <string name="cryo_ram_type_title">Belleği yaz</string>
+    <string name="cryo_ram_type_range">%1$d ile %2$d MB arası</string>
+    <string name="cryo_cmods_select">Birden çok seç</string>
+    <string name="cryo_cmods_select_all">Tümünü seç</string>
+    <string name="cryo_cmods_select_none">Seçimi kaldır</string>
+    <string name="cryo_cmods_selected_count">%1$d seçildi</string>
+    <string name="cryo_cmods_bulk_enabled">%1$d mod etkinleştirildi</string>
+    <string name="cryo_cmods_bulk_disabled">%1$d mod devre dışı</string>
+    <string name="cryo_cmods_bulk_deleted">%1$d mod silindi</string>
+    <string name="cryo_cmods_delete_selected">Sil (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">%1$d mod silinsin mi? Geri alınamaz.</string>
+    <string name="cryo_wardrobe_download_skins">Skin indir</string>
+    <string name="cryo_wardrobe_capes">Pelerinler</string>
+    <string name="cryo_wardrobe_import_png">PNG içe aktar</string>
+    <string name="cryo_discover_filters">Filtreler</string>
 </resources>

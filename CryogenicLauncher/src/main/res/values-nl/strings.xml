@@ -3119,4 +3119,19 @@
     <string name="cryo_gmods_windows">Open vensters</string>
     <string name="cryo_gmods_focus">Tonen</string>
     <string name="cryo_gmods_close">Sluiten</string>
+    <string name="cryo_ram_type_title">Geheugen invoeren</string>
+    <string name="cryo_ram_type_range">Tussen %1$d en %2$d MB</string>
+    <string name="cryo_cmods_select">Meerdere selecteren</string>
+    <string name="cryo_cmods_select_all">Alles selecteren</string>
+    <string name="cryo_cmods_select_none">Niets selecteren</string>
+    <string name="cryo_cmods_selected_count">%1$d geselecteerd</string>
+    <string name="cryo_cmods_bulk_enabled">%1$d mods ingeschakeld</string>
+    <string name="cryo_cmods_bulk_disabled">%1$d mods uitgeschakeld</string>
+    <string name="cryo_cmods_bulk_deleted">%1$d mods verwijderd</string>
+    <string name="cryo_cmods_delete_selected">Verwijderen (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">%1$d mods verwijderen? Dit kan niet ongedaan worden.</string>
+    <string name="cryo_wardrobe_download_skins">Skins downloaden</string>
+    <string name="cryo_wardrobe_capes">Capes</string>
+    <string name="cryo_wardrobe_import_png">PNG importeren</string>
+    <string name="cryo_discover_filters">Filters</string>
 </resources>

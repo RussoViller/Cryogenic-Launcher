@@ -1645,6 +1645,7 @@ fun ChangeSkinDialog(
         )
     }
 
+    val frozen = AllSettings.cryoWardrobeFrozen.state
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -1652,24 +1653,34 @@ fun ChangeSkinDialog(
         //fundo escurecido atrás da janela: o que está atrás não atrapalha
         WardrobeWindowBackdrop()
         val liquid = com.russoviller.cryogenic.ui.components.cryoLiquid
-        Column(
+        Row(
             modifier = Modifier
                 .padding(all = 14.dp)
-                .fillMaxWidth(0.86f)
+                .fillMaxWidth(0.94f)
                 .heightIn(max = rememberDialogMaxHeight())
                 .fillMaxHeight()
                 .wardrobeGlass(RoundedCornerShape(30.dp), 30.dp, liquid)
                 .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            //barra de cima: conta, título e sites de skins
-            Box(
+            //esquerda: só o personagem, grande
+            WardrobeCharacter(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(Brush.horizontalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f), CryoGlassColors.Aurora.copy(alpha = 0.08f))))
-                    .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.22f), RoundedCornerShape(26.dp))
-                    .padding(horizontal = 6.dp, vertical = 5.dp)
+                    .weight(0.8f)
+                    .fillMaxHeight(),
+                skin = previewSkin,
+                cape = previewCape,
+                arm = previewArm,
+                frozen = frozen,
+                paused = showMcSkins || showOfflineCapes || showCapeSelector || showMsCapes
+            )
+
+            //direita: conta, Baixar Skins / Capas, skins salvas, aplicar
+            Column(
+                modifier = Modifier
+                    .weight(1.2f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1678,15 +1689,15 @@ fun ChangeSkinDialog(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(15.dp))
+                            .size(42.dp)
+                            .clip(CircleShape)
                             .cryoBackground(cryoGradient())
                             .padding(2.dp)
-                            .clip(RoundedCornerShape(13.dp))
+                            .clip(CircleShape)
                             .background(CryoGlassColors.Deep),
                         contentAlignment = Alignment.Center
                     ) {
-                        PlayerFace(account = account, avatarSize = 36.dp)
+                        PlayerFace(account = account, avatarSize = 30.dp)
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -1694,7 +1705,8 @@ fun ChangeSkinDialog(
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Black,
                                 brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice))
-                            )
+                            ),
+                            maxLines = 1
                         )
                         Text(
                             text = account.username,
@@ -1703,78 +1715,173 @@ fun ChangeSkinDialog(
                             maxLines = 1
                         )
                     }
-                    Row(
+                    //parar/animar o personagem
+                    Box(
                         modifier = Modifier
-                            .height(36.dp)
-                            .cryoGlow(18.dp, selected = true, strength = 0.7f)
-                            .clip(RoundedCornerShape(50))
-                            .cryoBackground(cryoGradient())
-                            .clickable { showMcSkins = true }
-                            .padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(CryoGlassColors.Ice.copy(alpha = 0.12f))
+                            .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.45f), CircleShape)
+                            .clickable { AllSettings.cryoWardrobeFrozen.save(!frozen) },
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            modifier = Modifier.size(18.dp),
-                            painter = painterResource(R.drawable.ic_public),
+                            modifier = Modifier.size(20.dp),
+                            painter = painterResource(if (frozen) R.drawable.ic_play_arrow_filled else R.drawable.ic_pause_filled),
                             contentDescription = null,
-                            tint = CryoGlassColors.Deep
-                        )
-                        Text(
-                            text = stringResource(R.string.cryo_skinweb_title),
-                            style = MaterialTheme.typography.labelLarge.copy(shadow = null),
-                            fontWeight = FontWeight.Black,
-                            color = CryoGlassColors.Deep,
-                            maxLines = 1
+                            tint = CryoGlassColors.Ice
                         )
                     }
                 }
-            }
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-            WardrobeStage(
-                modifier = Modifier
-                    .weight(0.8f)
-                    .fillMaxHeight(),
-                skin = previewSkin,
-                cape = previewCape,
-                arm = previewArm,
-                frozen = AllSettings.cryoWardrobeFrozen.state,
-                paused = showMcSkins || showOfflineCapes || showCapeSelector || showMsCapes,
-                modelLabel = if (previewArm == ArmModel.Slim) "SLIM" else "WIDE",
-                onToggleFrozen = { AllSettings.cryoWardrobeFrozen.save(!AllSettings.cryoWardrobeFrozen.state) }
-            )
 
-            Column(
-                modifier = Modifier
-                    .weight(1.2f)
-                    .fillMaxHeight()
-            ) {
-                Spacer(Modifier.height(10.dp))
+                //ações grandes: baixar skins e capas
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    WardrobeBigButton(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.cryo_wardrobe_download_skins),
+                        primary = true,
+                        loading = false,
+                        onClick = { showMcSkins = true }
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(22.dp),
+                            painter = painterResource(R.drawable.ic_download_2_filled),
+                            contentDescription = null,
+                            tint = CryoGlassColors.Deep
+                        )
+                    }
+                    if (account.isMicrosoftAccount() || account.isLocalAccount()) {
+                        WardrobeBigButton(
+                            modifier = Modifier.weight(1f),
+                            text = stringResource(R.string.cryo_wardrobe_capes),
+                            primary = false,
+                            loading = isFetchingCapes,
+                            onClick = { if (account.isLocalAccount()) showOfflineCapes = true else showMsCapes = true }
+                        ) {
+                            Image(
+                                modifier = Modifier.size(30.dp),
+                                painter = painterResource(R.drawable.ic_cryo_cape),
+                                contentDescription = null,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                            )
+                        }
+                    }
+                }
+
+                //skins salvas
+                val panelShape = RoundedCornerShape(24.dp)
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .fillMaxWidth()
+                        .clip(panelShape)
+                        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (liquid) 0.07f else 0.05f), CryoGlassColors.Deep.copy(alpha = 0.35f))))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.22f), panelShape)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    WardrobeSection(stringResource(R.string.cryo_wardrobe_saved)) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            WardrobeAddTile(
-                                loading = isImportingSkin,
-                                onClick = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            Modifier
+                                .size(width = 4.dp, height = 16.dp)
+                                .clip(CircleShape)
+                                .cryoBackground(cryoGradient())
+                        )
+                        Text(
+                            text = stringResource(R.string.cryo_wardrobe_saved).uppercase(),
+                            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.6.sp, fontWeight = FontWeight.Black),
+                            color = CryoGlassColors.Ice,
+                            maxLines = 1
+                        )
+                        Text(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(CryoGlassColors.Ice.copy(alpha = 0.16f))
+                                .padding(horizontal = 8.dp, vertical = 1.dp),
+                            text = library.size.toString(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Black,
+                            color = Color.White
+                        )
+                        Spacer(Modifier.weight(1f))
+                        //importar PNG do aparelho
+                        Row(
+                            modifier = Modifier
+                                .height(32.dp)
+                                .clip(CircleShape)
+                                .background(CryoGlassColors.Ice.copy(alpha = 0.14f))
+                                .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.5f), CircleShape)
+                                .clickable(enabled = !isImportingSkin) {
                                     selectedLibraryFile = null
                                     skinPicker.launch(arrayOf("image/png"))
                                 }
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (isImportingSkin) CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                            else Icon(modifier = Modifier.size(16.dp), painter = painterResource(R.drawable.ic_add), contentDescription = null, tint = CryoGlassColors.Ice)
+                            Text(
+                                text = stringResource(R.string.cryo_wardrobe_import_png),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1
                             )
-                            library.forEach { entry ->
-                                WardrobeSkinTile(
+                        }
+                    }
+
+                    //modelo do braço da skin escolhida
+                    if (skinState is ChangeSkin.ChangeSkinData) {
+                        val model = skinState.data.getModelTypeNullable()
+                        val enabled = skinState.data !is ChangeSkin.SkinModel.Rejected
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = stringResource(R.string.account_change_skin_arm_style),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = CryoGlassColors.Frost.copy(alpha = 0.85f),
+                                maxLines = 1
+                            )
+                            WardrobeChip(
+                                modifier = Modifier.weight(1f),
+                                text = stringResource(R.string.account_change_skin_arm_wide),
+                                selected = model == SkinModelType.STEVE,
+                                enabled = enabled
+                            ) {
+                                onSkinStateChange(skinState.copy(data = ChangeSkin.SkinModel.Model(SkinModelType.STEVE)))
+                            }
+                            WardrobeChip(
+                                modifier = Modifier.weight(1f),
+                                text = stringResource(R.string.account_change_skin_arm_slim),
+                                selected = model == SkinModelType.ALEX,
+                                enabled = enabled
+                            ) {
+                                onSkinStateChange(skinState.copy(data = ChangeSkin.SkinModel.Model(SkinModelType.ALEX)))
+                            }
+                        }
+                    }
+
+                    if (library.isEmpty()) {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = stringResource(R.string.cryo_wardrobe_empty),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = CryoGlassColors.Frost.copy(alpha = 0.7f)
+                            )
+                        }
+                    } else {
+                        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(92.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(library.size, key = { library[it].file.absolutePath }) { index ->
+                                val entry = library[index]
+                                WardrobeSkinCard(
                                     entry = entry,
                                     selected = selectedLibraryFile == entry.file,
                                     onClick = {
@@ -1801,75 +1908,21 @@ fun ChangeSkinDialog(
                                 )
                             }
                         }
-                        if (library.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.cryo_wardrobe_empty),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = CryoGlassColors.Frost.copy(alpha = 0.7f)
-                            )
-                        }
                     }
 
-                    if (skinState is ChangeSkin.ChangeSkinData) {
-                        val model = skinState.data.getModelTypeNullable()
-                        val enabled = skinState.data !is ChangeSkin.SkinModel.Rejected
-                        WardrobeSection(stringResource(R.string.account_change_skin_arm_style)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                WardrobeChip(
-                                    modifier = Modifier.weight(1f),
-                                    text = stringResource(R.string.account_change_skin_arm_wide),
-                                    selected = model == SkinModelType.STEVE,
-                                    enabled = enabled
-                                ) {
-                                    onSkinStateChange(skinState.copy(data = ChangeSkin.SkinModel.Model(SkinModelType.STEVE)))
-                                }
-                                WardrobeChip(
-                                    modifier = Modifier.weight(1f),
-                                    text = stringResource(R.string.account_change_skin_arm_slim),
-                                    selected = model == SkinModelType.ALEX,
-                                    enabled = enabled
-                                ) {
-                                    onSkinStateChange(skinState.copy(data = ChangeSkin.SkinModel.Model(SkinModelType.ALEX)))
-                                }
+                    if (account.isLocalAccount() && account.hasSkinFile && skinState != ChangeSkin.ResetSkin) {
+                        WardrobeActionRow(
+                            iconRes = R.drawable.ic_restart_alt,
+                            text = stringResource(R.string.generic_reset),
+                            loading = false,
+                            onClick = {
+                                selectedLibraryFile = null
+                                onSkinStateChange(ChangeSkin.ResetSkin)
                             }
-                        }
-                    }
-
-                    if (account.isMicrosoftAccount() || account.isLocalAccount()) {
-                        WardrobeSection(stringResource(R.string.cryo_wardrobe_more)) {
-                            if (account.isLocalAccount()) {
-                                WardrobeActionRow(
-                                    iconRes = R.drawable.ic_styler,
-                                    text = stringResource(R.string.cryo_capes_title),
-                                    loading = false,
-                                    onClick = { showOfflineCapes = true }
-                                )
-                            }
-                            if (account.isMicrosoftAccount()) {
-                                WardrobeActionRow(
-                                    iconRes = R.drawable.ic_styler,
-                                    text = if (isFetchingCapes) stringResource(R.string.account_change_cape_fetch_all)
-                                    else stringResource(R.string.cryo_capes_title),
-                                    loading = isFetchingCapes,
-                                    onClick = { showMsCapes = true }
-                                )
-                            }
-                            if (account.isLocalAccount() && account.hasSkinFile && skinState != ChangeSkin.ResetSkin) {
-                                WardrobeActionRow(
-                                    iconRes = R.drawable.ic_restart_alt,
-                                    text = stringResource(R.string.generic_reset),
-                                    loading = false,
-                                    onClick = {
-                                        selectedLibraryFile = null
-                                        onSkinStateChange(ChangeSkin.ResetSkin)
-                                    }
-                                )
-                            }
-                        }
+                        )
                     }
                 }
-            }
-            }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1898,6 +1951,7 @@ fun ChangeSkinDialog(
                         Text(text = stringResource(R.string.cryo_wardrobe_apply))
                     }
                 }
+            }
         }
     }
 
@@ -2393,3 +2447,160 @@ private fun WardrobeSkinTile(
         }
     }
 }
+
+/** Botão grande do guarda-roupa (Baixar Skins / Capas): ícone à esquerda e o nome do lado. */
+@Composable
+private fun WardrobeBigButton(
+    modifier: Modifier,
+    text: String,
+    primary: Boolean,
+    loading: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .height(54.dp)
+            .then(if (primary) Modifier.cryoGlow(27.dp, selected = true, strength = 0.6f) else Modifier)
+            .clip(CircleShape)
+            .then(
+                if (primary) Modifier.cryoBackground(cryoGradient())
+                else Modifier.background(Brush.horizontalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.18f), CryoGlassColors.Aurora.copy(alpha = 0.10f))))
+            )
+            .border(1.5.dp, if (primary) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.8f), CryoGlassColors.Ice)) else cryoBorderBrush(), CircleShape)
+            .clickable(enabled = !loading, onClick = onClick)
+            .padding(start = 8.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(if (primary) Color.White.copy(alpha = 0.35f) else CryoGlassColors.Deep.copy(alpha = 0.55f)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (loading) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) else icon()
+        }
+        Text(
+            modifier = Modifier.weight(1f),
+            text = text,
+            style = MaterialTheme.typography.titleSmall.copy(shadow = null),
+            fontWeight = FontWeight.Black,
+            color = if (primary) CryoGlassColors.Deep else Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** Frente da skin (corpo inteiro, 16 x 32 px) para os cartões das skins salvas. */
+private fun skinFrontBitmap(file: File, slim: Boolean): ImageBitmap? = runCatching {
+    val src = android.graphics.BitmapFactory.decodeFile(file.absolutePath) ?: return@runCatching null
+    val modern = src.height >= 64
+    val out = android.graphics.Bitmap.createBitmap(16, 32, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(out)
+    fun part(x: Int, y: Int, w: Int, h: Int, dx: Int, dy: Int, mirror: Boolean = false) {
+        if (x + w > src.width || y + h > src.height) return
+        val piece = android.graphics.Bitmap.createBitmap(src, x, y, w, h)
+        val p = if (mirror) {
+            val m = android.graphics.Matrix().apply { preScale(-1f, 1f) }
+            android.graphics.Bitmap.createBitmap(piece, 0, 0, w, h, m, false)
+        } else piece
+        c.drawBitmap(p, dx.toFloat(), dy.toFloat(), null)
+    }
+    val armW = if (slim) 3 else 4
+    val armOff = if (slim) 1 else 0
+    //cabeça, corpo, braços e pernas (frente) + camadas de cima
+    part(8, 8, 8, 8, 4, 0)
+    part(20, 20, 8, 12, 4, 8)
+    part(44, 20, armW, 12, armOff, 8)
+    if (modern) part(36, 52, armW, 12, 12, 8) else part(44, 20, armW, 12, 12, 8, mirror = true)
+    part(4, 20, 4, 12, 4, 20)
+    if (modern) part(20, 52, 4, 12, 8, 20) else part(4, 20, 4, 12, 8, 20, mirror = true)
+    part(40, 8, 8, 8, 4, 0)
+    if (modern) {
+        part(20, 36, 8, 12, 4, 8)
+        part(44, 36, armW, 12, armOff, 8)
+        part(52, 52, armW, 12, 12, 8)
+        part(4, 36, 4, 12, 4, 20)
+        part(4, 52, 4, 12, 8, 20)
+    }
+    out.asImageBitmap()
+}.getOrNull()
+
+/** Cartão de skin salva: corpo inteiro, modelo (WIDE/SLIM) e um X pequeno para apagar. */
+@Composable
+private fun WardrobeSkinCard(
+    entry: SkinLibrary.Entry,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val body by produceState<ImageBitmap?>(null, entry.file, entry.model) {
+        value = withContext(Dispatchers.IO) { skinFrontBitmap(entry.file, entry.model == SkinModelType.ALEX) }
+    }
+    val shape = RoundedCornerShape(20.dp)
+    Box(modifier = Modifier.fillMaxWidth().height(136.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (selected) Modifier.cryoGlow(20.dp, selected = true) else Modifier)
+                .clip(shape)
+                .background(
+                    if (selected) Brush.verticalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.30f), CryoGlassColors.Navy))
+                    else Brush.verticalGradient(listOf(CryoGlassColors.Navy.copy(alpha = 0.9f), CryoGlassColors.Deep))
+                )
+                .border(
+                    if (selected) 2.dp else 1.dp,
+                    if (selected) cryoBorderBrush(1.5f) else Brush.linearGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.28f), CryoGlassColors.Ice.copy(alpha = 0.08f))),
+                    shape
+                )
+                .clickable(onClick = onClick)
+                .padding(top = 10.dp, bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            body?.let {
+                Image(
+                    modifier = Modifier.size(width = 42.dp, height = 84.dp),
+                    bitmap = it,
+                    contentDescription = null,
+                    filterQuality = FilterQuality.None
+                )
+            } ?: Spacer(Modifier.size(width = 42.dp, height = 84.dp))
+            Text(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .then(
+                        if (selected) Modifier.cryoBackground(cryoGradient())
+                        else Modifier.background(CryoGlassColors.Ice.copy(alpha = 0.12f))
+                    )
+                    .padding(horizontal = 10.dp, vertical = 1.dp),
+                text = if (entry.model == SkinModelType.ALEX) "SLIM" else "WIDE",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp, shadow = null),
+                fontWeight = FontWeight.Black,
+                color = if (selected) CryoGlassColors.Deep else CryoGlassColors.Ice
+            )
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(5.dp)
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(CryoGlassColors.Deep.copy(alpha = 0.75f))
+                .border(1.dp, Color(0xFFFF8FA6).copy(alpha = 0.8f), CircleShape)
+                .clickable(onClick = onDelete),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                modifier = Modifier.size(12.dp),
+                painter = painterResource(R.drawable.ic_close),
+                contentDescription = null,
+                tint = Color(0xFFFF8FA6)
+            )
+        }
+    }
+}
+

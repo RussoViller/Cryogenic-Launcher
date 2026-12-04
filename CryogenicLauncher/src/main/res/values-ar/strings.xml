@@ -3119,4 +3119,19 @@
     <string name="cryo_gmods_windows">النوافذ المفتوحة</string>
     <string name="cryo_gmods_focus">إظهار</string>
     <string name="cryo_gmods_close">إغلاق</string>
+    <string name="cryo_ram_type_title">اكتب الذاكرة</string>
+    <string name="cryo_ram_type_range">بين %1$d و%2$d ميغابايت</string>
+    <string name="cryo_cmods_select">تحديد عدة</string>
+    <string name="cryo_cmods_select_all">تحديد الكل</string>
+    <string name="cryo_cmods_select_none">إلغاء التحديد</string>
+    <string name="cryo_cmods_selected_count">تم تحديد %1$d</string>
+    <string name="cryo_cmods_bulk_enabled">تم تفعيل %1$d مود</string>
+    <string name="cryo_cmods_bulk_disabled">تم تعطيل %1$d مود</string>
+    <string name="cryo_cmods_bulk_deleted">تم حذف %1$d مود</string>
+    <string name="cryo_cmods_delete_selected">حذف (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">حذف %1$d مود؟ لا يمكن التراجع.</string>
+    <string name="cryo_wardrobe_download_skins">تنزيل السكنات</string>
+    <string name="cryo_wardrobe_capes">العباءات</string>
+    <string name="cryo_wardrobe_import_png">استيراد PNG</string>
+    <string name="cryo_discover_filters">عوامل التصفية</string>
 </resources>

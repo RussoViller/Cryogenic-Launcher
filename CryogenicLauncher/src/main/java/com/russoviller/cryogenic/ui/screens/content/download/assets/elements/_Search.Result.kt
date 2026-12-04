@@ -160,7 +160,7 @@ fun ResultListLayout(
             is SearchAssetsState.Success -> {
                 val page = searchState.page
 
-                val listState = rememberLazyListState()
+                val listState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
                 val maxCollapsePx = with(LocalDensity.current) { controllerHeight.toPx() }
 
                 //计算缩放比例，滑动偏移限制在0 ~ maxCollapsePx之间
@@ -177,10 +177,11 @@ fun ResultListLayout(
                 }
 
                 Box(modifier = Modifier.fillMaxSize()) {
-                    ResultList(
+                    //Cryo Discover: grade de cartões verticais
+                    DiscoverGrid(
                         modifier = Modifier.fillMaxSize(),
                         state = listState,
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 60.dp, bottom = 6.dp),
+                        contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 4.dp, bottom = 76.dp),
                         classes = classes,
                         data = page.data,
                         swapToDownload = swapToDownload,
@@ -192,16 +193,17 @@ fun ResultListLayout(
                     val targetAlpha = 1f - (1f - controllerMinAlpha) * fraction
                     val animatedAlpha by animateFloatAsState(targetAlpha)
 
+                    //paginação flutuante embaixo, no centro
                     Row(
                         modifier = Modifier
                             .height(controllerHeight)
-                            .align(Alignment.TopEnd)
-                            .padding(top = 12.dp, end = 6.dp)
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 10.dp)
                             .graphicsLayer {
                                 alpha = animatedAlpha
                                 scaleX = animatedScale
                                 scaleY = animatedScale
-                                transformOrigin = TransformOrigin(1f, 0f)
+                                transformOrigin = TransformOrigin(0.5f, 1f)
                             }
                     ) {
                         PageController(
@@ -322,9 +324,9 @@ private fun PageController(
     }
 
     Surface(
-        modifier = modifier.border(1.dp, com.russoviller.cryogenic.ui.components.cryoBorderBrush(), CryoShardShape),
-        shape = CryoShardShape,
-        color = CryoGlassColors.Deep.copy(alpha = 0.78f),
+        modifier = modifier.border(1.dp, com.russoviller.cryogenic.ui.components.cryoBorderBrush(), androidx.compose.foundation.shape.CircleShape),
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = CryoGlassColors.Deep.copy(alpha = 0.92f),
         contentColor = CryoGlassColors.Frost
     ) {
         Row(
@@ -465,9 +467,9 @@ fun ResultProjectLayout(
     Row(
         modifier = modifier
             .graphicsLayer { scaleY = scale.value; scaleX = scale.value }
-            .cryoChamferTile(16.dp)
+            .discoverGlass(22.dp)
             .clickable(onClick = onClick)
-            .padding(start = 22.dp, top = 12.dp, end = 14.dp, bottom = 12.dp)
+            .padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 12.dp)
             .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {

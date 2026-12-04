@@ -3119,4 +3119,19 @@
     <string name="cryo_gmods_windows">Öppna fönster</string>
     <string name="cryo_gmods_focus">Visa</string>
     <string name="cryo_gmods_close">Stäng</string>
+    <string name="cryo_ram_type_title">Skriv minnet</string>
+    <string name="cryo_ram_type_range">Mellan %1$d och %2$d MB</string>
+    <string name="cryo_cmods_select">Välj flera</string>
+    <string name="cryo_cmods_select_all">Välj alla</string>
+    <string name="cryo_cmods_select_none">Avmarkera alla</string>
+    <string name="cryo_cmods_selected_count">%1$d valda</string>
+    <string name="cryo_cmods_bulk_enabled">%1$d moddar aktiverade</string>
+    <string name="cryo_cmods_bulk_disabled">%1$d moddar inaktiverade</string>
+    <string name="cryo_cmods_bulk_deleted">%1$d moddar raderade</string>
+    <string name="cryo_cmods_delete_selected">Radera (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">Radera %1$d moddar? Det går inte att ångra.</string>
+    <string name="cryo_wardrobe_download_skins">Ladda ned skins</string>
+    <string name="cryo_wardrobe_capes">Mantlar</string>
+    <string name="cryo_wardrobe_import_png">Importera PNG</string>
+    <string name="cryo_discover_filters">Filter</string>
 </resources>

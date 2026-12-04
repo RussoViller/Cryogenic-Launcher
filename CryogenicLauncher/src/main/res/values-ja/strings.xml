@@ -3118,4 +3118,19 @@
     <string name="cryo_gmods_windows">開いているウィンドウ</string>
     <string name="cryo_gmods_focus">表示</string>
     <string name="cryo_gmods_close">閉じる</string>
+    <string name="cryo_ram_type_title">メモリを入力</string>
+    <string name="cryo_ram_type_range">%1$d～%2$d MB</string>
+    <string name="cryo_cmods_select">複数選択</string>
+    <string name="cryo_cmods_select_all">すべて選択</string>
+    <string name="cryo_cmods_select_none">選択解除</string>
+    <string name="cryo_cmods_selected_count">%1$d 件選択中</string>
+    <string name="cryo_cmods_bulk_enabled">%1$d 個のModを有効化</string>
+    <string name="cryo_cmods_bulk_disabled">%1$d 個のModを無効化</string>
+    <string name="cryo_cmods_bulk_deleted">%1$d 個のModを削除</string>
+    <string name="cryo_cmods_delete_selected">削除（%1$d）</string>
+    <string name="cryo_cmods_delete_many_confirm">%1$d 個のModを削除しますか？元に戻せません。</string>
+    <string name="cryo_wardrobe_download_skins">スキンをダウンロード</string>
+    <string name="cryo_wardrobe_capes">マント</string>
+    <string name="cryo_wardrobe_import_png">PNGを読み込む</string>
+    <string name="cryo_discover_filters">フィルター</string>
 </resources>

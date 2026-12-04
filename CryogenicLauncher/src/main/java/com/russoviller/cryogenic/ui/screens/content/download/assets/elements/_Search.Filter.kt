@@ -142,14 +142,17 @@ fun SearchFilter(
     modloaders: List<PlatformDisplayLabel> = emptyList(),
     modloader: PlatformDisplayLabel? = null,
     onModLoaderChange: (PlatformDisplayLabel?) -> Unit = {},
-    extraFilter: (LazyListScope.() -> Unit)? = null
+    extraFilter: (LazyListScope.() -> Unit)? = null,
+    /** Cryo Discover: busca e ordem ficam na barra de comando, não repetem aqui. */
+    showName: Boolean = true,
+    showSort: Boolean = true
 ) {
     LazyColumn(
         modifier = modifier,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
+        if (showName) item {
             SuggestionsText(
                 value = searchName,
                 onValueChange = onSearchNameChange,
@@ -212,7 +215,7 @@ fun SearchFilter(
             }
         }
 
-        item {
+        if (showSort) item {
             FilterListLayout(
                 modifier = Modifier.fillMaxWidth(),
                 items = PlatformSortField.entries,

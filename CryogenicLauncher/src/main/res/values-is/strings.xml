@@ -3119,4 +3119,19 @@
     <string name="cryo_gmods_windows">Opnir gluggar</string>
     <string name="cryo_gmods_focus">Sýna</string>
     <string name="cryo_gmods_close">Loka</string>
+    <string name="cryo_ram_type_title">Sláðu inn minni</string>
+    <string name="cryo_ram_type_range">Á milli %1$d og %2$d MB</string>
+    <string name="cryo_cmods_select">Velja mörg</string>
+    <string name="cryo_cmods_select_all">Velja allt</string>
+    <string name="cryo_cmods_select_none">Afvelja allt</string>
+    <string name="cryo_cmods_selected_count">%1$d valin</string>
+    <string name="cryo_cmods_bulk_enabled">%1$d mod virkjuð</string>
+    <string name="cryo_cmods_bulk_disabled">%1$d mod óvirk</string>
+    <string name="cryo_cmods_bulk_deleted">%1$d modum eytt</string>
+    <string name="cryo_cmods_delete_selected">Eyða (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">Eyða %1$d modum? Ekki er hægt að afturkalla.</string>
+    <string name="cryo_wardrobe_download_skins">Sækja skinn</string>
+    <string name="cryo_wardrobe_capes">Skikkjur</string>
+    <string name="cryo_wardrobe_import_png">Flytja inn PNG</string>
+    <string name="cryo_discover_filters">Síur</string>
 </resources>

@@ -21,6 +21,7 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download.assets.favorites
 
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.discoverGlass
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -529,8 +530,7 @@ private fun FavoritesFilter(
     LazyColumn(
         modifier = modifier
             .padding(top = 12.dp, end = 12.dp, bottom = 12.dp)
-            .clip(panelShape)
-            .cryoTacticalBackdrop(panelShape, false, 0.5f + 0.5f * cryoFillFactor().coerceAtMost(1f), corner = 20.dp),
+            .discoverGlass(28.dp, strong = true),
         contentPadding = PaddingValues(start = 12.dp, top = 14.dp, end = 12.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

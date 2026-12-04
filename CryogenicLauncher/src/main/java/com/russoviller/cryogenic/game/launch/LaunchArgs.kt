@@ -187,7 +187,8 @@ class LaunchArgs(
         val override = account.getCapeOverrideFile()
         if (!override.exists()) return null
         val bytes = runCatching { override.readBytes() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
-        val proxy = CapeYggdrasilProxy.create(upstream, account.profileId, bytes)
+        val skin = runCatching { account.getSkinFile().takeIf { it.exists() }?.readBytes() }.getOrNull()
+        val proxy = CapeYggdrasilProxy.create(upstream, account.profileId, bytes, skin)
         if (proxy == null) {
             val msg = "Failed to start launcher cape proxy, launching without the selected cape"
             LoggerBridge.append(msg)
@@ -199,6 +200,38 @@ class LaunchArgs(
         LoggerBridge.append(msg)
         Logger.info(TAG, msg)
         return proxy
+    }
+
+    private fun proxyCapeAgentArg(proxy: CapeYggdrasilProxy): String? {
+        val cape = proxy.capeUrl() ?: return null
+        return capeAgentArg(cape, proxy.skinUrl(), account.skinModelType == com.russoviller.cryogenic.game.account.wardrobe.SkinModelType.ALEX, proxy.privateKeyBase64())
+    }
+
+    /**
+     * Capa do launcher em servidores: o servidor manda as texturas do jogador (com a capa da conta
+     * Microsoft, ou nenhuma); o CryoCapeAgent troca a capa só do próprio jogador, do lado do cliente.
+     * A configuração vai num arquivo privado (a chave assina as texturas para o authlib-injector).
+     */
+    private fun capeAgentArg(capeUrl: String, skinUrl: String?, slim: Boolean, privateKey: String): String? {
+        if (!LibPath.CRYO_CAPE_AGENT.exists()) return null
+        return runCatching {
+            val name = account.username
+            val offlineUuid = java.util.UUID.nameUUIDFromBytes("OfflinePlayer:$name".toByteArray(Charsets.UTF_8)).toString().replace("-", "")
+            val props = java.util.Properties().apply {
+                setProperty("names", name)
+                setProperty("uuids", listOf(account.profileId.replace("-", ""), offlineUuid).joinToString(","))
+                setProperty("cape", capeUrl)
+                setProperty("skin", skinUrl.orEmpty())
+                setProperty("slim", slim.toString())
+                setProperty("key", privateKey)
+            }
+            val file = File(PathManager.DIR_CACHE, "cryo_cape_agent.properties")
+            file.parentFile?.mkdirs()
+            file.writer(Charsets.UTF_8).use { props.store(it, null) }
+            file.setReadable(false, false); file.setReadable(true, true)
+            LoggerBridge.append("Using launcher cape on servers (CryoCapeAgent)")
+            "-javaagent:${LibPath.CRYO_CAPE_AGENT.absolutePath}=${file.absolutePath}"
+        }.onFailure { e -> Logger.warning(TAG, "CryoCapeAgent disabled", e) }.getOrNull()
     }
 
     private fun getJavaArgs(): List<String> {
@@ -214,6 +247,9 @@ class LaunchArgs(
                     Logger.info(TAG, msg)
                     argsList.add("-javaagent:${LibPath.AUTHLIB_INJECTOR.absolutePath}=http://localhost:$port")
                     argsList.add("-Dauthlibinjector.side=client")
+                    offlineServer.agentTextures(account)?.takeIf { it.capeUrl != null }?.let { t ->
+                        capeAgentArg(t.capeUrl!!, t.skinUrl, t.slim, t.privateKeyBase64)?.let(argsList::add)
+                    }
                 } ?: run {
                     //无法获取端口号，说明服务器未成功启动
                     val msg = "Failed to start offline Yggdrasil server!"
@@ -234,6 +270,7 @@ class LaunchArgs(
                     proxy.upstreamPublicKey?.takeIf { LibPath.CRYO_KEY_AGENT.exists() }?.let { key ->
                         argsList.add("-javaagent:${LibPath.CRYO_KEY_AGENT.absolutePath}=$key")
                     }
+                    proxyCapeAgentArg(proxy)?.let(argsList::add)
                 } else {
                     argsList.add("-javaagent:${LibPath.AUTHLIB_INJECTOR.absolutePath}=${account.otherBaseUrl}")
                 }
@@ -244,6 +281,7 @@ class LaunchArgs(
                 argsList.add("-javaagent:${LibPath.AUTHLIB_INJECTOR.absolutePath}=${proxy.apiRoot()}")
                 argsList.add("-Dauthlibinjector.side=client")
                 argsList.add("-Dauthlibinjector.noShowServerName")
+                proxyCapeAgentArg(proxy)?.let(argsList::add)
             }
         }
 

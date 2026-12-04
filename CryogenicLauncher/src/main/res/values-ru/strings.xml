@@ -3118,4 +3118,19 @@
     <string name="cryo_gmods_windows">Открытые окна</string>
     <string name="cryo_gmods_focus">Показать</string>
     <string name="cryo_gmods_close">Закрыть</string>
+    <string name="cryo_ram_type_title">Ввести память</string>
+    <string name="cryo_ram_type_range">От %1$d до %2$d МБ</string>
+    <string name="cryo_cmods_select">Выбрать несколько</string>
+    <string name="cryo_cmods_select_all">Выбрать все</string>
+    <string name="cryo_cmods_select_none">Снять выбор</string>
+    <string name="cryo_cmods_selected_count">Выбрано: %1$d</string>
+    <string name="cryo_cmods_bulk_enabled">Включено модов: %1$d</string>
+    <string name="cryo_cmods_bulk_disabled">Отключено модов: %1$d</string>
+    <string name="cryo_cmods_bulk_deleted">Удалено модов: %1$d</string>
+    <string name="cryo_cmods_delete_selected">Удалить (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">Удалить модов: %1$d? Это нельзя отменить.</string>
+    <string name="cryo_wardrobe_download_skins">Скачать скины</string>
+    <string name="cryo_wardrobe_capes">Плащи</string>
+    <string name="cryo_wardrobe_import_png">Импорт PNG</string>
+    <string name="cryo_discover_filters">Фильтры</string>
 </resources>

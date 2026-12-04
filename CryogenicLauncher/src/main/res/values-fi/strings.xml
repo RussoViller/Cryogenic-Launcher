@@ -3119,4 +3119,19 @@
     <string name="cryo_gmods_windows">Avoimet ikkunat</string>
     <string name="cryo_gmods_focus">Näytä</string>
     <string name="cryo_gmods_close">Sulje</string>
+    <string name="cryo_ram_type_title">Kirjoita muisti</string>
+    <string name="cryo_ram_type_range">%1$d–%2$d Mt</string>
+    <string name="cryo_cmods_select">Valitse useita</string>
+    <string name="cryo_cmods_select_all">Valitse kaikki</string>
+    <string name="cryo_cmods_select_none">Poista valinnat</string>
+    <string name="cryo_cmods_selected_count">%1$d valittu</string>
+    <string name="cryo_cmods_bulk_enabled">%1$d modia otettu käyttöön</string>
+    <string name="cryo_cmods_bulk_disabled">%1$d modia poistettu käytöstä</string>
+    <string name="cryo_cmods_bulk_deleted">%1$d modia poistettu</string>
+    <string name="cryo_cmods_delete_selected">Poista (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">Poistetaanko %1$d modia? Tätä ei voi perua.</string>
+    <string name="cryo_wardrobe_download_skins">Lataa skinejä</string>
+    <string name="cryo_wardrobe_capes">Viitat</string>
+    <string name="cryo_wardrobe_import_png">Tuo PNG</string>
+    <string name="cryo_discover_filters">Suodattimet</string>
 </resources>

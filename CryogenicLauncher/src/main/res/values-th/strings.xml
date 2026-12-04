@@ -3118,4 +3118,19 @@
     <string name="cryo_gmods_windows">หน้าต่างที่เปิดอยู่</string>
     <string name="cryo_gmods_focus">แสดง</string>
     <string name="cryo_gmods_close">ปิด</string>
+    <string name="cryo_ram_type_title">พิมพ์หน่วยความจำ</string>
+    <string name="cryo_ram_type_range">ระหว่าง %1$d ถึง %2$d MB</string>
+    <string name="cryo_cmods_select">เลือกหลายรายการ</string>
+    <string name="cryo_cmods_select_all">เลือกทั้งหมด</string>
+    <string name="cryo_cmods_select_none">ยกเลิกทั้งหมด</string>
+    <string name="cryo_cmods_selected_count">เลือกแล้ว %1$d</string>
+    <string name="cryo_cmods_bulk_enabled">เปิดม็อดแล้ว %1$d</string>
+    <string name="cryo_cmods_bulk_disabled">ปิดม็อดแล้ว %1$d</string>
+    <string name="cryo_cmods_bulk_deleted">ลบม็อดแล้ว %1$d</string>
+    <string name="cryo_cmods_delete_selected">ลบ (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">ลบม็อด %1$d รายการ? ย้อนกลับไม่ได้</string>
+    <string name="cryo_wardrobe_download_skins">ดาวน์โหลดสกิน</string>
+    <string name="cryo_wardrobe_capes">ผ้าคลุม</string>
+    <string name="cryo_wardrobe_import_png">นำเข้า PNG</string>
+    <string name="cryo_discover_filters">ตัวกรอง</string>
 </resources>

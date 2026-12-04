@@ -25,8 +25,7 @@ features (in-game HUD, quick command, auto-walk, chat alerts), install
 CryoMod-CryoHUD.cmod and open a game. For API 3 (floating widgets and
 windows in the game), install CryoMod-Widgets.cmod, open a game and
 tap the CryoMods button next to the "CRYOGENIC" logo in the Cryo-Mode
-menu. For optimization modpacks, install CryoMod-Optimization.cmod and
-open Download > Optimization.
+menu.
 
 ---------------------------------------------------------------------
  1. WHAT YOU NEED
@@ -344,8 +343,8 @@ Send the AI:
         CryoLauncherListener, CryoGameMod, CryoGameApi,
         CryoGameLogListener, CryoKeys, CryoGameWindow,
         CryoWindowOptions, CryoWidget, CryoModpack)
-  3) The examples: cmod-sdk/example/, cmod-sdk/example-hud/,
-     cmod-sdk/example-widgets/ and cmod-sdk/example-optimization/
+  3) The examples: cmod-sdk/example/, cmod-sdk/example-hud/ and
+     cmod-sdk/example-widgets/
 
 And a request like:
 
@@ -583,8 +582,6 @@ user taps it and the launcher's own installer does the rest.
   Same id again = update. removeModpack(id). Up to 20 per mod. They
   disappear when the mod is disabled. The mod doesn't need a CryoMods
   page button (addButton) for this.
-
-Example: cmod-sdk/example-optimization (CryoMod-Optimization.cmod).
 
 ---------------------------------------------------------------------
 19. IDEAS

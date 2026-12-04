@@ -3118,4 +3118,19 @@
     <string name="cryo_gmods_windows">Ventanas abiertas</string>
     <string name="cryo_gmods_focus">Mostrar</string>
     <string name="cryo_gmods_close">Cerrar</string>
+    <string name="cryo_ram_type_title">Escribe la memoria</string>
+    <string name="cryo_ram_type_range">Entre %1$d y %2$d MB</string>
+    <string name="cryo_cmods_select">Seleccionar varios</string>
+    <string name="cryo_cmods_select_all">Seleccionar todos</string>
+    <string name="cryo_cmods_select_none">Quitar selección</string>
+    <string name="cryo_cmods_selected_count">%1$d seleccionados</string>
+    <string name="cryo_cmods_bulk_enabled">%1$d mods activados</string>
+    <string name="cryo_cmods_bulk_disabled">%1$d mods desactivados</string>
+    <string name="cryo_cmods_bulk_deleted">%1$d mods borrados</string>
+    <string name="cryo_cmods_delete_selected">Borrar (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">¿Borrar %1$d mods? No se puede deshacer.</string>
+    <string name="cryo_wardrobe_download_skins">Descargar skins</string>
+    <string name="cryo_wardrobe_capes">Capas</string>
+    <string name="cryo_wardrobe_import_png">Importar PNG</string>
+    <string name="cryo_discover_filters">Filtros</string>
 </resources>

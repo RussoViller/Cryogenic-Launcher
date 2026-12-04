@@ -3119,4 +3119,19 @@
     <string name="cryo_gmods_windows">खुली विंडो</string>
     <string name="cryo_gmods_focus">दिखाएँ</string>
     <string name="cryo_gmods_close">बंद करें</string>
+    <string name="cryo_ram_type_title">मेमोरी लिखें</string>
+    <string name="cryo_ram_type_range">%1$d से %2$d MB के बीच</string>
+    <string name="cryo_cmods_select">कई चुनें</string>
+    <string name="cryo_cmods_select_all">सब चुनें</string>
+    <string name="cryo_cmods_select_none">सब हटाएँ</string>
+    <string name="cryo_cmods_selected_count">%1$d चुने गए</string>
+    <string name="cryo_cmods_bulk_enabled">%1$d मॉड चालू</string>
+    <string name="cryo_cmods_bulk_disabled">%1$d मॉड बंद</string>
+    <string name="cryo_cmods_bulk_deleted">%1$d मॉड हटाए गए</string>
+    <string name="cryo_cmods_delete_selected">हटाएँ (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">%1$d मॉड हटाएँ? यह वापस नहीं होगा।</string>
+    <string name="cryo_wardrobe_download_skins">स्किन डाउनलोड करें</string>
+    <string name="cryo_wardrobe_capes">केप</string>
+    <string name="cryo_wardrobe_import_png">PNG आयात करें</string>
+    <string name="cryo_discover_filters">फ़िल्टर</string>
 </resources>

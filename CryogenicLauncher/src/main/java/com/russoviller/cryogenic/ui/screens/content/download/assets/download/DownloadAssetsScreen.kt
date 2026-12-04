@@ -18,6 +18,7 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download.assets.download
 
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.discoverGlass
 import com.russoviller.cryogenic.ui.components.cryoBackground
 
 import com.russoviller.cryogenic.ui.components.cryoTacticalBackdrop
@@ -391,8 +392,7 @@ fun DownloadAssetsScreen(
                     .fillMaxHeight()
                     .animated(projectCtx, from = AnimatedDirection.Left)
                     .padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
-                    .clip(panelShape)
-                    .cryoTacticalBackdrop(panelShape, true, 0.55f + 0.45f * cryoFillFactor().coerceAtMost(1f)),
+                    .discoverGlass(28.dp, strong = true),
                 projectResult = viewModel.projectResult,
                 platform = key.platform,
                 projectId = key.projectId,

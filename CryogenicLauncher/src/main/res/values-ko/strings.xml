@@ -3119,4 +3119,19 @@
     <string name="cryo_gmods_windows">열린 창</string>
     <string name="cryo_gmods_focus">표시</string>
     <string name="cryo_gmods_close">닫기</string>
+    <string name="cryo_ram_type_title">메모리 입력</string>
+    <string name="cryo_ram_type_range">%1$d~%2$d MB</string>
+    <string name="cryo_cmods_select">여러 개 선택</string>
+    <string name="cryo_cmods_select_all">모두 선택</string>
+    <string name="cryo_cmods_select_none">모두 해제</string>
+    <string name="cryo_cmods_selected_count">%1$d개 선택됨</string>
+    <string name="cryo_cmods_bulk_enabled">모드 %1$d개 활성화</string>
+    <string name="cryo_cmods_bulk_disabled">모드 %1$d개 비활성화</string>
+    <string name="cryo_cmods_bulk_deleted">모드 %1$d개 삭제</string>
+    <string name="cryo_cmods_delete_selected">삭제 (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">모드 %1$d개를 삭제할까요? 되돌릴 수 없습니다.</string>
+    <string name="cryo_wardrobe_download_skins">스킨 다운로드</string>
+    <string name="cryo_wardrobe_capes">망토</string>
+    <string name="cryo_wardrobe_import_png">PNG 가져오기</string>
+    <string name="cryo_discover_filters">필터</string>
 </resources>

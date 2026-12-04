@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -205,6 +206,9 @@ internal fun LauncherModsContent(
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(ModFilter.ALL) }
     var logsFor by remember { mutableStateOf<InstalledCmod?>(null) }
+    var selecting by remember { mutableStateOf(false) }
+    val picked = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    var confirmBulkDelete by remember { mutableStateOf(false) }
     val selected = mods.firstOrNull { it.info.id == selectedId }
     val shown = mods.filter { mod ->
         val on = CmodManager.isEnabled(mod.info.id)
@@ -244,20 +248,52 @@ internal fun LauncherModsContent(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // ---------------- Lista ----------------
-        Column(modifier = Modifier.width(250.dp).fillMaxHeight()) {
-            Text(
-                text = stringResource(R.string.cryo_cmods_launcher_mods),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Black,
-                    brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice))
+        Column(modifier = Modifier.width(270.dp).fillMaxHeight()) {
+            //cabeçalho compacto: título + selecionar vários + importar + fechar (sobra espaço para a lista)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.cryo_cmods_launcher_mods),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Black,
+                            brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice))
+                        ),
+                        maxLines = 1
+                    )
+                    Text(
+                        text = if (mods.isEmpty()) stringResource(R.string.cryo_cmods_launcher_mods_summary)
+                            else stringResource(R.string.cryo_cmods_count, mods.size, mods.count { CmodManager.isEnabled(it.info.id) }),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CryoGlassColors.Frost.copy(alpha = 0.75f),
+                        maxLines = 2
+                    )
+                }
+                if (mods.isNotEmpty()) {
+                    HeaderOrb(
+                        iconRes = R.drawable.ic_select_all,
+                        description = stringResource(R.string.cryo_cmods_select),
+                        active = selecting,
+                        enabled = !busy
+                    ) {
+                        selecting = !selecting
+                        picked.clear()
+                        confirmBulkDelete = false
+                    }
+                }
+                HeaderOrb(
+                    iconRes = R.drawable.ic_download_2_filled,
+                    description = stringResource(R.string.cryo_cmods_import),
+                    active = true,
+                    enabled = !busy
+                ) { runCatching { importLauncher.launch(arrayOf("*/*")) } }
+                HeaderOrb(
+                    iconRes = R.drawable.ic_close,
+                    description = stringResource(R.string.generic_close),
+                    active = false,
+                    enabled = !busy,
+                    onClick = onDismiss
                 )
-            )
-            Text(
-                text = if (mods.isEmpty()) stringResource(R.string.cryo_cmods_launcher_mods_summary)
-                    else stringResource(R.string.cryo_cmods_count, mods.size, mods.count { CmodManager.isEnabled(it.info.id) }),
-                style = MaterialTheme.typography.labelSmall,
-                color = CryoGlassColors.Frost.copy(alpha = 0.75f)
-            )
+            }
             Spacer(Modifier.height(8.dp))
             if (mods.isNotEmpty()) {
                 SimpleTextInputField(
@@ -272,11 +308,11 @@ internal fun LauncherModsContent(
                             color = CryoGlassColors.Frost.copy(alpha = 0.55f)
                         )
                     },
-                    contextPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+                    contextPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                     textStyle = MaterialTheme.typography.labelMedium.copy(color = Color.White)
                 )
                 Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     ModFilter.entries.forEach { f ->
                         ModChip(
                             text = stringResource(
@@ -288,6 +324,26 @@ internal fun LauncherModsContent(
                             ),
                             selected = filter == f,
                             onClick = { filter = f }
+                        )
+                    }
+                }
+                if (selecting) {
+                    Spacer(Modifier.height(6.dp))
+                    val allPicked = shown.isNotEmpty() && shown.all { it.info.id in picked }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ModChip(
+                            text = stringResource(if (allPicked) R.string.cryo_cmods_select_none else R.string.cryo_cmods_select_all),
+                            selected = allPicked,
+                            onClick = {
+                                if (allPicked) picked.removeAll(shown.map { it.info.id }.toSet())
+                                else shown.forEach { if (it.info.id !in picked) picked.add(it.info.id) }
+                            }
+                        )
+                        Text(
+                            text = stringResource(R.string.cryo_cmods_selected_count, picked.size),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = CryoGlassColors.Ice
                         )
                     }
                 }
@@ -314,33 +370,75 @@ internal fun LauncherModsContent(
                 }
                 shown.forEach { mod ->
                     val status = modStatus(mod)
+                    val id = mod.info.id
                     ModTile(
                         icon = mod.icon,
                         title = mod.info.name,
                         subtitle = stringResource(status.text),
                         subtitleColor = status.color,
-                        selected = mod.info.id == selectedId,
+                        selected = if (selecting) id in picked else id == selectedId,
                         dot = status.color.takeIf { status != ModStatus.OFF },
                         badge = mod.info.version.takeIf { it.isNotEmpty() }?.let { "v$it" },
-                        onClick = { selectedId = mod.info.id; message = null }
+                        check = if (selecting) (id in picked) else null,
+                        onClick = {
+                            if (selecting) {
+                                if (id in picked) picked.remove(id) else picked.add(id)
+                                confirmBulkDelete = false
+                            } else {
+                                selectedId = id; message = null
+                            }
+                        }
                     )
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            //opcional: botões dos mods nas páginas da barra lateral
-            SidebarButtonsToggle()
-            Spacer(Modifier.height(8.dp))
-            CryoButton(
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !busy,
-                onClick = { runCatching { importLauncher.launch(arrayOf("*/*")) } }
-            ) {
-                Icon(modifier = Modifier.size(18.dp), painter = painterResource(R.drawable.ic_download_2_filled), contentDescription = null)
-                MarqueeText(text = stringResource(R.string.cryo_cmods_import))
-            }
-            Spacer(Modifier.height(6.dp))
-            CryoTonalButton(modifier = Modifier.fillMaxWidth(), enabled = !busy, onClick = onDismiss) {
-                Text(text = stringResource(R.string.generic_close))
+            if (selecting) {
+                Spacer(Modifier.height(8.dp))
+                val any = picked.isNotEmpty() && !busy
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CryoButton(
+                        modifier = Modifier.weight(1f),
+                        enabled = any,
+                        onClick = {
+                            picked.toList().forEach { CmodManager.setEnabled(it, true) }
+                            message = context.getString(R.string.cryo_cmods_bulk_enabled, picked.size)
+                        }
+                    ) { MarqueeText(text = stringResource(R.string.cryo_cmods_enable)) }
+                    CryoTonalButton(
+                        modifier = Modifier.weight(1f),
+                        enabled = any,
+                        onClick = {
+                            picked.toList().forEach { CmodManager.setEnabled(it, false) }
+                            message = context.getString(R.string.cryo_cmods_bulk_disabled, picked.size)
+                        }
+                    ) { MarqueeText(text = stringResource(R.string.cryo_cmods_disable)) }
+                }
+                Spacer(Modifier.height(6.dp))
+                CryoOutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = any,
+                    onClick = { confirmBulkDelete = !confirmBulkDelete },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Icon(modifier = Modifier.size(18.dp), painter = painterResource(R.drawable.ic_delete_outlined), contentDescription = null)
+                    MarqueeText(text = stringResource(R.string.cryo_cmods_delete_selected, picked.size))
+                }
+                if (confirmBulkDelete && picked.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    ConfirmBox(
+                        text = stringResource(R.string.cryo_cmods_delete_many_confirm, picked.size),
+                        confirm = stringResource(R.string.cryo_presets_delete),
+                        onConfirm = {
+                            val ids = picked.toList()
+                            ids.forEach { CmodManager.delete(it) }
+                            if (selectedId in ids) selectedId = NONE
+                            message = context.getString(R.string.cryo_cmods_bulk_deleted, ids.size)
+                            picked.clear()
+                            confirmBulkDelete = false
+                            selecting = false
+                        },
+                        onCancel = { confirmBulkDelete = false }
+                    )
+                }
             }
         }
 
@@ -362,6 +460,8 @@ internal fun LauncherModsContent(
                         R.string.cryo_cmods_cap_jvm, R.string.cryo_cmods_cap_args
                     ).forEach { ModChip(text = stringResource(it), selected = false) }
                 }
+                //opcional: botões dos mods nas páginas da barra lateral
+                SidebarButtonsToggle()
             } else {
                 val info = selected.info
                 val enabled = CmodManager.isEnabled(info.id)
@@ -561,6 +661,31 @@ internal fun LauncherModsContent(
         }
     }
     logsFor?.let { mod -> ModLogsDialog(mod = mod, onDismiss = { logsFor = null }) }
+}
+
+/** Botão redondo do cabeçalho da lista de mods. */
+@Composable
+private fun HeaderOrb(iconRes: Int, description: String, active: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .alpha(if (enabled) 1f else 0.45f)
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (active) Brush.verticalGradient(listOf(CryoGlassColors.IceSoft, CryoGlassColors.Ice))
+                else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.04f)))
+            )
+            .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (active) 0.9f else 0.35f), RoundedCornerShape(50))
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            modifier = Modifier.size(19.dp),
+            painter = painterResource(iconRes),
+            contentDescription = description,
+            tint = if (active) CryoGlassColors.Deep else CryoGlassColors.Ice
+        )
+    }
 }
 
 private enum class ModStatus(val text: Int, val color: Color) {
@@ -785,7 +910,8 @@ private fun ModTile(
     selected: Boolean,
     onClick: () -> Unit,
     dot: Color? = null,
-    badge: String? = null
+    badge: String? = null,
+    check: Boolean? = null
 ) {
     Row(
         modifier = Modifier
@@ -801,6 +927,18 @@ private fun ModTile(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        if (check != null) {
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (check) CryoGlassColors.Ice else Color.Transparent)
+                    .border(1.5.dp, CryoGlassColors.Ice.copy(alpha = if (check) 1f else 0.6f), RoundedCornerShape(50)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (check) Icon(modifier = Modifier.size(14.dp), painter = painterResource(R.drawable.ic_check), contentDescription = null, tint = CryoGlassColors.Deep)
+            }
+        }
         Box {
             ModIcon(icon, 36)
             if (dot != null) {

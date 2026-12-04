@@ -19,6 +19,14 @@
 package com.russoviller.cryogenic.ui.screens.content.download.assets.search
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverActiveFilters
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverCommandBar
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverOrb
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.discoverGlass
 import com.russoviller.cryogenic.ui.components.cryoFillFactor
 import com.russoviller.cryogenic.ui.components.cryoTacticalBackdrop
 import com.russoviller.cryogenic.ui.components.cryoTacticalPanelShape
@@ -315,51 +323,22 @@ fun SearchAssetsScreen(
         Triple(parentScreenKey, parentCurrentKey, false),
         Triple(screenKey, currentKey, false)
     ) { isVisible ->
-        Row {
-            val filterCtx = rememberAnimatedContext(isVisible = isVisible)
-            val searchedMcMods by viewModel.searchedMcMods.collectAsStateWithLifecycle()
-            val searchedVersions by viewModel.searchedVersions.collectAsStateWithLifecycle()
-            val density = androidx.compose.ui.platform.LocalDensity.current
-            val panelShape = remember(density) {
-                with(density) { cryoTacticalPanelShape(true, 20.dp.toPx(), 10.dp.toPx()) }
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(3f)
-                    .animated(filterCtx, from = AnimatedDirection.Left)
-                    .padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
-                    .clip(panelShape)
-                    .cryoTacticalBackdrop(panelShape, true, 0.5f + 0.5f * cryoFillFactor().coerceAtMost(1f), corner = 20.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(start = 14.dp, top = 12.dp, end = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        modifier = Modifier.size(18.dp),
-                        painter = painterResource(R.drawable.ic_search),
-                        contentDescription = null,
-                        tint = CryoGlassColors.Ice
-                    )
-                    Text(
-                        text = stringResource(R.string.cryo_deco_scanner),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                            letterSpacing = 1.5.sp,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = CryoGlassColors.Ice
-                    )
-                }
-            SearchFilter(
+        //Cryo Discover: barra de comando em cima, grade de resultados e painel de filtros que abre do lado
+        var filtersOpen by rememberSaveable { mutableStateOf(false) }
+        val searchedMcMods by viewModel.searchedMcMods.collectAsStateWithLifecycle()
+        val searchedVersions by viewModel.searchedVersions.collectAsStateWithLifecycle()
+        val filter = viewModel.searchFilter
+        Column(modifier = Modifier.fillMaxSize().padding(start = 12.dp, top = 10.dp, end = 12.dp)) {
+            val barCtx = rememberAnimatedContext(isVisible = isVisible)
+            DiscoverCommandBar(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                contentPadding = PaddingValues(start = 10.dp, top = 10.dp, bottom = 14.dp, end = 26.dp),
+                    .animated(barCtx, from = AnimatedDirection.Top),
+                searchName = filter.searchName,
+                onSearchNameChange = { viewModel.updateNameFilter(it) },
+                onSearch = { viewModel.resetSearch() },
                 enablePlatform = enablePlatform,
-                searchPlatform = viewModel.searchPlatform,
+                platform = viewModel.searchPlatform,
                 onPlatformChange = {
                     viewModel.searchPlatform = it
                     viewModel.researchWithFilter(
@@ -367,50 +346,31 @@ fun SearchAssetsScreen(
                     )
                     onPlatformChange(it)
                 },
-                searchName = viewModel.searchFilter.searchName,
-                onSearchNameChange = {
-                    viewModel.updateNameFilter(it)
-                },
-                onSearch = {
+                sortField = filter.sortField,
+                onSortFieldChange = { viewModel.researchWithFilter(viewModel.searchFilter.copy(sortField = it)) },
+                activeFilters = (if (filter.gameVersion.isNotBlank()) 1 else 0) + filter.categories.size + (if (filter.modloader != null) 1 else 0),
+                filtersOpen = filtersOpen,
+                onToggleFilters = { filtersOpen = !filtersOpen }
+            )
+            DiscoverActiveFilters(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                gameVersion = filter.gameVersion,
+                onClearVersion = {
+                    viewModel.updateVersionFilter("")
                     viewModel.resetSearch()
                 },
-                searchedMcMods = searchedMcMods,
-                searchedVersions = searchedVersions,
-                gameVersion = viewModel.searchFilter.gameVersion,
-                onGameVersionChange = {
-                    viewModel.updateVersionFilter(it)
-                },
-                sortField = viewModel.searchFilter.sortField,
-                onSortFieldChange = {
-                    viewModel.researchWithFilter(
-                        viewModel.searchFilter.copy(sortField = it)
-                    )
-                },
-                allCategories = categories,
-                categories = viewModel.searchFilter.categories,
-                onCategoryChanged = { categories ->
-                    viewModel.researchWithFilter(
-                        viewModel.searchFilter.copy(categories = categories)
-                    )
-                },
-                enableModLoader = enableModLoader,
-                modloaders = modloaders,
-                modloader = viewModel.searchFilter.modloader,
-                onModLoaderChange = {
-                    viewModel.researchWithFilter(
-                        viewModel.searchFilter.copy(modloader = it)
-                    )
-                },
-                extraFilter = extraFilter
+                categories = filter.categories,
+                onRemoveCategory = { c -> viewModel.researchWithFilter(viewModel.searchFilter.copy(categories = viewModel.searchFilter.categories - c)) },
+                modloader = filter.modloader,
+                onClearLoader = { viewModel.researchWithFilter(viewModel.searchFilter.copy(modloader = null)) }
             )
-            }
-
+        Row(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 10.dp)) {
             val resultCtx = rememberAnimatedContext(isVisible = isVisible)
             ResultListLayout(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .weight(7f)
-                    .animated(resultCtx, from = AnimatedDirection.Right),
+                    .weight(1f)
+                    .animated(resultCtx, from = AnimatedDirection.Bottom),
                 classes = platformClasses,
                 searchState = viewModel.searchResult,
                 onReload = {
@@ -465,6 +425,60 @@ fun SearchAssetsScreen(
                 }
             )
 
+            //painel de filtros (versão, categorias, loader e extras)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = filtersOpen,
+                enter = androidx.compose.animation.expandHorizontally(expandFrom = Alignment.Start) + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.shrinkHorizontally(shrinkTowards = Alignment.Start) + androidx.compose.animation.fadeOut()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(start = 12.dp, bottom = 12.dp)
+                        .width(300.dp)
+                        .fillMaxHeight()
+                        .discoverGlass(26.dp, strong = true)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            modifier = Modifier.weight(1f),
+                            text = stringResource(R.string.cryo_discover_filters),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Black,
+                            color = Color.White
+                        )
+                        DiscoverOrb(iconRes = R.drawable.ic_close, size = 32, active = false) { filtersOpen = false }
+                    }
+                    SearchFilter(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentPadding = PaddingValues(start = 12.dp, top = 10.dp, bottom = 14.dp, end = 12.dp),
+                        enablePlatform = false,
+                        searchPlatform = viewModel.searchPlatform,
+                        searchName = filter.searchName,
+                        onSearchNameChange = { viewModel.updateNameFilter(it) },
+                        onSearch = { viewModel.resetSearch() },
+                        searchedMcMods = searchedMcMods,
+                        searchedVersions = searchedVersions,
+                        gameVersion = filter.gameVersion,
+                        onGameVersionChange = { viewModel.updateVersionFilter(it) },
+                        sortField = filter.sortField,
+                        onSortFieldChange = { viewModel.researchWithFilter(viewModel.searchFilter.copy(sortField = it)) },
+                        allCategories = categories,
+                        categories = filter.categories,
+                        onCategoryChanged = { viewModel.researchWithFilter(viewModel.searchFilter.copy(categories = it)) },
+                        enableModLoader = enableModLoader,
+                        modloaders = modloaders,
+                        modloader = filter.modloader,
+                        onModLoaderChange = { viewModel.researchWithFilter(viewModel.searchFilter.copy(modloader = it)) },
+                        extraFilter = extraFilter,
+                        showName = false,
+                        showSort = false
+                    )
+                }
+            }
+        }
         }
     }
 }

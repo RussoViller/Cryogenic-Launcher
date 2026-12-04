@@ -84,8 +84,7 @@ private enum class SkinSite(val label: String, val url: String) {
     SKINDEX("Skindex", "https://www.minecraftskins.com/"),
     NOVASKIN("NovaSkin", "https://minecraft.novaskin.me/"),
     PLANET("Planet Minecraft", "https://www.planetminecraft.com/skins/"),
-    SKINMC("SkinMC", "https://skinmc.net/skins"),
-    HOW("Minecraft.How", "https://minecraft.how/skins")
+    SKINMC("SkinMC", "https://skinmc.net/skins")
 }
 
 /** Skin baixada, esperando a pessoa escolher Wide/Slim. */

@@ -362,3 +362,40 @@ fun WardrobeStage(
         }
     }
 }
+
+/**
+ * Guarda-roupa novo: só o personagem, grande, à esquerda (sem palco, luz ou botões em volta).
+ * Arraste para girar; toque para ele reagir.
+ */
+@Composable
+fun WardrobeCharacter(
+    modifier: Modifier = Modifier,
+    skin: ByteArray?,
+    cape: ByteArray?,
+    arm: ArmModel?,
+    frozen: Boolean,
+    paused: Boolean
+) {
+    BoxWithConstraints(modifier = modifier) {
+        //o personagem ocupa ~88% da altura da coluna
+        val modelH = (maxHeight * 0.88f).coerceAtMost(maxWidth * 1.6f)
+        val viewSize = modelH / MODEL_HEIGHT_FRACTION
+        val feetY = maxHeight * 0.95f
+        PetModelView(
+            modifier = Modifier
+                .requiredSize(viewSize)
+                .align(Alignment.TopCenter)
+                .offset(y = feetY - viewSize * MODEL_FEET_FRACTION + ((viewSize - maxHeight) / 2).coerceAtLeast(0.dp)),
+            skin = skin,
+            cape = cape,
+            arm = arm,
+            animation = if (frozen) null else PetAnimation.Idle,
+            tapReaction = PetTapReaction.Squash,
+            gazeEnabled = false,
+            maxFps = 60,
+            superSample = 1f,
+            threadCap = 3,
+            paused = paused
+        )
+    }
+}

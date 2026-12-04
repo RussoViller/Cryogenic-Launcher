@@ -5,17 +5,29 @@ Updates:
   - Floating widgets and windows in the game
   - CryoMods button in the Cryo-Mode menu
   - Optimization modpacks from CryoMods
+  - Select several mods to enable, disable or delete
 - HUD:
   - Russo HUD Cryogenic built in as the official HUD
+- Versions:
+  - Type the RAM amount in the version settings and in the modpack export
 
 Adjustments:
 - Liquid Glass:
   - New Liquid Glass cutscene (shooting star and your character)
+- Download:
+  - New Download screens design
+- Wardrobe:
+  - New wardrobe design
+  - Minecraft.How removed from the skin sites
 - RussoViller WebPage:
   - Sidebar sections updated to the new site layout
   - Discord button now opens the main server
 
 Fixes:
+- Wardrobe:
+  - Launcher capes not showing on servers
+- Versions:
+  - Version RAM not saved when leaving the version settings
 - RussoViller WebPage:
   - Downloaded files being renamed to .zip
 

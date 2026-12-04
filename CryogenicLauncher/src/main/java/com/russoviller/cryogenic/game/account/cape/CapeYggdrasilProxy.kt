@@ -45,7 +45,9 @@ private const val TAG = "CapeYggdrasilProxy"
 class CapeYggdrasilProxy private constructor(
     private val upstream: Upstream,
     profileId: String,
-    private val capeBytes: ByteArray
+    private val capeBytes: ByteArray,
+    /** Skin da conta (para o agente de capa preencher em servidores que não mandam skin). */
+    private val skinBytes: ByteArray? = null
 ) {
     sealed interface Upstream {
         data object Mojang : Upstream
@@ -54,6 +56,7 @@ class CapeYggdrasilProxy private constructor(
 
     private val ownUuid = profileId.replace("-", "").lowercase()
     private val capeHash = DigestUtils.digestToString("SHA-256", capeBytes)
+    private val skinHash = skinBytes?.let { DigestUtils.digestToString("SHA-256", it) }
     private val keyPair: KeyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.genKeyPair()
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -96,10 +99,16 @@ class CapeYggdrasilProxy private constructor(
                         .onFailure { e -> Logger.error(TAG, "Root failed", e) }
                 }
                 get("/cryo-textures/{hash}") {
-                    if (call.parameters["hash"] == capeHash) {
+                    val hash = call.parameters["hash"]
+                    val bytes = when (hash) {
+                        capeHash -> capeBytes
+                        skinHash -> skinBytes
+                        else -> null
+                    }
+                    if (bytes != null) {
                         call.response.header("Cache-Control", "max-age=2592000, public")
-                        call.response.header("Etag", "\"$capeHash\"")
-                        call.respondBytes(capeBytes, ContentType.Image.PNG)
+                        call.response.header("Etag", "\"$hash\"")
+                        call.respondBytes(bytes, ContentType.Image.PNG)
                     } else {
                         call.respond(HttpStatusCode.NotFound)
                     }
@@ -136,6 +145,11 @@ class CapeYggdrasilProxy private constructor(
     fun getPort(): Int? = if (running) cachedPort else null
 
     fun apiRoot(): String? = getPort()?.let { "http://127.0.0.1:$it" }
+
+    /** Endereços das texturas e a chave que assina (para o CryoCapeAgent, capa em servidores). */
+    fun capeUrl(): String? = apiRoot()?.let { "$it/cryo-textures/$capeHash" }
+    fun skinUrl(): String? = skinHash?.let { h -> apiRoot()?.let { "$it/cryo-textures/$h" } }
+    fun privateKeyBase64(): String = Base64.getEncoder().encodeToString(keyPair.private.encoded)
 
     private fun pem(): String =
         "-----BEGIN PUBLIC KEY-----\n" + Base64.getEncoder().encodeToString(keyPair.public.encoded) + "\n-----END PUBLIC KEY-----"
@@ -271,8 +285,8 @@ class CapeYggdrasilProxy private constructor(
     }
 
     companion object {
-        fun create(upstream: Upstream, profileId: String, capeBytes: ByteArray): CapeYggdrasilProxy? {
-            val proxy = CapeYggdrasilProxy(upstream, profileId, capeBytes)
+        fun create(upstream: Upstream, profileId: String, capeBytes: ByteArray, skinBytes: ByteArray? = null): CapeYggdrasilProxy? {
+            val proxy = CapeYggdrasilProxy(upstream, profileId, capeBytes, skinBytes)
             val ok = runCatching { runBlocking(Dispatchers.IO) { proxy.start() } }
                 .onFailure { e -> Logger.error(TAG, "Failed to start cape proxy", e) }
                 .getOrDefault(false)

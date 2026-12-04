@@ -3119,4 +3119,19 @@
     <string name="cryo_gmods_windows">Otwarte okna</string>
     <string name="cryo_gmods_focus">Pokaż</string>
     <string name="cryo_gmods_close">Zamknij</string>
+    <string name="cryo_ram_type_title">Wpisz pamięć</string>
+    <string name="cryo_ram_type_range">Od %1$d do %2$d MB</string>
+    <string name="cryo_cmods_select">Zaznacz kilka</string>
+    <string name="cryo_cmods_select_all">Zaznacz wszystkie</string>
+    <string name="cryo_cmods_select_none">Odznacz wszystkie</string>
+    <string name="cryo_cmods_selected_count">Zaznaczono: %1$d</string>
+    <string name="cryo_cmods_bulk_enabled">Włączono modów: %1$d</string>
+    <string name="cryo_cmods_bulk_disabled">Wyłączono modów: %1$d</string>
+    <string name="cryo_cmods_bulk_deleted">Usunięto modów: %1$d</string>
+    <string name="cryo_cmods_delete_selected">Usuń (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">Usunąć %1$d modów? Tego nie da się cofnąć.</string>
+    <string name="cryo_wardrobe_download_skins">Pobierz skiny</string>
+    <string name="cryo_wardrobe_capes">Peleryny</string>
+    <string name="cryo_wardrobe_import_png">Importuj PNG</string>
+    <string name="cryo_discover_filters">Filtry</string>
 </resources>

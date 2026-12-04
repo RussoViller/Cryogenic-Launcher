@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -273,7 +274,8 @@ private fun ExportInfoContent(
                             value = memory,
                             max = maxMemory,
                             onValueChange = { memory = it },
-                            onValueChangeFinished = { onInfoEdited(info.copy(minMemory = memory)) }
+                            onValueChangeFinished = { onInfoEdited(info.copy(minMemory = memory)) },
+                            onTyped = { v -> memory = v; onInfoEdited(info.copy(minMemory = v)) }
                         )
                     }
                 }
@@ -544,7 +546,18 @@ private fun CheckLine(label: String, ok: Boolean) {
 }
 
 @Composable
-private fun MemoryTile(value: Int, max: Int, onValueChange: (Int) -> Unit, onValueChangeFinished: () -> Unit) {
+private fun MemoryTile(value: Int, max: Int, onValueChange: (Int) -> Unit, onValueChangeFinished: () -> Unit, onTyped: (Int) -> Unit) {
+    var typing by remember { mutableStateOf(false) }
+    if (typing) {
+        //0 = nenhuma
+        com.russoviller.cryogenic.ui.components.CryoRamInputDialog(
+            current = value,
+            min = 0,
+            max = max,
+            onConfirm = onTyped,
+            onDismiss = { typing = false }
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -565,8 +578,10 @@ private fun MemoryTile(value: Int, max: Int, onValueChange: (Int) -> Unit, onVal
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(CryoGlassColors.Ice.copy(alpha = 0.14f))
+                    .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.5f), CircleShape)
+                    .clickable { typing = true }
                     .padding(horizontal = 10.dp, vertical = 3.dp),
-                text = memoryText(value),
+                text = memoryText(value) + "  ✎",
                 style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace),
                 fontWeight = FontWeight.Black,
                 color = CryoGlassColors.Ice

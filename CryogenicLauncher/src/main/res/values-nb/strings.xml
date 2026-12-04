@@ -3119,4 +3119,19 @@
     <string name="cryo_gmods_windows">Åpne vinduer</string>
     <string name="cryo_gmods_focus">Vis</string>
     <string name="cryo_gmods_close">Lukk</string>
+    <string name="cryo_ram_type_title">Skriv inn minne</string>
+    <string name="cryo_ram_type_range">Mellom %1$d og %2$d MB</string>
+    <string name="cryo_cmods_select">Velg flere</string>
+    <string name="cryo_cmods_select_all">Velg alle</string>
+    <string name="cryo_cmods_select_none">Fjern alle</string>
+    <string name="cryo_cmods_selected_count">%1$d valgt</string>
+    <string name="cryo_cmods_bulk_enabled">%1$d mods aktivert</string>
+    <string name="cryo_cmods_bulk_disabled">%1$d mods deaktivert</string>
+    <string name="cryo_cmods_bulk_deleted">%1$d mods slettet</string>
+    <string name="cryo_cmods_delete_selected">Slett (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">Slette %1$d mods? Dette kan ikke angres.</string>
+    <string name="cryo_wardrobe_download_skins">Last ned skins</string>
+    <string name="cryo_wardrobe_capes">Kapper</string>
+    <string name="cryo_wardrobe_import_png">Importer PNG</string>
+    <string name="cryo_discover_filters">Filtre</string>
 </resources>

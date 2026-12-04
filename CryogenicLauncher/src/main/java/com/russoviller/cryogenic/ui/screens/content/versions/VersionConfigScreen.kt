@@ -61,6 +61,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import com.russoviller.cryogenic.ui.components.CryoRamInputDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -185,6 +187,23 @@ fun VersionConfigScreen(
         val ui = remember(config) { ConfigUiState(config) }
         val options = rememberConfigOptions()
 
+        //salva sozinho logo depois de cada mudança (e ao sair/esconder a tela), sem depender de fechar o app
+        var saveTick by remember { mutableIntStateOf(0) }
+        val markDirty: () -> Unit = { configDirty = true; saveTick++ }
+        LaunchedEffect(saveTick) {
+            if (saveTick == 0) return@LaunchedEffect
+            kotlinx.coroutines.delay(400)
+            if (configDirty) {
+                configDirty = false
+                saveConfigAsync(config, submitError)
+            }
+        }
+        LaunchedEffect(isVisible) {
+            if (!isVisible && configDirty) {
+                configDirty = false
+                saveConfigAsync(config, submitError)
+            }
+        }
         DisposableEffect(version) {
             onDispose {
                 if (configDirty) {
@@ -225,17 +244,17 @@ fun VersionConfigScreen(
                         config = config,
                         ui = ui,
                         options = options,
-                        onConfigChanged = { configDirty = true }
+                        onConfigChanged = markDirty
                     )
                     GameConfigs(
                         config = config,
                         ui = ui,
                         options = options,
-                        onConfigChanged = { configDirty = true }
+                        onConfigChanged = markDirty
                     )
                     SupportConfigs(
                         config = config,
-                        onConfigChanged = { configDirty = true },
+                        onConfigChanged = markDirty,
                         onCheckVulkan = { onCheckVulkan(version) },
                         showToast = showToast
                     )
@@ -933,12 +952,37 @@ private fun RamTile(
                 )
             )
         }
-        Text(
-            text = if (custom) "$value MB" else stringResource(R.string.generic_follow_global),
-            style = MaterialTheme.typography.titleMedium.copy(fontFamily = if (custom) FontFamily.Monospace else null),
-            fontWeight = FontWeight.Black,
-            color = if (custom) Color.White else CryoGlassColors.Frost.copy(alpha = 0.75f)
-        )
+        var typing by remember { mutableStateOf(false) }
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(enabled = custom) { typing = true }
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = if (custom) "$value MB" else stringResource(R.string.generic_follow_global),
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = if (custom) FontFamily.Monospace else null),
+                fontWeight = FontWeight.Black,
+                color = if (custom) Color.White else CryoGlassColors.Frost.copy(alpha = 0.75f)
+            )
+            if (custom) Icon(
+                modifier = Modifier.size(16.dp),
+                painter = painterResource(R.drawable.ic_edit_filled),
+                contentDescription = stringResource(R.string.cryo_ram_type_title),
+                tint = CryoGlassColors.Ice
+            )
+        }
+        if (typing) {
+            CryoRamInputDialog(
+                current = value,
+                min = range.start.toInt(),
+                max = range.endInclusive.toInt(),
+                onConfirm = { v -> value = v; commit(v) },
+                onDismiss = { typing = false }
+            )
+        }
         Row(
             modifier = Modifier.alpha(if (custom) 1f else 0.4f),
             verticalAlignment = Alignment.CenterVertically,

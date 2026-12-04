@@ -3118,4 +3118,19 @@
     <string name="cryo_gmods_windows">Jendela terbuka</string>
     <string name="cryo_gmods_focus">Tampilkan</string>
     <string name="cryo_gmods_close">Tutup</string>
+    <string name="cryo_ram_type_title">Ketik memori</string>
+    <string name="cryo_ram_type_range">Antara %1$d dan %2$d MB</string>
+    <string name="cryo_cmods_select">Pilih beberapa</string>
+    <string name="cryo_cmods_select_all">Pilih semua</string>
+    <string name="cryo_cmods_select_none">Batalkan semua</string>
+    <string name="cryo_cmods_selected_count">%1$d dipilih</string>
+    <string name="cryo_cmods_bulk_enabled">%1$d mod diaktifkan</string>
+    <string name="cryo_cmods_bulk_disabled">%1$d mod dinonaktifkan</string>
+    <string name="cryo_cmods_bulk_deleted">%1$d mod dihapus</string>
+    <string name="cryo_cmods_delete_selected">Hapus (%1$d)</string>
+    <string name="cryo_cmods_delete_many_confirm">Hapus %1$d mod? Tidak bisa dibatalkan.</string>
+    <string name="cryo_wardrobe_download_skins">Unduh Skin</string>
+    <string name="cryo_wardrobe_capes">Jubah</string>
+    <string name="cryo_wardrobe_import_png">Impor PNG</string>
+    <string name="cryo_discover_filters">Filter</string>
 </resources>
