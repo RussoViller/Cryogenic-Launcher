@@ -183,7 +183,7 @@ object SecondaryGame {
                     post {
                         if (phase != Phase.IDLE && exitCode != 0) {
                             appContext?.let { ctx ->
-                                android.widget.Toast.makeText(
+                                com.russoviller.cryogenic.utils.CryoToast.makeText(
                                     ctx,
                                     ctx.getString(com.russoviller.cryogenic.R.string.cryo_secondary_exited, exitCode),
                                     android.widget.Toast.LENGTH_LONG
@@ -216,7 +216,7 @@ object SecondaryGame {
             val reason = describeLastExit(ctx)
             log?.let { file -> runCatching { file.appendText("\nCryogenicLauncher: secondary game process ended: $reason\n") } }
             lastExitCode = -1
-            android.widget.Toast.makeText(
+            com.russoviller.cryogenic.utils.CryoToast.makeText(
                 ctx,
                 ctx.getString(com.russoviller.cryogenic.R.string.cryo_secondary_killed, reason),
                 android.widget.Toast.LENGTH_LONG

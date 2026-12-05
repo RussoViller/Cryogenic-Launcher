@@ -283,7 +283,7 @@ private fun GraphicsErrorContent(modifier: Modifier, pending: CryoGraphicsError.
                         .clickable {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             cm?.setPrimaryClip(ClipData.newPlainText("Minecraft", pending.message))
-                            Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                            com.russoviller.cryogenic.utils.CryoToast.makeText(context, copied, Toast.LENGTH_SHORT).show()
                         }
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center

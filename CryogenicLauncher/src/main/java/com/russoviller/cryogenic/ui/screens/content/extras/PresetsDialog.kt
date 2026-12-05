@@ -857,7 +857,7 @@ private fun PreviewHeader(
                     withContext(Dispatchers.IO) { savePreviewImage(context, image, title) }
                 }.getOrNull()
                 savingImage = false
-                android.widget.Toast.makeText(
+                com.russoviller.cryogenic.utils.CryoToast.makeText(
                     context,
                     if (saved != null) context.getString(R.string.cryo_presets_image_saved, saved)
                     else context.getString(R.string.cryo_presets_image_failed),

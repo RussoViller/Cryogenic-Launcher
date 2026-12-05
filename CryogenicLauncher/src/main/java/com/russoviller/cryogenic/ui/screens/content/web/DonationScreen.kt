@@ -114,14 +114,14 @@ private class DonationClipboardBridge(
             if (!isDonationHost(view.url)) return@post
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return@post
             clipboard.setPrimaryClip(ClipData.newPlainText("Pix", text))
-            Toast.makeText(context, R.string.cryo_donate_copied, Toast.LENGTH_LONG).show()
+            com.russoviller.cryogenic.utils.CryoToast.makeText(context, R.string.cryo_donate_copied, Toast.LENGTH_LONG).show()
         }
     }
 
     @JavascriptInterface
     fun copied() {
         view.post {
-            if (isDonationHost(view.url)) Toast.makeText(context, R.string.cryo_donate_copied, Toast.LENGTH_LONG).show()
+            if (isDonationHost(view.url)) com.russoviller.cryogenic.utils.CryoToast.makeText(context, R.string.cryo_donate_copied, Toast.LENGTH_LONG).show()
         }
     }
 }

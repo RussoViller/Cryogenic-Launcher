@@ -134,7 +134,7 @@ fun rememberStreamImagePicker(onImported: (Int) -> Unit): StreamImagePicker {
             scope.launch {
                 val ok = StreamExtrasStore.importImage(context, slot, uri)
                 holder.loading = -1
-                if (ok) onImported(slot) else Toast.makeText(context, failed, Toast.LENGTH_SHORT).show()
+                if (ok) onImported(slot) else com.russoviller.cryogenic.utils.CryoToast.makeText(context, failed, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -144,7 +144,7 @@ fun rememberStreamImagePicker(onImported: (Int) -> Unit): StreamImagePicker {
             launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }.onFailure {
             pending = -1
-            Toast.makeText(context, failed, Toast.LENGTH_SHORT).show()
+            com.russoviller.cryogenic.utils.CryoToast.makeText(context, failed, Toast.LENGTH_SHORT).show()
         }
     }
     return holder

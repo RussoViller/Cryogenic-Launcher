@@ -413,5 +413,5 @@ private fun toggleFavorite(context: android.content.Context, entry: FmEntry) {
         com.russoviller.cryogenic.filemanager.config.FmFavorites.Result.REMOVED -> R.string.cryo_fm_favorite_removed
         com.russoviller.cryogenic.filemanager.config.FmFavorites.Result.FULL -> R.string.cryo_fm_favorite_full
     }
-    android.widget.Toast.makeText(context, context.getString(message, com.russoviller.cryogenic.filemanager.config.FmFavorites.MAX), android.widget.Toast.LENGTH_SHORT).show()
+    com.russoviller.cryogenic.utils.CryoToast.makeText(context, context.getString(message, com.russoviller.cryogenic.filemanager.config.FmFavorites.MAX), android.widget.Toast.LENGTH_SHORT).show()
 }

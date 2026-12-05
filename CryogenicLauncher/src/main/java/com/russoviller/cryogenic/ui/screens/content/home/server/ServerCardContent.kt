@@ -921,7 +921,7 @@ private fun RefreshDialogItem(
         onClick = {
             ServerCardManager.refresh(cardId, manual = true) { success ->
                 if (!success) {
-                    Toast.makeText(
+                    com.russoviller.cryogenic.utils.CryoToast.makeText(
                         context,
                         context.getString(R.string.home_server_card_refresh_failed),
                         Toast.LENGTH_SHORT

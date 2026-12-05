@@ -519,7 +519,7 @@ internal fun SeedMapContent(
                     .clip(RoundedCornerShape(6.dp))
                     .clickable {
                         clipboard.setText(AnnotatedString(seed.toString()))
-                        Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                        com.russoviller.cryogenic.utils.CryoToast.makeText(context, copied, Toast.LENGTH_SHORT).show()
                     }
                     .padding(2.dp)
             )

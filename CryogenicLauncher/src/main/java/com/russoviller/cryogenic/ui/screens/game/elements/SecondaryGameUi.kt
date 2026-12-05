@@ -399,7 +399,7 @@ fun SecondaryVersionPanel(
                                 val ok = runCatching { account.refreshMicrosoftDetached() }
                                     .onSuccess { SecondaryAccounts.update(account) }
                                     .onFailure { t ->
-                                        android.widget.Toast.makeText(
+                                        com.russoviller.cryogenic.utils.CryoToast.makeText(
                                             context,
                                             context.getString(R.string.cryo_secondary_account_login_failed, t.message ?: t.javaClass.simpleName),
                                             android.widget.Toast.LENGTH_LONG
@@ -675,7 +675,7 @@ private fun SecondaryAccountCard(
                         runCatching { microsoftLoginDetached(context) }
                             .onSuccess { account ->
                                 if (SecondaryAccounts.isSameAsMain(account, main)) {
-                                    android.widget.Toast.makeText(context, R.string.cryo_secondary_account_err_same, android.widget.Toast.LENGTH_LONG).show()
+                                    com.russoviller.cryogenic.utils.CryoToast.makeText(context, R.string.cryo_secondary_account_err_same, android.widget.Toast.LENGTH_LONG).show()
                                 } else {
                                     SecondaryAccounts.addMicrosoft(account)
                                     onSelected(account)
@@ -684,7 +684,7 @@ private fun SecondaryAccountCard(
                             }
                             .onFailure { t ->
                                 if (t !is kotlinx.coroutines.CancellationException) {
-                                    android.widget.Toast.makeText(
+                                    com.russoviller.cryogenic.utils.CryoToast.makeText(
                                         context,
                                         context.getString(R.string.cryo_secondary_account_login_failed, t.message ?: t.javaClass.simpleName),
                                         android.widget.Toast.LENGTH_LONG

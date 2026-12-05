@@ -321,7 +321,7 @@ private fun PlaylistsList(playlists: List<CryoMusicLibrary.Playlist>) {
                     onConfirm = { name ->
                         MusicUiState.scope.launch {
                             if (CryoMusicLibrary.createPlaylist(name)) creating = false
-                            else Toast.makeText(context, exists, Toast.LENGTH_SHORT).show()
+                            else com.russoviller.cryogenic.utils.CryoToast.makeText(context, exists, Toast.LENGTH_SHORT).show()
                         }
                     }
                 )
@@ -418,7 +418,7 @@ private fun PlaylistView(dir: File) {
                                         renaming = false
                                         MusicUiState.view = MusicView.PlaylistDetail(dest)
                                     } else {
-                                        Toast.makeText(context, exists, Toast.LENGTH_SHORT).show()
+                                        com.russoviller.cryogenic.utils.CryoToast.makeText(context, exists, Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             }
@@ -555,7 +555,7 @@ private fun SongRow(
                     MenuItem(text = target.name, iconRes = R.drawable.ic_cryo_library_music) {
                         menu = false
                         MusicUiState.scope.launch {
-                            if (CryoMusicLibrary.move(song, target.dir)) Toast.makeText(context, "$moved ${target.name}", Toast.LENGTH_SHORT).show()
+                            if (CryoMusicLibrary.move(song, target.dir)) com.russoviller.cryogenic.utils.CryoToast.makeText(context, "$moved ${target.name}", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -673,7 +673,7 @@ private fun ImportView(view: MusicView.Import) {
                             state.importing = done.coerceAtMost(total - 1).coerceAtLeast(0) to total
                         }
                         state.importing = null
-                        Toast.makeText(context, String.format(doneText, result.copied, result.skipped + result.failed), Toast.LENGTH_SHORT).show()
+                        com.russoviller.cryogenic.utils.CryoToast.makeText(context, String.format(doneText, result.copied, result.skipped + result.failed), Toast.LENGTH_SHORT).show()
                         state.view = view.back
                     }
                 }

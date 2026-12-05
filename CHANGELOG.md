@@ -36,6 +36,8 @@ Adjustments:
   - Smoother transition styles
 - Top bar:
   - Clock shows only the time
+- Messages:
+  - Pop-up messages (toasts) removed
 - Settings:
   - Theme studio, Rest mode and Wallpapers moved to the Launcher tab
 - Sponsors:

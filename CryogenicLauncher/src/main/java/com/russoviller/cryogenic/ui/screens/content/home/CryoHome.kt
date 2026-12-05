@@ -783,7 +783,7 @@ private fun rememberWallpaperReload(): () -> Unit {
                     runCatching { com.russoviller.cryogenic.filemanager.ui.components.PortraitWallpaperStore.refresh() }
                     runCatching { background?.reload() }
                     reloading.set(false)
-                    android.widget.Toast.makeText(context, doneText, android.widget.Toast.LENGTH_SHORT).show()
+                    com.russoviller.cryogenic.utils.CryoToast.makeText(context, doneText, android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -1663,7 +1663,7 @@ private fun ShortcutDialogs(id: String?, actions: CryoHomeActions, onDismiss: ()
         "wallpapers" -> com.russoviller.cryogenic.ui.screens.content.settings.AppearanceSettingsDialog(
             onDismiss = onDismiss,
             submitError = { msg ->
-                android.widget.Toast.makeText(context, msg.message.toAndroidString(context), android.widget.Toast.LENGTH_LONG).show()
+                com.russoviller.cryogenic.utils.CryoToast.makeText(context, msg.message.toAndroidString(context), android.widget.Toast.LENGTH_LONG).show()
             }
         )
         "theme" -> com.russoviller.cryogenic.ui.screens.content.settings.ThemeStudioDialog(
@@ -1895,7 +1895,7 @@ private fun CryoWallpaperDialog(
         busy = true
         scope.launch {
             runCatching { HeroWallpaperStore.import(context, uri) }
-                .onFailure { android.widget.Toast.makeText(context, errorText, android.widget.Toast.LENGTH_LONG).show() }
+                .onFailure { com.russoviller.cryogenic.utils.CryoToast.makeText(context, errorText, android.widget.Toast.LENGTH_LONG).show() }
             busy = false
         }
     }

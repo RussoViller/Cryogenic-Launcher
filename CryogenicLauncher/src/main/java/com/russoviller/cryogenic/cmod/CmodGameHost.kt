@@ -542,7 +542,7 @@ object CmodGameHost {
 
         // ---------------------------------------------------------------- utilidades
 
-        override fun toast(message: String) = onUi { Toast.makeText(activity, message, Toast.LENGTH_SHORT).show() }
+        override fun toast(message: String) = onUi { com.russoviller.cryogenic.utils.CryoToast.makeText(activity, message, Toast.LENGTH_SHORT).show() }
 
         override fun log(message: String) {
             writeLine('I', message)

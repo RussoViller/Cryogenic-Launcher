@@ -182,7 +182,7 @@ fun FmWallpaperDialog(onDismiss: () -> Unit) {
         busy = true
         scope.launch {
             runCatching { FmWallpaperStore.import(context, uri) }
-                .onFailure { Toast.makeText(context, errorText, Toast.LENGTH_LONG).show() }
+                .onFailure { com.russoviller.cryogenic.utils.CryoToast.makeText(context, errorText, Toast.LENGTH_LONG).show() }
             busy = false
         }
     }

@@ -75,7 +75,7 @@ fun EditorDialogHost(viewModel: EditorViewModel) {
 
     val context = LocalContext.current
     val editorToast: (Int) -> Unit = { resId ->
-        Toast.makeText(context, context.getString(resId), Toast.LENGTH_SHORT).show()
+        com.russoviller.cryogenic.utils.CryoToast.makeText(context, context.getString(resId), Toast.LENGTH_SHORT).show()
     }
     val favoriteResultToast: (Boolean) -> Unit = { ok ->
         editorToast(

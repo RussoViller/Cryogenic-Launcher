@@ -241,7 +241,7 @@ private fun rememberLiveUi(): LiveUi {
         if (uri != null) {
             scope.launch {
                 val path = withContext(Dispatchers.IO) { LiveConfigStore.importPrivacyImage(context, uri) }
-                if (path == null) Toast.makeText(context, imageFailed, Toast.LENGTH_SHORT).show()
+                if (path == null) com.russoviller.cryogenic.utils.CryoToast.makeText(context, imageFailed, Toast.LENGTH_SHORT).show()
                 else LiveConfigStore.update(context) { it.copy(privacyImagePath = path) }
             }
         }

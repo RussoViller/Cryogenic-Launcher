@@ -225,7 +225,7 @@ private fun startDownload(context: Context, url: String, contentDisposition: Str
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Cryogenic/$fileName")
         val id = (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-        Toast.makeText(context, context.getString(R.string.cryo_web_downloading, fileName), Toast.LENGTH_LONG).show()
+        com.russoviller.cryogenic.utils.CryoToast.makeText(context, context.getString(R.string.cryo_web_downloading, fileName), Toast.LENGTH_LONG).show()
         CryoWebDownload(id, fileName)
     }.onFailure {
         openExternal(context, Uri.parse(url))

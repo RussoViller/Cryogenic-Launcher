@@ -933,7 +933,7 @@ internal fun ChunkEditor(world: WorldEntry, onBack: () -> Unit) {
                             }
                         }.getOrElse { context.getString(R.string.cryo_chunks_failed, it.message ?: it.javaClass.simpleName) }
                     }
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    com.russoviller.cryogenic.utils.CryoToast.makeText(context, message, Toast.LENGTH_LONG).show()
                     selection.clear()
                     reload++
                     busy = false
@@ -998,7 +998,7 @@ internal fun ChunkEditor(world: WorldEntry, onBack: () -> Unit) {
                             }
                         }.getOrElse { context.getString(R.string.cryo_chunks_failed, it.message ?: it.javaClass.simpleName) }
                     }
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    com.russoviller.cryogenic.utils.CryoToast.makeText(context, message, Toast.LENGTH_LONG).show()
                     selection.clear()
                     reload++
                     busy = false

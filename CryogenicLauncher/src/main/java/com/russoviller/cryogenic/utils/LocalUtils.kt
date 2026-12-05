@@ -228,7 +228,7 @@ fun copyText(label: String?, text: String?, context: Context, showToast: Boolean
     val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboardManager.setPrimaryClip(ClipData.newPlainText(label, text))
     if (showToast) {
-        Toast.makeText(context, context.getString(R.string.generic_copied), Toast.LENGTH_SHORT).show()
+        com.russoviller.cryogenic.utils.CryoToast.makeText(context, context.getString(R.string.generic_copied), Toast.LENGTH_SHORT).show()
     }
 }
 

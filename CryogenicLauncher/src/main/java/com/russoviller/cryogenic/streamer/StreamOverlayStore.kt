@@ -89,7 +89,7 @@ object StreamOverlayStore {
             if (!rendererPaused) {
                 rendererPaused = true
                 runCatching {
-                    android.widget.Toast.makeText(context, context.getString(com.russoviller.cryogenic.R.string.cryo_stream_widgets_paused), android.widget.Toast.LENGTH_LONG).show()
+                    com.russoviller.cryogenic.utils.CryoToast.makeText(context, context.getString(com.russoviller.cryogenic.R.string.cryo_stream_widgets_paused), android.widget.Toast.LENGTH_LONG).show()
                 }
             }
             return

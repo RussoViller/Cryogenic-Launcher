@@ -95,10 +95,10 @@ fun rememberLiveStarter(): () -> Unit {
                 ContextCompat.startForegroundService(context, intent)
                 LiveClient.reconnect(context)
             }.onFailure {
-                Toast.makeText(context, context.getString(R.string.cryo_live_error_start, it.message ?: ""), Toast.LENGTH_LONG).show()
+                com.russoviller.cryogenic.utils.CryoToast.makeText(context, context.getString(R.string.cryo_live_error_start, it.message ?: ""), Toast.LENGTH_LONG).show()
             }
         } else {
-            Toast.makeText(context, R.string.cryo_live_error_permission, Toast.LENGTH_SHORT).show()
+            com.russoviller.cryogenic.utils.CryoToast.makeText(context, R.string.cryo_live_error_permission, Toast.LENGTH_SHORT).show()
         }
     }
     val requestProjection = remember(context) {
@@ -111,7 +111,7 @@ fun rememberLiveStarter(): () -> Unit {
                 pm.createScreenCaptureIntent()
             }
             runCatching { projectionLauncher.launch(intent) }.onFailure {
-                Toast.makeText(context, R.string.cryo_live_error_permission, Toast.LENGTH_SHORT).show()
+                com.russoviller.cryogenic.utils.CryoToast.makeText(context, R.string.cryo_live_error_permission, Toast.LENGTH_SHORT).show()
             }
             Unit
         }
@@ -124,7 +124,7 @@ fun rememberLiveStarter(): () -> Unit {
         {
             val config = LiveConfig.load(context)
             if (!config.isReady) {
-                Toast.makeText(context, R.string.cryo_live_error_config, Toast.LENGTH_LONG).show()
+                com.russoviller.cryogenic.utils.CryoToast.makeText(context, R.string.cryo_live_error_config, Toast.LENGTH_LONG).show()
             } else {
                 val needed = buildList {
                     if (config.micEnabled && !granted(context, Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)

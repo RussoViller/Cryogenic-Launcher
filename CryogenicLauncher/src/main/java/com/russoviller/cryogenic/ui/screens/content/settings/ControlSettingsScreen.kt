@@ -828,7 +828,7 @@ private fun MouseStyleStudioDialog(
         setasScope.launch {
             val count = withContext(Dispatchers.IO) { runCatching { applySetas(map, setasTargets) }.getOrDefault(0) }
             refresh++
-            android.widget.Toast.makeText(context, setasDoneText.format(count), android.widget.Toast.LENGTH_LONG).show()
+            com.russoviller.cryogenic.utils.CryoToast.makeText(context, setasDoneText.format(count), android.widget.Toast.LENGTH_LONG).show()
         }
     }
     val setasPicker = rememberLauncherForActivityResult(
@@ -838,7 +838,7 @@ private fun MouseStyleStudioDialog(
             setasScope.launch {
                 val entries = withContext(Dispatchers.IO) { runCatching { readSetasZip(context, uri) }.getOrDefault(emptyList()) }
                 if (entries.isEmpty()) {
-                    android.widget.Toast.makeText(context, setasEmptyText, android.widget.Toast.LENGTH_LONG).show()
+                    com.russoviller.cryogenic.utils.CryoToast.makeText(context, setasEmptyText, android.widget.Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 val classified = classifySetas(entries)

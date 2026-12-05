@@ -219,7 +219,7 @@ fun McSkinsDialog(
             pending = skin
             return true
         }
-        if (!silentIfNotSkin) Toast.makeText(context, if (bytes == null) failed else notSkin, Toast.LENGTH_SHORT).show()
+        if (!silentIfNotSkin) com.russoviller.cryogenic.utils.CryoToast.makeText(context, if (bytes == null) failed else notSkin, Toast.LENGTH_SHORT).show()
         return false
     }
 
@@ -425,7 +425,7 @@ fun McSkinsDialog(
                 onPick = { slim ->
                     currentOnPick(skin.bytes, slim)
                     pending = null
-                    Toast.makeText(context, added, Toast.LENGTH_SHORT).show()
+                    com.russoviller.cryogenic.utils.CryoToast.makeText(context, added, Toast.LENGTH_SHORT).show()
                 },
                 onCancel = { pending = null }
             )

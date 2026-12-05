@@ -94,7 +94,7 @@ fun ModConflictDialog(
                     else Files.move(file.toPath(), File(file.absolutePath + ".disabled").toPath(), StandardCopyOption.REPLACE_EXISTING)
                 }.isSuccess
             }
-            if (!ok) Toast.makeText(context, failed, Toast.LENGTH_SHORT).show()
+            if (!ok) com.russoviller.cryogenic.utils.CryoToast.makeText(context, failed, Toast.LENGTH_SHORT).show()
             val next = runCatching { recheck() }.getOrDefault(emptyList())
             busy = false
             if (next.isEmpty()) {
@@ -581,7 +581,7 @@ private fun ModVersionPickerDialog(
                         scope.launch {
                             val ok = com.russoviller.cryogenic.game.version.mod.conflict.ModVersionSwap.install(mod.file, option.version)
                             installing = false
-                            if (ok != null) onInstalled() else Toast.makeText(context, failed, Toast.LENGTH_SHORT).show()
+                            if (ok != null) onInstalled() else com.russoviller.cryogenic.utils.CryoToast.makeText(context, failed, Toast.LENGTH_SHORT).show()
                         }
                     }
                 ) {

@@ -167,7 +167,7 @@ private fun QuickThemesList(onApplied: () -> Unit) {
                                     scope.launch {
                                         val result = runCatching { CryoPresets.apply(preset, background) }
                                         applying = null
-                                        Toast.makeText(context, if (result.isSuccess) appliedText else errorText, Toast.LENGTH_SHORT).show()
+                                        com.russoviller.cryogenic.utils.CryoToast.makeText(context, if (result.isSuccess) appliedText else errorText, Toast.LENGTH_SHORT).show()
                                         if (result.isSuccess) onApplied()
                                     }
                                 }

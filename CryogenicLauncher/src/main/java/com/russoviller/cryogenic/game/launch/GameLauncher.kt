@@ -259,7 +259,7 @@ class GameLauncher(
         }
         if (!isSecondary && version.mediaModDetected && !PhoneMedia.hasAccess(activity)) {
             mainHandler.post {
-                Toast.makeText(activity, R.string.cryo_phone_media_toast, Toast.LENGTH_LONG).show()
+                com.russoviller.cryogenic.utils.CryoToast.makeText(activity, R.string.cryo_phone_media_toast, Toast.LENGTH_LONG).show()
             }
         }
 
@@ -438,7 +438,7 @@ class GameLauncher(
                     return runtime0
                 } else {
                     mainHandler.post {
-                        Toast.makeText(activity, activity.getString(R.string.game_auto_pick_runtime_failed), Toast.LENGTH_SHORT).show()
+                        com.russoviller.cryogenic.utils.CryoToast.makeText(activity, activity.getString(R.string.game_auto_pick_runtime_failed), Toast.LENGTH_SHORT).show()
                     }
                 }
             }

@@ -206,11 +206,11 @@ fun GamepadSettingsScreen(
                         if (down && capturing) {
                             capturing = false
                             if (code in STANDARD_CODES) {
-                                Toast.makeText(context, context.getString(R.string.cryo_gamepad_extras_exists), Toast.LENGTH_SHORT).show()
+                                com.russoviller.cryogenic.utils.CryoToast.makeText(context, context.getString(R.string.cryo_gamepad_extras_exists), Toast.LENGTH_SHORT).show()
                             } else {
                                 GamepadExtraButtons.add(configName, code)
                                 refresh++
-                                Toast.makeText(context, context.getString(R.string.cryo_gamepad_extras_added, gamepadButtonLabel(code, style)), Toast.LENGTH_SHORT).show()
+                                com.russoviller.cryogenic.utils.CryoToast.makeText(context, context.getString(R.string.cryo_gamepad_extras_added, gamepadButtonLabel(code, style)), Toast.LENGTH_SHORT).show()
                             }
                         }
                         return true
@@ -465,7 +465,7 @@ private fun GeneralPage() {
             onConfirm = {
                 askRecalibrate = false
                 remapperMMKV().clearAll()
-                Toast.makeText(context, context.getString(R.string.cryo_gamepad_recalibrate_done), Toast.LENGTH_SHORT).show()
+                com.russoviller.cryogenic.utils.CryoToast.makeText(context, context.getString(R.string.cryo_gamepad_recalibrate_done), Toast.LENGTH_SHORT).show()
             },
             onDismiss = { askRecalibrate = false }
         )
@@ -634,7 +634,7 @@ private fun MappingPage(
                 val n = name.trim()
                 if (n.isNotEmpty()) {
                     if (vm.containsConfig(n)) {
-                        Toast.makeText(context, context.getString(R.string.settings_gamepad_config_create_contains), Toast.LENGTH_SHORT).show()
+                        com.russoviller.cryogenic.utils.CryoToast.makeText(context, context.getString(R.string.settings_gamepad_config_create_contains), Toast.LENGTH_SHORT).show()
                     } else {
                         vm.createNewConfig(n, onContainsConfig = {})
                         creating = false

@@ -296,7 +296,7 @@ class MainActivity : BaseAppCompatActivity() {
                         checkVulkan(event.version)
                     }
                     is EventViewModel.Event.ShowToast -> {
-                        Toast.makeText(
+                        com.russoviller.cryogenic.utils.CryoToast.makeText(
                             this@MainActivity,
                             event.text.toAndroidString(this@MainActivity),
                             event.duration
@@ -562,12 +562,12 @@ class MainActivity : BaseAppCompatActivity() {
                 val success = launcherUpgradeViewModel.checkManually(
                     onInProgress = {
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(this@MainActivity, getString(R.string.generic_in_progress), Toast.LENGTH_SHORT).show()
+                            com.russoviller.cryogenic.utils.CryoToast.makeText(this@MainActivity, getString(R.string.generic_in_progress), Toast.LENGTH_SHORT).show()
                         }
                     },
                     onIsLatest = {
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(this@MainActivity, getString(R.string.upgrade_is_latest), Toast.LENGTH_SHORT).show()
+                            com.russoviller.cryogenic.utils.CryoToast.makeText(this@MainActivity, getString(R.string.upgrade_is_latest), Toast.LENGTH_SHORT).show()
                         }
                     }
                 )
@@ -577,7 +577,7 @@ class MainActivity : BaseAppCompatActivity() {
                 return@launch
             } catch (_: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MainActivity, getString(R.string.upgrade_get_remote_failed), Toast.LENGTH_SHORT).show()
+                    com.russoviller.cryogenic.utils.CryoToast.makeText(this@MainActivity, getString(R.string.upgrade_get_remote_failed), Toast.LENGTH_SHORT).show()
                 }
                 return@launch
             }
@@ -753,7 +753,7 @@ class MainActivity : BaseAppCompatActivity() {
                     if (done > 0) {
                         val conv = converted
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(
+                            com.russoviller.cryogenic.utils.CryoToast.makeText(
                                 this@MainActivity,
                                 if (conv != null) getString(R.string.cryo_hud_converted, conv.buttons, conv.joysticks)
                                 else getString(R.string.generic_done),

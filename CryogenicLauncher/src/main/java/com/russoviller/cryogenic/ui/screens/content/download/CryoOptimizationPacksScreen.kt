@@ -101,7 +101,7 @@ fun CryoOptimizationPacksScreen(
                     }.onFailure { t ->
                         downloading = null
                         if (t !is CancellationException) {
-                            Toast.makeText(context, context.getString(R.string.cryo_optim_download_failed, t.message ?: t.javaClass.simpleName), Toast.LENGTH_LONG).show()
+                            com.russoviller.cryogenic.utils.CryoToast.makeText(context, context.getString(R.string.cryo_optim_download_failed, t.message ?: t.javaClass.simpleName), Toast.LENGTH_LONG).show()
                         }
                     }
                 }

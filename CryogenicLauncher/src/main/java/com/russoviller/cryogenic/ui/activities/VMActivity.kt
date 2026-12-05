@@ -578,7 +578,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                         vmViewModel.keyHandle = event.handle
                     }
                     is EventViewModel.Event.ShowToast -> {
-                        Toast.makeText(
+                        com.russoviller.cryogenic.utils.CryoToast.makeText(
                             this@VMActivity,
                             event.text.toAndroidString(this@VMActivity),
                             event.duration
@@ -604,7 +604,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
 
         //关闭菜单之后，每次启动游戏都提醒，防止部分人误触了不知道怎么解决 >:(
         if (!AllSettings.showMenuBall.getValue()) {
-            Toast.makeText(
+            com.russoviller.cryogenic.utils.CryoToast.makeText(
                 this@VMActivity,
                 getString(R.string.game_menu_option_show_menu_hided),
                 Toast.LENGTH_LONG
@@ -1281,7 +1281,7 @@ fun runJar(
     customArgs: String? = null
 ) {
     RuntimesManager.getExactJreName(8) ?: run {
-        Toast.makeText(context, R.string.multirt_no_java_8, Toast.LENGTH_SHORT).show()
+        com.russoviller.cryogenic.utils.CryoToast.makeText(context, R.string.multirt_no_java_8, Toast.LENGTH_SHORT).show()
         return
     }
 

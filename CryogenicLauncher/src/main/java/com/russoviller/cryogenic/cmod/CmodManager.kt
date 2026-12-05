@@ -337,7 +337,7 @@ object CmodManager {
         runCatching(block).onFailure { t ->
             Logger.error(TAG, "Mod ${entry.modId} failed", t)
             CmodLogs.add(entry.modId, 'E', "${t.javaClass.simpleName}: ${t.message.orEmpty()}")
-            appContext?.let { Toast.makeText(it, "${entry.modName}: ${t.javaClass.simpleName} ${t.message.orEmpty()}".take(200), Toast.LENGTH_LONG).show() }
+            appContext?.let { com.russoviller.cryogenic.utils.CryoToast.makeText(it, "${entry.modName}: ${t.javaClass.simpleName} ${t.message.orEmpty()}".take(200), Toast.LENGTH_LONG).show() }
         }
     }
 
@@ -561,7 +561,7 @@ object CmodManager {
         }
 
         override fun toast(message: String) {
-            runOnUiThread { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
+            runOnUiThread { com.russoviller.cryogenic.utils.CryoToast.makeText(context, message, Toast.LENGTH_SHORT).show() }
         }
 
         override fun log(message: String) {

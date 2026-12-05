@@ -1968,7 +1968,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
                 public void run() {
                     try
                     {
-                        Toast toast = Toast.makeText(mSingleton, mMessage, mDuration);
+                        com.russoviller.cryogenic.utils.CryoToast.Silent toast = com.russoviller.cryogenic.utils.CryoToast.makeText(mSingleton, mMessage, mDuration);
                         if (mGravity >= 0) {
                             toast.setGravity(mGravity, mXOffset, mYOffset);
                         }

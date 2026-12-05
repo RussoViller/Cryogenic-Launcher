@@ -297,7 +297,6 @@ fun Interface2Button(modifier: Modifier = Modifier) {
     val wave = rememberCryoClock(1400, enabled = progress.value > 0f)
     val skipHold = AllSettings.cryoLiquidSkipHold.state
     val hint = stringResource(R.string.cryo_ui2_hold_hint)
-    val offText = stringResource(R.string.cryo_ui2_off_toast)
     val on = CryoInterface2.enabled
     var center by remember { mutableStateOf(Offset.Zero) }
     //liga: sem cutscene, a onda sai deste botão
@@ -341,7 +340,6 @@ fun Interface2Button(modifier: Modifier = Modifier) {
                         if (up != null) {
                             //desliga numa onda que sai deste botão
                             CryoInterface2.request(context.findActivity(), center, scope)
-                            Toast.makeText(context, offText, Toast.LENGTH_SHORT).show()
                         }
                         return@awaitEachGesture
                     }
@@ -374,7 +372,7 @@ fun Interface2Button(modifier: Modifier = Modifier) {
                         val short = progress.value < 0.12f
                         job.cancel()
                         scope.launch { progress.animateTo(0f, tween(220)) }
-                        if (short) Toast.makeText(context, hint, Toast.LENGTH_SHORT).show()
+                        if (short) com.russoviller.cryogenic.utils.CryoToast.makeText(context, hint, Toast.LENGTH_SHORT).show()
                     }
                 }
             }
