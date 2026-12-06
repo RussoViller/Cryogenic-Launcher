@@ -70,11 +70,13 @@ class R183ChunkBase {
     @Test fun netherTiles() = tiles(-1, com.russoviller.cryogenic.game.seedmap.SeedStructure.Bastion, "cb_tiles_nether.png", 1f / 16f)
     @Test fun endTiles() = tiles(1, com.russoviller.cryogenic.game.seedmap.SeedStructure.EndCity, "cb_tiles_end.png", 1f / 24f)
 
-    private fun tiles(dim: Int, st: com.russoviller.cryogenic.game.seedmap.SeedStructure, file: String, s: Float) {
+    @Test fun caveTiles() = tiles(0, com.russoviller.cryogenic.game.seedmap.SeedStructure.Village, "cb_tiles_caves.png", 1f / 16f, "26.3", 0, setOf(174, 175, 183, 187))
+
+    private fun tiles(dim: Int, st: com.russoviller.cryogenic.game.seedmap.SeedStructure, file: String, s: Float, version: String = "1.21.1", caveY: Int? = null, caves: Set<Int> = emptySet()) {
         assumeTrue(SeedNative.available)
-        val mc = SeedVersions.of("1.21.1").mc
+        val mc = SeedVersions.of(version).mc
         val tiles = com.russoviller.cryogenic.ui.screens.content.chunks.SeedMapTiles(
-            com.russoviller.cryogenic.ui.screens.content.chunks.NativeSeedSource(mc, 3055141959546L, dim, false)
+            com.russoviller.cryogenic.ui.screens.content.chunks.NativeSeedSource(mc, 3055141959546L, dim, false, caveY), caves
         )
         val w = 900; val h = 500
         val left = -w / 2f / s; val top = -h / 2f / s

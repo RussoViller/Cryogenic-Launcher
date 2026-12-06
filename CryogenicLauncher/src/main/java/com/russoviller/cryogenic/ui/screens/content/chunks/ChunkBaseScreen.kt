@@ -220,7 +220,7 @@ internal fun SeedMapContent(
     var caveY by remember { mutableStateOf(0) }
     var caveYDraft by remember { mutableFloatStateOf(0f) }
     val caveKey: Int? = if (caves && caveSupport && dim == SeedDimension.Overworld) caveY else null
-    val tiles = remember(dim, large, caveKey) { SeedMapTiles(sourceFactory(dim, large, caveKey)) }
+    val tiles = remember(dim, large, caveKey) { SeedMapTiles(sourceFactory(dim, large, caveKey), if (caveKey != null) CAVE_BIOMES else emptySet()) }
     DisposableEffect(tiles) { onDispose { tiles.dispose() } }
 
     val spawn by produceState<Pair<Int, Int>?>(null, world) {
@@ -653,16 +653,14 @@ internal fun SeedMapContent(
             if (dim == SeedDimension.Overworld) {
                 CompactToggle(stringResource(R.string.cryo_seedmap_large_biomes), large) { large = it; picked = null }
                 CompactToggle(stringResource(R.string.cryo_seedmap_slime), showSlime) { showSlime = it }
-                SectionLabel(stringResource(R.string.cryo_seedmap_layer))
                 if (!caveSupport) {
                     Text(stringResource(R.string.cryo_seedmap_caves_old), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.8f))
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Pill(stringResource(R.string.cryo_seedmap_surface), selected = !caves) { caves = false }
-                        Pill(stringResource(R.string.cryo_seedmap_caves), selected = caves) {
-                            caves = true
-                            caveYDraft = caveY.toFloat()
-                        }
+                    //cavernas: liga/desliga; a altura só aparece com elas ligadas
+                    CompactToggle(stringResource(R.string.cryo_seedmap_caves), caves) {
+                        caves = it
+                        caveYDraft = caveY.toFloat()
+                        picked = null
                     }
                     if (caves) {
                         Text(
@@ -986,6 +984,9 @@ private fun luminance(argb: Int): Float {
 }
 
 /** Cores dos tipos de bastião: unidades habitacionais, estábulo de hoglins, tesouro, ponte. */
+/** Biomas de caverna do cubiomes: gotejantes, exuberantes, escuridão profunda, enxofre (26.3). */
+private val CAVE_BIOMES = setOf(174, 175, 183, 187)
+
 private val BASTION_COLORS = intArrayOf(0xFF66BB6A.toInt(), 0xFFFF7043.toInt(), 0xFFFFD54F.toInt(), 0xFF42A5F5.toInt())
 private val BASTION_NAMES = intArrayOf(
     R.string.cryo_seedmap_bastion_units,

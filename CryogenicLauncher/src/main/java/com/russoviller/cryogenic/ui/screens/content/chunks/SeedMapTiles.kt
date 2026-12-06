@@ -93,7 +93,11 @@ data class BiomeSpot(val biome: Int, val x: Int, val z: Int, val area: Int, val 
  * Mapa de biomas em blocos de 128×128 amostras, em 4 níveis (1:4, 1:16, 1:64, 1:256).
  * Fila única com prioridade para o que está perto do centro da tela.
  */
-class SeedMapTiles(private val source: SeedSource) {
+class SeedMapTiles(
+    private val source: SeedSource,
+    /** Camada de cavernas: só esses biomas ficam coloridos; o resto fica escuro e cinza. */
+    private val caveHighlight: Set<Int> = emptySet()
+) {
     private class Tile(val ids: IntArray) {
         var image: ImageBitmap? = null
         var filterVersion = -1
@@ -325,6 +329,7 @@ class SeedMapTiles(private val source: SeedSource) {
             val id = tile.ids[i]
             px[i] = when {
                 id < 0 -> 0xFF0B0F17.toInt()
+                f.isEmpty() && caveHighlight.isNotEmpty() && id !in caveHighlight -> dimmed(SeedBiomes.color(id))
                 f.isEmpty() -> SeedBiomes.color(id)
                 id in f -> SeedBiomes.color(id)
                 else -> 0xFFF2F4F7.toInt()
@@ -334,6 +339,12 @@ class SeedMapTiles(private val source: SeedSource) {
         tile.image = img
         tile.filterVersion = filterVersion
         return img
+    }
+
+    private fun dimmed(c: Int): Int {
+        val l = ((c shr 16 and 0xFF) * 30 + (c shr 8 and 0xFF) * 59 + (c and 0xFF) * 11) / 100
+        val g = 18 + l * 22 / 100
+        return (0xFF shl 24) or (g shl 16) or (g shl 8) or (g + 6).coerceAtMost(255)
     }
 
     /** Desenha só a parte do tile que está na tela (destinos gigantes travam o desenho). */
