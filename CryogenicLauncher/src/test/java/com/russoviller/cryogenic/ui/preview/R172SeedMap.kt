@@ -87,9 +87,9 @@ class R172SeedMap {
         val left = -w / 2f / s; val top = 1500f - h / 2f / s
         val img = androidx.compose.ui.graphics.ImageBitmap(w, h)
         val types = listOf(com.russoviller.cryogenic.game.seedmap.SeedStructure.Village, com.russoviller.cryogenic.game.seedmap.SeedStructure.Stronghold)
-        fun drawAll(): List<Triple<com.russoviller.cryogenic.game.seedmap.SeedStructure, Int, Int>> {
+        fun drawAll(): List<com.russoviller.cryogenic.ui.screens.content.chunks.SeedMarker> {
             val scope = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
-            var markers = emptyList<Triple<com.russoviller.cryogenic.game.seedmap.SeedStructure, Int, Int>>()
+            var markers = emptyList<com.russoviller.cryogenic.ui.screens.content.chunks.SeedMarker>()
             scope.draw(androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(img), androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat())) {
                 tiles.draw(this, left, top, s)
                 markers = tiles.structuresIn(types, left, top, left + w / s, top + h / s, s)

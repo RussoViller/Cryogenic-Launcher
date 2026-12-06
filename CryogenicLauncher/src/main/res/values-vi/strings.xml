@@ -3158,4 +3158,17 @@
     <string name="cryo_wave_off_title">Sóng khi tắt</string>
     <string name="cryo_wave_off_summary">Hình dạng sóng khi trở về giao diện mặc định.</string>
     <string name="cryo_liquid_entry_summary">Bật, cutscene và sóng khi bật và tắt</string>
+    <string name="cryo_seedmap_bastion_units">Khu nhà ở</string>
+    <string name="cryo_seedmap_bastion_hoglin">Chuồng hoglin</string>
+    <string name="cryo_seedmap_bastion_treasure">Kho báu</string>
+    <string name="cryo_seedmap_bastion_bridge">Cây cầu</string>
+    <string name="cryo_seedmap_endcity_ship">Có tàu</string>
+    <string name="cryo_seedmap_endcity_noship">Không có tàu</string>
+    <string name="cryo_seedmap_slime">Chunk slime</string>
+    <string name="cryo_seedmap_slime_zoom">Phóng to để xem chunk slime</string>
+    <string name="cryo_seedmap_save">Lưu tọa độ</string>
+    <string name="cryo_seedmap_saved">Tọa độ đã lưu</string>
+    <string name="cryo_seedmap_saved_none">Chưa lưu gì.</string>
+    <string name="cryo_seedmap_goto">Đi tới tọa độ</string>
+    <string name="cryo_seedmap_go">Đi</string>
 </resources>

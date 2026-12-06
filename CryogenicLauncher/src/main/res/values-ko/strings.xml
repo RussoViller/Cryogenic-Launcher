@@ -3159,4 +3159,17 @@
     <string name="cryo_wave_off_title">끌 때의 물결</string>
     <string name="cryo_wave_off_summary">기본 화면으로 돌아갈 때 물결 모양.</string>
     <string name="cryo_liquid_entry_summary">켜기, 컷신, 켜고 끌 때의 물결</string>
+    <string name="cryo_seedmap_bastion_units">주거 구역</string>
+    <string name="cryo_seedmap_bastion_hoglin">호글린 마구간</string>
+    <string name="cryo_seedmap_bastion_treasure">보물</string>
+    <string name="cryo_seedmap_bastion_bridge">다리</string>
+    <string name="cryo_seedmap_endcity_ship">배 있음</string>
+    <string name="cryo_seedmap_endcity_noship">배 없음</string>
+    <string name="cryo_seedmap_slime">슬라임 청크</string>
+    <string name="cryo_seedmap_slime_zoom">확대하면 슬라임 청크가 보입니다</string>
+    <string name="cryo_seedmap_save">좌표 저장</string>
+    <string name="cryo_seedmap_saved">저장한 좌표</string>
+    <string name="cryo_seedmap_saved_none">아직 저장한 것이 없습니다.</string>
+    <string name="cryo_seedmap_goto">좌표로 이동</string>
+    <string name="cryo_seedmap_go">이동</string>
 </resources>

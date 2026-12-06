@@ -3159,4 +3159,17 @@
     <string name="cryo_wave_off_title">बंद करते समय लहर</string>
     <string name="cryo_wave_off_summary">डिफ़ॉल्ट इंटरफ़ेस पर लौटते समय लहर का आकार।</string>
     <string name="cryo_liquid_entry_summary">चालू करना, कटसीन और चालू व बंद करते समय लहरें</string>
+    <string name="cryo_seedmap_bastion_units">आवास इकाइयाँ</string>
+    <string name="cryo_seedmap_bastion_hoglin">होग्लिन अस्तबल</string>
+    <string name="cryo_seedmap_bastion_treasure">खज़ाना</string>
+    <string name="cryo_seedmap_bastion_bridge">पुल</string>
+    <string name="cryo_seedmap_endcity_ship">जहाज़ के साथ</string>
+    <string name="cryo_seedmap_endcity_noship">बिना जहाज़</string>
+    <string name="cryo_seedmap_slime">स्लाइम चंक</string>
+    <string name="cryo_seedmap_slime_zoom">स्लाइम चंक देखने के लिए ज़ूम करें</string>
+    <string name="cryo_seedmap_save">निर्देशांक सहेजें</string>
+    <string name="cryo_seedmap_saved">सहेजे गए निर्देशांक</string>
+    <string name="cryo_seedmap_saved_none">अभी कुछ सहेजा नहीं गया।</string>
+    <string name="cryo_seedmap_goto">निर्देशांक पर जाएँ</string>
+    <string name="cryo_seedmap_go">जाएँ</string>
 </resources>

@@ -3158,4 +3158,17 @@
     <string name="cryo_wave_off_title">Gelombang saat mematikan</string>
     <string name="cryo_wave_off_summary">Bentuk gelombang saat kembali ke antarmuka bawaan.</string>
     <string name="cryo_liquid_entry_summary">Menyalakan, cutscene, dan gelombang saat menyalakan dan mematikan</string>
+    <string name="cryo_seedmap_bastion_units">Unit hunian</string>
+    <string name="cryo_seedmap_bastion_hoglin">Kandang hoglin</string>
+    <string name="cryo_seedmap_bastion_treasure">Harta</string>
+    <string name="cryo_seedmap_bastion_bridge">Jembatan</string>
+    <string name="cryo_seedmap_endcity_ship">Dengan kapal</string>
+    <string name="cryo_seedmap_endcity_noship">Tanpa kapal</string>
+    <string name="cryo_seedmap_slime">Chunk slime</string>
+    <string name="cryo_seedmap_slime_zoom">Perbesar untuk melihat chunk slime</string>
+    <string name="cryo_seedmap_save">Simpan koordinat</string>
+    <string name="cryo_seedmap_saved">Koordinat tersimpan</string>
+    <string name="cryo_seedmap_saved_none">Belum ada yang disimpan.</string>
+    <string name="cryo_seedmap_goto">Pergi ke koordinat</string>
+    <string name="cryo_seedmap_go">Pergi</string>
 </resources>

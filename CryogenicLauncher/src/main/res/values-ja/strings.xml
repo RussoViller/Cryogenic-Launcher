@@ -3158,4 +3158,17 @@
     <string name="cryo_wave_off_title">オフにする時の波</string>
     <string name="cryo_wave_off_summary">標準の画面に戻る時の波の形。</string>
     <string name="cryo_liquid_entry_summary">オン、カットシーン、オン・オフ時の波</string>
+    <string name="cryo_seedmap_bastion_units">住居</string>
+    <string name="cryo_seedmap_bastion_hoglin">ホグリン小屋</string>
+    <string name="cryo_seedmap_bastion_treasure">宝物庫</string>
+    <string name="cryo_seedmap_bastion_bridge">橋</string>
+    <string name="cryo_seedmap_endcity_ship">船あり</string>
+    <string name="cryo_seedmap_endcity_noship">船なし</string>
+    <string name="cryo_seedmap_slime">スライムチャンク</string>
+    <string name="cryo_seedmap_slime_zoom">拡大するとスライムチャンクが見えます</string>
+    <string name="cryo_seedmap_save">座標を保存</string>
+    <string name="cryo_seedmap_saved">保存した座標</string>
+    <string name="cryo_seedmap_saved_none">まだ保存されていません。</string>
+    <string name="cryo_seedmap_goto">座標へ移動</string>
+    <string name="cryo_seedmap_go">移動</string>
 </resources>

@@ -88,6 +88,11 @@ import kotlinx.coroutines.Dispatchers
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -231,7 +236,20 @@ internal fun SeedMapContent(
     val available = remember(sv.mc) { SeedStructure.entries.associateWith { it.dimensionIn(sv.mc) } }
     var chosen by remember { mutableStateOf(setOf(SeedStructure.Village, SeedStructure.Stronghold, SeedStructure.Fortress, SeedStructure.Bastion, SeedStructure.EndCity)) }
     val dimStructures = SeedStructure.entries.filter { available[it] == dim }
-    var picked by remember { mutableStateOf<Triple<SeedStructure, Int, Int>?>(null) }
+    var picked by remember { mutableStateOf<SeedMarker?>(null) }
+    //chunks de slime (Overworld), coordenadas salvas e "ir para"
+    var showSlime by remember { mutableStateOf(false) }
+    var saved by remember(world) { mutableStateOf<List<SavedPoint>>(emptyList()) }
+    LaunchedEffect(world) { saved = withContext(Dispatchers.IO) { ChunkBaseSaved.load(world.dir) } }
+    val saveScope = rememberCoroutineScope()
+    fun savePoint(point: SavedPoint) {
+        saveScope.launch { saved = withContext(Dispatchers.IO) { ChunkBaseSaved.add(world.dir, point) } }
+    }
+    fun removePoint(point: SavedPoint) {
+        saveScope.launch { saved = withContext(Dispatchers.IO) { ChunkBaseSaved.remove(world.dir, point) } }
+    }
+    var gotoX by remember { mutableStateOf("") }
+    var gotoZ by remember { mutableStateOf("") }
 
     //biomas
     val biomeIds = remember(sv.mc, dim) { SeedBiomes.ids(sv.mc, dim) }
@@ -302,7 +320,18 @@ internal fun SeedMapContent(
     }
     val structureNames = SeedStructure.entries.associateWith { stringResource(it.titleRes) }
     //o que está desenhado agora (para o toque achar a estrutura)
-    val drawnMarkers = remember { ArrayList<Triple<SeedStructure, Int, Int>>() }
+    val drawnMarkers = remember { ArrayList<SeedMarker>() }
+    val bastionNames = BASTION_NAMES.map { stringResource(it) }
+    val shipNames = listOf(stringResource(R.string.cryo_seedmap_endcity_noship), stringResource(R.string.cryo_seedmap_endcity_ship))
+    //nome com o tipo: "Bastião · Ponte", "Cidade do End · Com navio"
+    fun markerName(m: SeedMarker): String {
+        val base = structureNames[m.st] ?: ""
+        return when {
+            m.st == SeedStructure.Bastion && m.variant in 0..3 -> "$base · ${bastionNames[m.variant]}"
+            m.st == SeedStructure.EndCity && m.variant in 0..1 -> "$base · ${shipNames[m.variant]}"
+            else -> base
+        }
+    }
 
     Row(
         modifier = Modifier.fillMaxSize(),
@@ -337,12 +366,12 @@ internal fun SeedMapContent(
                     .pointerInput(Unit) {
                         detectTapGestures { p ->
                             val s = scale
-                            var best: Triple<SeedStructure, Int, Int>? = null
+                            var best: SeedMarker? = null
                             var bestD = 28.dp.toPx()
                             val list = synchronized(drawnMarkers) { ArrayList(drawnMarkers) }
                             for (m in list) {
-                                val sx = (m.second - centerX) * s + mapSize.width / 2f
-                                val sz = (m.third - centerZ) * s + mapSize.height / 2f
+                                val sx = (m.x - centerX) * s + mapSize.width / 2f
+                                val sz = (m.z - centerZ) * s + mapSize.height / 2f
                                 val d = hypot(sx - p.x, sz - p.y)
                                 if (d < bestD) { bestD = d; best = m }
                             }
@@ -358,6 +387,25 @@ internal fun SeedMapContent(
                 val right = centerX + size.width / 2f / s
                 val bottom = centerZ + size.height / 2f / s
                 tiles.draw(this, left, top, s)
+                //chunks de slime por cima dos biomas
+                if (showSlime && dim == SeedDimension.Overworld && s >= SeedMapTiles.SLIME_MIN_SCALE) {
+                    tiles.drawSlime(this, left, top, right, bottom, s)
+                    if (s >= 0.25f) {
+                        //grade dos chunks para ler melhor
+                        val gx1 = kotlin.math.floor(left / 16f) * 16f
+                        val gz1 = kotlin.math.floor(top / 16f) * 16f
+                        var gx = gx1
+                        while (gx <= right) {
+                            drawLine(Color.White.copy(alpha = 0.08f), Offset((gx - left) * s, 0f), Offset((gx - left) * s, size.height), 1f)
+                            gx += 16f
+                        }
+                        var gz = gz1
+                        while (gz <= bottom) {
+                            drawLine(Color.White.copy(alpha = 0.08f), Offset(0f, (gz - top) * s), Offset(size.width, (gz - top) * s), 1f)
+                            gz += 16f
+                        }
+                    }
+                }
 
                 // estruturas
                 val shown = chosen.filter { available[it] == dim }
@@ -369,13 +417,27 @@ internal fun SeedMapContent(
                 val r = 9.dp.toPx()
                 markerPaint.textSize = 11.dp.toPx()
                 val native = drawContext.canvas.nativeCanvas
-                for ((st, x, z) in markers) {
-                    val px = (x - left) * s
-                    val pz = (z - top) * s
+                for (m in markers) {
+                    val px = (m.x - left) * s
+                    val pz = (m.z - top) * s
+                    val color = markerColor(m)
                     drawCircle(Color.Black.copy(alpha = 0.55f), r + 2.dp.toPx(), Offset(px, pz))
-                    drawCircle(Color(st.color), r, Offset(px, pz))
-                    markerPaint.color = if (luminance(st.color) > 0.55f) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-                    native.drawText(st.glyph, px, pz + markerPaint.textSize * 0.36f, markerPaint)
+                    drawCircle(Color(color), r, Offset(px, pz))
+                    markerPaint.color = if (luminance(color) > 0.55f) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                    native.drawText(m.st.glyph, px, pz + markerPaint.textSize * 0.36f, markerPaint)
+                }
+
+                // coordenadas salvas (desta dimensão)
+                for (sp in saved) {
+                    if (sp.dim != dim.id) continue
+                    val px = (sp.x - left) * s
+                    val pz = (sp.z - top) * s
+                    if (px < -30 || pz < -30 || px > size.width + 30 || pz > size.height + 30) continue
+                    val pr = 7.dp.toPx()
+                    drawCircle(Color.Black.copy(alpha = 0.6f), pr + 3.dp.toPx(), Offset(px, pz - pr * 1.6f))
+                    drawCircle(Color(sp.color), pr, Offset(px, pz - pr * 1.6f))
+                    drawCircle(Color.White, pr * 0.4f, Offset(px, pz - pr * 1.6f))
+                    drawLine(Color.White, Offset(px, pz - pr * 0.6f), Offset(px, pz), 2.dp.toPx())
                 }
 
                 // manchas de bioma achadas
@@ -401,12 +463,14 @@ internal fun SeedMapContent(
                 }
 
                 // estrutura tocada
-                picked?.let { (st, x, z) ->
+                picked?.let { m ->
+                    val x = m.x
+                    val z = m.z
                     val px = (x - left) * s
                     val pz = (z - top) * s
                     drawCircle(Color.White, r + 4.dp.toPx(), Offset(px, pz), style = Stroke(2.dp.toPx()))
                     labelPaint.textSize = 12.dp.toPx()
-                    val text = "${structureNames[st]}  $x, $z"
+                    val text = "${markerName(m)}  $x, $z"
                     val tw = labelPaint.measureText(text)
                     native.drawRoundRect(
                         px - tw / 2 - 6.dp.toPx(), pz - r - 26.dp.toPx(), px + tw / 2 + 6.dp.toPx(), pz - r - 6.dp.toPx(),
@@ -450,6 +514,52 @@ internal fun SeedMapContent(
                         .clip(RoundedCornerShape(8.dp))
                         .background(Color.Black.copy(alpha = 0.55f))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+            //legenda das cores: tipos de bastião e cidades do End com/sem navio
+            val legend = buildList {
+                if (dim == SeedDimension.Nether && SeedStructure.Bastion in chosen && available[SeedStructure.Bastion] == dim) {
+                    BASTION_COLORS.forEachIndexed { i, c -> add(c to bastionNames[i]) }
+                }
+                if (dim == SeedDimension.End && SeedStructure.EndCity in chosen && available[SeedStructure.EndCity] == dim) {
+                    add(END_SHIP_COLOR to shipNames[1])
+                    add(END_NOSHIP_COLOR to shipNames[0])
+                }
+            }
+            if (legend.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 12.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    legend.chunked(2).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            row.forEach { (c, name) ->
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Box(Modifier.size(10.dp).clip(CircleShape).background(Color(c)).border(1.dp, Color.Black.copy(alpha = 0.5f), CircleShape))
+                                    Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (showSlime && dim == SeedDimension.Overworld && scale < SeedMapTiles.SLIME_MIN_SCALE) {
+                Text(
+                    stringResource(R.string.cryo_seedmap_slime_zoom),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 12.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 )
             }
             if (caveKey != null) {
@@ -542,6 +652,7 @@ internal fun SeedMapContent(
             }
             if (dim == SeedDimension.Overworld) {
                 CompactToggle(stringResource(R.string.cryo_seedmap_large_biomes), large) { large = it; picked = null }
+                CompactToggle(stringResource(R.string.cryo_seedmap_slime), showSlime) { showSlime = it }
                 SectionLabel(stringResource(R.string.cryo_seedmap_layer))
                 if (!caveSupport) {
                     Text(stringResource(R.string.cryo_seedmap_caves_old), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.8f))
@@ -586,22 +697,85 @@ internal fun SeedMapContent(
                         shownHere.forEach { st ->
                             StructureChip(structureNames[st] ?: "", st.color, true) {
                                 chosen = chosen - st
-                                if (picked?.first == st) picked = null
+                                if (picked?.st == st) picked = null
                             }
                         }
                     }
                 }
             }
-            picked?.let { (st, x, z) ->
+            picked?.let { m ->
                 Text(
-                    stringResource(R.string.cryo_seedmap_selected, structureNames[st] ?: "", x, z),
+                    stringResource(R.string.cryo_seedmap_selected, markerName(m), m.x, m.z),
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                     color = Color.White,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable { centerX = x.toFloat(); centerZ = z.toFloat() }
+                        .clickable { centerX = m.x.toFloat(); centerZ = m.z.toFloat() }
                         .padding(2.dp)
                 )
+                Pill(stringResource(R.string.cryo_seedmap_save), selected = false) {
+                    savePoint(SavedPoint(markerName(m), m.x, m.z, dim.id, markerColor(m), System.currentTimeMillis()))
+                }
+            }
+
+            //ir para uma coordenada digitada
+            SectionLabel(stringResource(R.string.cryo_seedmap_goto))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                CoordField("X", gotoX, Modifier.weight(1f)) { gotoX = it }
+                CoordField("Z", gotoZ, Modifier.weight(1f)) { gotoZ = it }
+            }
+            Pill(stringResource(R.string.cryo_seedmap_go), selected = true) {
+                val gx = gotoX.trim().toIntOrNull()
+                val gz = gotoZ.trim().toIntOrNull()
+                if (gx != null && gz != null) {
+                    centerX = gx.toFloat()
+                    centerZ = gz.toFloat()
+                    if (scale < 0.25f) scale = 0.25f
+                }
+            }
+
+            //coordenadas salvas (deste mundo)
+            SectionLabel(stringResource(R.string.cryo_seedmap_saved))
+            if (saved.isEmpty()) {
+                Text(stringResource(R.string.cryo_seedmap_saved_none), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.75f))
+            }
+            saved.sortedByDescending { it.time }.forEach { sp ->
+                val spDim = SeedDimension.entries.firstOrNull { it.id == sp.dim } ?: SeedDimension.Overworld
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White.copy(alpha = 0.06f))
+                        .clickable {
+                            if (spDim != dim) { dim = spDim; picked = null }
+                            centerX = sp.x.toFloat()
+                            centerZ = sp.z.toFloat()
+                        }
+                        .padding(start = 8.dp, top = 5.dp, bottom = 5.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(Color(sp.color)))
+                    Column(Modifier.weight(1f)) {
+                        Text(sp.name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            "${sp.x}, ${sp.z}  ·  ${stringResource(spDim.titleRes)}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                            color = CryoGlassColors.Ice,
+                            maxLines = 1
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .clickable { removePoint(sp) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(painterResource(R.drawable.ic_close), null, Modifier.size(13.dp), tint = CryoGlassColors.Frost)
+                    }
+                }
             }
 
             SectionLabel(stringResource(R.string.cryo_seedmap_biomes))
@@ -641,11 +815,26 @@ internal fun SeedMapContent(
                                     Box(Modifier.size(9.dp).clip(CircleShape).background(Color(SeedBiomes.color(sp.biome))))
                                     Text(SeedBiomes.name(sv.mc, sp.biome), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                Text(
-                                    "${sp.x}, ${sp.z}  ·  ${sp.distance} m",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                                    color = CryoGlassColors.Ice
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        "${sp.x}, ${sp.z}  ·  ${sp.distance} m",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                        color = CryoGlassColors.Ice,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    val isSaved = saved.any { it.x == sp.x && it.z == sp.z && it.dim == dim.id }
+                                    Text(
+                                        if (isSaved) "★" else "☆",
+                                        color = if (isSaved) Color(0xFFFFD54F) else Color.White,
+                                        fontWeight = FontWeight.Black,
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .clickable(enabled = !isSaved) {
+                                                savePoint(SavedPoint(SeedBiomes.name(sv.mc, sp.biome), sp.x, sp.z, dim.id, SeedBiomes.color(sp.biome), System.currentTimeMillis()))
+                                            }
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -667,7 +856,7 @@ internal fun SeedMapContent(
             confirmText = stringResource(R.string.cryo_seedmap_apply),
             onConfirm = {
                 chosen = draft
-                if (picked?.first !in draft) picked = null
+                if (picked?.st !in draft) picked = null
                 showStructures = false
             },
             dismissText = stringResource(R.string.cryo_seedmap_none),
@@ -794,4 +983,62 @@ private fun luminance(argb: Int): Float {
     val g = (argb shr 8 and 0xFF) / 255f
     val b = (argb and 0xFF) / 255f
     return 0.299f * r + 0.587f * g + 0.114f * b
+}
+
+/** Cores dos tipos de bastião: unidades habitacionais, estábulo de hoglins, tesouro, ponte. */
+private val BASTION_COLORS = intArrayOf(0xFF66BB6A.toInt(), 0xFFFF7043.toInt(), 0xFFFFD54F.toInt(), 0xFF42A5F5.toInt())
+private val BASTION_NAMES = intArrayOf(
+    R.string.cryo_seedmap_bastion_units,
+    R.string.cryo_seedmap_bastion_hoglin,
+    R.string.cryo_seedmap_bastion_treasure,
+    R.string.cryo_seedmap_bastion_bridge
+)
+/** Cidade do End com navio (roxo) e sem navio (cinza). */
+private const val END_SHIP_COLOR = 0xFFD86BFF.toInt()
+private const val END_NOSHIP_COLOR = 0xFF9E9E9E.toInt()
+
+/** Cor do marcador: tipo de bastião / cidade do End com ou sem navio; as outras a cor da estrutura. */
+internal fun markerColor(m: SeedMarker): Int = when {
+    m.st == SeedStructure.Bastion && m.variant in 0..3 -> BASTION_COLORS[m.variant]
+    m.st == SeedStructure.EndCity && m.variant == 1 -> END_SHIP_COLOR
+    m.st == SeedStructure.EndCity && m.variant == 0 -> END_NOSHIP_COLOR
+    else -> m.st.color
+}
+
+/** Campo de número (aceita sinal de menos) para o "ir para". */
+@Composable
+private fun CoordField(label: String, value: String, modifier: Modifier, onChange: (String) -> Unit) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.07f))
+            .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.35f), CircleShape)
+            .padding(start = 9.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = CryoGlassColors.Ice)
+        BasicTextField(
+            value = value,
+            onValueChange = { raw ->
+                val cleaned = raw.filterIndexed { i, ch -> ch.isDigit() || (ch == '-' && i == 0) }.take(9)
+                onChange(cleaned)
+            },
+            singleLine = true,
+            textStyle = TextStyle(color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+            cursorBrush = SolidColor(CryoGlassColors.Ice),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+            modifier = Modifier.weight(1f)
+        )
+        //troca o sinal (alguns teclados numéricos não têm o "-")
+        Text(
+            "±",
+            color = Color.White,
+            fontWeight = FontWeight.Black,
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable { onChange(if (value.startsWith("-")) value.drop(1) else "-$value") }
+                .padding(horizontal = 5.dp)
+        )
+    }
 }

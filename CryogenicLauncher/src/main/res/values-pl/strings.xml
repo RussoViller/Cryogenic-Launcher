@@ -3159,4 +3159,17 @@
     <string name="cryo_wave_off_title">Fala przy wyłączaniu</string>
     <string name="cryo_wave_off_summary">Kształt fali przy powrocie do domyślnego interfejsu.</string>
     <string name="cryo_liquid_entry_summary">Włączanie, przerywnik i fale przy włączaniu i wyłączaniu</string>
+    <string name="cryo_seedmap_bastion_units">Jednostki mieszkalne</string>
+    <string name="cryo_seedmap_bastion_hoglin">Stajnia hoglinów</string>
+    <string name="cryo_seedmap_bastion_treasure">Skarb</string>
+    <string name="cryo_seedmap_bastion_bridge">Most</string>
+    <string name="cryo_seedmap_endcity_ship">Ze statkiem</string>
+    <string name="cryo_seedmap_endcity_noship">Bez statku</string>
+    <string name="cryo_seedmap_slime">Chunki szlamu</string>
+    <string name="cryo_seedmap_slime_zoom">Przybliż, aby zobaczyć chunki szlamu</string>
+    <string name="cryo_seedmap_save">Zapisz współrzędne</string>
+    <string name="cryo_seedmap_saved">Zapisane współrzędne</string>
+    <string name="cryo_seedmap_saved_none">Nic jeszcze nie zapisano.</string>
+    <string name="cryo_seedmap_goto">Idź do współrzędnych</string>
+    <string name="cryo_seedmap_go">Idź</string>
 </resources>

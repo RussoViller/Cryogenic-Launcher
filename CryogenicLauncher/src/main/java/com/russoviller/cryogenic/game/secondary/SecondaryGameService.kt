@@ -165,6 +165,7 @@ class SecondaryGameService : Service() {
                 val logFile = version.getLatestLog()
                 logFile.parentFile?.mkdirs()
                 if (!logFile.exists()) logFile.createNewFile()
+                com.russoviller.cryogenic.game.launch.MioPatcherGuard.inspectPreviousLog(logFile)
                 LoggerBridge.start(logFile.absolutePath)
                 LoggerBridge.append("CryogenicLauncher: Secondary Version (floating window), RAM ${ramMb}MB, ${size.width}x${size.height}")
 

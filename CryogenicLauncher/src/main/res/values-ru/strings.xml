@@ -3158,4 +3158,17 @@
     <string name="cryo_wave_off_title">Волна при выключении</string>
     <string name="cryo_wave_off_summary">Форма волны при возврате к обычному интерфейсу.</string>
     <string name="cryo_liquid_entry_summary">Включение, заставка и волны при включении и выключении</string>
+    <string name="cryo_seedmap_bastion_units">Жилые блоки</string>
+    <string name="cryo_seedmap_bastion_hoglin">Конюшня хоглинов</string>
+    <string name="cryo_seedmap_bastion_treasure">Сокровищница</string>
+    <string name="cryo_seedmap_bastion_bridge">Мост</string>
+    <string name="cryo_seedmap_endcity_ship">С кораблём</string>
+    <string name="cryo_seedmap_endcity_noship">Без корабля</string>
+    <string name="cryo_seedmap_slime">Чанки слизней</string>
+    <string name="cryo_seedmap_slime_zoom">Приблизьте, чтобы увидеть чанки слизней</string>
+    <string name="cryo_seedmap_save">Сохранить координату</string>
+    <string name="cryo_seedmap_saved">Сохранённые координаты</string>
+    <string name="cryo_seedmap_saved_none">Пока ничего не сохранено.</string>
+    <string name="cryo_seedmap_goto">Перейти к координате</string>
+    <string name="cryo_seedmap_go">Перейти</string>
 </resources>

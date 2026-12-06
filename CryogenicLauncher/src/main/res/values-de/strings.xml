@@ -3158,4 +3158,17 @@
     <string name="cryo_wave_off_title">Welle beim Ausschalten</string>
     <string name="cryo_wave_off_summary">Form der Welle beim Zurück zur Standardoberfläche.</string>
     <string name="cryo_liquid_entry_summary">Einschalten, Zwischensequenz und Wellen beim Ein- und Ausschalten</string>
+    <string name="cryo_seedmap_bastion_units">Wohneinheiten</string>
+    <string name="cryo_seedmap_bastion_hoglin">Hoglin-Stall</string>
+    <string name="cryo_seedmap_bastion_treasure">Schatz</string>
+    <string name="cryo_seedmap_bastion_bridge">Brücke</string>
+    <string name="cryo_seedmap_endcity_ship">Mit Schiff</string>
+    <string name="cryo_seedmap_endcity_noship">Ohne Schiff</string>
+    <string name="cryo_seedmap_slime">Schleim-Chunks</string>
+    <string name="cryo_seedmap_slime_zoom">Heranzoomen, um die Schleim-Chunks zu sehen</string>
+    <string name="cryo_seedmap_save">Koordinate speichern</string>
+    <string name="cryo_seedmap_saved">Gespeicherte Koordinaten</string>
+    <string name="cryo_seedmap_saved_none">Noch nichts gespeichert.</string>
+    <string name="cryo_seedmap_goto">Zu Koordinate gehen</string>
+    <string name="cryo_seedmap_go">Los</string>
 </resources>

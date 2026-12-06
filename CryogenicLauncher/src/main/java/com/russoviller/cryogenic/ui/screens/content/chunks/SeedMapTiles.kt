@@ -28,8 +28,11 @@ import kotlin.math.roundToInt
 interface SeedSource {
     /** Biomas na escala [scale] (1:scale), canto (x, z) já na escala. */
     fun biomes(scale: Int, x: Int, z: Int, w: Int, h: Int): IntArray?
+    /** Trios (x, z, variante) em blocos. */
     fun structures(type: Int, x0: Int, z0: Int, x1: Int, z1: Int, max: Int): IntArray?
     fun strongholds(count: Int): IntArray?
+    /** Chunks de slime (1 = slime) de um retângulo de chunks, linha a linha. null = sem suporte. */
+    fun slimeChunks(cx: Int, cz: Int, w: Int, h: Int): ByteArray? = null
     /** Chamado na thread que vai parar de usar a fonte (libera o que for dela). */
     fun releaseThread() {}
 }
@@ -68,12 +71,20 @@ class NativeSeedSource(
     override fun strongholds(count: Int): IntArray? =
         h().takeIf { it != 0L }?.let { SeedNative.strongholds(it, count) }
 
+    override fun slimeChunks(cx: Int, cz: Int, w: Int, h: Int): ByteArray? = SeedNative.slimeChunks(seed, cx, cz, w, h)
+
     override fun releaseThread() {
         val v = handle.get() ?: return
         handle.remove()
         if (v != 0L) SeedNative.free(v)
     }
 }
+
+/**
+ * Estrutura no mapa. [variant]: bastião 0..3 (unidades, estábulo, tesouro, ponte);
+ * cidade do End 1 = com navio, 0 = sem; outras -1.
+ */
+data class SeedMarker(val st: SeedStructure, val x: Int, val z: Int, val variant: Int = -1)
 
 /** Mancha de um bioma achado na busca: centro aproximado e tamanho (em blocos²). */
 data class BiomeSpot(val biome: Int, val x: Int, val z: Int, val area: Int, val distance: Int)
@@ -328,18 +339,19 @@ class SeedMapTiles(private val source: SeedSource) {
     /** Desenha só a parte do tile que está na tela (destinos gigantes travam o desenho). */
     private fun drawClipped(
         scope: DrawScope, img: ImageBitmap, bx: Float, bz: Float, size: Float,
-        left: Float, top: Float, right: Float, bottom: Float, s: Float
+        left: Float, top: Float, right: Float, bottom: Float, s: Float,
+        tex: Int = TILE
     ) {
         val cx1 = max(bx, left)
         val cz1 = max(bz, top)
         val cx2 = min(bx + size, right)
         val cz2 = min(bz + size, bottom)
         if (cx2 <= cx1 || cz2 <= cz1) return
-        val per = size / TILE //blocos por pixel do tile
-        val sx1 = floor((cx1 - bx) / per).toInt().coerceIn(0, TILE - 1)
-        val sz1 = floor((cz1 - bz) / per).toInt().coerceIn(0, TILE - 1)
-        val sx2 = ceil((cx2 - bx) / per).toInt().coerceIn(sx1 + 1, TILE)
-        val sz2 = ceil((cz2 - bz) / per).toInt().coerceIn(sz1 + 1, TILE)
+        val per = size / tex //blocos por pixel do tile
+        val sx1 = floor((cx1 - bx) / per).toInt().coerceIn(0, tex - 1)
+        val sz1 = floor((cz1 - bz) / per).toInt().coerceIn(0, tex - 1)
+        val sx2 = ceil((cx2 - bx) / per).toInt().coerceIn(sx1 + 1, tex)
+        val sz2 = ceil((cz2 - bz) / per).toInt().coerceIn(sz1 + 1, tex)
         val dx1 = ((bx + sx1 * per - left) * s).roundToInt()
         val dz1 = ((bz + sz1 * per - top) * s).roundToInt()
         val dx2 = ((bx + sx2 * per - left) * s).roundToInt()
@@ -357,8 +369,8 @@ class SeedMapTiles(private val source: SeedSource) {
     /**
      * Estruturas visíveis dos tipos pedidos: lista de (estrutura, x, z). Pede as células que faltam.
      */
-    fun structuresIn(types: Collection<SeedStructure>, left: Float, top: Float, right: Float, bottom: Float, s: Float): List<Triple<SeedStructure, Int, Int>> {
-        val out = ArrayList<Triple<SeedStructure, Int, Int>>()
+    fun structuresIn(types: Collection<SeedStructure>, left: Float, top: Float, right: Float, bottom: Float, s: Float): List<SeedMarker> {
+        val out = ArrayList<SeedMarker>()
         synchronized(lock) {
             pendingCells.clear()
             for (st in types) {
@@ -369,7 +381,7 @@ class SeedMapTiles(private val source: SeedSource) {
                     var i = 0
                     while (i + 1 < pos.size) {
                         val x = pos[i]; val z = pos[i + 1]
-                        if (x >= left - 64 && x <= right + 64 && z >= top - 64 && z <= bottom + 64) out += Triple(st, x, z)
+                        if (x >= left - 64 && x <= right + 64 && z >= top - 64 && z <= bottom + 64) out += SeedMarker(st, x, z)
                         i += 2
                     }
                     continue
@@ -387,15 +399,50 @@ class SeedMapTiles(private val source: SeedSource) {
                         continue
                     }
                     var i = 0
-                    while (i + 1 < pos.size) {
-                        out += Triple(st, pos[i], pos[i + 1])
-                        i += 2
+                    while (i + 2 < pos.size) {
+                        out += SeedMarker(st, pos[i], pos[i + 1], pos[i + 2])
+                        i += 3
                     }
                 }
             }
             if (pendingCells.isNotEmpty()) lock.notifyAll()
         }
         return out
+    }
+
+    // ---------------------------------------------------------------- chunks de slime
+
+    private data class SlimeKey(val rx: Int, val rz: Int)
+    private val slime = object : LinkedHashMap<SlimeKey, ImageBitmap>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<SlimeKey, ImageBitmap>?) = size > MAX_SLIME
+    }
+
+    /**
+     * Pinta os chunks de slime visíveis (verde). Calcula no máx. [SLIME_PER_FRAME] regiões novas por
+     * quadro (32×32 chunks cada) e pede outro quadro se faltar alguma. Só na thread principal.
+     */
+    fun drawSlime(scope: DrawScope, left: Float, top: Float, right: Float, bottom: Float, s: Float) {
+        val regionBlocks = SLIME_REGION * 16
+        val rx1 = floor(left / regionBlocks).toInt()
+        val rx2 = floor(right / regionBlocks).toInt()
+        val rz1 = floor(top / regionBlocks).toInt()
+        val rz2 = floor(bottom / regionBlocks).toInt()
+        var built = 0
+        var missing = false
+        for (rz in rz1..rz2) for (rx in rx1..rx2) {
+            val key = SlimeKey(rx, rz)
+            var img = slime[key]
+            if (img == null) {
+                if (built >= SLIME_PER_FRAME) { missing = true; continue }
+                val bits = source.slimeChunks(rx * SLIME_REGION, rz * SLIME_REGION, SLIME_REGION, SLIME_REGION) ?: return
+                val px = IntArray(SLIME_REGION * SLIME_REGION) { if (bits[it].toInt() != 0) 0x9932E05A.toInt() else 0 }
+                img = Bitmap.createBitmap(px, SLIME_REGION, SLIME_REGION, Bitmap.Config.ARGB_8888).asImageBitmap()
+                slime[key] = img
+                built++
+            }
+            drawClipped(scope, img, rx * regionBlocks.toFloat(), rz * regionBlocks.toFloat(), regionBlocks.toFloat(), left, top, right, bottom, s, SLIME_REGION)
+        }
+        if (missing) bump()
     }
 
     /** Pontos já calculados das fortalezas (strongholds), para a lista. */
@@ -417,6 +464,12 @@ class SeedMapTiles(private val source: SeedSource) {
         private const val MAX_TILES = 320
         private const val MAX_CELLS = 2000
         private val SCALES = intArrayOf(4, 16, 64, 256)
+        /** Região de chunks de slime (chunks por lado) e quantas novas por quadro. */
+        const val SLIME_REGION = 32
+        private const val SLIME_PER_FRAME = 24
+        private const val MAX_SLIME = 600
+        /** Zoom mínimo (px por bloco) para mostrar os chunks de slime. */
+        const val SLIME_MIN_SCALE = 1f / 8f
 
         fun tileBlocks(lod: Int) = TILE * SCALES[lod]
 

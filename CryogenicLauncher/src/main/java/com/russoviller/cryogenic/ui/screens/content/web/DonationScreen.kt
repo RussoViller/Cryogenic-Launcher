@@ -419,7 +419,7 @@ private fun DonationWebView(modifier: Modifier = Modifier, method: DonationMetho
                         settings.loadWithOverviewMode = true
                         settings.useWideViewPort = true
                         settings.cacheMode = WebSettings.LOAD_DEFAULT
-                        settings.userAgentString = settings.userAgentString + " CryogenicLauncher/" + BuildConfig.VERSION_NAME
+                        settings.userAgentString = settings.userAgentString + " CryogenicLauncher/" + BuildConfig.VERSION_NAME.replace(" - ", "-").replace(" ", "-")
                         CookieManager.getInstance().setAcceptCookie(true)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                         addJavascriptInterface(DonationClipboardBridge(ctx.applicationContext, this), "CryoClipboard")

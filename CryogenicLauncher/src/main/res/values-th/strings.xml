@@ -3158,4 +3158,17 @@
     <string name="cryo_wave_off_title">คลื่นตอนปิด</string>
     <string name="cryo_wave_off_summary">รูปแบบคลื่นเมื่อกลับไปยังหน้าตาเริ่มต้น</string>
     <string name="cryo_liquid_entry_summary">เปิดใช้ คัตซีน และคลื่นตอนเปิดและปิด</string>
+    <string name="cryo_seedmap_bastion_units">ที่พักอาศัย</string>
+    <string name="cryo_seedmap_bastion_hoglin">คอกฮอกลิน</string>
+    <string name="cryo_seedmap_bastion_treasure">สมบัติ</string>
+    <string name="cryo_seedmap_bastion_bridge">สะพาน</string>
+    <string name="cryo_seedmap_endcity_ship">มีเรือ</string>
+    <string name="cryo_seedmap_endcity_noship">ไม่มีเรือ</string>
+    <string name="cryo_seedmap_slime">ชังก์สไลม์</string>
+    <string name="cryo_seedmap_slime_zoom">ซูมเข้าเพื่อดูชังก์สไลม์</string>
+    <string name="cryo_seedmap_save">บันทึกพิกัด</string>
+    <string name="cryo_seedmap_saved">พิกัดที่บันทึกไว้</string>
+    <string name="cryo_seedmap_saved_none">ยังไม่มีการบันทึก</string>
+    <string name="cryo_seedmap_goto">ไปที่พิกัด</string>
+    <string name="cryo_seedmap_go">ไป</string>
 </resources>

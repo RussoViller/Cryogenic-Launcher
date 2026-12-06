@@ -3186,4 +3186,17 @@
     <string name="cryo_wave_off_summary">Wave shape when going back to the default interface.</string>
     <string name="cryo_settings_tab_liquid" translatable="false">Liquid Glass</string>
     <string name="cryo_liquid_entry_summary">Turn on, cutscene and waves when turning on and off</string>
+    <string name="cryo_seedmap_bastion_units">Housing Units</string>
+    <string name="cryo_seedmap_bastion_hoglin">Hoglin Stables</string>
+    <string name="cryo_seedmap_bastion_treasure">Treasure</string>
+    <string name="cryo_seedmap_bastion_bridge">Bridge</string>
+    <string name="cryo_seedmap_endcity_ship">With ship</string>
+    <string name="cryo_seedmap_endcity_noship">No ship</string>
+    <string name="cryo_seedmap_slime">Slime chunks</string>
+    <string name="cryo_seedmap_slime_zoom">Zoom in to see the slime chunks</string>
+    <string name="cryo_seedmap_save">Save coordinate</string>
+    <string name="cryo_seedmap_saved">Saved coordinates</string>
+    <string name="cryo_seedmap_saved_none">Nothing saved yet.</string>
+    <string name="cryo_seedmap_goto">Go to coordinate</string>
+    <string name="cryo_seedmap_go">Go</string>
 </resources>

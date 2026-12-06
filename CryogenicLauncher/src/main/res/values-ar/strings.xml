@@ -3159,4 +3159,17 @@
     <string name="cryo_wave_off_title">موجة عند الإيقاف</string>
     <string name="cryo_wave_off_summary">شكل الموجة عند العودة إلى الواجهة الافتراضية.</string>
     <string name="cryo_liquid_entry_summary">التشغيل والمشهد السينمائي والموجات عند التشغيل والإيقاف</string>
+    <string name="cryo_seedmap_bastion_units">الوحدات السكنية</string>
+    <string name="cryo_seedmap_bastion_hoglin">إسطبل الهوغلين</string>
+    <string name="cryo_seedmap_bastion_treasure">الكنز</string>
+    <string name="cryo_seedmap_bastion_bridge">الجسر</string>
+    <string name="cryo_seedmap_endcity_ship">بسفينة</string>
+    <string name="cryo_seedmap_endcity_noship">بدون سفينة</string>
+    <string name="cryo_seedmap_slime">قطع السلايم</string>
+    <string name="cryo_seedmap_slime_zoom">قرّب لرؤية قطع السلايم</string>
+    <string name="cryo_seedmap_save">حفظ الإحداثية</string>
+    <string name="cryo_seedmap_saved">الإحداثيات المحفوظة</string>
+    <string name="cryo_seedmap_saved_none">لا شيء محفوظ بعد.</string>
+    <string name="cryo_seedmap_goto">الذهاب إلى إحداثية</string>
+    <string name="cryo_seedmap_go">اذهب</string>
 </resources>

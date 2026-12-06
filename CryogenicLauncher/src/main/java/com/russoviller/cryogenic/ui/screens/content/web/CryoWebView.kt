@@ -493,7 +493,7 @@ fun CryoWebView(
                         settings.useWideViewPort = true
                         settings.mediaPlaybackRequiresUserGesture = false
                         settings.cacheMode = WebSettings.LOAD_DEFAULT
-                        settings.userAgentString = settings.userAgentString + " CryogenicLauncher/" + BuildConfig.VERSION_NAME
+                        settings.userAgentString = settings.userAgentString + " CryogenicLauncher/" + BuildConfig.VERSION_NAME.replace(" - ", "-").replace(" ", "-")
                         CookieManager.getInstance().setAcceptCookie(true)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                         webChromeClient = object : android.webkit.WebChromeClient() {

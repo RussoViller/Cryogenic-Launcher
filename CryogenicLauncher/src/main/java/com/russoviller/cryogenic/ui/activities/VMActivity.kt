@@ -535,6 +535,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         val logFile = withLauncher { getLogFile() }
         logFile.parentFile?.mkdirs() // 换过一次日志文件路径，此处创建父目录是必要的
         if (!logFile.exists() && !logFile.createNewFile()) throw IOException("Failed to create a new log file")
+        //antes de o log ser recomeçado: a partida anterior fechou ao carregar o MioLibPatcher?
+        com.russoviller.cryogenic.game.launch.MioPatcherGuard.inspectPreviousLog(logFile)
         LoggerBridge.start(logFile.absolutePath)
         //depois do LoggerBridge.start: os dois listeners escrevem no latest_game.log
         getSystemService(DisplayManager::class.java)?.let { dm ->

@@ -17,7 +17,10 @@ object SeedNative {
     @JvmStatic external fun free(handle: Long)
     @JvmStatic external fun biomes(handle: Long, scale: Int, x: Int, z: Int, w: Int, h: Int, y: Int): IntArray?
     @JvmStatic external fun structureDim(type: Int, mc: Int): Int
+    /** Trios (x, z, variante): bastião 0..3 (unidades, estábulo, tesouro, ponte); cidade do End 1 = com navio. */
     @JvmStatic external fun structures(handle: Long, type: Int, x0: Int, z0: Int, x1: Int, z1: Int, max: Int): IntArray?
+    /** Chunks de slime (1 = slime) de um retângulo de chunks, linha a linha. */
+    @JvmStatic external fun slimeChunks(seed: Long, cx: Int, cz: Int, w: Int, h: Int): ByteArray?
     @JvmStatic external fun strongholds(handle: Long, count: Int): IntArray?
     @JvmStatic external fun biomeIds(mc: Int, dim: Int): IntArray?
     @JvmStatic external fun biomeName(mc: Int, id: Int): String?

@@ -89,12 +89,20 @@ private const val CRYO_RELEASES_API = "https://api.github.com/repos/RussoViller/
 
 private val cryoVersionRegex = Regex("(?<![\\d.])(\\d{1,3})\\.(\\d{1,3})(?:\\.(\\d{1,3}))?(?![\\d.])")
 
+private val cryoPartRegex = Regex("part[\\s_.-]*(\\d{1,2})", RegexOption.IGNORE_CASE)
+
+/**
+ * Número para comparar versões: "r1.8.3" -> 1080030, "r1.8.3 - Part 2" -> 1080032.
+ * A parte (Part 1, Part 2...) é o último dígito, então a Part 2 é mais nova que a Part 1 e
+ * qualquer versão seguinte (r1.8.4) é mais nova que todas as partes da r1.8.3.
+ */
 fun cryoVersionCode(tag: String): Int? {
     val match = cryoVersionRegex.find(tag) ?: return null
     val major = match.groupValues[1].toInt()
     val minor = match.groupValues[2].toInt()
     val patch = match.groupValues[3].ifEmpty { "0" }.toInt()
-    return major * 100000 + minor * 1000 + patch
+    val part = cryoPartRegex.find(tag.substring(match.range.last + 1))?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(0, 9) ?: 0
+    return (major * 100000 + minor * 1000 + patch) * 10 + part
 }
 
 /** APK da versão IS (armazenamento interno): nome termina em -IS.apk. */
@@ -115,9 +123,13 @@ private fun parseGithubRelease(text: String): RemoteData {
     val name = root.get("name")?.takeIf { !it.isJsonNull }?.asString.orEmpty()
     val assetNames = root.getAsJsonArray("assets")?.mapNotNull { it.asJsonObject.get("name")?.asString }.orEmpty()
     val candidates = listOf(name, tag) + assetNames.filter { it.endsWith(".apk", ignoreCase = true) }
-    val code = candidates.firstNotNullOfOrNull { cryoVersionCode(it) } ?: 0
-    val version = candidates.firstOrNull { cryoVersionCode(it) != null }?.let { source ->
-        cryoVersionRegex.find(source)?.value?.let { "r$it" }
+    //o maior número entre nome, tag e APKs (a "Part" pode estar só no nome ou só nos APKs)
+    val best = candidates.mapNotNull { c -> cryoVersionCode(c)?.let { c to it } }.maxByOrNull { it.second }
+    val code = best?.second ?: 0
+    val version = best?.let { (source, value) ->
+        val base = cryoVersionRegex.find(source)?.value ?: return@let null
+        val part = value % 10
+        if (part > 0) "r$base - Part $part" else "r$base"
     } ?: tag
     val body = root.get("body")?.takeIf { !it.isJsonNull }?.asString.orEmpty()
     //cada APK atualiza para o mesmo tipo: normal → normal, IS → IS

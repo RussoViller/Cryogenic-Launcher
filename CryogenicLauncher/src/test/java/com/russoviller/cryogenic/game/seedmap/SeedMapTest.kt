@@ -49,7 +49,7 @@ class SeedMapTest {
             assertNotNull(one)
             assertEquals("Deep Cold Ocean", SeedBiomes.name(mc, one!![0]))
             val villages = src.structures(SeedStructure.Village.type, -2048, -2048, 2047, 2047, 64)!!
-            val list = villages.toList().chunked(2).map { it[0] to it[1] }
+            val list = villages.toList().chunked(3).map { it[0] to it[1] }
             assertTrue(list.toString(), (-944 to 640) in list && (0 to 864) in list)
             val sh = src.strongholds(3)!!
             assertEquals(-1916, sh[0]); assertEquals(196, sh[1])
@@ -75,7 +75,7 @@ class SeedMapTest {
             val e = end.structures(SeedStructure.EndCity.type, -6000, -6000, 6000, 6000, 256)!!
             assertTrue(e.isNotEmpty())
             //cidade do End nunca perto do centro (ilha principal)
-            for (i in e.indices step 2) assertTrue(e[i].toLong() * e[i] + e[i + 1].toLong() * e[i + 1] >= 1008L * 1008)
+            for (i in e.indices step 3) assertTrue(e[i].toLong() * e[i] + e[i + 1].toLong() * e[i + 1] >= 1008L * 1008)
             //Overworld não devolve estrutura do Nether
             val ow = NativeSeedSource(mc, seed, 0, false)
             assertEquals(0, ow.structures(SeedStructure.Bastion.type, -4096, -4096, 4095, 4095, 256)!!.size)
@@ -106,13 +106,44 @@ class SeedMapTest {
         //tesouro e mina conferidos com o /locate (estruturas mais perto do spawn)
         val src = NativeSeedSource(mc, seed, 0, false)
         try {
-            val t = src.structures(SeedStructure.Treasure.type, 0, -1024, 2047, 1023, 512)!!.toList().chunked(2)
+            val t = src.structures(SeedStructure.Treasure.type, 0, -1024, 2047, 1023, 512)!!.toList().chunked(3).map { it.take(2) }
             assertTrue(t.toString(), listOf(729, -119) in t)
-            val m = src.structures(SeedStructure.Mineshaft.type, 0, 0, 2047, 2047, 512)!!.toList().chunked(2)
+            val m = src.structures(SeedStructure.Mineshaft.type, 0, 0, 2047, 2047, 512)!!.toList().chunked(3).map { it.take(2) }
             assertTrue(listOf(112, 800) in m)
         } finally {
             src.releaseThread()
         }
+    }
+
+    @Test
+    fun variantsAndSlime() {
+        assumeTrue(SeedNative.available)
+        val mc = SeedVersions.of("1.21.1").mc
+        val nether = NativeSeedSource(mc, seed, -1, false)
+        val end = NativeSeedSource(mc, seed, 1, false)
+        try {
+            val b = nether.structures(SeedStructure.Bastion.type, -8192, -8192, 8191, 8191, 2000)!!
+            val bv = (2 until b.size step 3).map { b[it] }.toSet()
+            assertEquals(bv.toString(), setOf(0, 1, 2, 3), bv)
+            val e = end.structures(SeedStructure.EndCity.type, -8000, -8000, 8000, 8000, 2000)!!
+            val ev = (2 until e.size step 3).map { e[it] }.toSet()
+            assertEquals(ev.toString(), setOf(0, 1), ev)
+        } finally {
+            nether.releaseThread()
+            end.releaseThread()
+        }
+        val cx = -37; val cz = 11; val w = 64; val h = 48
+        val bytes = SeedNative.slimeChunks(seed, cx, cz, w, h)!!
+        assertEquals(w * h, bytes.size)
+        var n = 0
+        for (j in 0 until h) for (i in 0 until w) {
+            val x = cx + i; val z = cz + j
+            val r = java.util.Random(seed + (x * x * 0x4c1906).toLong() + (x * 0x5ac0db).toLong() + (z * z).toLong() * 0x4307a7L + (z * 0x5f24f).toLong() xor 0x3ad8025fL)
+            val want = r.nextInt(10) == 0
+            assertEquals("$x,$z", want, bytes[j * w + i].toInt() != 0)
+            if (want) n++
+        }
+        assertTrue(n in 150..470)
     }
 
     @Test

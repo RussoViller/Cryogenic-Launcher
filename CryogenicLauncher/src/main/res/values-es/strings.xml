@@ -3158,4 +3158,17 @@
     <string name="cryo_wave_off_title">Onda al desactivar</string>
     <string name="cryo_wave_off_summary">Forma de la onda al volver a la interfaz predeterminada.</string>
     <string name="cryo_liquid_entry_summary">Activar, cinemática y ondas al activar y desactivar</string>
+    <string name="cryo_seedmap_bastion_units">Unidades de vivienda</string>
+    <string name="cryo_seedmap_bastion_hoglin">Establo de hoglins</string>
+    <string name="cryo_seedmap_bastion_treasure">Tesoro</string>
+    <string name="cryo_seedmap_bastion_bridge">Puente</string>
+    <string name="cryo_seedmap_endcity_ship">Con barco</string>
+    <string name="cryo_seedmap_endcity_noship">Sin barco</string>
+    <string name="cryo_seedmap_slime">Chunks de slime</string>
+    <string name="cryo_seedmap_slime_zoom">Acércate para ver los chunks de slime</string>
+    <string name="cryo_seedmap_save">Guardar coordenada</string>
+    <string name="cryo_seedmap_saved">Coordenadas guardadas</string>
+    <string name="cryo_seedmap_saved_none">Nada guardado aún.</string>
+    <string name="cryo_seedmap_goto">Ir a coordenada</string>
+    <string name="cryo_seedmap_go">Ir</string>
 </resources>

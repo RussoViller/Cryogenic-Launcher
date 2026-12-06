@@ -3159,4 +3159,17 @@
     <string name="cryo_wave_off_title">Våg vid avstängning</string>
     <string name="cryo_wave_off_summary">Vågens form vid återgång till standardgränssnittet.</string>
     <string name="cryo_liquid_entry_summary">Slå på, mellansekvens och vågor vid på- och avslagning</string>
+    <string name="cryo_seedmap_bastion_units">Bostadsenheter</string>
+    <string name="cryo_seedmap_bastion_hoglin">Hoglinstall</string>
+    <string name="cryo_seedmap_bastion_treasure">Skatt</string>
+    <string name="cryo_seedmap_bastion_bridge">Bro</string>
+    <string name="cryo_seedmap_endcity_ship">Med skepp</string>
+    <string name="cryo_seedmap_endcity_noship">Utan skepp</string>
+    <string name="cryo_seedmap_slime">Slemchunkar</string>
+    <string name="cryo_seedmap_slime_zoom">Zooma in för att se slemchunkarna</string>
+    <string name="cryo_seedmap_save">Spara koordinat</string>
+    <string name="cryo_seedmap_saved">Sparade koordinater</string>
+    <string name="cryo_seedmap_saved_none">Inget sparat ännu.</string>
+    <string name="cryo_seedmap_goto">Gå till koordinat</string>
+    <string name="cryo_seedmap_go">Gå</string>
 </resources>

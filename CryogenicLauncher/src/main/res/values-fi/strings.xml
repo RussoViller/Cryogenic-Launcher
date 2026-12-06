@@ -3159,4 +3159,17 @@
     <string name="cryo_wave_off_title">Aalto pois kytkettäessä</string>
     <string name="cryo_wave_off_summary">Aallon muoto palattaessa oletusnäkymään.</string>
     <string name="cryo_liquid_entry_summary">Päälle, välianimaatio ja aallot päälle ja pois kytkettäessä</string>
+    <string name="cryo_seedmap_bastion_units">Asuinyksiköt</string>
+    <string name="cryo_seedmap_bastion_hoglin">Hogliinitalli</string>
+    <string name="cryo_seedmap_bastion_treasure">Aarre</string>
+    <string name="cryo_seedmap_bastion_bridge">Silta</string>
+    <string name="cryo_seedmap_endcity_ship">Laivan kanssa</string>
+    <string name="cryo_seedmap_endcity_noship">Ilman laivaa</string>
+    <string name="cryo_seedmap_slime">Limachunkit</string>
+    <string name="cryo_seedmap_slime_zoom">Lähennä nähdäksesi limachunkit</string>
+    <string name="cryo_seedmap_save">Tallenna koordinaatti</string>
+    <string name="cryo_seedmap_saved">Tallennetut koordinaatit</string>
+    <string name="cryo_seedmap_saved_none">Ei vielä tallennettuja.</string>
+    <string name="cryo_seedmap_goto">Siirry koordinaattiin</string>
+    <string name="cryo_seedmap_go">Mene</string>
 </resources>

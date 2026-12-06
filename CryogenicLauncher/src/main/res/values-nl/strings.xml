@@ -3159,4 +3159,17 @@
     <string name="cryo_wave_off_title">Golf bij uitzetten</string>
     <string name="cryo_wave_off_summary">Vorm van de golf bij terug naar de standaardinterface.</string>
     <string name="cryo_liquid_entry_summary">Aanzetten, cutscene en golven bij aan- en uitzetten</string>
+    <string name="cryo_seedmap_bastion_units">Wooneenheden</string>
+    <string name="cryo_seedmap_bastion_hoglin">Hoglinstal</string>
+    <string name="cryo_seedmap_bastion_treasure">Schat</string>
+    <string name="cryo_seedmap_bastion_bridge">Brug</string>
+    <string name="cryo_seedmap_endcity_ship">Met schip</string>
+    <string name="cryo_seedmap_endcity_noship">Zonder schip</string>
+    <string name="cryo_seedmap_slime">Slijmchunks</string>
+    <string name="cryo_seedmap_slime_zoom">Zoom in om de slijmchunks te zien</string>
+    <string name="cryo_seedmap_save">Coördinaat opslaan</string>
+    <string name="cryo_seedmap_saved">Opgeslagen coördinaten</string>
+    <string name="cryo_seedmap_saved_none">Nog niets opgeslagen.</string>
+    <string name="cryo_seedmap_goto">Naar coördinaat</string>
+    <string name="cryo_seedmap_go">Ga</string>
 </resources>

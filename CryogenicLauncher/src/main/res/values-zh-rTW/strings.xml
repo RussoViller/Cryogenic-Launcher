@@ -3158,4 +3158,17 @@
     <string name="cryo_wave_off_title">關閉時的波浪</string>
     <string name="cryo_wave_off_summary">返回預設介面時波浪的形狀。</string>
     <string name="cryo_liquid_entry_summary">開啟、過場動畫以及開啟和關閉時的波浪</string>
+    <string name="cryo_seedmap_bastion_units">居住區</string>
+    <string name="cryo_seedmap_bastion_hoglin">疣豬獸圈</string>
+    <string name="cryo_seedmap_bastion_treasure">寶藏</string>
+    <string name="cryo_seedmap_bastion_bridge">橋</string>
+    <string name="cryo_seedmap_endcity_ship">有終界船</string>
+    <string name="cryo_seedmap_endcity_noship">無終界船</string>
+    <string name="cryo_seedmap_slime">史萊姆區塊</string>
+    <string name="cryo_seedmap_slime_zoom">放大以查看史萊姆區塊</string>
+    <string name="cryo_seedmap_save">儲存座標</string>
+    <string name="cryo_seedmap_saved">已儲存的座標</string>
+    <string name="cryo_seedmap_saved_none">還沒有儲存任何內容。</string>
+    <string name="cryo_seedmap_goto">前往座標</string>
+    <string name="cryo_seedmap_go">前往</string>
 </resources>

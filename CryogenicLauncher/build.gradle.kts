@@ -220,7 +220,8 @@ androidComponents {
                     }
                 }
 
-                val versionTag = launcherVersionName.replace(" ", "-")
+                //"r1.8.3 - Part 1" -> "r1.8.3-Part-1"
+                val versionTag = launcherVersionName.replace(" - ", "-").replace(" ", "-")
                 val baseName = "$launcherName-${if (variant.buildType == "release") versionTag else "Debug-$versionTag"}"
                 output.outputFileName = "$baseName-$projectAbi${if (storageIS) "-IS" else ""}.apk"
             }

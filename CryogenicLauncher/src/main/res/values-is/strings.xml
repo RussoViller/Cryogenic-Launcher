@@ -3159,4 +3159,17 @@
     <string name="cryo_wave_off_title">Bylgja við að slökkva</string>
     <string name="cryo_wave_off_summary">Lögun bylgjunnar þegar farið er aftur í sjálfgefið viðmót.</string>
     <string name="cryo_liquid_entry_summary">Kveikja, myndskeið og bylgjur við að kveikja og slökkva</string>
+    <string name="cryo_seedmap_bastion_units">Íbúðareiningar</string>
+    <string name="cryo_seedmap_bastion_hoglin">Hoglin-hesthús</string>
+    <string name="cryo_seedmap_bastion_treasure">Fjársjóður</string>
+    <string name="cryo_seedmap_bastion_bridge">Brú</string>
+    <string name="cryo_seedmap_endcity_ship">Með skipi</string>
+    <string name="cryo_seedmap_endcity_noship">Án skips</string>
+    <string name="cryo_seedmap_slime">Slímbútar</string>
+    <string name="cryo_seedmap_slime_zoom">Þysjaðu inn til að sjá slímbútana</string>
+    <string name="cryo_seedmap_save">Vista hnit</string>
+    <string name="cryo_seedmap_saved">Vistuð hnit</string>
+    <string name="cryo_seedmap_saved_none">Ekkert vistað enn.</string>
+    <string name="cryo_seedmap_goto">Fara á hnit</string>
+    <string name="cryo_seedmap_go">Fara</string>
 </resources>

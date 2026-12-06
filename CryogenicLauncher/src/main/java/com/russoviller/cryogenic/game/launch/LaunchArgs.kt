@@ -288,7 +288,12 @@ class LaunchArgs(
         argsList.addAll(getCacioJavaArgs(runtime.javaVersion == 8))
 
         //MioLibPatcher 需作为 JVM 选项注册在 cacio agent 之后、-cp 之前
-        argsList.add("-javaagent:${LibPath.MIO_LIB_PATCHER.absolutePath}")
+        if (MioPatcherGuard.isDisabled()) {
+            //a partida anterior fechou ao carregar o agente neste aparelho: abre sem ele
+            LoggerBridge.appendInfo("MioLibPatcher: disabled on this device (the previous launch failed to load com.mio.libpatcher.MainAgent)")
+        } else {
+            argsList.add("-javaagent:${LibPath.MIO_LIB_PATCHER.absolutePath}")
+        }
 
         val configFilePath = version.getVersionPath().child("log4j2.xml")
         if (!configFilePath.exists()) {
@@ -323,6 +328,9 @@ class LaunchArgs(
             add(getLWJGL3ClassPath())
             add(LibPath.MIO_LAUNCH_WRAPPER.absolutePath)
             putLaunchClassPath(gameManifest)
+            //o jar do agente também no -cp (no fim, igual ao que o Java faria sozinho): em alguns
+            //aparelhos o Java não acha a classe só pelo -javaagent e fecha ao abrir o jogo
+            if (!MioPatcherGuard.isDisabled()) add(LibPath.MIO_LIB_PATCHER.absolutePath)
         }.joinToString(":")
         var hasClasspath = false //是否已经在jvm参数中包含 ${classpath} 配置
 
