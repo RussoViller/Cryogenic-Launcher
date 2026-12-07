@@ -279,7 +279,8 @@ private fun NoPrintCard(modifier: Modifier, big: Boolean) {
             .clip(shape)
             .background(Brush.verticalGradient(listOf(CryoDanger.copy(alpha = 0.16f), CryoGlassColors.Deep.copy(alpha = 0.92f))))
             .border(1.5.dp, Brush.linearGradient(listOf(CryoDanger, Warn.copy(alpha = 0.4f))), shape)
-            .verticalScroll(rememberScrollState())
+            //no modo em pé o cartão já fica dentro de uma lista que rola: rolar dentro dela fechava o Launcher
+            .then(if (big) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)

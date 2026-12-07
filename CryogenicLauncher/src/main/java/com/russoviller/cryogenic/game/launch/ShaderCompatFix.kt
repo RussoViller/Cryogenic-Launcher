@@ -22,11 +22,14 @@ object ShaderCompatFix {
     private const val PACK_ID = "file/$PACK_NAME"
     private const val SHADER_PATH = "assets/minecraft/shaders/include/oit_add_transmittance.glsl"
 
-    private val LOOP = Regex(
+    //sem "}" ou "]" soltos: o regex do Android (ICU) recusa e o Launcher fechava
+    private val LOOP by lazy {
+        Regex(
         """for\s*\(\s*int\s+attachmentIndex\s*=\s*0\s*;\s*attachmentIndex\s*<\s*OIT_COEFF_ATTACHMENT_COUNT\s*;\s*attachmentIndex\s*\+\+\s*\)\s*\{\s*""" +
             """for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*4\s*;\s*i\s*\+\+\s*\)\s*\{\s*""" +
-            """coeff\s*\[\s*attachmentIndex\s*]\s*\[\s*i\s*]\s*=\s*coefficients\s*\[\s*attachmentIndex\s*\*\s*4\s*\+\s*i\s*]\s*;\s*}\s*}"""
-    )
+            """coeff\s*\[\s*attachmentIndex\s*\]\s*\[\s*i\s*\]\s*=\s*coefficients\s*\[\s*attachmentIndex\s*\*\s*4\s*\+\s*i\s*\]\s*;\s*\}\s*\}"""
+        )
+    }
 
     /** Mesmo efeito do laço original, com índices constantes (até 8 saídas, o máximo do GL). */
     private fun unrolled(indent: String): String = (0 until 8).joinToString("\n") { a ->

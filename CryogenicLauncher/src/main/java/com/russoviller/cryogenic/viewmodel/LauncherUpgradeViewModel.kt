@@ -91,18 +91,23 @@ private val cryoVersionRegex = Regex("(?<![\\d.])(\\d{1,3})\\.(\\d{1,3})(?:\\.(\
 
 private val cryoPartRegex = Regex("part[\\s_.-]*(\\d{1,2})", RegexOption.IGNORE_CASE)
 
+private val cryoHotfixRegex = Regex("(?<![a-z])(hf|hotfix)(?![a-z])", RegexOption.IGNORE_CASE)
+
 /**
- * Número para comparar versões: "r1.8.3" -> 1080030, "r1.8.3 - Part 2" -> 1080032.
- * A parte (Part 1, Part 2...) é o último dígito, então a Part 2 é mais nova que a Part 1 e
- * qualquer versão seguinte (r1.8.4) é mais nova que todas as partes da r1.8.3.
+ * Número para comparar versões: "r1.8.3" -> 10800300, "r1.8.3 - Part 2" -> 10800320,
+ * "r1.8.3 - Part 2 HF" -> 10800321. A parte é o penúltimo dígito e o hotfix (HF) o último:
+ * Part 2 < Part 2 HF < Part 3 < r1.8.4. O Launcher compara o próprio nome com o da release
+ * usando esta mesma conta, então a escala só precisa ser igual dos dois lados.
  */
 fun cryoVersionCode(tag: String): Int? {
     val match = cryoVersionRegex.find(tag) ?: return null
     val major = match.groupValues[1].toInt()
     val minor = match.groupValues[2].toInt()
     val patch = match.groupValues[3].ifEmpty { "0" }.toInt()
-    val part = cryoPartRegex.find(tag.substring(match.range.last + 1))?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(0, 9) ?: 0
-    return (major * 100000 + minor * 1000 + patch) * 10 + part
+    val rest = tag.substring(match.range.last + 1)
+    val part = cryoPartRegex.find(rest)?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(0, 9) ?: 0
+    val hotfix = if (cryoHotfixRegex.containsMatchIn(rest)) 1 else 0
+    return ((major * 100000 + minor * 1000 + patch) * 10 + part) * 10 + hotfix
 }
 
 /** APK da versão IS (armazenamento interno): nome termina em -IS.apk. */
@@ -122,14 +127,16 @@ private fun parseGithubRelease(text: String): RemoteData {
     val tag = root.get("tag_name").asString
     val name = root.get("name")?.takeIf { !it.isJsonNull }?.asString.orEmpty()
     val assetNames = root.getAsJsonArray("assets")?.mapNotNull { it.asJsonObject.get("name")?.asString }.orEmpty()
-    val candidates = listOf(name, tag) + assetNames.filter { it.endsWith(".apk", ignoreCase = true) }
-    //o maior número entre nome, tag e APKs (a "Part" pode estar só no nome ou só nos APKs)
-    val best = candidates.mapNotNull { c -> cryoVersionCode(c)?.let { c to it } }.maxByOrNull { it.second }
+    //o título da release manda (ex.: "r1.8.3 - Part 2 HF"); sem título, o maior entre tag e APKs
+    val best = cryoVersionCode(name)?.let { name to it }
+        ?: (listOf(tag) + assetNames.filter { it.endsWith(".apk", ignoreCase = true) })
+            .mapNotNull { c -> cryoVersionCode(c)?.let { c to it } }.maxByOrNull { it.second }
     val code = best?.second ?: 0
     val version = best?.let { (source, value) ->
         val base = cryoVersionRegex.find(source)?.value ?: return@let null
-        val part = value % 10
-        if (part > 0) "r$base - Part $part" else "r$base"
+        val part = (value / 10) % 10
+        val hotfix = if (value % 10 > 0) " HF" else ""
+        (if (part > 0) "r$base - Part $part" else "r$base") + hotfix
     } ?: tag
     val body = root.get("body")?.takeIf { !it.isJsonNull }?.asString.orEmpty()
     //cada APK atualiza para o mesmo tipo: normal → normal, IS → IS

@@ -314,7 +314,8 @@ class GameLauncher(
         disableSplash(gameDirPath)
 
         //26.3+: shader OIT que GPUs Mali recusam (S0015) -> pacote local com índices constantes
-        if (ShaderCompatFix.apply(gameDirPath, clientJar)) {
+        //nunca pode impedir o jogo de abrir
+        if (runCatching { ShaderCompatFix.apply(gameDirPath, clientJar) }.getOrDefault(false)) {
             appendInfo("Shader fix: resource pack ${ShaderCompatFix.PACK_NAME} enabled (OIT shader with constant output indices)")
         }
 
