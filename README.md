@@ -24,77 +24,21 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 
 ## ✨ Features
 
-- **Frozen futuristic interface:** a custom visual direction featuring cool colors, translucent panels and luminous details.
-- **Liquid Glass interface:** an optional glass style for the whole launcher, turned on from the top bar with an entrance cutscene (can be skipped in the settings).
-- **Gamer-oriented experience:** organized navigation and interface elements designed with Minecraft players in mind.
-- **Account management:** a dedicated area to view and manage accounts added to the launcher.
-- **Skin management:** character previews, saved skins and related customization options, subject to the integrations available in the release.
-- **Download center:** dedicated sections for Mods, Shaders, ModPacks, Textures, Worlds and other Minecraft-related content.
-- **Virtual cursor customization:** cursor style options and guidance for selecting images and configuring cursor behavior.
-- **Integrated RV WebPage:** access to the project's website through an area inside the launcher.
-- **In-game menu:** music player (with a floating player), ChunkBase map, and installation of textures and shaders from CurseForge or Modrinth without leaving the game.
-- **Renderers:** includes the LTW and MobileGlues renderers among the available options, with MobileGlues settings inside the launcher.
-- **Streamer mode:** widgets, images and GIFs, and texts placed over the game.
-- **File manager:** navigation through launcher directories and files, with up to 5 favorite folders.
-- **DelChunk:** a map of your worlds to select and delete chunks, with backup before saving.
-- **ChunkBase:** a biome and structure map generated from the world seed, with biome and structure catalogs, a cave biome layer with adjustable height, slime chunks, bastion types and End Cities with or without a ship, saved coordinates and go to a typed coordinate.
-- **Gamepad:** support for wired and Bluetooth controllers, with full button remapping.
-- **Performance options:** high-performance CPU cores (with a dedicated core for the render thread), forced maximum refresh rate and a direct game surface (SurfaceView).
-- **Mod compatibility:** sound for mods that use Java Sound and the Android file picker for mods that open file dialogs.
-- **TikTok Live:** stream the phone screen to TikTok (up to 720p 60 FPS) with microphone and internal audio, live chat in the game, screen lock with a custom PNG and a live preview in the launcher and in game.
-- **Secondary Version:** a second installed version running in a floating window over the game (devices with 12 GB of RAM or more).
-- **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor, PNG images on buttons, Zalith 1 / Pojav / Mojo conversion, PojaRush Bedrock HUDs, and switching the HUD system in game.
-- **Launcher Mods (.cmod):** CryoMods that add features to the launcher and act inside the game, with optional sidebar buttons.
-- **Themes:** gradient themes (Cryogenic, Apple, Volcanic, Marine, Galaxy and more), custom colors and Liquid Glass.
-- **Save Settings:** export and import the launcher configuration (.cryoconf), including HUDs.
-- **Settings:** a central area for application options and visual customization.
-
-*Feature availability may depend on the app version, internet access, Android permissions and external services.*
-
-## 🧊 Visual identity
-
-Cryogenic Launcher was designed around a recognizable visual language:
-
-| Element | Visual direction |
-|---|---|
-| Colors | Ice blue, cyan, turquoise and deep navy |
-| Surfaces | Dark, translucent and rounded panels |
-| Highlights | Glowing borders and gradient accents |
-| Atmosphere | Futuristic, technological, icy and gamer-oriented |
-| Navigation | Organized side navigation and content panels |
-
-## 🖥️ Interface sections
-
-### Accounts and customization
-
-The Accounts screen shows the account in use on a pass card and every saved account in a deck, with quick actions. The wardrobe shows the character on a turntable stage with saved skins, capes and a built-in browser for skin sites.
-
-### Download center
-
-The download interface organizes content into categories such as:
-
-- Mods
-- Shaders
-- ModPacks
-- Textures
-- Worlds
-- Minecraft and related content
-
-It also includes filters and item information.
-
-### Virtual mouse cursor
-
-The cursor settings screen provides different cursor styles, visual examples and instructions for choosing an image and setting its click point.
-
-### RV WebPage
-
-The launcher includes an integrated area for accessing the project website:
-
-**https://russoviller.github.io**
-
-### File manager
-
-The file manager displays launcher directories and allows navigation through files accessible within the permissions granted by Android.
+- **Customization:** themes, custom colors, home screen wallpapers, rest mode and the theme studio.
+- **Liquid Glass**
+- **Skins:** install skins and capes from skin sites right inside the launcher.
+- **Download center:** mods, shaders, modpacks, textures and worlds.
+- **TikTok Live:** stream your game to TikTok straight from the launcher.
+- **Streamer mode:** widgets, images and texts over the game.
+- **ChunkBase**
+- **Delete Chunks:** erase unwanted chunks from your world to free up space!
+- **In-game menu:** music player, ChunkBase, textures and shaders without leaving the game.
+- **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor.
+- **Secondary Version:** play a second version in a floating window over the game.
+- **Gamepad support**
+- **File manager**
+- **CryoMods:** mods for the launcher itself.
+- **Save Settings:** export and import your whole launcher setup.
 
 ## 🧬 Base project and acknowledgements
 
