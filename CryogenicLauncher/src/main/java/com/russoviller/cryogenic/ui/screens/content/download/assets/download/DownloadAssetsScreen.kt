@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -489,104 +490,13 @@ private fun Versions(
         }
         is DownloadAssetsState.Success -> {
             Column(modifier = modifier) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, top = 12.dp)
-                        .cryoGlass(shape = RoundedCornerShape(50), glow = false, cornerRadius = 24.dp)
-                        .padding(start = 6.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .cryoBackground(cryoGradient()),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            modifier = Modifier.size(18.dp),
-                            painter = painterResource(R.drawable.ic_package_2_outlined),
-                            contentDescription = null,
-                            tint = CryoGlassColors.Deep
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.cryo_assets_versions_title),
-                            style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.5.sp),
-                            fontWeight = FontWeight.Black,
-                            color = Color.White,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = stringResource(R.string.cryo_assets_groups_count, versions.result.size),
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, fontSize = 10.sp),
-                            color = CryoGlassColors.Ice,
-                            maxLines = 1
-                        )
-                    }
-                    val onlyRelease = viewModel.showOnlyMCRelease
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .cryoBackground(
-                                if (onlyRelease) cryoGradient()
-                                else Brush.linearGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.10f), CryoGlassColors.Navy.copy(alpha = 0.35f)))
-                            )
-                            .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (onlyRelease) 0.9f else 0.3f), RoundedCornerShape(50))
-                            .clickable { viewModel.filterWith(showOnlyMCRelease = onlyRelease.not()) }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .rotate(45f)
-                                .background(if (onlyRelease) CryoGlassColors.Deep else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
-                                .border(1.5.dp, if (onlyRelease) CryoGlassColors.Deep else CryoGlassColors.Ice, androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
-                        )
-                        Text(
-                            text = stringResource(R.string.download_assets_show_only_mc_release),
-                            style = MaterialTheme.typography.labelMedium.copy(shadow = null),
-                            fontWeight = FontWeight.Bold,
-                            color = if (onlyRelease) CryoGlassColors.Deep else CryoGlassColors.Frost,
-                            maxLines = 1
-                        )
-                    }
-
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 22.dp, end = 12.dp, top = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        modifier = Modifier.size(18.dp),
-                        painter = painterResource(R.drawable.ic_search),
-                        contentDescription = null,
-                        tint = CryoGlassColors.Ice
-                    )
-                    SimpleTextInputField(
-                        modifier = Modifier.weight(1f),
-                        value = viewModel.searchMCVersion,
-                        onValueChange = { viewModel.filterWith(searchMCVersion = it) },
-                        singleLine = true,
-                        textStyle = TextStyle(color = onCardColor()).copy(fontSize = 12.sp),
-                        hint = {
-                            Text(
-                                text = stringResource(R.string.download_assets_search_mc_versions),
-                                style = TextStyle(color = onCardColor()).copy(fontSize = 12.sp),
-                                maxLines = 1
-                            )
-                        }
-                    )
-                }
+                VersionsCapsule(
+                    count = versions.result.size,
+                    search = viewModel.searchMCVersion,
+                    onSearch = { viewModel.filterWith(searchMCVersion = it) },
+                    onlyRelease = viewModel.showOnlyMCRelease,
+                    onToggleRelease = { viewModel.filterWith(showOnlyMCRelease = viewModel.showOnlyMCRelease.not()) }
+                )
 
                 val scrollState = rememberLazyListState()
 
@@ -616,7 +526,7 @@ private fun Versions(
                         AssetsVersionItemLayout(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 5.dp),
                             infoMap = info,
                             installedChecker = installedChecker,
                             onItemClicked = onItemClicked
@@ -648,7 +558,7 @@ private fun Versions(
  * 项目信息板块
  */
 @Composable
-private fun ProjectInfo(
+internal fun ProjectInfo(
     modifier: Modifier = Modifier,
     projectResult: DownloadAssetsState<Pair<PlatformProject, AddonProjectInfo?>>,
     platform: Platform,
@@ -715,100 +625,88 @@ private fun ProjectInfo(
                     val screenshots = remember { project.platformScreenshots() }
                     val bannerUrl = remember { project.platformBannerUrl() }
 
+                    val isFavorite = FavoriteProjectsRepository.isFavorite(platform, projectId)
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(all = 12.dp),
+                        contentPadding = PaddingValues(all = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        //图标、标题、简介
+                        //capa: banner (ou o ícone gigante como marca d'água) e o ícone num anel de gelo
                         item {
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                            if (bannerUrl != null) {
-                                com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverBanner(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(150.dp),
-                                    bannerUrl = bannerUrl,
-                                    requestWidth = 1400,
-                                    requestHeight = 420
-                                )
-                            }
+                            DossierCover(
+                                bannerUrl = bannerUrl,
+                                iconUrl = iconUrl,
+                                platform = platform
+                            )
+                        }
+                        //nome, resumo, tipo e favorito
+                        item {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = if (bannerUrl != null) 96.dp else 32.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                    .padding(horizontal = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .cryoGlow(22.dp, selected = true)
-                                        .clip(RoundedCornerShape(22.dp))
-                                        .cryoBackground(cryoGradient())
-                                        .padding(3.dp)
-                                        .clip(RoundedCornerShape(19.dp))
-                                        .background(CryoGlassColors.Deep)
-                                        .padding(6.dp)
-                                ) {
-                                    AssetsIcon(
-                                        modifier = Modifier.clip(shape = RoundedCornerShape(14.dp)),
-                                        size = 92.dp,
-                                        iconUrl = iconUrl
+                                Text(
+                                    text = mcmod.getMcmodTitle(title, context),
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice)),
+                                        fontWeight = FontWeight.Black
+                                    )
+                                )
+                                summary?.let { summary ->
+                                    Text(
+                                        text = summary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = CryoGlassColors.Frost.copy(alpha = 0.85f)
                                     )
                                 }
-                                //标题、简介
-                                Column(
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                Row(
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = mcmod.getMcmodTitle(title, context),
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice)),
-                                            fontWeight = FontWeight.Black
-                                        ),
-                                        textAlign = TextAlign.Center
+                                    ClassesIdentifier(
+                                        classes = classes,
+                                        iconSize = 14.dp,
+                                        textStyle = MaterialTheme.typography.labelMedium
                                     )
-                                    summary?.let { summary ->
-                                        Text(
-                                            text = summary,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = CryoGlassColors.Frost.copy(alpha = 0.85f),
-                                            textAlign = TextAlign.Center
-                                        )
+                                    FavoriteOrb(
+                                        isFavorite = isFavorite,
+                                        onClick = {
+                                            if (isFavorite) FavoriteProjectsRepository.unfavorite(platform, projectId)
+                                            else FavoriteProjectsRepository.favorite(project, classes)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        //links como esferas
+                        if (!urls.isAllNull()) {
+                            item {
+                                LinkOrbs(platform = platform, urls = urls, openLink = openLink)
+                            }
+                        }
+                        //capturas de tela em carrossel
+                        if (screenshots.isNotEmpty()) {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    com.russoviller.cryogenic.ui.components.CryoSectionHeader(
+                                        title = stringResource(R.string.download_assets_category_screenshot)
+                                    )
+                                    androidx.compose.foundation.lazy.LazyRow(
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        items(screenshots) { screenshot ->
+                                            ScreenshotItemLayout(
+                                                modifier = Modifier.width(210.dp),
+                                                screenshot = screenshot,
+                                                shape = RoundedCornerShape(18.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
-                            }
-                        }
-
-                        //相关链接
-                        if (!urls.isAllNull()) {
-                            item {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    com.russoviller.cryogenic.ui.components.CryoSectionHeader(
-                                        title = stringResource(R.string.download_assets_links)
-                                    )
-
-                                    ProjectUrlsContent(
-                                        platform = platform,
-                                        urls = urls,
-                                        mcmod = mcmod,
-                                        openLink = openLink,
-                                    )
-                                }
-                            }
-                        }
-
-                        //屏幕截图
-                        items(screenshots) { screenshot ->
-                            ScreenshotItemLayout(
-                                modifier = Modifier.fillMaxWidth(),
-                                screenshot = screenshot
-                            )
                         }
                     }
                 }
@@ -834,34 +732,277 @@ private fun ProjectInfo(
                 }
             }
 
-            // 资源类型、收藏开关
-            Row(
-                modifier = Modifier.padding(all = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ClassesIdentifier(
-                    classes = classes,
-                    iconSize = 16.dp,
-                    textStyle = MaterialTheme.typography.labelMedium
-                )
+        }
+    }
+}
 
-                val isFavorite = FavoriteProjectsRepository.isFavorite(platform, projectId)
-                FavoriteIdentifier(
-                    isFavorite = isFavorite,
-                    iconSize = 16.dp,
-                    textStyle = MaterialTheme.typography.labelMedium,
-                    onClick = {
-                        if (isFavorite) {
-                            FavoriteProjectsRepository.unfavorite(platform, projectId)
-                        } else {
-                            //项目数据未就绪时无法生成收藏缓存，忽略此次操作
-                            (projectResult as? DownloadAssetsState.Success)
-                                ?.result?.first?.let { project ->
-                                    FavoriteProjectsRepository.favorite(project, classes)
-                                }
-                        }
+/** Capa do projeto: banner ou marca d'água do ícone, com o ícone num anel de gelo redondo. */
+@Composable
+private fun DossierCover(bannerUrl: String?, iconUrl: String?, platform: Platform) {
+    val shape = RoundedCornerShape(26.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(150.dp)
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(CryoGlassColors.Ice.copy(alpha = 0.35f), CryoGlassColors.Navy.copy(alpha = 0.92f), CryoGlassColors.Aurora.copy(alpha = 0.3f))
+                )
+            )
+            .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.35f), shape)
+    ) {
+        if (bannerUrl != null) {
+            com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverBanner(
+                modifier = Modifier.fillMaxSize(),
+                bannerUrl = bannerUrl,
+                requestWidth = 1400,
+                requestHeight = 420
+            )
+        } else {
+            //sem banner: o próprio ícone, grande e inclinado, vira a arte da capa
+            AssetsIcon(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 8.dp)
+                    .rotate(-14f)
+                    .alpha(0.22f)
+                    .clip(RoundedCornerShape(30.dp)),
+                size = 150.dp,
+                iconUrl = iconUrl
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, CryoGlassColors.Deep.copy(alpha = 0.85f))))
+        )
+        //selo da plataforma
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(10.dp)
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(CryoGlassColors.Deep.copy(alpha = 0.75f))
+                .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.5f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.foundation.Image(
+                modifier = Modifier.size(18.dp),
+                painter = painterResource(
+                    when (platform) {
+                        Platform.CURSEFORGE -> R.drawable.img_platform_curseforge
+                        Platform.MODRINTH -> R.drawable.img_platform_modrinth
                     }
+                ),
+                contentDescription = null
+            )
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(12.dp)
+                .cryoGlow(44.dp, selected = true)
+                .clip(CircleShape)
+                .cryoBackground(cryoGradient())
+                .padding(3.dp)
+                .clip(CircleShape)
+                .background(CryoGlassColors.Deep)
+                .padding(5.dp)
+        ) {
+            AssetsIcon(
+                modifier = Modifier.clip(CircleShape),
+                size = 68.dp,
+                iconUrl = iconUrl
+            )
+        }
+    }
+}
+
+/** Favorito: esfera com coração (sem texto). */
+@Composable
+private fun FavoriteOrb(isFavorite: Boolean, onClick: () -> Unit) {
+    val pink = Color(0xFFFF6FA5)
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(if (isFavorite) pink else pink.copy(alpha = 0.12f))
+            .border(1.dp, pink.copy(alpha = 0.8f), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            modifier = Modifier.size(17.dp),
+            painter = painterResource(if (isFavorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_outlined),
+            contentDescription = null,
+            tint = if (isFavorite) Color.White else pink
+        )
+    }
+}
+
+/** Links do projeto como esferas com o nome embaixo. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun LinkOrbs(
+    platform: Platform,
+    urls: com.russoviller.cryogenic.game.download.assets.platform.PlatformProject.Urls,
+    openLink: (String) -> Unit
+) {
+    val links = buildList {
+        urls.projectUrl?.takeIf { it.isNotBlank() }?.let {
+            add(Triple(it, if (platform == Platform.CURSEFORGE) R.drawable.img_platform_curseforge else R.drawable.img_platform_modrinth, R.string.download_assets_project_link))
+        }
+        urls.sourceUrl?.takeIf { it.isNotBlank() }?.let { add(Triple(it, R.drawable.ic_code, R.string.download_assets_source_link)) }
+        urls.issuesUrl?.takeIf { it.isNotBlank() }?.let { add(Triple(it, R.drawable.ic_chat_info, R.string.download_assets_issues_link)) }
+        urls.wikiUrl?.takeIf { it.isNotBlank() }?.let { add(Triple(it, R.drawable.ic_import_contacts_outlined, R.string.download_assets_wiki_link)) }
+    }
+    if (links.isEmpty()) return
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        links.forEach { (url, icon, label) ->
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable { openLink(url) }
+                    .padding(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.22f), CryoGlassColors.Navy.copy(alpha = 0.8f))))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.55f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        modifier = Modifier.size(20.dp),
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        tint = if (icon == R.drawable.img_platform_curseforge || icon == R.drawable.img_platform_modrinth) Color.Unspecified else CryoGlassColors.Ice
+                    )
+                }
+                Text(
+                    text = stringResource(label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CryoGlassColors.Frost.copy(alpha = 0.85f),
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/** Cápsula do topo da lista de versões: contador, busca e o interruptor de lançamentos. */
+@Composable
+internal fun VersionsCapsule(
+    count: Int,
+    search: String,
+    onSearch: (String) -> Unit,
+    onlyRelease: Boolean,
+    onToggleRelease: () -> Unit
+) {
+    //cápsula única: contador, busca e o interruptor de lançamentos
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp)
+            .clip(RoundedCornerShape(50))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(CryoGlassColors.Navy.copy(alpha = 0.82f), CryoGlassColors.Deep.copy(alpha = 0.86f))
+                )
+            )
+            .border(1.dp, Brush.horizontalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.7f), CryoGlassColors.Aurora.copy(alpha = 0.25f))), RoundedCornerShape(50))
+            .padding(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .cryoBackground(cryoGradient()),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace, shadow = null),
+                fontWeight = FontWeight.Black,
+                color = CryoGlassColors.Deep,
+                maxLines = 1
+            )
+        }
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                modifier = Modifier.size(16.dp),
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                tint = CryoGlassColors.Ice
+            )
+            SimpleTextInputField(
+                modifier = Modifier.weight(1f),
+                value = search,
+                onValueChange = onSearch,
+                singleLine = true,
+                textStyle = TextStyle(color = Color.White).copy(fontSize = 12.sp),
+                hint = {
+                    Text(
+                        text = stringResource(R.string.download_assets_search_mc_versions),
+                        style = TextStyle(color = CryoGlassColors.Frost.copy(alpha = 0.6f)).copy(fontSize = 12.sp),
+                        maxLines = 1
+                    )
+                }
+            )
+        }
+            Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .clickable(onClick = onToggleRelease)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.download_assets_show_only_mc_release),
+                style = MaterialTheme.typography.labelMedium.copy(shadow = null),
+                fontWeight = FontWeight.Bold,
+                color = if (onlyRelease) Color.White else CryoGlassColors.Frost.copy(alpha = 0.7f),
+                maxLines = 1
+            )
+            //interruptor redondo próprio
+            val knob by androidx.compose.animation.core.animateDpAsState(if (onlyRelease) 16.dp else 0.dp)
+            Box(
+                modifier = Modifier
+                    .size(width = 36.dp, height = 20.dp)
+                    .clip(RoundedCornerShape(50))
+                    .then(
+                        if (onlyRelease) Modifier.cryoBackground(cryoGradient())
+                        else Modifier.background(CryoGlassColors.Ice.copy(alpha = 0.16f))
+                    )
+                    .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.6f), RoundedCornerShape(50))
+                    .padding(2.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(start = knob)
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(if (onlyRelease) CryoGlassColors.Deep else CryoGlassColors.Frost)
                 )
             }
         }

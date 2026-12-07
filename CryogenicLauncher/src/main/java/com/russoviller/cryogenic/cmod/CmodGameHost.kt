@@ -86,6 +86,8 @@ object CmodGameHost {
         val infos = enabledInfos().filter { it.hasGameSide }
         if (infos.isEmpty()) return
         session = Session(activity, versionName, minecraftVersion, gameDir)
+        //erros do mod fora da API (listeners, receivers, threads próprias) não fecham o jogo
+        CmodCrashShield.install { id, error -> main.post { crashed(id, error) } }
         //WebView no processo do jogo precisa de pasta própria (widgets de YouTube, Spotify...)
         com.russoviller.cryogenic.streamer.prepareWebViewProcess()
         val layer = FrameLayout(activity).apply {
@@ -111,6 +113,7 @@ object CmodGameHost {
         if (clearLog) runCatching { CmodPaths.gameLogFile(info.id).apply { parentFile?.mkdirs(); writeText("") } }
         val api = GameApi(s.activity, info, dir, layer, s.versionName, s.minecraftVersion, s.gameDir)
         failed.remove(info.id)
+        CmodCrashShield.register(info.id, info.gameMain, info.main)
         runCatching {
             val loader = CmodClassLoader.forMod(dir)
             val instance = loader.loadClass(info.gameMain).getDeclaredConstructor().newInstance() as? CryoGameMod
@@ -152,6 +155,17 @@ object CmodGameHost {
     fun focusWindow(modId: String, windowId: String) { mods[modId]?.getWindow(windowId)?.show() }
     fun closeWindow(modId: String, windowId: String) { mods[modId]?.getWindow(windowId)?.close() }
     fun setModHidden(modId: String, hidden: Boolean) { mods[modId]?.setHidden(hidden) }
+
+    /** O mod quebrou fora da API: é desligado nesta partida e o erro aparece no painel e no log. */
+    private fun crashed(modId: String, error: Throwable) {
+        val api = mods.remove(modId) ?: return
+        runCatching { api.dispose() }
+        val msg = (error.cause ?: error).let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" }
+        failed[modId] = api.modInfo to msg
+        api.writeLine('E', "Crashed and was stopped: $msg")
+        LoggerBridge.appendInfo("CryoMods: $modId crashed and was stopped: $msg")
+        bump()
+    }
 
     /** Recarrega o lado do jogo do mod a partir do disco (bom para quem está criando o mod). */
     fun restart(modId: String) {
@@ -241,6 +255,8 @@ object CmodGameHost {
                 inLogDispatch.set(false)
             }
         }
+
+        val modInfo: CmodInfo get() = info
 
         fun guard(block: () -> Unit) {
             runCatching(block).onFailure {

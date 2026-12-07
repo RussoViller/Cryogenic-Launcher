@@ -291,6 +291,9 @@ object CmodManager {
             return
         }
         val api = Api(ctx, mod)
+        //erros do mod fora da API (listeners, receivers, threads próprias) não fecham o Launcher
+        CmodCrashShield.install { id, error -> android.os.Handler(android.os.Looper.getMainLooper()).post { crashed(id, error) } }
+        CmodCrashShield.register(info.id, info.main)
         runCatching {
             val loader = CmodClassLoader.forMod(mod.dir)
             val instance = loader.loadClass(info.main).getDeclaredConstructor().newInstance() as? CryoMod
@@ -313,6 +316,15 @@ object CmodManager {
             errors[info.id] = msg
             CmodLogs.add(info.id, 'E', msg)
         }
+    }
+
+    /** O mod quebrou fora da API: fica desligado nesta sessão, com o erro no painel e no log. */
+    private fun crashed(id: String, error: Throwable) {
+        if (id !in running && id !in active) return
+        stopMod(id)
+        val msg = (error.cause ?: error).let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" }.take(240)
+        errors[id] = msg
+        CmodLogs.add(id, 'E', "Crashed and was stopped: $msg")
     }
 
     private fun stopMod(id: String) {

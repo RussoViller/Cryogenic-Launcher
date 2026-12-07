@@ -38,6 +38,16 @@ public class ShadowMMKV {
         return m;
     }
 
+    @Implementation
+    protected static MMKV mmkvWithID(String id) {
+        return mmkvWithID(id, 1);
+    }
+
+    @Implementation
+    protected static MMKV mmkvWithID(String id, int mode, String cryptKey) {
+        return mmkvWithID(id, mode);
+    }
+
     private Map<String, Object> store() {
         long handle = ReflectionHelpers.getField(real, "nativeHandle");
         Map<String, Object> s = STORES.get(handle);

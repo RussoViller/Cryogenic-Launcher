@@ -64,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -230,6 +232,22 @@ private fun isVersionAdapt(
  * @param defaultExpanded 是否默认展开，默认为是否适配当前版本
  * @param installedChecker 查询版本本地是否已安装，null 则不进行已安装标注
  */
+/** Cor de destaque de cada loader (a faixa do "ticket" da versão). */
+internal fun loaderAccent(name: String?): Color = when (name?.lowercase()?.trim()) {
+    null, "" -> CryoGlassColors.Ice
+    "fabric" -> Color(0xFFE8D6A8)
+    "forge" -> Color(0xFF8FB4E8)
+    "neoforge" -> Color(0xFFFFA45C)
+    "quilt" -> Color(0xFFC79BFF)
+    "iris" -> Color(0xFFB58CFF)
+    "optifine" -> Color(0xFFFF6B6B)
+    else -> CryoGlassColors.Aurora
+}
+
+/**
+ * Grupo de arquivos de uma versão do MC ("ticket" de gelo): carimbo com a versão, faixa com a
+ * cor do loader e, aberto, os arquivos numa linha do tempo.
+ */
 @Composable
 fun AssetsVersionItemLayout(
     modifier: Modifier = Modifier,
@@ -246,16 +264,30 @@ fun AssetsVersionItemLayout(
 ) {
     var expanded by remember(infoMap) { mutableStateOf(defaultExpanded) }
     val hasInstalled = installedChecker != null && infoMap.versions.any { installedChecker(it) != null }
-    val cardShape = RoundedCornerShape(18.dp)
+    val accent = loaderAccent(infoMap.loader?.getDisplayName())
+    val ticket = RoundedCornerShape(26.dp)
 
     Column(
         modifier = modifier
-            .then(if (expanded) Modifier.cryoGlow(18.dp, selected = true, strength = 0.5f) else Modifier)
-            .cryoGlass(shape = cardShape, glow = false, cornerRadius = 18.dp, selected = expanded)
+            .clip(ticket)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        CryoGlassColors.Navy.copy(alpha = if (expanded) 0.82f else 0.66f),
+                        CryoGlassColors.Deep.copy(alpha = if (expanded) 0.86f else 0.7f)
+                    )
+                )
+            )
+            .border(
+                width = if (expanded) 1.5.dp else 1.dp,
+                brush = Brush.horizontalGradient(listOf(accent.copy(alpha = if (expanded) 0.95f else 0.6f), CryoGlassColors.Ice.copy(alpha = 0.12f))),
+                shape = ticket
+            )
     ) {
         AssetsVersionHeadLayout(
             modifier = Modifier.fillMaxWidth(),
             infoMap = infoMap,
+            accent = accent,
             isAdapt = infoMap.isAdapt,
             hasInstalled = hasInstalled,
             expanded = expanded,
@@ -269,20 +301,20 @@ fun AssetsVersionItemLayout(
                 exit = shrinkVertically(animationSpec = getAnimateTween()) + fadeOut(),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                    columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(260.dp),
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = maxListHeight),
-                    contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    contentPadding = PaddingValues(start = 8.dp, end = 10.dp, bottom = 10.dp)
                 ) {
                     items(infoMap.versions.size) { index ->
                         val version = infoMap.versions[index]
                         AssetsVersionListItem(
                             modifier = Modifier.fillMaxWidth(),
                             version = version,
+                            accent = accent,
+                            isFirst = index == 0,
+                            isLast = index == infoMap.versions.lastIndex,
                             installed = installedChecker?.invoke(version),
                             onClick = { onItemClicked(version) }
                         )
@@ -297,6 +329,7 @@ fun AssetsVersionItemLayout(
 private fun AssetsVersionHeadLayout(
     modifier: Modifier = Modifier,
     infoMap: VersionInfoMap,
+    accent: Color,
     isAdapt: Boolean,
     hasInstalled: Boolean,
     expanded: Boolean,
@@ -305,43 +338,57 @@ private fun AssetsVersionHeadLayout(
     Row(
         modifier = modifier
             .clickable(onClick = onClick)
-            .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        //carimbo da versão
+        val stamp = RoundedCornerShape(18.dp)
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .cryoBackground(
-                    if (expanded) cryoGradient()
-                    else Brush.linearGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.18f), CryoGlassColors.Navy.copy(alpha = 0.5f)))
+                .size(width = 76.dp, height = 46.dp)
+                .clip(stamp)
+                .background(
+                    Brush.linearGradient(
+                        listOf(accent.copy(alpha = if (expanded) 0.55f else 0.28f), CryoGlassColors.Deep.copy(alpha = 0.9f))
+                    )
                 )
-                .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (expanded) 0.9f else 0.35f), RoundedCornerShape(12.dp)),
+                .border(1.dp, accent.copy(alpha = if (expanded) 0.95f else 0.5f), stamp),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_package_2_outlined),
-                contentDescription = null,
-                tint = if (expanded) CryoGlassColors.Deep else CryoGlassColors.Ice
+            Text(
+                text = infoMap.gameVersion,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = if (infoMap.gameVersion.length > 6) 13.sp else 16.sp,
+                    shadow = null
+                ),
+                fontWeight = FontWeight.Black,
+                color = Color.White,
+                maxLines = 1
             )
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(accent)
+                )
                 Text(
-                    text = infoMap.gameVersion,
-                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
+                    text = (infoMap.loader?.getDisplayName()?.takeIf { it.isNotBlank() } ?: "Minecraft").uppercase(),
+                    style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 2.sp, shadow = null),
                     fontWeight = FontWeight.Black,
-                    color = Color.White,
+                    color = accent,
                     maxLines = 1
                 )
-                infoMap.loader?.let { loader ->
-                    CryoMiniTag(text = loader.getDisplayName(), accent = CryoGlassColors.Ice)
-                }
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -350,7 +397,7 @@ private fun AssetsVersionHeadLayout(
                 Text(
                     text = stringResource(R.string.cryo_assets_files_count, infoMap.versions.size),
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                    color = CryoGlassColors.Frost.copy(alpha = 0.7f)
+                    color = CryoGlassColors.Frost.copy(alpha = 0.75f)
                 )
                 if (isAdapt) {
                     CryoMiniTag(text = stringResource(R.string.cryo_assets_adapt), accent = CryoGlassColors.Aurora, iconRes = R.drawable.ic_star_filled)
@@ -367,10 +414,10 @@ private fun AssetsVersionHeadLayout(
             )
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
-                    .background(CryoGlassColors.Ice.copy(alpha = 0.12f))
-                    .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.4f), CircleShape),
+                    .background(if (expanded) accent.copy(alpha = 0.9f) else CryoGlassColors.Ice.copy(alpha = 0.1f))
+                    .border(1.dp, accent.copy(alpha = 0.6f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -379,7 +426,7 @@ private fun AssetsVersionHeadLayout(
                         .rotate(rotation),
                     painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
                     contentDescription = stringResource(if (expanded) R.string.generic_expand else R.string.generic_collapse),
-                    tint = CryoGlassColors.Ice
+                    tint = if (expanded) CryoGlassColors.Deep else accent
                 )
             }
         }
@@ -396,10 +443,14 @@ private fun CryoMiniTag(text: String, accent: Color, iconRes: Int? = null) {
     )
 }
 
+/** Um arquivo da versão: ponto na linha do tempo (cor do tipo: estável/beta/alfa) e cartão. */
 @Composable
 private fun AssetsVersionListItem(
     modifier: Modifier = Modifier,
     version: PlatformVersion,
+    accent: Color,
+    isFirst: Boolean,
+    isLast: Boolean,
     installed: InstalledMod? = null,
     onClick: () -> Unit = {}
 ) {
@@ -409,82 +460,91 @@ private fun AssetsVersionListItem(
     val date = remember { version.platformDatePublished() }
     val context = LocalContext.current
     val isInstalled = installed != null
-    val tileShape = RoundedCornerShape(14.dp)
     val green = Color(0xFF7CF5A8)
+    val dot = if (isInstalled) green else releaseType.color
+    val railColor = accent.copy(alpha = 0.35f)
+    val card = RoundedCornerShape(20.dp)
 
     Row(
         modifier = modifier
-            .clip(tileShape)
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        (if (isInstalled) green else releaseType.color).copy(alpha = 0.14f),
-                        CryoGlassColors.Navy.copy(alpha = 0.45f),
-                        CryoGlassColors.Deep.copy(alpha = 0.55f)
+            .drawBehind {
+                val x = 15.dp.toPx()
+                val w = 2.dp.toPx()
+                drawLine(
+                    color = railColor,
+                    start = androidx.compose.ui.geometry.Offset(x, if (isFirst) size.height / 2f else 0f),
+                    end = androidx.compose.ui.geometry.Offset(x, if (isLast) size.height / 2f else size.height),
+                    strokeWidth = w
+                )
+            }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(modifier = Modifier.width(30.dp), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(dot)
+                    .border(3.dp, CryoGlassColors.Deep, CircleShape)
+            )
+        }
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clip(card)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(dot.copy(alpha = 0.12f), CryoGlassColors.Ice.copy(alpha = 0.05f))
                     )
                 )
-            )
-            .border(1.dp, (if (isInstalled) green else CryoGlassColors.Ice).copy(alpha = if (isInstalled) 0.7f else 0.22f), tileShape)
-            .clickable(onClick = onClick)
-            .padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(releaseType.color.copy(alpha = 0.18f))
-                .border(1.5.dp, releaseType.color.copy(alpha = 0.8f), RoundedCornerShape(11.dp)),
-            contentAlignment = Alignment.Center
+                .border(1.dp, dot.copy(alpha = if (isInstalled) 0.75f else 0.3f), card)
+                .clickable(onClick = onClick)
+                .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = releaseType.name.take(1),
-                style = MaterialTheme.typography.titleMedium.copy(shadow = null),
-                fontWeight = FontWeight.Black,
-                color = releaseType.color
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Text(
-                text = displayName,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                VersionMeta(R.drawable.ic_download_2_outlined, formatNumberByLocale(context, downloadCount))
-                VersionMeta(R.drawable.ic_autorenew, getTimeAgo(context = context, pastInstant = date))
+                Text(
+                    text = displayName,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = (if (isInstalled) stringResource(R.string.cryo_assets_installed) else stringResource(releaseType.textRes)).uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp, shadow = null),
+                        fontWeight = FontWeight.Black,
+                        color = dot,
+                        maxLines = 1
+                    )
+                    VersionMeta(R.drawable.ic_download_2_outlined, formatNumberByLocale(context, downloadCount))
+                    VersionMeta(R.drawable.ic_autorenew, getTimeAgo(context = context, pastInstant = date))
+                }
             }
-            Text(
-                text = if (isInstalled) stringResource(R.string.cryo_assets_installed) else stringResource(releaseType.textRes),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp, shadow = null),
-                fontWeight = FontWeight.Black,
-                color = if (isInstalled) green else releaseType.color,
-                maxLines = 1
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .cryoBackground(cryoGradient()),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                modifier = Modifier.size(18.dp),
-                painter = painterResource(R.drawable.ic_download_2_filled),
-                contentDescription = null,
-                tint = CryoGlassColors.Deep
-            )
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .cryoBackground(cryoGradient()),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    modifier = Modifier.size(18.dp),
+                    painter = painterResource(R.drawable.ic_download_2_filled),
+                    contentDescription = null,
+                    tint = CryoGlassColors.Deep
+                )
+            }
         }
     }
 }
