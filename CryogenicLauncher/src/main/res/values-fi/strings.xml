@@ -3172,4 +3172,5 @@
     <string name="cryo_seedmap_saved_none">Ei vielä tallennettuja.</string>
     <string name="cryo_seedmap_goto">Siirry koordinaattiin</string>
     <string name="cryo_seedmap_go">Mene</string>
+    <string name="cryo_crash_ai_tip">Vinkki: liitä loki ennen lähettämistä myös ChatGPT:hen tai Claudeen. Useimmiten vika ei ole Launcherissa vaan asetuksissa, modeissa tai renderöijässä.</string>
 </resources>

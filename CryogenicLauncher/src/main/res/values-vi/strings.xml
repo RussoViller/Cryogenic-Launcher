@@ -3171,4 +3171,5 @@
     <string name="cryo_seedmap_saved_none">Chưa lưu gì.</string>
     <string name="cryo_seedmap_goto">Đi tới tọa độ</string>
     <string name="cryo_seedmap_go">Đi</string>
+    <string name="cryo_crash_ai_tip">Mẹo: trước khi gửi, hãy dán log vào ChatGPT hoặc Claude. Phần lớn trường hợp lỗi không nằm ở Launcher mà ở cài đặt, mod hoặc trình kết xuất.</string>
 </resources>

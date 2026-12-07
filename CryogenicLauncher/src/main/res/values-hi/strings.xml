@@ -3172,4 +3172,5 @@
     <string name="cryo_seedmap_saved_none">अभी कुछ सहेजा नहीं गया।</string>
     <string name="cryo_seedmap_goto">निर्देशांक पर जाएँ</string>
     <string name="cryo_seedmap_go">जाएँ</string>
+    <string name="cryo_crash_ai_tip">सुझाव: भेजने से पहले लॉग को ChatGPT या Claude में भी डालें। ज़्यादातर समस्या लॉन्चर में नहीं, बल्कि सेटिंग्स, मॉड या रेंडरर में होती है।</string>
 </resources>

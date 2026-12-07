@@ -3172,4 +3172,5 @@
     <string name="cryo_seedmap_saved_none">لا شيء محفوظ بعد.</string>
     <string name="cryo_seedmap_goto">الذهاب إلى إحداثية</string>
     <string name="cryo_seedmap_go">اذهب</string>
+    <string name="cryo_crash_ai_tip">نصيحة: قبل الإرسال، الصق السجل أيضًا في ChatGPT أو Claude. في أغلب الأحيان لا تكون المشكلة في المشغّل، بل في الإعدادات أو المودات أو المُصيِّر.</string>
 </resources>

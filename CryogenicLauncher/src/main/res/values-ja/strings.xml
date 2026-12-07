@@ -3171,4 +3171,5 @@
     <string name="cryo_seedmap_saved_none">まだ保存されていません。</string>
     <string name="cryo_seedmap_goto">座標へ移動</string>
     <string name="cryo_seedmap_go">移動</string>
+    <string name="cryo_crash_ai_tip">ヒント：送る前に、ログを ChatGPT や Claude にも貼ってみてください。多くの場合、原因はランチャーではなく設定・Mod・レンダラーです。</string>
 </resources>

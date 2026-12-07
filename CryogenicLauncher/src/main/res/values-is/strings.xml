@@ -3172,4 +3172,5 @@
     <string name="cryo_seedmap_saved_none">Ekkert vistað enn.</string>
     <string name="cryo_seedmap_goto">Fara á hnit</string>
     <string name="cryo_seedmap_go">Fara</string>
+    <string name="cryo_crash_ai_tip">Ábending: áður en þú sendir, límdu líka loggið inn í ChatGPT eða Claude. Oftast er vandinn ekki í Launchernum heldur í stillingum, moddum eða myndvinnslunni.</string>
 </resources>

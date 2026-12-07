@@ -3172,4 +3172,5 @@
     <string name="cryo_seedmap_saved_none">Rien d\'enregistré.</string>
     <string name="cryo_seedmap_goto">Aller à une coordonnée</string>
     <string name="cryo_seedmap_go">Aller</string>
+    <string name="cryo_crash_ai_tip">Astuce : avant de l\'envoyer, collez aussi le log dans ChatGPT ou Claude. La plupart du temps, le problème ne vient pas du Launcher, mais des réglages, des mods ou du moteur de rendu.</string>
 </resources>

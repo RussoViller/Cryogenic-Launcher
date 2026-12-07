@@ -3171,4 +3171,5 @@
     <string name="cryo_seedmap_saved_none">還沒有儲存任何內容。</string>
     <string name="cryo_seedmap_goto">前往座標</string>
     <string name="cryo_seedmap_go">前往</string>
+    <string name="cryo_crash_ai_tip">提示：傳送之前，也可以先把日誌貼給 ChatGPT 或 Claude。大多數情況下問題不在啟動器，而在設定、模組或渲染器。</string>
 </resources>

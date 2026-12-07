@@ -3171,4 +3171,5 @@
     <string name="cryo_seedmap_saved_none">ยังไม่มีการบันทึก</string>
     <string name="cryo_seedmap_goto">ไปที่พิกัด</string>
     <string name="cryo_seedmap_go">ไป</string>
+    <string name="cryo_crash_ai_tip">เคล็ดลับ: ก่อนส่ง ลองวางล็อกใน ChatGPT หรือ Claude ด้วย ส่วนใหญ่ปัญหาไม่ได้อยู่ที่ Launcher แต่อยู่ที่การตั้งค่า ม็อด หรือเรนเดอเรอร์</string>
 </resources>

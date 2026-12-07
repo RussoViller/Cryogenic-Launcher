@@ -310,6 +310,12 @@ private fun NoPrintCard(modifier: Modifier, big: Boolean) {
             color = Color.White.copy(alpha = 0.92f),
             textAlign = TextAlign.Center
         )
+        Text(
+            text = stringResource(R.string.cryo_crash_ai_tip),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
+            color = Color(0xFFFFD27A),
+            textAlign = TextAlign.Center
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)

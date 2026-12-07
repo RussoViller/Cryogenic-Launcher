@@ -1,19 +1,13 @@
-# ❄️ Cryogenic Launcher — r1.8.3 - Part 1
+# ❄️ Cryogenic Launcher — r1.8.3 - Part 2
 
 Updates:
-- ChunkBase:
-  - Slime chunks
-  - Save coordinates of structures and biomes
-  - Bastion types with colors and legend
-  - End Cities with and without ship
-  - Go to a typed coordinate
-
-Adjustments:
-- ChunkBase:
-  - Caves switch, with the height shown only when caves are on
+- Crash screen:
+  - Tip to check the log with ChatGPT or Claude
 
 Fixes:
-- ChunkBase:
-  - Cave layer mixing with the surface biomes
 - Game:
-  - Game closing on start on some devices (MioLibPatcher -javaagent error)
+  - Offline accounts with a skin closing the game on start (authlib-injector error)
+  - Minecraft 26.3 crashing on Mali GPUs (OIT shader error)
+  - Java older than the version needs being used
+  - Forge/OptiFine up to 1.12.2 crashing on Java 9+ (LaunchWrapper)
+  - Java 8 library load error in the log

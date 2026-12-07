@@ -3171,4 +3171,5 @@
     <string name="cryo_seedmap_saved_none">Belum ada yang disimpan.</string>
     <string name="cryo_seedmap_goto">Pergi ke koordinat</string>
     <string name="cryo_seedmap_go">Pergi</string>
+    <string name="cryo_crash_ai_tip">Tips: sebelum mengirim, tempel juga log ke ChatGPT atau Claude. Biasanya masalahnya bukan di Launcher, tetapi di pengaturan, mod, atau renderer.</string>
 </resources>

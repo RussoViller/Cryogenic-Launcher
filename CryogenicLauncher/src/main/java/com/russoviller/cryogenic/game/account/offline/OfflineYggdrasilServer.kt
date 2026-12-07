@@ -82,7 +82,7 @@ class OfflineYggdrasilServer(
     private var server: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
 
     fun start() {
-        server = embeddedServer(CIO, port = port) {
+        server = embeddedServer(CIO, port = port, host = "127.0.0.1") {
             install(ContentNegotiation) {
                 json(Json {
                     prettyPrint = true
@@ -201,7 +201,7 @@ class OfflineYggdrasilServer(
     fun agentTextures(account: Account): AgentTextures? {
         val port = getPort() ?: return null
         val character = charactersByUuid[account.profileId.replace("-", "").lowercase()] ?: return null
-        val root = "http://localhost:$port"
+        val root = "http://127.0.0.1:$port"
         return AgentTextures(
             capeUrl = character.skin?.capeHash?.let { "$root/textures/$it" },
             skinUrl = character.skin?.skinHash?.let { "$root/textures/$it" },
@@ -257,7 +257,7 @@ class OfflineYggdrasilServer(
             Logger.debug(TAG, "Profile with username $username not found")
         }
 
-        return character.toCompleteResponse("http://localhost:${getPort()}", this::sign).also {
+        return character.toCompleteResponse("http://127.0.0.1:${getPort()}", this::sign).also {
             Logger.debug(TAG, "Found profile with username $username")
         }
     }
@@ -272,7 +272,7 @@ class OfflineYggdrasilServer(
             Logger.debug(TAG, "Profile with uuid $uuid not found")
         }
 
-        return character.toCompleteResponse("http://localhost:${getPort()}", this::sign).also {
+        return character.toCompleteResponse("http://127.0.0.1:${getPort()}", this::sign).also {
             Logger.debug(TAG, "Found profile with uuid $uuid")
         }
     }

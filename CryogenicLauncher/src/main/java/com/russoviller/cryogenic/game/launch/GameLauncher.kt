@@ -313,6 +313,11 @@ class GameLauncher(
 
         disableSplash(gameDirPath)
 
+        //26.3+: shader OIT que GPUs Mali recusam (S0015) -> pacote local com índices constantes
+        if (ShaderCompatFix.apply(gameDirPath, clientJar)) {
+            appendInfo("Shader fix: resource pack ${ShaderCompatFix.PACK_NAME} enabled (OIT shader with constant output indices)")
+        }
+
         if (version.getVersionInfo()?.hasLoader(ModLoader.NEOFORGE) == true) {
             // 关闭NeoForge 12早期加载屏动画
             disableFmlEarlyWindow(gameDirPath)
@@ -418,7 +423,39 @@ class GameLauncher(
      * 如果版本独立设置了运行环境，则直接选定它；
      * 如果版本未设置，则根据全局设置或自动选择
      */
-    private fun getRuntime(): String {
+    private fun getRuntime(): String = ensureCompatibleRuntime(pickRuntime())
+
+    /**
+     * Java que nunca abre esta versão vira um compatível (se estiver instalado):
+     * - Java abaixo do que a versão pede (ex.: Java 8 na 1.21.11) não carrega as classes do jogo;
+     * - LaunchWrapper (Forge/OptiFine/LiteLoader até a 1.12.2) só roda no Java 8
+     *   (no 9+ fecha com "AppClassLoader cannot be cast to URLClassLoader").
+     */
+    private fun ensureCompatibleRuntime(name: String): String {
+        val current = runCatching { RuntimesManager.loadRuntime(name).javaVersion }.getOrDefault(0)
+        if (current <= 0) return name
+        val required = gameManifest.javaVersion?.majorVersion ?: 0
+        if (gameManifest.mainClass == "net.minecraft.launchwrapper.Launch" && current > 8) {
+            val java8 = RuntimesManager.getRuntimes().firstOrNull { it.javaVersion == 8 }?.name
+            if (java8 != null) {
+                appendInfo("Java: LaunchWrapper only runs on Java 8, using $java8 instead of $name")
+                return java8
+            }
+            appendInfo("Java: LaunchWrapper only runs on Java 8, but no Java 8 runtime is installed")
+            return name
+        }
+        if (required > 0 && current < required) {
+            val fixed = RuntimesManager.getNearestJreName(required)
+            if (fixed != null) {
+                appendInfo("Java: this version needs Java $required or newer, using $fixed instead of $name (Java $current)")
+                return fixed
+            }
+            appendInfo("Java: this version needs Java $required or newer, but the newest installed runtime is older")
+        }
+        return name
+    }
+
+    private fun pickRuntime(): String {
         val versionRuntime = version.getJavaRuntime().takeIf { it.isNotEmpty() } ?: ""
         if (versionRuntime.isNotEmpty()) return versionRuntime
 

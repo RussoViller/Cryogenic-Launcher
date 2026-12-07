@@ -3172,4 +3172,5 @@
     <string name="cryo_seedmap_saved_none">Ingenting lagret ennå.</string>
     <string name="cryo_seedmap_goto">Gå til koordinat</string>
     <string name="cryo_seedmap_go">Gå</string>
+    <string name="cryo_crash_ai_tip">Tips: før du sender, lim også inn loggen i ChatGPT eller Claude. Som regel er problemet ikke Launcheren, men innstillinger, mods eller rendereren.</string>
 </resources>

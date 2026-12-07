@@ -3172,4 +3172,5 @@
     <string name="cryo_seedmap_saved_none">Inget sparat ännu.</string>
     <string name="cryo_seedmap_goto">Gå till koordinat</string>
     <string name="cryo_seedmap_go">Gå</string>
+    <string name="cryo_crash_ai_tip">Tips: innan du skickar, klistra även in loggen i ChatGPT eller Claude. Oftast är problemet inte Launchern, utan inställningar, moddar eller renderaren.</string>
 </resources>

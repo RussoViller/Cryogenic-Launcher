@@ -3171,4 +3171,5 @@
     <string name="cryo_seedmap_saved_none">Nada guardado aún.</string>
     <string name="cryo_seedmap_goto">Ir a coordenada</string>
     <string name="cryo_seedmap_go">Ir</string>
+    <string name="cryo_crash_ai_tip">Consejo: antes de enviarlo, pega también el log en ChatGPT o Claude. La mayoría de las veces el problema no es el Launcher, sino la configuración, los mods o el renderizador.</string>
 </resources>

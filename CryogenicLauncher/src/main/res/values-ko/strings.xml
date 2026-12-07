@@ -3172,4 +3172,5 @@
     <string name="cryo_seedmap_saved_none">아직 저장한 것이 없습니다.</string>
     <string name="cryo_seedmap_goto">좌표로 이동</string>
     <string name="cryo_seedmap_go">이동</string>
+    <string name="cryo_crash_ai_tip">팁: 보내기 전에 로그를 ChatGPT나 Claude에도 붙여 넣어 보세요. 대부분 문제는 런처가 아니라 설정, 모드 또는 렌더러에 있습니다.</string>
 </resources>

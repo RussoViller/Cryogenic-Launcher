@@ -3172,4 +3172,5 @@
     <string name="cryo_seedmap_saved_none">Nog niets opgeslagen.</string>
     <string name="cryo_seedmap_goto">Naar coördinaat</string>
     <string name="cryo_seedmap_go">Ga</string>
+    <string name="cryo_crash_ai_tip">Tip: plak het log vóór het versturen ook in ChatGPT of Claude. Meestal ligt het probleem niet aan de Launcher, maar aan instellingen, mods of de renderer.</string>
 </resources>

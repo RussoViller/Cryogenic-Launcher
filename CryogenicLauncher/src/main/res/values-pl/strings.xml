@@ -3172,4 +3172,5 @@
     <string name="cryo_seedmap_saved_none">Nic jeszcze nie zapisano.</string>
     <string name="cryo_seedmap_goto">Idź do współrzędnych</string>
     <string name="cryo_seedmap_go">Idź</string>
+    <string name="cryo_crash_ai_tip">Wskazówka: przed wysłaniem wklej log także do ChatGPT lub Claude. Najczęściej problemem nie jest Launcher, tylko ustawienia, mody albo renderer.</string>
 </resources>

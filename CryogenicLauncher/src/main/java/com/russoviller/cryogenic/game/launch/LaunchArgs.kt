@@ -241,16 +241,19 @@ class LaunchArgs(
             if (account.hasSkinFile || account.getCapeFile().exists()) {
                 offlineServer.start()
                 offlineServer.addCharacter(account)
-                offlineServer.getPort()?.let { port ->
+                //if/else (não "?.let {} ?: run {}"): sem capa o let devolvia null, caía no "run",
+                //desligava o servidor e o authlib-injector fechava o jogo (Connection refused)
+                val port = offlineServer.getPort()
+                if (port != null) {
                     val msg = "Using offline Yggdrasil server on port $port"
                     LoggerBridge.append(msg)
                     Logger.info(TAG, msg)
-                    argsList.add("-javaagent:${LibPath.AUTHLIB_INJECTOR.absolutePath}=http://localhost:$port")
+                    argsList.add("-javaagent:${LibPath.AUTHLIB_INJECTOR.absolutePath}=http://127.0.0.1:$port")
                     argsList.add("-Dauthlibinjector.side=client")
                     offlineServer.agentTextures(account)?.takeIf { it.capeUrl != null }?.let { t ->
                         capeAgentArg(t.capeUrl!!, t.skinUrl, t.slim, t.privateKeyBase64)?.let(argsList::add)
                     }
-                } ?: run {
+                } else run {
                     //无法获取端口号，说明服务器未成功启动
                     val msg = "Failed to start offline Yggdrasil server!"
                     LoggerBridge.append(msg)

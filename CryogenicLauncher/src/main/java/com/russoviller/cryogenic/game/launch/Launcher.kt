@@ -574,6 +574,8 @@ abstract class Launcher(
         ZLBridge.dlopen("$javaLibDir/libawt.so")
         ZLBridge.dlopen("$javaLibDir/libawt_headless.so")
         ZLBridge.dlopen("$javaLibDir/libfontmanager.so")
+        //Java 8: libinstrument e libnpt dependem do libtinyiconv; carregar ele antes evita o "failed" no log
+        File("$javaLibDir/libtinyiconv.so").takeIf { it.isFile }?.let { ZLBridge.dlopen(it.absolutePath) }
         locateLibs(File(runtimeHome)).forEach { file ->
             ZLBridge.dlopen(file.absolutePath)
         }

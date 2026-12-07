@@ -3171,4 +3171,5 @@
     <string name="cryo_seedmap_saved_none">Henüz kayıt yok.</string>
     <string name="cryo_seedmap_goto">Koordinata git</string>
     <string name="cryo_seedmap_go">Git</string>
+    <string name="cryo_crash_ai_tip">İpucu: göndermeden önce logu ChatGPT veya Claude\'a da yapıştır. Çoğu zaman sorun Launcher\'da değil; ayarlarda, modlarda veya oluşturucudadır.</string>
 </resources>

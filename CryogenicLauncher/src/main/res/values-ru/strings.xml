@@ -3171,4 +3171,5 @@
     <string name="cryo_seedmap_saved_none">Пока ничего не сохранено.</string>
     <string name="cryo_seedmap_goto">Перейти к координате</string>
     <string name="cryo_seedmap_go">Перейти</string>
+    <string name="cryo_crash_ai_tip">Совет: перед отправкой вставьте лог и в ChatGPT или Claude. Чаще всего проблема не в лаунчере, а в настройках, модах или рендерере.</string>
 </resources>
