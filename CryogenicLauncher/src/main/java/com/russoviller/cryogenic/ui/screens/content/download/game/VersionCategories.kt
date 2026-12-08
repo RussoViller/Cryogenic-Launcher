@@ -160,6 +160,9 @@ private fun imageForGroup(group: String): Int = when (group) {
     "1.17" -> R.drawable.img_mc_cat_1_17
     "1.16" -> R.drawable.img_mc_cat_1_16
     "1.15" -> R.drawable.img_mc_cat_1_15
+    "1.14" -> R.drawable.img_mc_cat_1_14
+    "1.13" -> R.drawable.img_mc_cat_1_13
+    "1.12" -> R.drawable.img_mc_cat_1_12
     else -> R.drawable.img_mc_cat_other
 }
 
