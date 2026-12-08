@@ -27,6 +27,39 @@ static jmethodID logger_onEventLogged;
 static volatile jobject logListener = NULL;
 static int latestlog_fd = -1;
 
+/*
+ * Resolve o método onEventLogged sozinho, sem depender de start() ter rodado antes.
+ * No processo do jogo os CryoMods (e o detector de servidor) ligam o ouvinte e escrevem no log
+ * antes do LoggerBridge.start(); com o ID ainda nulo, CallVoidMethod derrubava o jogo
+ * ("JNI DETECTED ERROR: mid == null", SIGBUS em libpojavexec.so).
+ * Só é chamada de threads Java (start/append/setListener), onde FindClass enxerga as classes do app.
+ */
+static jmethodID ensure_listener_method(JNIEnv *env) {
+    if (logger_onEventLogged != NULL) return logger_onEventLogged;
+    jclass eventLogListener = (*env)->FindClass(env, "com/russoviller/cryogenic/bridge/LoggerBridge$EventLogListener");
+    if (eventLogListener == NULL || (*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        return NULL;
+    }
+    jmethodID mid = (*env)->GetMethodID(env, eventLogListener, "onEventLogged", "(Ljava/lang/String;)V");
+    if (mid == NULL || (*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        mid = NULL;
+    }
+    (*env)->DeleteLocalRef(env, eventLogListener);
+    if (mid != NULL) logger_onEventLogged = mid;
+    return mid;
+}
+
+/* entrega um trecho ao ouvinte; nunca chama com ID nulo e não deixa exceção pendente na thread do logger */
+static void notify_listener(JNIEnv *env, jstring text, bool clearException) {
+    jobject listener = logListener;
+    jmethodID mid = logger_onEventLogged;
+    if (listener == NULL || mid == NULL || text == NULL) return;
+    (*env)->CallVoidMethod(env, listener, mid, text);
+    if (clearException && (*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+}
+
 static bool recordBuffer(char* buf, ssize_t len) {
     if (strstr(buf, "Session ID is")) return false;
     if (latestlog_fd != -1)
@@ -49,17 +82,21 @@ static void *logger_thread() {
 
     while ((rsize = read(pfd[0], buf, sizeof(buf)-1)) > 0)
     {
+        buf[rsize] = 0x00; //recordBuffer usa strstr: o trecho precisa terminar em zero
         bool shouldRecordString = recordBuffer(buf, rsize); //record with newline int latestlog
         if (buf[rsize-1]=='\n')
         {
             rsize=rsize-1; //truncate
         }
         buf[rsize]=0x00;
-        if (shouldRecordString && logListener != NULL)
+        if (shouldRecordString && logListener != NULL && logger_onEventLogged != NULL)
         {
             writeString = (*env)->NewStringUTF(env, buf); //send to app without newline
-            (*env)->CallVoidMethod(env, logListener, logger_onEventLogged, writeString);
-            (*env)->DeleteLocalRef(env, writeString);
+            if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env); //bytes que não são UTF-8 modificado
+            if (writeString != NULL) {
+                notify_listener(env, writeString, true);
+                (*env)->DeleteLocalRef(env, writeString);
+            }
         }
     }
     (*dvm)->DetachCurrentThread(dvm);
@@ -75,11 +112,7 @@ Java_com_russoviller_cryogenic_bridge_LoggerBridge_start(JNIEnv *env, __attribut
         close(localfd);
     }
 
-    if (logger_onEventLogged == NULL)
-    {
-        jclass eventLogListener = (*env)->FindClass(env, "com/russoviller/cryogenic/bridge/LoggerBridge$EventLogListener");
-        logger_onEventLogged = (*env)->GetMethodID(env, eventLogListener, "onEventLogged", "(Ljava/lang/String;)V");
-    }
+    ensure_listener_method(env);
 
     jclass ioeClass = (*env)->FindClass(env, "java/io/IOException");
 
@@ -96,13 +129,14 @@ Java_com_russoviller_cryogenic_bridge_LoggerBridge_start(JNIEnv *env, __attribut
     const char* logFilePath = (*env)->GetStringUTFChars(env, logPath, NULL);
     latestlog_fd = open(logFilePath, O_WRONLY | O_TRUNC);
 
+    int openErr = errno;
+    (*env)->ReleaseStringUTFChars(env, logPath, logFilePath);
+
     if (latestlog_fd == -1)
     {
-        latestlog_fd = 0;
-        (*env)->ThrowNew(env, ioeClass, strerror(errno));
+        (*env)->ThrowNew(env, ioeClass, strerror(openErr));
         return;
     }
-    (*env)->ReleaseStringUTFChars(env, logPath, logFilePath);
 
     /* spawn the logging thread */
     int result = pthread_create(&logger, 0, logger_thread, 0);
@@ -148,24 +182,31 @@ _Noreturn void nominal_exit(int code, bool is_signal) {
 }
 
 JNIEXPORT void JNICALL Java_com_russoviller_cryogenic_bridge_LoggerBridge_append(JNIEnv *env, __attribute((unused)) jclass clazz, jstring text) {
+    if (text == NULL) return;
     jsize appendStringLength = (*env)->GetStringUTFLength(env, text);
-    char newChars[appendStringLength+2];
+    //textos grandes (rastros de erro dos mods) vão para a heap, não para a pilha
+    char stackChars[4096];
+    char *newChars = appendStringLength + 2 <= (jsize) sizeof(stackChars) ? stackChars : malloc((size_t) appendStringLength + 2);
+    if (newChars == NULL) return;
     (*env)->GetStringUTFRegion(env, text, 0, (*env)->GetStringLength(env, text), newChars);
     newChars[appendStringLength] = '\n';
     newChars[appendStringLength+1] = 0;
-    if (recordBuffer(newChars, appendStringLength+1) && logListener != NULL)
-        (*env)->CallVoidMethod(env, logListener, logger_onEventLogged, text);
+    bool record = recordBuffer(newChars, appendStringLength+1);
+    if (newChars != stackChars) free(newChars);
+    if (record && logListener != NULL && ensure_listener_method(env) != NULL)
+        notify_listener(env, text, false);
 }
 
 JNIEXPORT void JNICALL
 Java_com_russoviller_cryogenic_bridge_LoggerBridge_setListener(JNIEnv *env, __attribute((unused)) jclass clazz, jobject log_listener) {
-    jobject logListenerLocal = logListener;
+    //o ID do método precisa existir antes de o ouvinte ficar visível para as outras threads
+    if (log_listener != NULL) ensure_listener_method(env);
 
+    /* A referência antiga não é apagada: a thread do logger pode estar usando-a agora mesmo
+     * (apagar aqui era um uso-depois-de-liberar). O ouvinte quase nunca é trocado, então o custo
+     * é uma referência global a mais. */
     if (log_listener == NULL) logListener = NULL;
     else logListener = (*env)->NewGlobalRef(env, log_listener);
-
-    if (logListenerLocal != NULL && logListenerLocal != logListener)
-        (*env)->DeleteGlobalRef(env, logListenerLocal);
 }
 
 JNIEXPORT void JNICALL

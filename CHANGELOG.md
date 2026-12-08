@@ -1,9 +1,5 @@
-# ❄️ Cryogenic Launcher — r1.8.4
-
-Adjustments:
-- Downloads:
-  - New design for the mod, modpack, texture, shader and world pages
+# ❄️ Cryogenic Launcher — r1.8.5
 
 Fixes:
 - CryoMods:
-  - Game closing with CryoMods on some devices
+  - Game crashing on start when CryoMods write to the game log
