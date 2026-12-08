@@ -3173,4 +3173,8 @@
     <string name="cryo_seedmap_goto">Idź do współrzędnych</string>
     <string name="cryo_seedmap_go">Idź</string>
     <string name="cryo_crash_ai_tip">Wskazówka: przed wysłaniem wklej log także do ChatGPT lub Claude. Najczęściej problemem nie jest Launcher, tylko ustawienia, mody albo renderer.</string>
+    <string name="cryo_game_killed_title">Gra została zamknięta przez Androida</string>
+    <string name="cryo_game_killed_ram">Androidowi zabrakło pamięci RAM i zamknął grę. Zmniejsz RAM gry, użyj lżejszego shadera lub mniej modów i zamknij inne aplikacje.</string>
+    <string name="cryo_game_killed_native">Gra uległa awarii w kodzie natywnym (sterownik grafiki, renderer lub biblioteka natywna). Spróbuj innego renderera, wyłącz shader lub usuń ostatnio dodane mody.</string>
+    <string name="cryo_game_killed_other">Android zakończył proces gry (%1$s).</string>
 </resources>

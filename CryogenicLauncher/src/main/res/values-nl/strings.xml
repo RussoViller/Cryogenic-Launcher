@@ -3173,4 +3173,8 @@
     <string name="cryo_seedmap_goto">Naar coördinaat</string>
     <string name="cryo_seedmap_go">Ga</string>
     <string name="cryo_crash_ai_tip">Tip: plak het log vóór het versturen ook in ChatGPT of Claude. Meestal ligt het probleem niet aan de Launcher, maar aan instellingen, mods of de renderer.</string>
+    <string name="cryo_game_killed_title">De game is door Android gesloten</string>
+    <string name="cryo_game_killed_ram">Android had geen RAM meer en heeft de game gesloten. Geef de game minder RAM, gebruik een lichtere shader of minder mods en sluit andere apps.</string>
+    <string name="cryo_game_killed_native">De game crashte in native code (grafische driver, renderer of een native bibliotheek). Probeer een andere renderer, zet de shader uit of verwijder recent toegevoegde mods.</string>
+    <string name="cryo_game_killed_other">Android heeft het gameproces beëindigd (%1$s).</string>
 </resources>

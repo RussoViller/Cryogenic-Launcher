@@ -3172,4 +3172,8 @@
     <string name="cryo_seedmap_goto">Đi tới tọa độ</string>
     <string name="cryo_seedmap_go">Đi</string>
     <string name="cryo_crash_ai_tip">Mẹo: trước khi gửi, hãy dán log vào ChatGPT hoặc Claude. Phần lớn trường hợp lỗi không nằm ở Launcher mà ở cài đặt, mod hoặc trình kết xuất.</string>
+    <string name="cryo_game_killed_title">Trò chơi đã bị Android đóng</string>
+    <string name="cryo_game_killed_ram">Android hết RAM và đã đóng trò chơi. Hãy giảm RAM cho trò chơi, dùng shader nhẹ hơn hoặc ít mod hơn và đóng các ứng dụng khác.</string>
+    <string name="cryo_game_killed_native">Trò chơi bị lỗi trong mã gốc (driver đồ họa, trình kết xuất hoặc thư viện gốc). Hãy thử trình kết xuất khác, tắt shader hoặc gỡ các mod mới thêm.</string>
+    <string name="cryo_game_killed_other">Android đã kết thúc tiến trình trò chơi (%1$s).</string>
 </resources>

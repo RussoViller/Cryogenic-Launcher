@@ -3173,4 +3173,8 @@
     <string name="cryo_seedmap_goto">Fara á hnit</string>
     <string name="cryo_seedmap_go">Fara</string>
     <string name="cryo_crash_ai_tip">Ábending: áður en þú sendir, límdu líka loggið inn í ChatGPT eða Claude. Oftast er vandinn ekki í Launchernum heldur í stillingum, moddum eða myndvinnslunni.</string>
+    <string name="cryo_game_killed_title">Android lokaði leiknum</string>
+    <string name="cryo_game_killed_ram">Android varð uppiskroppa með vinnsluminni og lokaði leiknum. Gefðu leiknum minna vinnsluminni, notaðu léttari shader eða færri mods og lokaðu öðrum öppum.</string>
+    <string name="cryo_game_killed_native">Leikurinn hrundi í native kóða (skjákortsrekli, renderer eða native safni). Prófaðu annan renderer, slökktu á shader eða fjarlægðu nýleg mods.</string>
+    <string name="cryo_game_killed_other">Android stöðvaði ferli leiksins (%1$s).</string>
 </resources>

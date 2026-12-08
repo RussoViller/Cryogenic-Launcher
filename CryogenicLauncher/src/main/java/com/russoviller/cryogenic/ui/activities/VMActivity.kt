@@ -538,6 +538,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         //antes de o log ser recomeçado: a partida anterior fechou ao carregar o MioLibPatcher?
         com.russoviller.cryogenic.game.launch.MioPatcherGuard.inspectPreviousLog(logFile)
         LoggerBridge.start(logFile.absolutePath)
+        //se o Android encerrar o processo do jogo, o Launcher descobre o motivo depois (GameExitReport.check)
+        com.russoviller.cryogenic.game.launch.GameExitReport.markSessionStart(this, logFile)
         //depois do LoggerBridge.start: os dois listeners escrevem no latest_game.log
         getSystemService(DisplayManager::class.java)?.let { dm ->
             if (Build.VERSION.SDK_INT >= 36) {

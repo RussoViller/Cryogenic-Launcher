@@ -3172,4 +3172,8 @@
     <string name="cryo_seedmap_goto">Перейти к координате</string>
     <string name="cryo_seedmap_go">Перейти</string>
     <string name="cryo_crash_ai_tip">Совет: перед отправкой вставьте лог и в ChatGPT или Claude. Чаще всего проблема не в лаунчере, а в настройках, модах или рендерере.</string>
+    <string name="cryo_game_killed_title">Игра была закрыта Android</string>
+    <string name="cryo_game_killed_ram">Android не хватило оперативной памяти, и он закрыл игру. Уменьшите RAM для игры, используйте более лёгкий шейдер или меньше модов и закройте другие приложения.</string>
+    <string name="cryo_game_killed_native">Игра упала в нативном коде (графический драйвер, рендерер или нативная библиотека). Попробуйте другой рендерер, отключите шейдер или удалите недавно добавленные моды.</string>
+    <string name="cryo_game_killed_other">Android завершил процесс игры (%1$s).</string>
 </resources>

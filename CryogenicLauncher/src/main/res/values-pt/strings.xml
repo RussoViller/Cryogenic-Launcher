@@ -3172,4 +3172,8 @@
     <string name="cryo_seedmap_goto">Ir para coordenada</string>
     <string name="cryo_seedmap_go">Ir</string>
     <string name="cryo_crash_ai_tip">Dica: antes de enviar, mande o log também para o ChatGPT ou o Claude. Na maioria das vezes o problema não é o Launcher, e sim configurações, mods ou o renderizador.</string>
+    <string name="cryo_game_killed_title">O jogo foi fechado pelo Android</string>
+    <string name="cryo_game_killed_ram">O Android ficou sem memória RAM e fechou o jogo. Diminua a RAM do jogo, use uma shader mais leve ou menos mods e feche outros apps antes de jogar.</string>
+    <string name="cryo_game_killed_native">O jogo travou em código nativo (driver de vídeo, renderizador ou uma biblioteca nativa). Tente outro renderizador, desligue a shader ou tire os mods adicionados por último.</string>
+    <string name="cryo_game_killed_other">O Android encerrou o processo do jogo (%1$s).</string>
 </resources>

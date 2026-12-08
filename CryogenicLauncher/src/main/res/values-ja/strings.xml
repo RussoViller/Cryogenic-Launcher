@@ -3172,4 +3172,8 @@
     <string name="cryo_seedmap_goto">座標へ移動</string>
     <string name="cryo_seedmap_go">移動</string>
     <string name="cryo_crash_ai_tip">ヒント：送る前に、ログを ChatGPT や Claude にも貼ってみてください。多くの場合、原因はランチャーではなく設定・Mod・レンダラーです。</string>
+    <string name="cryo_game_killed_title">ゲームが Android によって終了されました</string>
+    <string name="cryo_game_killed_ram">Android の RAM が不足し、ゲームが終了されました。ゲームに割り当てる RAM を減らし、軽いシェーダーや少ない MOD を使い、他のアプリを閉じてください。</string>
+    <string name="cryo_game_killed_native">ゲームがネイティブコード（グラフィックドライバー、レンダラー、ネイティブライブラリ）でクラッシュしました。別のレンダラーを試すか、シェーダーをオフにするか、最近追加した MOD を外してください。</string>
+    <string name="cryo_game_killed_other">Android がゲームのプロセスを終了しました（%1$s）。</string>
 </resources>

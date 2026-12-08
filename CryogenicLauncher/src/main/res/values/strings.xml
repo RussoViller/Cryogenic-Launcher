@@ -3200,4 +3200,8 @@
     <string name="cryo_seedmap_goto">Go to coordinate</string>
     <string name="cryo_seedmap_go">Go</string>
     <string name="cryo_crash_ai_tip">Tip: before sending, also paste the log into ChatGPT or Claude. Most of the time the problem isn\'t the Launcher, but settings, mods or the renderer.</string>
+    <string name="cryo_game_killed_title">The game was closed by Android</string>
+    <string name="cryo_game_killed_ram">Android ran out of RAM and closed the game. Lower the RAM given to the game, use a lighter shader or fewer mods, and close other apps before playing.</string>
+    <string name="cryo_game_killed_native">The game crashed in native code (graphics driver, renderer or a native library). Try another renderer, turn off the shader or remove recently added mods.</string>
+    <string name="cryo_game_killed_other">Android ended the game process (%1$s).</string>
 </resources>

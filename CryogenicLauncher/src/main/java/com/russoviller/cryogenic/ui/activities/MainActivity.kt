@@ -851,6 +851,8 @@ class MainActivity : BaseAppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        //o jogo fechou sozinho (o Android encerrou o processo)? mostra o motivo e grava no latest_game.log
+        com.russoviller.cryogenic.game.launch.GameExitReport.check(this)?.let { showGameKilledMessage(this, it) }
         //Registro de travadas da interface (launcher_jank.log, na pasta de logs)
         com.russoviller.cryogenic.utils.logging.CryoJankMonitor.start(
             PathManager.DIR_LAUNCHER_LOGS,

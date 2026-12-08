@@ -3173,4 +3173,8 @@
     <string name="cryo_seedmap_goto">الذهاب إلى إحداثية</string>
     <string name="cryo_seedmap_go">اذهب</string>
     <string name="cryo_crash_ai_tip">نصيحة: قبل الإرسال، الصق السجل أيضًا في ChatGPT أو Claude. في أغلب الأحيان لا تكون المشكلة في المشغّل، بل في الإعدادات أو المودات أو المُصيِّر.</string>
+    <string name="cryo_game_killed_title">أغلق Android اللعبة</string>
+    <string name="cryo_game_killed_ram">نفدت ذاكرة RAM في Android فأغلق اللعبة. قلّل ذاكرة اللعبة، واستخدم شيدر أخف أو مودات أقل، وأغلق التطبيقات الأخرى.</string>
+    <string name="cryo_game_killed_native">تعطلت اللعبة في الشيفرة الأصلية (تعريف الرسوميات أو المُصيّر أو مكتبة أصلية). جرّب مُصيّرًا آخر، أو أوقف الشيدر، أو أزل المودات المضافة مؤخرًا.</string>
+    <string name="cryo_game_killed_other">أنهى Android عملية اللعبة (%1$s).</string>
 </resources>

@@ -3172,4 +3172,8 @@
     <string name="cryo_seedmap_goto">Koordinata git</string>
     <string name="cryo_seedmap_go">Git</string>
     <string name="cryo_crash_ai_tip">İpucu: göndermeden önce logu ChatGPT veya Claude\'a da yapıştır. Çoğu zaman sorun Launcher\'da değil; ayarlarda, modlarda veya oluşturucudadır.</string>
+    <string name="cryo_game_killed_title">Oyun Android tarafından kapatıldı</string>
+    <string name="cryo_game_killed_ram">Android\'in RAM\'i bitti ve oyunu kapattı. Oyunun RAM\'ini azaltın, daha hafif bir shader veya daha az mod kullanın ve diğer uygulamaları kapatın.</string>
+    <string name="cryo_game_killed_native">Oyun yerel kodda çöktü (grafik sürücüsü, oluşturucu veya yerel bir kütüphane). Başka bir oluşturucu deneyin, shader\'ı kapatın veya son eklenen modları kaldırın.</string>
+    <string name="cryo_game_killed_other">Android oyun işlemini sonlandırdı (%1$s).</string>
 </resources>

@@ -3173,4 +3173,8 @@
     <string name="cryo_seedmap_goto">좌표로 이동</string>
     <string name="cryo_seedmap_go">이동</string>
     <string name="cryo_crash_ai_tip">팁: 보내기 전에 로그를 ChatGPT나 Claude에도 붙여 넣어 보세요. 대부분 문제는 런처가 아니라 설정, 모드 또는 렌더러에 있습니다.</string>
+    <string name="cryo_game_killed_title">Android가 게임을 종료했습니다</string>
+    <string name="cryo_game_killed_ram">Android의 RAM이 부족해 게임이 종료되었습니다. 게임 RAM을 줄이고, 더 가벼운 셰이더나 적은 모드를 사용하고, 다른 앱을 닫아 주세요.</string>
+    <string name="cryo_game_killed_native">게임이 네이티브 코드(그래픽 드라이버, 렌더러 또는 네이티브 라이브러리)에서 충돌했습니다. 다른 렌더러를 사용하거나 셰이더를 끄거나 최근 추가한 모드를 제거해 보세요.</string>
+    <string name="cryo_game_killed_other">Android가 게임 프로세스를 종료했습니다(%1$s).</string>
 </resources>

@@ -3172,4 +3172,8 @@
     <string name="cryo_seedmap_goto">Pergi ke koordinat</string>
     <string name="cryo_seedmap_go">Pergi</string>
     <string name="cryo_crash_ai_tip">Tips: sebelum mengirim, tempel juga log ke ChatGPT atau Claude. Biasanya masalahnya bukan di Launcher, tetapi di pengaturan, mod, atau renderer.</string>
+    <string name="cryo_game_killed_title">Game ditutup oleh Android</string>
+    <string name="cryo_game_killed_ram">Android kehabisan RAM dan menutup game. Kurangi RAM untuk game, gunakan shader yang lebih ringan atau lebih sedikit mod, dan tutup aplikasi lain.</string>
+    <string name="cryo_game_killed_native">Game crash di kode native (driver grafis, renderer, atau library native). Coba renderer lain, matikan shader, atau hapus mod yang baru ditambahkan.</string>
+    <string name="cryo_game_killed_other">Android menghentikan proses game (%1$s).</string>
 </resources>

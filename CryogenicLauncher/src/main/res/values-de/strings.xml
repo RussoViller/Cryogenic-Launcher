@@ -3172,4 +3172,8 @@
     <string name="cryo_seedmap_goto">Zu Koordinate gehen</string>
     <string name="cryo_seedmap_go">Los</string>
     <string name="cryo_crash_ai_tip">Tipp: Füge das Log vor dem Senden auch in ChatGPT oder Claude ein. Meistens liegt das Problem nicht am Launcher, sondern an Einstellungen, Mods oder dem Renderer.</string>
+    <string name="cryo_game_killed_title">Das Spiel wurde von Android geschlossen</string>
+    <string name="cryo_game_killed_ram">Android hatte keinen freien Arbeitsspeicher mehr und hat das Spiel beendet. Gib dem Spiel weniger RAM, nutze einen leichteren Shader oder weniger Mods und schließe andere Apps.</string>
+    <string name="cryo_game_killed_native">Das Spiel ist in nativem Code abgestürzt (Grafiktreiber, Renderer oder eine native Bibliothek). Probiere einen anderen Renderer, deaktiviere den Shader oder entferne zuletzt hinzugefügte Mods.</string>
+    <string name="cryo_game_killed_other">Android hat den Spielprozess beendet (%1$s).</string>
 </resources>

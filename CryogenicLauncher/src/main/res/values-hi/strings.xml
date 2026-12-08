@@ -3173,4 +3173,8 @@
     <string name="cryo_seedmap_goto">निर्देशांक पर जाएँ</string>
     <string name="cryo_seedmap_go">जाएँ</string>
     <string name="cryo_crash_ai_tip">सुझाव: भेजने से पहले लॉग को ChatGPT या Claude में भी डालें। ज़्यादातर समस्या लॉन्चर में नहीं, बल्कि सेटिंग्स, मॉड या रेंडरर में होती है।</string>
+    <string name="cryo_game_killed_title">Android ने गेम बंद कर दिया</string>
+    <string name="cryo_game_killed_ram">Android की RAM खत्म हो गई और उसने गेम बंद कर दिया। गेम की RAM कम करें, हल्का शेडर या कम मॉड इस्तेमाल करें और दूसरे ऐप बंद करें।</string>
+    <string name="cryo_game_killed_native">गेम नेटिव कोड (ग्राफ़िक्स ड्राइवर, रेंडरर या नेटिव लाइब्रेरी) में क्रैश हुआ। दूसरा रेंडरर आज़माएँ, शेडर बंद करें या हाल में जोड़े गए मॉड हटाएँ।</string>
+    <string name="cryo_game_killed_other">Android ने गेम की प्रक्रिया बंद कर दी (%1$s)।</string>
 </resources>

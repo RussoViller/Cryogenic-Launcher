@@ -3173,4 +3173,8 @@
     <string name="cryo_seedmap_goto">Gå till koordinat</string>
     <string name="cryo_seedmap_go">Gå</string>
     <string name="cryo_crash_ai_tip">Tips: innan du skickar, klistra även in loggen i ChatGPT eller Claude. Oftast är problemet inte Launchern, utan inställningar, moddar eller renderaren.</string>
+    <string name="cryo_game_killed_title">Spelet stängdes av Android</string>
+    <string name="cryo_game_killed_ram">Android fick slut på RAM och stängde spelet. Ge spelet mindre RAM, använd en lättare shader eller färre moddar och stäng andra appar.</string>
+    <string name="cryo_game_killed_native">Spelet kraschade i native-kod (grafikdrivrutin, renderare eller ett native-bibliotek). Prova en annan renderare, stäng av shadern eller ta bort nyligen tillagda moddar.</string>
+    <string name="cryo_game_killed_other">Android avslutade spelets process (%1$s).</string>
 </resources>

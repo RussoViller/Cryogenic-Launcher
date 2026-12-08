@@ -56,6 +56,25 @@ private const val BUNDLE_JVM_CRASH = "BUNDLE_JVM_CRASH"
 private const val BUNDLE_CAN_RESTART = "BUNDLE_CAN_RESTART"
 private const val EXIT_JVM = "EXIT_JVM"
 private const val EXIT_LAUNCHER = "EXIT_LAUNCHER"
+private const val EXIT_KILLED = "EXIT_KILLED"
+private const val BUNDLE_KILLED = "BUNDLE_KILLED"
+
+/** O Android encerrou o processo do jogo sem relatório (falta de RAM, crash nativo...). */
+fun showGameKilledMessage(context: Context, result: com.russoviller.cryogenic.game.launch.GameExitReport.Result) {
+    val intent = Intent(context, ErrorActivity::class.java).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        putExtra(BUNDLE_EXIT_TYPE, EXIT_KILLED)
+        putExtra(BUNDLE_KILLED, GameKilled(result.kind.name, result.reason, result.logPath))
+    }
+    context.startActivity(intent)
+}
+
+@Parcelize
+private data class GameKilled(
+    val kind: String,
+    val reason: String,
+    val logPath: String
+): Parcelable
 
 fun showExitMessage(
     context: Context,
@@ -109,6 +128,20 @@ class ErrorActivity : BaseAppCompatActivity() {
                         //检查日志文件是否适合上传
                         viewModel.check(file)
                     }
+                )
+            }
+            EXIT_KILLED -> {
+                val killed = extras.getParcelableSafely(BUNDLE_KILLED, GameKilled::class.java) ?: return runFinish()
+                val explanation = when (killed.kind) {
+                    "LOW_MEMORY" -> getString(R.string.cryo_game_killed_ram)
+                    "NATIVE_CRASH" -> getString(R.string.cryo_game_killed_native)
+                    else -> getString(R.string.cryo_game_killed_other, killed.reason)
+                }
+                ErrorMessage(
+                    message = getString(R.string.cryo_game_killed_title),
+                    messageBody = explanation + "\n\n" + getString(R.string.crash_exit_note),
+                    crashType = CrashType.GAME_CRASH,
+                    logFile = File(killed.logPath).also { file -> viewModel.check(file) }
                 )
             }
             else -> {

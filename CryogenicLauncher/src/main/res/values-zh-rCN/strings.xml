@@ -3172,4 +3172,8 @@
     <string name="cryo_seedmap_goto">前往坐标</string>
     <string name="cryo_seedmap_go">前往</string>
     <string name="cryo_crash_ai_tip">提示：发送之前，也可以先把日志发给 ChatGPT 或 Claude。大多数情况下问题不在启动器，而在设置、模组或渲染器。</string>
+    <string name="cryo_game_killed_title">游戏被 Android 关闭</string>
+    <string name="cryo_game_killed_ram">Android 内存不足，关闭了游戏。请减少游戏内存、使用更轻量的光影或更少的模组，并关闭其他应用。</string>
+    <string name="cryo_game_killed_native">游戏在原生代码中崩溃（显卡驱动、渲染器或原生库）。请尝试其他渲染器、关闭光影或移除最近添加的模组。</string>
+    <string name="cryo_game_killed_other">Android 结束了游戏进程（%1$s）。</string>
 </resources>
