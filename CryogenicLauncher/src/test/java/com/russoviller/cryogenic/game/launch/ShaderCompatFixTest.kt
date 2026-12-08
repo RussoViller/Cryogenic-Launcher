@@ -25,23 +25,57 @@ class ShaderCompatFixTest {
         }
     """.trimIndent()
 
+    /** Minecraft 26.4: saída "bins", contagem OIT_TRANSMITTANCE_TARGET_COUNT e corpo com ternário. */
+    private val sample264 = """
+        layout(location = 0) out vec4 bins[OIT_TRANSMITTANCE_TARGET_COUNT];
+        void addTransmittance(float transmittance, float deviceDepth) {
+            int depthBinIndex = 3;
+            for (int attachmentIndex = 0; attachmentIndex < OIT_TRANSMITTANCE_TARGET_COUNT; attachmentIndex++) {
+                for (int i = 0; i < 4; i++) {
+                    int outputDepthBinIndex = attachmentIndex * 4 + i;
+                    bins[attachmentIndex][i] = outputDepthBinIndex > depthBinIndex
+                    ? 1.0
+                    : (outputDepthBinIndex == depthBinIndex ? 0.5 : 0.0);
+                }
+            }
+        }
+    """.trimIndent()
+
     @Test
     fun patchUnrollsLoop() {
         val out = ShaderCompatFix.patch(sample)
         assertNotNull(out)
         assertFalse(out!!.contains("coeff[attachmentIndex]"))
         assertTrue(out.contains("#if OIT_COEFF_ATTACHMENT_COUNT > 1"))
-        assertTrue(out.contains("coeff[1] = vec4(coefficients[4], coefficients[5], coefficients[6], coefficients[7]);"))
+        assertTrue(out.contains("const int attachmentIndex = 1;"))
+        assertTrue(out.contains("cryoOitTarget[i] = coefficients[attachmentIndex * 4 + i];"))
+        assertTrue(out.contains("coeff[1] = cryoOitTarget;"))
+        assertTrue(out.contains("float coefficients[OIT_COEFF_COUNT];"))
         assertNull(ShaderCompatFix.patch("void main() {}"))
+    }
+
+    @Test
+    fun patchUnrolls264() {
+        val out = ShaderCompatFix.patch(sample264)
+        assertNotNull(out)
+        assertFalse(out!!.contains("bins[attachmentIndex]"))
+        assertTrue(out.contains("#if OIT_TRANSMITTANCE_TARGET_COUNT > 7"))
+        assertTrue(out.contains("bins[2] = cryoOitTarget;"))
+        assertTrue(out.contains("cryoOitTarget[i] = outputDepthBinIndex > depthBinIndex"))
+        //o resto da função continua igual
+        assertTrue(out.trimEnd().endsWith("}"))
+        assertTrue(out.contains("layout(location = 0) out vec4 bins[OIT_TRANSMITTANCE_TARGET_COUNT];"))
     }
 
     @Test
     fun realShader() {
         val dir = System.getProperty("cryo.previewDir") ?: return
-        val input = File(dir, "oit_in.glsl").takeIf { it.isFile } ?: return
-        val out = ShaderCompatFix.patch(input.readText())
-        assertNotNull(out)
-        File(dir, "oit_out.glsl").writeText(out!!)
+        for (name in listOf("263", "264")) {
+            val input = File(dir, "oit_in_$name.glsl").takeIf { it.isFile } ?: continue
+            val out = ShaderCompatFix.patch(input.readText())
+            assertNotNull(name, out)
+            File(dir, "oit_out_$name.glsl").writeText(out!!)
+        }
     }
 
     @Test

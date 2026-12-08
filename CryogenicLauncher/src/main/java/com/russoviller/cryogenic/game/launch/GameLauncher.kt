@@ -161,7 +161,9 @@ class GameLauncher(
         }?.let { library ->
             parseLibraryComponents(library.name).version
         }?.let { jnaVersion ->
-            File(LibPath.JNA, jnaVersion)
+            //26.4+: a Mojang publica a própria build ("5.19.1-mojang"); os nativos do Android são os da versão base
+            File(LibPath.JNA, jnaVersion).takeIf { it.exists() }
+                ?: File(LibPath.JNA, jnaVersion.substringBefore('-'))
         }?.takeIf { it.exists() }
 
         CallbackBridge.nativeSetUseInputStackQueue(gameManifest.arguments != null)

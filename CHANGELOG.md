@@ -1,8 +1,8 @@
-# ❄️ Cryogenic Launcher — r1.8.5
+# ❄️ Cryogenic Launcher — r1.8.6
 
 Additions:
-- Crash screen when Android closes the game (low RAM or native crash)
+- Minecraft 26.4 support
 
-Fixes:
-- CryoMods:
-  - Game crashing on start when CryoMods write to the game log
+Adjustments:
+- Downloads:
+  - New image for the Minecraft 26 category
