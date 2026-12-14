@@ -169,6 +169,10 @@ sealed interface NormalNavKey : TitledNavKey {
         @Serializable data object SchematicsManager : Versions {
             @Contextual override val title: AndroidStringText = androidText(R.string.cryo_schematics)
         }
+        /** Modelos do Yes Steve Model (config/yes_steve_model/custom) */
+        @Serializable data object YsmModelsManager : Versions {
+            @Contextual override val title: AndroidStringText = androidText(R.string.cryo_ysm_models)
+        }
         /** 服务器列表屏幕 */
         @Serializable data object ServerList : Versions {
             @Contextual override val title: AndroidStringText = androidText(R.string.servers_list)
