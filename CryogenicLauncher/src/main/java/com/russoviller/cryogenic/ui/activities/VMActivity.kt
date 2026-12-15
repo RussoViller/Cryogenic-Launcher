@@ -517,6 +517,17 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
             }
         }
 
+        //Visibilidade do teclado direto da janela: a View do jogo dentro do Compose nem sempre recebe
+        //os insets, e sem isso o fechamento do teclado pelo próprio teclado passava despercebido
+        if (Build.VERSION.SDK_INT >= 30) {
+            window?.decorView?.setOnApplyWindowInsetsListener { v, insets ->
+                if (SdlBridge.sdlEnabled) {
+                    SDLActivity.notifyImeVisibilityChanged(insets.isVisible(AndroidWindowInsets.Type.ime()))
+                }
+                v.onApplyWindowInsets(insets)
+            }
+        }
+
         //设置画面渲染输出回调
         CallbackBridge.setGraphicOutputListener {
             withHandler { onGraphicOutput() }

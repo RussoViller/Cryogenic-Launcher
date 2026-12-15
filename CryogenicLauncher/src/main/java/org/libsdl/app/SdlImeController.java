@@ -106,9 +106,22 @@ final class SdlImeController {
     static boolean requestShow(Source source, int inputType, int x, int y, int w, int h) {
         Log.i(TAG, "IME: show requested by " + source);
         if (source == Source.GAME) {
-            boolean sameInteraction = mTextInputActive
+            /*
+             * O teclado só abre sozinho quando o jogo ABRE um campo de texto (sessão nova).
+             * Com a sessão já aberta, um novo pedido do jogo é o SDL "restaurando" o teclado
+             * (Android_RestoreScreenKeyboard, chamado quando a superfície do jogo muda de tamanho —
+             * o que acontece justamente quando o teclado fecha). Era isso que reabria o teclado
+             * logo depois de o jogador fechar. Para abrir de novo: tocar em outro campo/tela do
+             * jogo (nova sessão) ou o botão de teclado do Launcher.
+             */
+            boolean newSession = !mTextInputActive;
+            boolean sameInteraction = !newSession
                     || System.currentTimeMillis() - mGameHideAt < SAME_INTERACTION_MS;
             mTextInputActive = true;
+            if (!newSession) {
+                Log.i(TAG, "IME: show by game ignored, text input session already open");
+                return true;
+            }
             if (mUserDismissed && sameInteraction) {
                 //o jogador fechou o teclado: o campo continua recebendo texto, mas o teclado não volta sozinho
                 Log.i(TAG, "IME: show by game ignored, keyboard was dismissed by the player");
