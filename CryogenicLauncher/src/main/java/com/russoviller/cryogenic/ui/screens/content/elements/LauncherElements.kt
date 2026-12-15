@@ -658,7 +658,9 @@ fun Background(
                             modifier = Modifier.fillMaxSize(),
                             refreshTrigger = viewModel.refreshTrigger,
                             volume = AllSettings.videoBackgroundVolume.state / 100f,
-                            useSurfaceView = onSurface
+                            useSurfaceView = onSurface,
+                            //mesma posição na tela de carregamento do jogo (e de volta)
+                            syncFile = com.russoviller.cryogenic.ui.screens.game.mainWallpaperSyncFile()
                         )
                     }
                 }

@@ -28,12 +28,15 @@ import com.russoviller.cryogenic.utils.video.isVideoFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Arquivo com a posição do vídeo do wallpaper principal, lido pelo Launcher e pelo jogo. */
+fun mainWallpaperSyncFile(): java.io.File = java.io.File(PathManager.DIR_CACHE, "main_wallpaper_sync")
+
 private enum class LoadingWallpaperKind { Unknown, Image, Video, Default }
 
 /**
  * Tela de carregamento do jogo: mostra o wallpaper principal da tela inicial (imagem, GIF ou
- * vídeo; sem wallpaper próprio, o padrão do Launcher) até o jogo desenhar o primeiro quadro, em
- * vez da tela preta. Some com um fade e sai da composição (não pesa durante o jogo).
+ * vídeo com som, continuando do ponto em que parou na tela inicial; sem wallpaper próprio, o
+ * padrão do Launcher) até o jogo desenhar o primeiro quadro, em vez da tela preta. Some com um fade e sai da composição (não pesa durante o jogo).
  */
 @Composable
 fun GameLoadingWallpaper(
@@ -81,8 +84,10 @@ fun GameLoadingWallpaper(
                 LoadingWallpaperKind.Video -> VideoPlayer(
                     videoUri = android.net.Uri.fromFile(file),
                     modifier = Modifier.fillMaxSize(),
-                    muted = true,
-                    volume = 0f
+                    muted = false,
+                    //mesmo volume e mesma posição do wallpaper da tela inicial
+                    volume = com.russoviller.cryogenic.setting.AllSettings.videoBackgroundVolume.state / 100f,
+                    syncFile = mainWallpaperSyncFile()
                 )
                 else -> Image(
                     modifier = Modifier.fillMaxSize(),

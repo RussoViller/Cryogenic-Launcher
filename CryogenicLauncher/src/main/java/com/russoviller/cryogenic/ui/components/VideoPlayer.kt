@@ -72,7 +72,13 @@ fun VideoPlayer(
      * Continua o vídeo de onde estava quando este player é recriado com a mesma chave (ex.: os
      * wallpapers da tela inicial ao entrar/sair do modo descanso), em vez de voltar ao início.
      */
-    resumeKey: String? = null
+    resumeKey: String? = null,
+    /**
+     * Sincroniza a posição do vídeo com outro processo (tela inicial do Launcher <-> tela de
+     * carregamento do jogo): ao sair da tela grava onde parou; ao abrir/voltar continua dali se o
+     * outro lado gravou depois.
+     */
+    syncFile: java.io.File? = null
 ) {
     val context = LocalContext.current
     val player = remember {
@@ -116,7 +122,8 @@ fun VideoPlayer(
 
     LaunchedEffect(videoUri, refreshTrigger) {
         val mediaItem = MediaItem.fromUri(videoUri)
-        val start = resumeKey?.let { VideoResume.startPosition(it, player) }
+        val start = syncFile?.let { VideoSync.read(it, videoUri, 0L) }
+            ?: resumeKey?.let { VideoResume.startPosition(it, player) }
         if (start != null) player.setMediaItem(mediaItem, start) else player.setMediaItem(mediaItem)
         player.prepare()
     }
@@ -154,6 +161,7 @@ fun VideoPlayer(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    val syncState = remember { VideoSync.State() }
     val currentAutoPlayState = androidx.compose.runtime.rememberUpdatedState(autoPlay)
 
     //Se o decodificador der erro (ex.: o sistema tomou o decodificador de vídeo enquanto o jogo
@@ -194,11 +202,18 @@ fun VideoPlayer(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> {
+                    //o outro processo (jogo/Launcher) tocou o mesmo vídeo depois: continua de onde ele parou
+                    if (syncFile != null && player.mediaItemCount > 0) {
+                        VideoSync.read(syncFile, videoUri, syncState.lastWrite)?.let { player.seekTo(it) }
+                    }
                     //Volta do segundo plano: recria o decodificador e continua de onde parou
                     if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
                         player.prepare()
                     }
                     player.playWhenReady = currentAutoPlayState.value
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    if (syncFile != null) syncState.lastWrite = VideoSync.write(syncFile, videoUri, player)
                 }
                 Lifecycle.Event.ON_STOP -> {
                     //Em segundo plano (ex.: jogando) solta o decodificador de vídeo e o buffer,
@@ -239,6 +254,13 @@ fun VideoPlayer(
         factory = { playerView },
         modifier = modifier.fillMaxSize()
     )
+
+    //declarado por último: no descarte roda antes do stop() acima, com a posição ainda válida
+    if (syncFile != null) {
+        DisposableEffect(player, syncFile) {
+            onDispose { syncState.lastWrite = VideoSync.write(syncFile, videoUri, player) }
+        }
+    }
 }
 
 /**
@@ -288,4 +310,38 @@ private object VideoResume {
             if (list.isEmpty()) live.remove(key)
         }
     }
+}
+
+/**
+ * Posição do wallpaper compartilhada entre o Launcher e o processo do jogo por um arquivo pequeno
+ * (uri, posição, horário e quem gravou). Só vale para o mesmo vídeo.
+ */
+internal object VideoSync {
+    class State { var lastWrite = 0L }
+
+    fun write(file: java.io.File, uri: Uri, player: ExoPlayer): Long {
+        if (player.mediaItemCount == 0) return 0L
+        val now = System.currentTimeMillis()
+        runCatching {
+            file.parentFile?.mkdirs()
+            val tmp = java.io.File(file.parentFile, file.name + ".tmp")
+            tmp.writeText("$uri\n${player.currentPosition}\n$now\n${android.os.Process.myPid()}")
+            if (!tmp.renameTo(file)) {
+                file.writeText(tmp.readText())
+                tmp.delete()
+            }
+        }
+        return now
+    }
+
+    /** Posição gravada pelo OUTRO processo depois de [after]; null se não houver. */
+    fun read(file: java.io.File, uri: Uri, after: Long): Long? = runCatching {
+        if (!file.isFile) return@runCatching null
+        val lines = file.readLines()
+        if (lines.size < 4 || lines[0] != uri.toString()) return@runCatching null
+        val pos = lines[1].toLong()
+        val at = lines[2].toLong()
+        val pid = lines[3].toInt()
+        if (pid == android.os.Process.myPid() || at <= after) null else pos.coerceAtLeast(0L)
+    }.getOrNull()
 }
