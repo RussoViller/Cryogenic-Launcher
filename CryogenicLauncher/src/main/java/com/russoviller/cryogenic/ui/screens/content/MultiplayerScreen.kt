@@ -2,6 +2,9 @@
  * Zalith Launcher 2
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
  *
+ * Modified by RussoViller for Cryogenic Launcher (unofficial modified version):
+ * the multiplayer screen was redesigned (control deck + numbered step guide).
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
@@ -18,26 +21,40 @@
 
 package com.russoviller.cryogenic.ui.screens.content
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.ScrollState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,9 +62,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.notification.NotificationManager
 import com.russoviller.cryogenic.path.PathManager
@@ -57,26 +83,27 @@ import com.russoviller.cryogenic.terracotta.Terracotta
 import com.russoviller.cryogenic.terracotta.TerracottaPrefs
 import com.russoviller.cryogenic.ui.androidText
 import com.russoviller.cryogenic.ui.base.BaseScreen
-import com.russoviller.cryogenic.ui.components.AnimatedDirection
-import com.russoviller.cryogenic.ui.components.AnimatedRow
-import com.russoviller.cryogenic.ui.components.BackgroundCard
-import com.russoviller.cryogenic.ui.components.MarqueeText
+import com.russoviller.cryogenic.ui.components.CryoActionTile
+import com.russoviller.cryogenic.ui.components.CryoGlassColors
+import com.russoviller.cryogenic.ui.components.CryoSegmentedTabs
+import com.russoviller.cryogenic.ui.components.CryoToggleTile
 import com.russoviller.cryogenic.ui.components.NotificationCheck
 import com.russoviller.cryogenic.ui.components.OwnOutlinedTextField
 import com.russoviller.cryogenic.ui.components.SimpleAlertDialog
-import com.russoviller.cryogenic.ui.components.animated
-import com.russoviller.cryogenic.ui.components.influencedByBackgroundColor
+import com.russoviller.cryogenic.ui.components.UltraChip
+import com.russoviller.cryogenic.ui.components.UltraHeader
+import com.russoviller.cryogenic.ui.components.cryoBackground
+import com.russoviller.cryogenic.ui.components.cryoGlass
+import com.russoviller.cryogenic.ui.components.cryoGlassShape
+import com.russoviller.cryogenic.ui.components.cryoGradient
 import com.russoviller.cryogenic.ui.components.verticalScrollWithBar
 import com.russoviller.cryogenic.ui.screens.NormalNavKey
-import com.russoviller.cryogenic.ui.screens.content.settings.layouts.CardPosition
-import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SettingsCard
-import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SettingsCardColumn
-import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SwitchSettingsCard
-import com.russoviller.cryogenic.ui.theme.cardTitleColor
 import com.russoviller.cryogenic.utils.file.shareFile
 import com.russoviller.cryogenic.viewmodel.EventViewModel
 import com.russoviller.cryogenic.viewmodel.ScreenBackStackViewModel
 import com.russoviller.cryogenic.viewmodel.sendToast
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun MultiplayerScreen(
@@ -89,37 +116,32 @@ fun MultiplayerScreen(
         screenKey = NormalNavKey.Multiplayer,
         currentKey = backScreenViewModel.mainScreen.currentKey
     ) { isVisible ->
-        AnimatedRow(
-            modifier = Modifier.fillMaxSize(),
-            isVisible = isVisible,
-            stagger = false, //同时进行
+        if (!isVisible) return@BaseScreen
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 8.dp, end = 12.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            AnimatedItem { ctx ->
-                TutorialMenu(
-                    modifier = Modifier
-                        .weight(0.5f)
-                        .animated(ctx, from = AnimatedDirection.Left)
-                        .padding(start = 12.dp)
-                )
-            }
-
-            AnimatedItem { ctx ->
-                MainMenu(
-                    modifier = Modifier
-                        .weight(0.5f)
-                        .animated(ctx, from = AnimatedDirection.Right)
-                        .padding(end = 12.dp),
-                    eventViewModel = eventViewModel,
-                    onShareLogs = {
-                        val logFile = PathManager.FILE_TERRACOTTA_LOG
-                        if (logFile.exists()) {
-                            shareFile(context, logFile)
-                        } else {
-                            eventViewModel.sendToast(androidText(R.string.terracotta_export_log_share_null))
-                        }
+            ControlDeck(
+                modifier = Modifier
+                    .weight(0.44f)
+                    .fillMaxHeight(),
+                eventViewModel = eventViewModel,
+                onShareLogs = {
+                    val logFile = PathManager.FILE_TERRACOTTA_LOG
+                    if (logFile.exists()) {
+                        shareFile(context, logFile)
+                    } else {
+                        eventViewModel.sendToast(androidText(R.string.terracotta_export_log_share_null))
                     }
-                )
-            }
+                }
+            )
+            GuidePanel(
+                modifier = Modifier
+                    .weight(0.56f)
+                    .fillMaxHeight()
+            )
         }
     }
 }
@@ -127,7 +149,7 @@ fun MultiplayerScreen(
 private sealed interface MultiplayerOperation {
     data object None : MultiplayerOperation
     data object Notice : MultiplayerOperation
-    /** 没有通知权限，提醒用户 */
+    /** Sem permissão de notificação: avisa o jogador */
     data object WarningNotification : MultiplayerOperation
 }
 
@@ -152,25 +174,19 @@ private fun MultiplayerOperation(
         is MultiplayerOperation.WarningNotification -> {
             NotificationCheck(
                 text = stringResource(R.string.notification_data_terracotta_message),
-                onGranted = {
-                    onChange(MultiplayerOperation.None)
-                },
-                onIgnore = {
-                    onChange(MultiplayerOperation.None)
-                },
-                onDismiss = {
-                    onChange(MultiplayerOperation.None)
-                }
+                onGranted = { onChange(MultiplayerOperation.None) },
+                onIgnore = { onChange(MultiplayerOperation.None) },
+                onDismiss = { onChange(MultiplayerOperation.None) }
             )
         }
     }
 }
 
 /**
- * 主菜单：所有主要操作都在这里
+ * Painel de controle: emblema animado com o estado, a chave principal, servidores próprios e ações.
  */
 @Composable
-private fun MainMenu(
+internal fun ControlDeck(
     modifier: Modifier = Modifier,
     eventViewModel: EventViewModel,
     onShareLogs: () -> Unit
@@ -195,302 +211,453 @@ private fun MainMenu(
         }
     )
 
+    val enabled = AllSettings.enableTerracotta.state
+    val scroll = rememberScrollState()
     Column(
         modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .cryoGlass(shape = cryoGlassShape(24.dp), cornerRadius = 24.dp)
+            .verticalScrollWithBar(scroll)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-//        //关于地区的警告
-//        BackgroundCard(
-//            modifier = Modifier.fillMaxWidth(),
-//            colors = CardDefaults.cardColors().copy(
-//                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-//                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-//            ),
-//            shape = MaterialTheme.shapes.extraLarge
-//        ) {
-//            Text(
-//                modifier = Modifier.padding(all = 16.dp),
-//                text = stringResource(R.string.terracotta_warning_region),
-//                style = MaterialTheme.typography.titleSmall
-//            )
-//        }
-
-        //多人联机设置菜单
-        SettingsCardColumn(
-            modifier = Modifier.fillMaxWidth()
+        UltraHeader(
+            icon = R.drawable.ic_cryo_multiplayer,
+            kicker = "CRYO // MULTIPLAYER",
+            title = stringResource(R.string.terracotta)
         ) {
-            //启用多人联机
-            SwitchSettingsCard(
-                modifier = Modifier.fillMaxWidth(),
-                position = CardPosition.Top,
-                unit = AllSettings.enableTerracotta,
-                title = stringResource(R.string.terracotta_enable),
-                verticalAlignment = Alignment.CenterVertically,
-                onCheckedChange = { value ->
-                    if (value) {
-                        when {
-                            TerracottaPrefs.noticeVersion < Terracotta.TERRACOTTA_USER_NOTICE_VERSION -> {
-                                //未阅读公告
-                                operation = MultiplayerOperation.Notice
-                            }
-                            !NotificationManager.checkNotificationEnabled(context) -> {
-                                operation = MultiplayerOperation.WarningNotification
-                            }
+            UltraChip(text = if (enabled) "ON" else "OFF", solid = enabled)
+        }
+
+        //emblema: três jogadores num círculo, com anéis que pulsam quando o multiplayer está ligado
+        LinkEmblem(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(118.dp),
+            active = enabled
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+        ) {
+            UltraChip(text = "P2P")
+            UltraChip(text = "EasyTier", accent = CryoGlassColors.Aurora)
+            UltraChip(text = "Terracotta")
+        }
+
+        CryoToggleTile(
+            modifier = Modifier.fillMaxWidth(),
+            iconRes = R.drawable.ic_cryo_multiplayer,
+            title = stringResource(R.string.terracotta_enable),
+            checked = enabled,
+            onCheckedChange = { value ->
+                AllSettings.enableTerracotta.save(value)
+                if (value) {
+                    when {
+                        //ainda não leu o aviso
+                        TerracottaPrefs.noticeVersion < Terracotta.TERRACOTTA_USER_NOTICE_VERSION -> {
+                            operation = MultiplayerOperation.Notice
+                        }
+                        !NotificationManager.checkNotificationEnabled(context) -> {
+                            operation = MultiplayerOperation.WarningNotification
                         }
                     }
                 }
-            )
+            }
+        )
 
-            // 自定义服务器节点
-            SwitchSettingsCard(
+        //servidores (nós EasyTier) próprios
+        val nodes = AllSettings.enableTerracottaNodes.state
+        CryoToggleTile(
+            modifier = Modifier.fillMaxWidth(),
+            iconRes = R.drawable.ic_dns_outlined,
+            title = stringResource(R.string.terracotta_custom_note_list),
+            checked = nodes,
+            enabled = enabled,
+            onCheckedChange = { AllSettings.enableTerracottaNodes.save(it) }
+        )
+        AnimatedVisibility(visible = enabled && nodes) {
+            OwnOutlinedTextField(
                 modifier = Modifier.fillMaxWidth(),
-                position = CardPosition.Middle,
-                unit = AllSettings.enableTerracottaNodes,
-                title = stringResource(R.string.terracotta_custom_note_list),
-                verticalAlignment = Alignment.CenterVertically,
-                enabled = AllSettings.enableTerracotta.state,
-                columnLayout = {
-                    AnimatedVisibility(
-                        visible = AllSettings.enableTerracotta.state && AllSettings.enableTerracottaNodes.state,
+                value = AllSettings.terracottaNodes.state,
+                onValueChange = { AllSettings.terracottaNodes.save(it) },
+                label = { Text(text = stringResource(R.string.terracotta_custom_note_list_hint)) },
+                textStyle = MaterialTheme.typography.labelMedium,
+                singleLine = true,
+                shape = RoundedCornerShape(18.dp)
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CryoActionTile(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                iconRes = R.drawable.ic_share_filled,
+                title = stringResource(R.string.terracotta_export_log_share),
+                enabled = enabled,
+                onClick = onShareLogs
+            )
+            CryoActionTile(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                iconRes = R.drawable.ic_link,
+                title = stringResource(R.string.terracotta_easytier),
+                onClick = { eventViewModel.sendEvent(EventViewModel.Event.OpenLink(URL_EASYTIER)) }
+            )
+        }
+    }
+}
+
+/**
+ * Emblema da conexão: o ícone de três jogadores num orbe com degradê, três satélites girando numa
+ * órbita e ondas saindo do centro (paradas e apagadas com o multiplayer desligado).
+ */
+@Composable
+private fun LinkEmblem(modifier: Modifier, active: Boolean) {
+    val transition = rememberInfiniteTransition(label = "mpEmblem")
+    val spin by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing)),
+        label = "spin"
+    )
+    val wave by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
+        label = "wave"
+    )
+    val ice = CryoGlassColors.Ice
+    val aurora = CryoGlassColors.Aurora
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val c = center
+            val orb = 30.dp.toPx()
+            val orbit = size.height * 0.44f
+            val k = if (active) 1f else 0.35f
+            //ondas
+            if (active) {
+                for (i in 0 until 2) {
+                    val p = (wave + i * 0.5f) % 1f
+                    drawCircle(
+                        color = ice.copy(alpha = (1f - p) * 0.45f),
+                        radius = orb + (orbit - orb) * p,
+                        center = c,
+                        style = Stroke(width = 1.5.dp.toPx())
+                    )
+                }
+            }
+            //órbita tracejada em pontos
+            val dots = 36
+            for (i in 0 until dots) {
+                val a = Math.toRadians((i * 360f / dots + spin * 0.25f).toDouble())
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.22f * k),
+                    radius = 1.2.dp.toPx(),
+                    center = Offset(c.x + cos(a).toFloat() * orbit, c.y + sin(a).toFloat() * orbit)
+                )
+            }
+            //satélites (os jogadores conectados)
+            for (i in 0 until 3) {
+                val a = Math.toRadians((spin + i * 120f).toDouble())
+                val p = Offset(c.x + cos(a).toFloat() * orbit, c.y + sin(a).toFloat() * orbit)
+                val col = if (i == 1) aurora else ice
+                drawCircle(
+                    brush = Brush.radialGradient(listOf(col.copy(alpha = 0.55f * k), Color.Transparent), center = p, radius = 11.dp.toPx()),
+                    radius = 11.dp.toPx(),
+                    center = p
+                )
+                drawCircle(color = Color.White.copy(alpha = 0.95f * k), radius = 3.5.dp.toPx(), center = p)
+                //linha de ligação até o centro
+                drawLine(
+                    brush = Brush.linearGradient(listOf(col.copy(alpha = 0.5f * k), Color.Transparent), start = p, end = c),
+                    start = p,
+                    end = c,
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+            //halo do orbe
+            drawCircle(
+                brush = Brush.radialGradient(listOf(ice.copy(alpha = 0.5f * k), Color.Transparent), center = c, radius = orb * 1.9f),
+                radius = orb * 1.9f,
+                center = c
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(60.dp)
+                .clip(CircleShape)
+                .then(
+                    if (active) Modifier.cryoBackground(cryoGradient())
+                    else Modifier
+                        .background(CryoGlassColors.Deep.copy(alpha = 0.7f))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.45f), CircleShape)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                modifier = Modifier.size(34.dp),
+                painter = painterResource(R.drawable.ic_cryo_multiplayer),
+                contentDescription = null,
+                tint = if (active) CryoGlassColors.Deep else CryoGlassColors.Ice
+            )
+        }
+    }
+}
+
+/** Remove o "- " do começo das linhas do tutorial (aqui viram passos numerados). */
+private fun String.stepText(): String = trim().removePrefix("-").trim()
+
+/**
+ * Guia: abas em pílula (Criar sala / Entrar numa sala / Aviso) e o conteúdo em passos numerados
+ * ligados por uma linha, com as notas num quadro separado.
+ */
+@Composable
+internal fun GuidePanel(modifier: Modifier = Modifier) {
+    var tab by remember { mutableIntStateOf(0) }
+    Column(
+        modifier = modifier
+            .cryoGlass(shape = cryoGlassShape(24.dp), cornerRadius = 24.dp)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        CryoSegmentedTabs(
+            titles = listOf(
+                stringResource(R.string.terracotta_tutorial_host_tab),
+                stringResource(R.string.terracotta_tutorial_guest_tab),
+                stringResource(R.string.terracotta_confirm_title)
+            ),
+            selected = tab,
+            onSelect = { tab = it }
+        )
+        AnimatedContent(
+            targetState = tab,
+            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+            label = "mpGuide",
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) { page ->
+            val scroll = rememberScrollState()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScrollWithBar(scroll),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                when (page) {
+                    0 -> {
+                        GuideKicker("01 // " + stringResource(R.string.terracotta_tutorial_host_tip).trimEnd(':'))
+                        StepList(
+                            listOf(
+                                stringResource(R.string.terracotta_tutorial_step_enable_multiplayer),
+                                stringResource(R.string.terracotta_tutorial_step_open_multiplayer_menu),
+                                stringResource(R.string.terracotta_tutorial_host_step_become_host),
+                                stringResource(R.string.terracotta_tutorial_host_step_open_lan),
+                                stringResource(R.string.terracotta_tutorial_step_vpn_permission),
+                                stringResource(R.string.terracotta_tutorial_host_step_copy_invite),
+                                stringResource(R.string.terracotta_tutorial_host_step_send_invite)
+                            )
+                        )
+                        NotesBox(
+                            listOf(
+                                stringResource(R.string.terracotta_tutorial_step_offline_account_support),
+                                stringResource(R.string.terracotta_tutorial_step_interoperability)
+                            )
+                        )
+                    }
+                    1 -> {
+                        GuideKicker("02 // " + stringResource(R.string.terracotta_tutorial_guest_tip).trimEnd(':'))
+                        StepList(
+                            listOf(
+                                stringResource(R.string.terracotta_tutorial_step_enable_multiplayer),
+                                stringResource(R.string.terracotta_tutorial_step_open_multiplayer_menu),
+                                stringResource(R.string.terracotta_tutorial_guest_step_become_guest),
+                                stringResource(R.string.terracotta_tutorial_step_vpn_permission),
+                                stringResource(R.string.terracotta_tutorial_guest_step_join_room)
+                            )
+                        )
+                        NotesBox(
+                            listOf(
+                                stringResource(R.string.terracotta_tutorial_step_offline_account_support),
+                                stringResource(R.string.terracotta_tutorial_step_interoperability),
+                                stringResource(R.string.terracotta_tutorial_guest_step_alternate_server)
+                            )
+                        )
+                    }
+                    else -> {
+                        GuideKicker("03 // " + stringResource(R.string.terracotta_confirm_title))
+                        NoticeTile(R.drawable.ic_description_outlined, stringResource(R.string.terracotta_confirm_software))
+                        NoticeTile(R.drawable.ic_public, stringResource(R.string.terracotta_confirm_p2p))
+                        NoticeTile(R.drawable.ic_warning_outlined, stringResource(R.string.terracotta_confirm_law))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuideKicker(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 2.sp, shadow = null),
+            fontWeight = FontWeight.Bold,
+            color = CryoGlassColors.Ice,
+            maxLines = 1
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(Brush.horizontalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.5f), Color.Transparent)))
+        )
+    }
+}
+
+/** Passos numerados: número num círculo com degradê e uma linha ligando um passo ao próximo. */
+@Composable
+private fun StepList(steps: List<String>) {
+    Column {
+        steps.forEachIndexed { index, raw ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .width(30.dp)
+                        .fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .cryoBackground(cryoGradient()),
+                        contentAlignment = Alignment.Center
                     ) {
-                        OwnOutlinedTextField(
-                            modifier = Modifier.fillMaxWidth(),
-                            value = AllSettings.terracottaNodes.state,
-                            onValueChange = { value ->
-                                AllSettings.terracottaNodes.save(value)
-                            },
-                            label = {
-                                Text(text = stringResource(R.string.terracotta_custom_note_list_hint))
-                            },
-                            textStyle = MaterialTheme.typography.labelMedium,
-                            singleLine = true,
-                            shape = MaterialTheme.shapes.large,
+                        Text(
+                            text = "${index + 1}",
+                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace, shadow = null),
+                            fontWeight = FontWeight.Black,
+                            color = CryoGlassColors.Deep
+                        )
+                    }
+                    if (index < steps.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.dp)
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .background(Brush.verticalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.7f), CryoGlassColors.Aurora.copy(alpha = 0.25f))))
                         )
                     }
                 }
-            )
-
-            val terracottaEnabled = AllSettings.enableTerracotta.state
-
-            //分享联机核心日志
-            SettingsCard(
-                modifier = Modifier.fillMaxWidth(),
-                position = CardPosition.Middle,
-                title = stringResource(R.string.terracotta_export_log_share),
-                innerPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),
-                onClick = onShareLogs,
-                enabled = terracottaEnabled
-            )
-
-            //关于 EasyTier
-            SettingsCard(
-                modifier = Modifier.fillMaxWidth(),
-                position = CardPosition.Bottom,
-                title = stringResource(R.string.terracotta_easytier),
-                innerPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),
-                onClick = {
-                    eventViewModel.sendEvent(EventViewModel.Event.OpenLink(URL_EASYTIER))
-                }
-            )
-        }
-    }
-}
-
-/**
- * 教程Tab分区
- * @param text 板块标题字符串资源
- */
-private data class TabItem(
-    val text: Int
-)
-
-/**
- * 教程菜单
- */
-@Composable
-private fun TutorialMenu(
-    modifier: Modifier = Modifier
-) {
-    BackgroundCard(
-        modifier = modifier
-            .fillMaxHeight()
-            .padding(vertical = 12.dp),
-        shape = MaterialTheme.shapes.extraLarge
-    ) {
-        val tabs = remember {
-            listOf(
-                TabItem(R.string.terracotta_confirm_title),
-                TabItem(R.string.terracotta_tutorial_host_tab),
-                TabItem(R.string.terracotta_tutorial_guest_tab)
-            )
-        }
-
-        val pagerState = rememberPagerState(pageCount = { tabs.size })
-        var selectedTabIndex by remember { mutableIntStateOf(0) }
-
-        LaunchedEffect(selectedTabIndex) {
-            pagerState.animateScrollToPage(selectedTabIndex)
-        }
-
-        //顶贴标签栏
-        SecondaryTabRow(
-            containerColor = influencedByBackgroundColor(
-                color = cardTitleColor(),
-                influencedAlpha = 0.5f * (AllSettings.launcherBackgroundOpacity.state.toFloat() / 100f)
-            ),
-            selectedTabIndex = selectedTabIndex
-        ) {
-            tabs.forEachIndexed { index, item ->
-                Tab(
-                    selected = index == selectedTabIndex,
-                    onClick = {
-                        selectedTabIndex = index
-                    },
-                    text = {
-                        MarqueeText(text = stringResource(item.text))
-                    }
+                Text(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = 5.dp, bottom = if (index < steps.lastIndex) 14.dp else 2.dp),
+                    text = raw.stepText(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White
                 )
             }
         }
+    }
+}
 
-        HorizontalPager(
-            state = pagerState,
-            userScrollEnabled = false,
-            modifier = Modifier.fillMaxWidth()
-        ) { page ->
-            when(page) {
-                0 -> {
-                    //用户须知
-                    SingleTitleColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        title = stringResource(R.string.terracotta_confirm_title),
-                        text = {
-                            BodyText(stringResource(R.string.terracotta_confirm_software))
-                            BodyText(stringResource(R.string.terracotta_confirm_p2p))
-                            BodyText(stringResource(R.string.terracotta_confirm_law))
-                        }
-                    )
-                }
-                1 -> {
-                    //房主教程
-                    DoubleTitleColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        firstTitle = stringResource(R.string.terracotta_tutorial_host_tip),
-                        firstText = {
-                            BodyText(stringResource(R.string.terracotta_tutorial_step_enable_multiplayer))
-                            BodyText(stringResource(R.string.terracotta_tutorial_step_open_multiplayer_menu))
-                            BodyText(stringResource(R.string.terracotta_tutorial_host_step_become_host))
-                            BodyText(stringResource(R.string.terracotta_tutorial_host_step_open_lan))
-                            BodyText(stringResource(R.string.terracotta_tutorial_step_vpn_permission))
-                            BodyText(stringResource(R.string.terracotta_tutorial_host_step_copy_invite))
-                            BodyText(stringResource(R.string.terracotta_tutorial_host_step_send_invite))
-                        },
-                        secondTitle = stringResource(R.string.terracotta_tutorial_note_title),
-                        secondText = {
-                            BodyText(stringResource(R.string.terracotta_tutorial_step_offline_account_support))
-                            BodyText(stringResource(R.string.terracotta_tutorial_step_interoperability))
-                        }
-                    )
-                }
-                2 -> {
-                    //房客教程
-                    DoubleTitleColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        firstTitle = stringResource(R.string.terracotta_tutorial_guest_tip),
-                        firstText = {
-                            BodyText(stringResource(R.string.terracotta_tutorial_step_enable_multiplayer))
-                            BodyText(stringResource(R.string.terracotta_tutorial_step_open_multiplayer_menu))
-                            BodyText(stringResource(R.string.terracotta_tutorial_guest_step_become_guest))
-                            BodyText(stringResource(R.string.terracotta_tutorial_step_vpn_permission))
-                            BodyText(stringResource(R.string.terracotta_tutorial_guest_step_join_room))
-                        },
-                        secondTitle = stringResource(R.string.terracotta_tutorial_note_title),
-                        secondText = {
-                            BodyText(stringResource(R.string.terracotta_tutorial_step_offline_account_support))
-                            BodyText(stringResource(R.string.terracotta_tutorial_step_interoperability))
-                            BodyText(stringResource(R.string.terracotta_tutorial_guest_step_alternate_server))
-                        }
-                    )
-                }
+/** Quadro de notas: ícone de informação e os itens com marcador de gelo. */
+@Composable
+private fun NotesBox(notes: List<String>) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(CryoGlassColors.Aurora.copy(alpha = 0.16f), CryoGlassColors.Ice.copy(alpha = 0.06f))))
+            .border(1.dp, CryoGlassColors.Aurora.copy(alpha = 0.45f), shape)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(
+                modifier = Modifier.size(18.dp),
+                painter = painterResource(R.drawable.ic_info_outlined),
+                contentDescription = null,
+                tint = CryoGlassColors.Aurora
+            )
+            Text(
+                text = stringResource(R.string.terracotta_tutorial_note_title).trimEnd(':'),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Black,
+                color = Color.White
+            )
+        }
+        notes.forEach { note ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 7.dp)
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(CryoGlassColors.Ice)
+                )
+                Text(
+                    modifier = Modifier.weight(1f),
+                    text = note.stepText(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CryoGlassColors.Frost
+                )
             }
         }
     }
 }
 
-/**
- * 单标题文本Column，标题+正文的布局
- */
+/** Item do aviso: ícone num quadradinho arredondado e o texto. */
 @Composable
-private fun SingleTitleColumn(
-    modifier: Modifier = Modifier,
-    title: String,
-    text: @Composable ColumnScope.() -> Unit,
-    scrollState: ScrollState = rememberScrollState()
-) {
-    TitleTextLayout(
-        modifier = modifier
-            .verticalScrollWithBar(scrollState)
-            .padding(all = 16.dp),
-        title = title,
-        text = text
-    )
-}
-
-/**
- * 双标题文本Column，第一个标题+文本+第二个标题+文本
- */
-@Composable
-private fun DoubleTitleColumn(
-    modifier: Modifier = Modifier,
-    firstTitle: String,
-    secondTitle: String,
-    firstText: @Composable ColumnScope.() -> Unit,
-    secondText: @Composable ColumnScope.() -> Unit,
-    scrollState: ScrollState = rememberScrollState()
-) {
-    Column(
-        modifier = modifier
-            .verticalScrollWithBar(scrollState)
-            .padding(all = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+private fun NoticeTile(icon: Int, text: String) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.3f), shape)
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TitleTextLayout(firstTitle, firstText)
-        TitleTextLayout(secondTitle, secondText)
-    }
-}
-
-@Composable
-private fun TitleTextLayout(
-    title: String,
-    text: @Composable ColumnScope.() -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .cryoBackground(cryoGradient()),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                modifier = Modifier.size(18.dp),
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = CryoGlassColors.Deep
+            )
+        }
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 2.dp),
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White
         )
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            content = text
-        )
+        Spacer(Modifier.width(0.dp))
     }
-}
-
-@Composable
-private fun BodyText(
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        modifier = modifier,
-        text = text,
-        style = MaterialTheme.typography.bodySmall
-    )
 }

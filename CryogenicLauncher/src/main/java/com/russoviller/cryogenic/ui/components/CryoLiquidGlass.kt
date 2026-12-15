@@ -364,7 +364,10 @@ half4 main(float2 p) {
     half glow = half(rim * (lit * lit * 0.42 + back * back * 0.16));
     col.rgb = col.rgb + half3(glow) * col.a + half3(glow * 0.35);
     col.a = max(col.a, glow);
-    return col;
+    // fora do retângulo arredondado não desenha nada (borda suavizada em 1 px): sem isso os cantos
+    // mostravam um quadrado reto e bem transparente (fundo refratado + brilho da borda)
+    half cover = half(clamp(0.5 - d, 0.0, 1.0));
+    return col * cover;
 }
 """
 
