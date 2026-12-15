@@ -2856,6 +2856,8 @@
     <string name="cryo_cmods_status_running">実行中</string>
     <string name="cryo_cmods_status_game">有効 · ゲーム内で動作</string>
     <string name="cryo_cmods_game_note">このModはゲーム内でも動作します：ゲームの上に描画し、キーを押し、チャットに入力し、ゲームログを読むことができます。</string>
+    <string name="cryo_cmods_cap_client">クライアント</string>
+    <string name="cryo_cmods_client_note">このModはMinecraft Java内（クライアント側）でも動作します：どのバージョン・ローダーでも、ゲームの読み取りと変更、ゲームメソッドのフック、ゲーム上への描画ができます。</string>
     <string name="cryo_cmods_args_note">ゲーム起動に追加：%1$s</string>
     <string name="cryo_cmods_copy">コピー</string>
     <string name="cryo_cmods_clear">クリア</string>

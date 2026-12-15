@@ -2856,6 +2856,8 @@
     <string name="cryo_cmods_status_running">Rodando</string>
     <string name="cryo_cmods_status_game">Ativado · roda no jogo</string>
     <string name="cryo_cmods_game_note">Este mod também roda dentro do jogo: pode desenhar por cima do jogo, apertar teclas, escrever no chat e ler o log do jogo.</string>
+    <string name="cryo_cmods_cap_client">Client</string>
+    <string name="cryo_cmods_client_note">Este mod também roda dentro do Minecraft Java (lado cliente): pode ler e mudar o jogo, interceptar métodos do jogo e desenhar por cima, em qualquer versão e loader.</string>
     <string name="cryo_cmods_args_note">Adiciona na abertura do jogo: %1$s</string>
     <string name="cryo_cmods_copy">Copiar</string>
     <string name="cryo_cmods_clear">Limpar</string>

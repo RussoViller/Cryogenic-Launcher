@@ -2885,6 +2885,8 @@
     <string name="cryo_cmods_status_running">Running</string>
     <string name="cryo_cmods_status_game">Enabled · runs in game</string>
     <string name="cryo_cmods_game_note">This mod also runs inside the game: it can draw over the game, press keys, type in the chat and read the game log.</string>
+    <string name="cryo_cmods_cap_client">Client</string>
+    <string name="cryo_cmods_client_note">This mod also runs inside Minecraft Java (client side): it can read and change the game, hook game methods and draw over the game, on any version and loader.</string>
     <string name="cryo_cmods_args_note">Adds to the game launch: %1$s</string>
     <string name="cryo_cmods_copy">Copy</string>
     <string name="cryo_cmods_clear">Clear</string>

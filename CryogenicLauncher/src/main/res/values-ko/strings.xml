@@ -2857,6 +2857,8 @@
     <string name="cryo_cmods_status_running">실행 중</string>
     <string name="cryo_cmods_status_game">켜짐 · 게임에서 실행</string>
     <string name="cryo_cmods_game_note">이 모드는 게임 안에서도 실행됩니다: 게임 위에 그리고, 키를 누르고, 채팅을 입력하고, 게임 로그를 읽을 수 있습니다.</string>
+    <string name="cryo_cmods_cap_client">클라이언트</string>
+    <string name="cryo_cmods_client_note">이 모드는 Minecraft Java 안(클라이언트 측)에서도 실행됩니다. 모든 버전과 로더에서 게임을 읽고 바꾸며, 게임 메서드를 후킹하고 게임 위에 그릴 수 있습니다.</string>
     <string name="cryo_cmods_args_note">게임 실행에 추가: %1$s</string>
     <string name="cryo_cmods_copy">복사</string>
     <string name="cryo_cmods_clear">지우기</string>

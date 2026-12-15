@@ -761,6 +761,13 @@ fun GameScreen(
         cursorMode == CURSOR_DISABLED
     }
 
+    //CryoMod pediu para abrir o menu Cryo-Mode (API 4: openMenu)
+    LaunchedEffect(com.russoviller.cryogenic.cmod.CmodMenuOverride.openRequest) {
+        if (com.russoviller.cryogenic.cmod.CmodMenuOverride.openRequest != null && !viewModel.isEditingAny) {
+            viewModel.gameMenuState = MenuState.SHOW
+        }
+    }
+
     //player de música flutuante pediu para abrir o painel "Música"
     LaunchedEffect(CryoMusicUi.openMenuPending) {
         if (CryoMusicUi.openMenuPending) {

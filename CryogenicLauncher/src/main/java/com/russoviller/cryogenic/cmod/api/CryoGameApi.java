@@ -172,4 +172,52 @@ public interface CryoGameApi {
      * Main thread. Destroy it (webView.destroy()) when your widget is hidden if you don't reuse it.
      */
     WebView createWebView(String url);
+
+    // ------------------------------------------------------------------ API 4: client side (Minecraft Java)
+
+    /**
+     * API 4: true when the client side of this mod ("clientMain", running inside Minecraft Java)
+     * is linked with the Launcher.
+     */
+    boolean isClientLinked();
+
+    /**
+     * API 4: names used by the running game, as seen by the client bridge: "named",
+     * "intermediary", "official" or "srg" (null before the link).
+     */
+    String getClientNamespace();
+
+    /** API 4: sends a message to the client side of this mod (CryoClient#addMessageListener). */
+    void sendToClient(String channel, String message);
+
+    /** API 4: messages from the client side of this mod (CryoClient#send). "*" = every channel. */
+    void addClientListener(String channel, CryoClientListener listener);
+
+    void removeClientListener(String channel, CryoClientListener listener);
+
+    /** API 4: hides/shows a drawing layer of the client side (CryoClient#canvas). */
+    void setClientLayerVisible(String layer, boolean visible);
+
+    // ------------------------------------------------------------------ API 4: menus
+
+    /** API 4: a ready-made client style menu (pages, switches, sliders...). Main thread. */
+    CryoClientMenu createClientMenu(String brand, String title);
+
+    /**
+     * API 4: changes the look of the Cryo-Mode menu (layout, colors, corners, label) while this mod
+     * is active. null = back to the Launcher style. When several mods set one, the last wins.
+     */
+    void setMenuStyle(CryoMenuStyle style);
+
+    /**
+     * API 4: replaces the Cryo-Mode menu with your own View (see {@link CryoMenuRenderer}).
+     * null = back to the Launcher menu.
+     */
+    void setMenuRenderer(CryoMenuRenderer renderer);
+
+    /** API 4: the buttons of the Cryo-Mode menu (built-in and from mods). Main thread. */
+    java.util.List<CryoMenuEntry> getMenuEntries();
+
+    /** API 4: opens the Cryo-Mode menu (and, if entryId is not null, that entry). */
+    void openMenu(String entryId);
 }

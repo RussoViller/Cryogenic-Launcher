@@ -2857,6 +2857,8 @@
     <string name="cryo_cmods_status_running">चल रहा है</string>
     <string name="cryo_cmods_status_game">चालू · गेम में चलता है</string>
     <string name="cryo_cmods_game_note">यह मॉड गेम के अंदर भी चलता है: यह गेम के ऊपर ड्रॉ कर सकता है, कीज़ दबा सकता है, चैट में लिख सकता है और गेम लॉग पढ़ सकता है।</string>
+    <string name="cryo_cmods_cap_client">क्लाइंट</string>
+    <string name="cryo_cmods_client_note">यह मॉड Minecraft Java के अंदर (क्लाइंट साइड) भी चलता है: किसी भी वर्ज़न और लोडर पर यह गेम को पढ़ और बदल सकता है, गेम मेथड हुक कर सकता है और गेम के ऊपर ड्रॉ कर सकता है।</string>
     <string name="cryo_cmods_args_note">गेम लॉन्च में जोड़ता है: %1$s</string>
     <string name="cryo_cmods_copy">कॉपी</string>
     <string name="cryo_cmods_clear">साफ़ करें</string>

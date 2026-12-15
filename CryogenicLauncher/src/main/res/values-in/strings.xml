@@ -2856,6 +2856,8 @@
     <string name="cryo_cmods_status_running">Berjalan</string>
     <string name="cryo_cmods_status_game">Aktif · berjalan di game</string>
     <string name="cryo_cmods_game_note">Mod ini juga berjalan di dalam game: bisa menggambar di atas game, menekan tombol, mengetik di chat, dan membaca log game.</string>
+    <string name="cryo_cmods_cap_client">Klien</string>
+    <string name="cryo_cmods_client_note">Mod ini juga berjalan di dalam Minecraft Java (sisi klien): bisa membaca dan mengubah game, menyadap metode game, dan menggambar di atas game, di versi dan loader apa pun.</string>
     <string name="cryo_cmods_args_note">Menambahkan saat game dibuka: %1$s</string>
     <string name="cryo_cmods_copy">Salin</string>
     <string name="cryo_cmods_clear">Bersihkan</string>

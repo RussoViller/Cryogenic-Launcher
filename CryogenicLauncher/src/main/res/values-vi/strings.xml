@@ -2856,6 +2856,8 @@
     <string name="cryo_cmods_status_running">Đang chạy</string>
     <string name="cryo_cmods_status_game">Đã bật · chạy trong game</string>
     <string name="cryo_cmods_game_note">Mod này cũng chạy trong game: có thể vẽ lên màn hình game, bấm phím, gõ vào chat và đọc nhật ký game.</string>
+    <string name="cryo_cmods_cap_client">Client</string>
+    <string name="cryo_cmods_client_note">Mod này cũng chạy bên trong Minecraft Java (phía client): có thể đọc và thay đổi trò chơi, chặn các phương thức của trò chơi và vẽ lên trên, trên mọi phiên bản và trình tải.</string>
     <string name="cryo_cmods_args_note">Thêm vào lúc mở game: %1$s</string>
     <string name="cryo_cmods_copy">Sao chép</string>
     <string name="cryo_cmods_clear">Xóa</string>

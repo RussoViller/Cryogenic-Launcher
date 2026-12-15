@@ -4,7 +4,7 @@
 
 ### A modern, futuristic and gamer-focused Minecraft launcher experience for Android.
 
-**Release:** `r1.9.1` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
+**Release:** `r1.9.5` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
 
 [RussoViller WebPage](https://russoviller.github.io/RussoViller-WebPage/index.html#inicio)
 
@@ -33,6 +33,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **ChunkBase**
 - **Delete Chunks:** erase unwanted chunks from your world to free up space!
 - **Multiplayer (Terracotta):** create or join a room with friends over the internet, right from the in-game menu.
+- **CryoMods API 4:** launcher mods that run inside Minecraft Java like a client (any version and loader), client style menus and a customizable Cryo-Mode menu.
 - **YSM Models:** send Yes Steve Model models straight to your version and organize them in folders!
 - **In-game menu:** music player, ChunkBase, textures and shaders without leaving the game.
 - **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor.
@@ -68,9 +69,9 @@ Other credits: the TikTok live uses **[RootEncoder](https://github.com/pedroSG94
 | Item | Details |
 |---|---|
 | Application | Cryogenic Launcher |
-| Version | `r1.9.1` |
-| APK filename | `CryogenicLauncher-r1.9.1-arm64-v8a.apk/CryogenicLauncher-r1.9.1-armeabi-v7a.apk` |
-| APK filename (IS) | `CryogenicLauncher-r1.9.1-arm64-v8a-IS.apk/CryogenicLauncher-r1.9.1-armeabi-v7a-IS.apk` |
+| Version | `r1.9.5` |
+| APK filename | `CryogenicLauncher-r1.9.5-arm64-v8a.apk/CryogenicLauncher-r1.9.5-armeabi-v7a.apk` |
+| APK filename (IS) | `CryogenicLauncher-r1.9.5-arm64-v8a-IS.apk/CryogenicLauncher-r1.9.5-armeabi-v7a-IS.apk` |
 | Package architecture | ARM64/ARM32 (`arm64-v8a/armeabi-v7a`) |
 | Platform | Android |
 | Project identity | RussoViller |
@@ -91,12 +92,14 @@ Only install APK files from sources you trust.
 
 The full launcher source code is in this repository. Build instructions are in [`BUILDING.md`](BUILDING.md).
 
-**Launcher Mods (.cmod)** add new features to the launcher itself and, with CryoMod API 2, can also act inside the game (overlays over the game, keys and mouse, chat, game log, extra Java/Minecraft arguments). Install them in **Settings › Launcher › Launcher Mods** and use them from the **CryoMods** page.
+**Launcher Mods (.cmod)** add new features to the launcher itself and, with CryoMod API 2, can also act inside the game (overlays over the game, keys and mouse, chat, game log, extra Java/Minecraft arguments). With **CryoMod API 4** a mod can also run **inside Minecraft Java** like a client: read and change the game with the official Mojang names, hook any game method and draw over the game, on any version (1.14.4 to 26.x) and loader (vanilla, Fabric, Quilt, Forge, NeoForge), build client style menus and restyle or replace the in-game Cryo-Mode menu. Install them in **Settings › Launcher › Launcher Mods** and use them from the **CryoMods** page.
 
 - [`CryoMod-Tutorial.txt`](CryoMod-Tutorial.txt): step-by-step guide, API reference and tips, including how to ask an AI to write a mod.
 - [`CryoMod-Example.cmod`](CryoMod-Example.cmod): a ready example to install and study.
 - [`CryoMod-CryoHUD.cmod`](CryoMod-CryoHUD.cmod): API 2 example (in-game HUD, quick command, auto-walk, chat alerts).
+- [`CryoMod-ClientDemo.cmod`](CryoMod-ClientDemo.cmod): API 4 example (client menu, info HUD drawn from inside Minecraft, fullbright, Cryo-Mode style picker).
 - [`cmod-sdk`](cmod-sdk): build script and the example source.
+- Client side API (inside Minecraft Java): [`CryogenicLauncher/bridge-src`](CryogenicLauncher/bridge-src) (CryoBridge source; `build.sh` rebuilds the bundled `CryoBridge.jar`).
 - API: [`CryogenicLauncher/src/main/java/com/russoviller/cryogenic/cmod/api`](CryogenicLauncher/src/main/java/com/russoviller/cryogenic/cmod/api).
 
 ## ⚖️ Licensing
@@ -128,7 +131,7 @@ See [`RVCLapk1.0.md`](RVCLapk1.0.md) (**RVCLapk1.1**) for the full terms.
 
 <div align="center">
 
-**Cryogenic Launcher r1.9.1**
+**Cryogenic Launcher r1.9.5**
 
 *Freeze the limits. Play beyond.*
 

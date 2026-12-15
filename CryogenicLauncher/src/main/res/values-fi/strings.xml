@@ -2857,6 +2857,8 @@
     <string name="cryo_cmods_status_running">Käynnissä</string>
     <string name="cryo_cmods_status_game">Päällä · toimii pelissä</string>
     <string name="cryo_cmods_game_note">Tämä modi toimii myös pelin sisällä: se voi piirtää pelin päälle, painaa näppäimiä, kirjoittaa chattiin ja lukea pelin lokia.</string>
+    <string name="cryo_cmods_cap_client">Asiakas</string>
+    <string name="cryo_cmods_client_note">Tämä modi toimii myös Minecraft Javan sisällä (asiakaspuoli): se voi lukea ja muuttaa peliä, siepata pelin metodeja ja piirtää pelin päälle missä tahansa versiossa ja latausohjelmassa.</string>
     <string name="cryo_cmods_args_note">Lisää pelin käynnistykseen: %1$s</string>
     <string name="cryo_cmods_copy">Kopioi</string>
     <string name="cryo_cmods_clear">Tyhjennä</string>

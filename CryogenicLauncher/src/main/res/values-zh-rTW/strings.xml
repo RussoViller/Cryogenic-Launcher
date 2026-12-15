@@ -2856,6 +2856,8 @@
     <string name="cryo_cmods_status_running">執行中</string>
     <string name="cryo_cmods_status_game">已啟用 · 在遊戲中執行</string>
     <string name="cryo_cmods_game_note">此模組也會在遊戲內執行：可以在遊戲畫面上繪製、按鍵、在聊天中輸入並讀取遊戲日誌。</string>
+    <string name="cryo_cmods_cap_client">用戶端</string>
+    <string name="cryo_cmods_client_note">此模組也在 Minecraft Java 內部執行（用戶端）：可在任何版本與載入器上讀取和修改遊戲、掛鉤遊戲方法並在遊戲上方繪製。</string>
     <string name="cryo_cmods_args_note">加入遊戲啟動參數：%1$s</string>
     <string name="cryo_cmods_copy">複製</string>
     <string name="cryo_cmods_clear">清空</string>

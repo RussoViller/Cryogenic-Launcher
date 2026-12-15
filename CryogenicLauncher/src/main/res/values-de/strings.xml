@@ -2856,6 +2856,8 @@
     <string name="cryo_cmods_status_running">Läuft</string>
     <string name="cryo_cmods_status_game">Aktiv · läuft im Spiel</string>
     <string name="cryo_cmods_game_note">Dieser Mod läuft auch im Spiel: Er kann über das Spiel zeichnen, Tasten drücken, im Chat schreiben und das Spiel-Log lesen.</string>
+    <string name="cryo_cmods_cap_client">Client</string>
+    <string name="cryo_cmods_client_note">Dieser Mod läuft auch in Minecraft Java (Client-Seite): Er kann das Spiel lesen und ändern, Spielmethoden abfangen und über das Spiel zeichnen, auf jeder Version und jedem Loader.</string>
     <string name="cryo_cmods_args_note">Fügt dem Spielstart hinzu: %1$s</string>
     <string name="cryo_cmods_copy">Kopieren</string>
     <string name="cryo_cmods_clear">Leeren</string>

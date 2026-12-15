@@ -2857,6 +2857,8 @@
     <string name="cryo_cmods_status_running">Körs</string>
     <string name="cryo_cmods_status_game">På · körs i spelet</string>
     <string name="cryo_cmods_game_note">Den här modden körs även i spelet: den kan rita över spelet, trycka på tangenter, skriva i chatten och läsa spelloggen.</string>
+    <string name="cryo_cmods_cap_client">Klient</string>
+    <string name="cryo_cmods_client_note">Den här moden körs också inuti Minecraft Java (klientsidan): den kan läsa och ändra spelet, haka i spelmetoder och rita över spelet, på alla versioner och loaders.</string>
     <string name="cryo_cmods_args_note">Lägger till vid spelstart: %1$s</string>
     <string name="cryo_cmods_copy">Kopiera</string>
     <string name="cryo_cmods_clear">Rensa</string>

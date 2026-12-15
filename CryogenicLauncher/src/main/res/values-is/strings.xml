@@ -2857,6 +2857,8 @@
     <string name="cryo_cmods_status_running">Í gangi</string>
     <string name="cryo_cmods_status_game">Virk · keyrir í leiknum</string>
     <string name="cryo_cmods_game_note">Þessi viðbót keyrir líka inni í leiknum: hún getur teiknað yfir leikinn, ýtt á takka, skrifað í spjallið og lesið annál leiksins.</string>
+    <string name="cryo_cmods_cap_client">Biðlari</string>
+    <string name="cryo_cmods_client_note">Þessi viðbót keyrir líka inni í Minecraft Java (biðlarahlið): hún getur lesið og breytt leiknum, hlerað aðferðir leiksins og teiknað yfir hann, í hvaða útgáfu og hleðsluforriti sem er.</string>
     <string name="cryo_cmods_args_note">Bætir við ræsingu leiksins: %1$s</string>
     <string name="cryo_cmods_copy">Afrita</string>
     <string name="cryo_cmods_clear">Hreinsa</string>

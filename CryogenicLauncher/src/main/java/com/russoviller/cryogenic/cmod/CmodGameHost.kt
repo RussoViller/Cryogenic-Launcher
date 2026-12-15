@@ -84,7 +84,9 @@ object CmodGameHost {
     fun start(activity: Activity, versionName: String, minecraftVersion: String, gameDir: File?) {
         if (mods.isNotEmpty()) return
         val infos = enabledInfos().filter { it.hasGameSide }
-        if (infos.isEmpty()) return
+        //API 4: mods só com lado cliente também precisam da camada (desenho do CryoCanvas)
+        val hasClient = enabledInfos().any { it.hasClientSide }
+        if (infos.isEmpty() && !hasClient) return
         session = Session(activity, versionName, minecraftVersion, gameDir)
         //erros do mod fora da API (listeners, receivers, threads próprias) não fecham o jogo
         CmodCrashShield.install { id, error -> main.post { crashed(id, error) } }
@@ -95,6 +97,11 @@ object CmodGameHost {
             isFocusable = false
         }
         overlay = layer
+        if (hasClient) {
+            //camadas desenhadas pelo lado cliente (embaixo das janelas dos mods)
+            layer.addView(CmodClientOverlay(activity), 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            CmodClientBridge.onMessage = { mod, channel, msg -> mods[mod]?.deliverClient(channel, msg) }
+        }
         activity.window.decorView.post {
             val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return@post
             (layer.parent as? ViewGroup)?.removeView(layer)
@@ -198,6 +205,9 @@ object CmodGameHost {
         mods.clear()
         failed.clear()
         session = null
+        CmodClientBridge.onMessage = null
+        CmodClientBridge.stop()
+        CmodMenuOverride.reset()
         overlay?.let { (it.parent as? ViewGroup)?.removeView(it) }
         overlay = null
         bump()
@@ -272,9 +282,21 @@ object CmodGameHost {
             }
         }
 
+        private val clientListeners = java.util.concurrent.ConcurrentHashMap<String, CopyOnWriteArrayList<com.russoviller.cryogenic.cmod.api.CryoClientListener>>()
+
+        /** Mensagem do lado cliente deste mod (thread principal). */
+        fun deliverClient(channel: String, message: String) {
+            if (disposed) return
+            val list = clientListeners[channel] ?: clientListeners["*"] ?: return
+            list.forEach { l -> guard { l.onClientMessage(channel, message) } }
+        }
+
         fun dispose() {
             if (disposed) return
             disposed = true
+            clientListeners.clear()
+            if (Looper.myLooper() == Looper.getMainLooper()) CmodMenuOverride.clearOwner(info.id)
+            else main.post { CmodMenuOverride.clearOwner(info.id) }
             scheduler.close()
             GameLogHub.removeWatcher(watcher)
             logListeners.clear()
@@ -357,6 +379,48 @@ object CmodGameHost {
         override fun removeOverlayView(view: View) {
             views.remove(view)
             layer.removeView(view)
+        }
+
+        // ---------------------------------------------------------------- API 4: lado cliente e menus
+
+        override fun isClientLinked(): Boolean = CmodClientBridge.linked && info.id in CmodClientBridge.clientMods
+
+        override fun getClientNamespace(): String? = CmodClientBridge.namespace
+
+        override fun sendToClient(channel: String, message: String) {
+            if (disposed) return
+            CmodClientBridge.send(info.id, channel, message)
+        }
+
+        override fun addClientListener(channel: String, listener: com.russoviller.cryogenic.cmod.api.CryoClientListener) {
+            clientListeners.getOrPut(channel) { CopyOnWriteArrayList() }.add(listener)
+        }
+
+        override fun removeClientListener(channel: String, listener: com.russoviller.cryogenic.cmod.api.CryoClientListener) {
+            clientListeners[channel]?.remove(listener)
+        }
+
+        override fun setClientLayerVisible(layer: String, visible: Boolean) {
+            CmodClientBridge.setLayerVisible(info.id, layer, visible)
+        }
+
+        override fun createClientMenu(brand: String, title: String): com.russoviller.cryogenic.cmod.api.CryoClientMenu {
+            requireMain()
+            return CmodClientMenu(activity, prefs, { b -> guard(b) }, brand.take(32), title.take(48))
+        }
+
+        override fun setMenuStyle(style: com.russoviller.cryogenic.cmod.api.CryoMenuStyle?) = onUi {
+            if (!disposed) CmodMenuOverride.setStyle(info.id, style)
+        }
+
+        override fun setMenuRenderer(renderer: com.russoviller.cryogenic.cmod.api.CryoMenuRenderer?) = onUi {
+            if (!disposed) CmodMenuOverride.setRenderer(info.id, renderer)
+        }
+
+        override fun getMenuEntries(): List<com.russoviller.cryogenic.cmod.api.CryoMenuEntry> = CmodMenuOverride.entries
+
+        override fun openMenu(entryId: String?) = onUi {
+            CmodMenuOverride.openRequest = entryId ?: ""
         }
 
         // ---------------------------------------------------------------- API 3: janelas e widgets

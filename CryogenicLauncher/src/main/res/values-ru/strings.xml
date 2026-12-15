@@ -2856,6 +2856,8 @@
     <string name="cryo_cmods_status_running">Работает</string>
     <string name="cryo_cmods_status_game">Включён · работает в игре</string>
     <string name="cryo_cmods_game_note">Этот мод работает и внутри игры: может рисовать поверх игры, нажимать клавиши, писать в чат и читать лог игры.</string>
+    <string name="cryo_cmods_cap_client">Клиент</string>
+    <string name="cryo_cmods_client_note">Этот мод работает и внутри Minecraft Java (клиентская часть): может читать и менять игру, перехватывать методы игры и рисовать поверх неё на любой версии и любом загрузчике.</string>
     <string name="cryo_cmods_args_note">Добавляет к запуску игры: %1$s</string>
     <string name="cryo_cmods_copy">Копировать</string>
     <string name="cryo_cmods_clear">Очистить</string>
