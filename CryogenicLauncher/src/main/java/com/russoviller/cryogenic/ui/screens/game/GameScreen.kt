@@ -826,6 +826,9 @@ fun GameScreen(
     ) {
         val screenSize = rememberBoxSize()
 
+        //wallpaper da tela inicial enquanto o jogo ainda não desenhou nada (por baixo dos controles)
+        GameLoadingWallpaper(gameRendering = gameRendering, modifier = Modifier.fillMaxSize())
+
         if (!viewModel.isEditingAny) {
             if (AllSettings.gamepadControl.state) {
                 GamepadOnActionListener(
