@@ -3157,6 +3157,7 @@
     <string name="cryo_page_next">Næsta</string>
     <string name="cryo_discover_clear_filters">Hreinsa</string>
     <string name="cryo_discover_platform">Vettvangur</string>
+    <string name="cryo_discover_version_hint">T.d. 1.21.1</string>
     <string name="cryo_theme_chocolate">Súkkulaði</string>
     <string name="cryo_secondary_account_title">Aðgangur aukaskjás</string>
     <string name="cryo_secondary_account_desc">Notar aldrei aðgang aðalleiksins (%1$s).</string>

@@ -3157,6 +3157,7 @@
     <string name="cryo_page_next">التالي</string>
     <string name="cryo_discover_clear_filters">مسح</string>
     <string name="cryo_discover_platform">المنصة</string>
+    <string name="cryo_discover_version_hint">مثال: 1.21.1</string>
     <string name="cryo_theme_chocolate">شوكولاتة</string>
     <string name="cryo_secondary_account_title">حساب الشاشة الثانوية</string>
     <string name="cryo_secondary_account_desc">لا يستخدم أبدًا حساب اللعبة الرئيسية (%1$s).</string>

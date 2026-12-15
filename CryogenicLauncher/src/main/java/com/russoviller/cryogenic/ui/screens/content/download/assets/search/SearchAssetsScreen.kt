@@ -477,35 +477,9 @@ fun SearchAssetsScreen(
                         }
                         DiscoverOrb(iconRes = R.drawable.ic_close, size = 32, active = false) { filtersOpen = false }
                     }
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 10.dp, end = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        sideActions?.invoke(this)
-                        if (enablePlatform) {
-                            DiscoverSectionTitle(text = stringResource(R.string.cryo_discover_platform))
-                            DiscoverPlatformSwitch(
-                                modifier = Modifier.fillMaxWidth(),
-                                platform = viewModel.searchPlatform,
-                                onPlatformChange = {
-                                    viewModel.searchPlatform = it
-                                    viewModel.researchWithFilter(
-                                        viewModel.searchFilter.copy(categories = emptyList(), modloader = null)
-                                    )
-                                    onPlatformChange(it)
-                                }
-                            )
-                        }
-                        DiscoverSectionTitle(text = stringResource(R.string.sort_by))
-                        DiscoverSortSelector(
-                            modifier = Modifier.fillMaxWidth(),
-                            sortField = filter.sortField,
-                            onSortFieldChange = { viewModel.researchWithFilter(viewModel.searchFilter.copy(sortField = it)) }
-                        )
-                    }
                     SearchFilter(
                         modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentPadding = PaddingValues(start = 12.dp, top = 12.dp, bottom = 14.dp, end = 12.dp),
+                        contentPadding = PaddingValues(start = 12.dp, top = 10.dp, bottom = 14.dp, end = 12.dp),
                         enablePlatform = false,
                         searchPlatform = viewModel.searchPlatform,
                         searchName = filter.searchName,
@@ -526,7 +500,39 @@ fun SearchAssetsScreen(
                         onModLoaderChange = { viewModel.researchWithFilter(viewModel.searchFilter.copy(modloader = it)) },
                         extraFilter = extraFilter,
                         showName = false,
-                        showSort = false
+                        showSort = false,
+                        header = {
+                            //ações, plataforma e ordem na mesma lista rolável da versão e categorias
+                            sideActions?.let { actions ->
+                                item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { actions() } }
+                            }
+                            if (enablePlatform) item {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    DiscoverSectionTitle(text = stringResource(R.string.cryo_discover_platform))
+                                    DiscoverPlatformSwitch(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        platform = viewModel.searchPlatform,
+                                        onPlatformChange = {
+                                            viewModel.searchPlatform = it
+                                            viewModel.researchWithFilter(
+                                                viewModel.searchFilter.copy(categories = emptyList(), modloader = null)
+                                            )
+                                            onPlatformChange(it)
+                                        }
+                                    )
+                                }
+                            }
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    DiscoverSectionTitle(text = stringResource(R.string.sort_by))
+                                    DiscoverSortSelector(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        sortField = filter.sortField,
+                                        onSortFieldChange = { viewModel.researchWithFilter(viewModel.searchFilter.copy(sortField = it)) }
+                                    )
+                                }
+                            }
+                        }
                     )
                 }
             }

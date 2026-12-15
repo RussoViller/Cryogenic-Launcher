@@ -704,6 +704,30 @@ private fun HeroCard(
         modifier = modifier.cryoGlass(shape = RoundedCornerShape(22.dp), cornerRadius = 22.dp)
     ) {
         HeroBackdrop(modifier = Modifier.fillMaxSize())
+        //Modo Descanso: olho meio transparente no canto do cartão (no modo descanso a saída fica na barra de cima)
+        if (!com.russoviller.cryogenic.ui.components.CryoIdleMode.active) {
+            val idleLabel = stringResource(R.string.cryo_idle_enter)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.22f))
+                    .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+                    .clickable(onClickLabel = idleLabel) {
+                        com.russoviller.cryogenic.ui.components.CryoIdleMode.active = true
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    modifier = Modifier.size(19.dp),
+                    painter = painterResource(R.drawable.ic_visibility_outlined),
+                    contentDescription = idleLabel,
+                    tint = Color.White.copy(alpha = 0.6f)
+                )
+            }
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)

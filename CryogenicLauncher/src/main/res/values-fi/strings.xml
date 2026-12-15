@@ -3157,6 +3157,7 @@
     <string name="cryo_page_next">Seuraava</string>
     <string name="cryo_discover_clear_filters">Tyhjennä</string>
     <string name="cryo_discover_platform">Alusta</string>
+    <string name="cryo_discover_version_hint">Esim. 1.21.1</string>
     <string name="cryo_theme_chocolate">Suklaa</string>
     <string name="cryo_secondary_account_title">Toisen näytön tili</string>
     <string name="cryo_secondary_account_desc">Ei koskaan käytä pääpelin tiliä (%1$s).</string>

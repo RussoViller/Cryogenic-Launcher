@@ -31,6 +31,7 @@ import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.Dis
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverPlatformSwitch
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverSectionTitle
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverSortSelector
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.SearchFilter
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.PageController
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.AssetsPage
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.discoverGlass
@@ -82,14 +83,34 @@ class R181DiscoverPreview {
                                 )
                             }
                         }
-                        Column(
-                            Modifier.padding(start = 12.dp).width(290.dp).fillMaxHeight().discoverGlass(26.dp, strong = true).padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            DiscoverSectionTitle(text = "Platform")
-                            DiscoverPlatformSwitch(modifier = Modifier.fillMaxWidth(), platform = Platform.MODRINTH, onPlatformChange = {})
-                            DiscoverSectionTitle(text = "Sort by")
-                            DiscoverSortSelector(modifier = Modifier.fillMaxWidth(), sortField = PlatformSortField.entries.first(), onSortFieldChange = {})
+                        Column(Modifier.padding(start = 12.dp).width(290.dp).fillMaxHeight().discoverGlass(26.dp, strong = true)) {
+                            SearchFilter(
+                                modifier = Modifier.fillMaxWidth().weight(1f),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+                                enablePlatform = false,
+                                searchPlatform = Platform.MODRINTH,
+                                searchName = "", onSearch = {},
+                                searchedMcMods = emptyList(), searchedVersions = emptyList(),
+                                gameVersion = "",
+                                sortField = PlatformSortField.entries.first(),
+                                allCategories = emptyList(), categories = emptyList(),
+                                enableModLoader = false,
+                                showName = false, showSort = false,
+                                header = {
+                                    item {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            DiscoverSectionTitle(text = "Platform")
+                                            DiscoverPlatformSwitch(modifier = Modifier.fillMaxWidth(), platform = Platform.MODRINTH, onPlatformChange = {})
+                                        }
+                                    }
+                                    item {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            DiscoverSectionTitle(text = "Sort by")
+                                            DiscoverSortSelector(modifier = Modifier.fillMaxWidth(), sortField = PlatformSortField.entries.first(), onSortFieldChange = {})
+                                        }
+                                    }
+                                }
+                            )
                         }
                     }
                 }

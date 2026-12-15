@@ -3157,6 +3157,7 @@
     <string name="cryo_page_next">Nästa</string>
     <string name="cryo_discover_clear_filters">Rensa</string>
     <string name="cryo_discover_platform">Plattform</string>
+    <string name="cryo_discover_version_hint">T.ex. 1.21.1</string>
     <string name="cryo_theme_chocolate">Choklad</string>
     <string name="cryo_secondary_account_title">Konto för sekundärskärmen</string>
     <string name="cryo_secondary_account_desc">Använder aldrig huvudspelets konto (%1$s).</string>

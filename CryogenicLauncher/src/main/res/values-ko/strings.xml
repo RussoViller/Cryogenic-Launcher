@@ -3157,6 +3157,7 @@
     <string name="cryo_page_next">다음</string>
     <string name="cryo_discover_clear_filters">지우기</string>
     <string name="cryo_discover_platform">플랫폼</string>
+    <string name="cryo_discover_version_hint">예: 1.21.1</string>
     <string name="cryo_theme_chocolate">초콜릿</string>
     <string name="cryo_secondary_account_title">보조 화면 계정</string>
     <string name="cryo_secondary_account_desc">메인 게임 계정(%1$s)은 절대 사용하지 않습니다.</string>

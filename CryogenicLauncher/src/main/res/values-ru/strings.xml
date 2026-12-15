@@ -3156,6 +3156,7 @@
     <string name="cryo_page_next">Далее</string>
     <string name="cryo_discover_clear_filters">Сбросить</string>
     <string name="cryo_discover_platform">Платформа</string>
+    <string name="cryo_discover_version_hint">Напр.: 1.21.1</string>
     <string name="cryo_theme_chocolate">Шоколад</string>
     <string name="cryo_secondary_account_title">Аккаунт второго экрана</string>
     <string name="cryo_secondary_account_desc">Никогда не использует аккаунт основной игры (%1$s).</string>

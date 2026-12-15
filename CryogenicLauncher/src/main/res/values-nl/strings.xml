@@ -3157,6 +3157,7 @@
     <string name="cryo_page_next">Volgende</string>
     <string name="cryo_discover_clear_filters">Wissen</string>
     <string name="cryo_discover_platform">Platform</string>
+    <string name="cryo_discover_version_hint">Bijv. 1.21.1</string>
     <string name="cryo_theme_chocolate">Chocolade</string>
     <string name="cryo_secondary_account_title">Account van het tweede scherm</string>
     <string name="cryo_secondary_account_desc">Gebruikt nooit het account van het hoofdspel (%1$s).</string>

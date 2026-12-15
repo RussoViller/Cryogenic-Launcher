@@ -3157,6 +3157,7 @@
     <string name="cryo_page_next">Successiva</string>
     <string name="cryo_discover_clear_filters">Cancella</string>
     <string name="cryo_discover_platform">Piattaforma</string>
+    <string name="cryo_discover_version_hint">Es.: 1.21.1</string>
     <string name="cryo_theme_chocolate">Cioccolato</string>
     <string name="cryo_secondary_account_title">Account dello schermo secondario</string>
     <string name="cryo_secondary_account_desc">Non usa mai l\'account del gioco principale (%1$s).</string>

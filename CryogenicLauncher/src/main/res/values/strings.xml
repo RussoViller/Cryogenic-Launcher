@@ -3183,6 +3183,7 @@
     <string name="cryo_page_next">Next</string>
     <string name="cryo_discover_clear_filters">Clear</string>
     <string name="cryo_discover_platform">Platform</string>
+    <string name="cryo_discover_version_hint">Ex.: 1.21.1</string>
     <string name="cryo_theme_chocolate">Chocolate</string>
     <string name="cryo_secondary_account_title">Secondary screen account</string>
     <string name="cryo_secondary_account_desc">Never uses the main game\'s account (%1$s).</string>

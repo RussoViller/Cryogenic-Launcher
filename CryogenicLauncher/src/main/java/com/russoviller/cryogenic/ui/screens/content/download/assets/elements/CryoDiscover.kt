@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -264,6 +266,97 @@ fun DiscoverPlatformSwitch(
                     color = if (selected) CryoGlassColors.Deep else CryoGlassColors.Frost,
                     maxLines = 1
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Campo da versão do jogo no painel lateral: pílula igual à da ordem, com as versões sugeridas
+ * em chips logo abaixo enquanto o campo está em foco (toque num chip para aplicar).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun DiscoverVersionField(
+    modifier: Modifier = Modifier,
+    value: String,
+    onValueChange: (String) -> Unit,
+    suggestions: List<String>,
+    onSearch: () -> Unit
+) {
+    val focus = LocalFocusManager.current
+    var focused by remember { mutableStateOf(false) }
+    val shown = remember(suggestions, value) {
+        suggestions.asSequence().filter { it != value }.take(12).toList()
+    }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(42.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.24f))
+                .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (focused) 0.8f else 0.3f), CircleShape)
+                .padding(start = 14.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(modifier = Modifier.size(18.dp), painter = painterResource(R.drawable.ic_search), contentDescription = null, tint = CryoGlassColors.Ice)
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.cryo_discover_version_hint),
+                        style = MaterialTheme.typography.labelLarge.copy(shadow = null),
+                        color = CryoGlassColors.Frost.copy(alpha = 0.5f),
+                        maxLines = 1
+                    )
+                }
+                BasicTextField(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focused = it.isFocused },
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.labelLarge.copy(color = Color.White, fontWeight = FontWeight.Bold, shadow = null),
+                    cursorBrush = SolidColor(CryoGlassColors.Ice),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); onSearch() })
+                )
+            }
+            if (value.isNotEmpty()) {
+                DiscoverOrb(iconRes = R.drawable.ic_close, size = 32, active = false) {
+                    onValueChange("")
+                    focus.clearFocus()
+                    onSearch()
+                }
+            }
+        }
+        AnimatedVisibility(visible = focused && shown.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                shown.forEach { version ->
+                    Text(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(CryoGlassColors.Ice.copy(alpha = 0.14f))
+                            .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.4f), CircleShape)
+                            .clickable {
+                                onValueChange(version)
+                                focus.clearFocus()
+                                onSearch()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        text = version,
+                        style = MaterialTheme.typography.labelMedium.copy(shadow = null),
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

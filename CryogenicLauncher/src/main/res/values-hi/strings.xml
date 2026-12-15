@@ -3157,6 +3157,7 @@
     <string name="cryo_page_next">अगला</string>
     <string name="cryo_discover_clear_filters">साफ़ करें</string>
     <string name="cryo_discover_platform">प्लेटफ़ॉर्म</string>
+    <string name="cryo_discover_version_hint">जैसे: 1.21.1</string>
     <string name="cryo_theme_chocolate">चॉकलेट</string>
     <string name="cryo_secondary_account_title">दूसरी स्क्रीन का अकाउंट</string>
     <string name="cryo_secondary_account_desc">मुख्य गेम का अकाउंट (%1$s) कभी इस्तेमाल नहीं करता।</string>

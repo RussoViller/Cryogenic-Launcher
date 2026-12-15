@@ -3157,6 +3157,7 @@
     <string name="cryo_page_next">Neste</string>
     <string name="cryo_discover_clear_filters">Tøm</string>
     <string name="cryo_discover_platform">Plattform</string>
+    <string name="cryo_discover_version_hint">F.eks. 1.21.1</string>
     <string name="cryo_theme_chocolate">Sjokolade</string>
     <string name="cryo_secondary_account_title">Konto for sekundærskjermen</string>
     <string name="cryo_secondary_account_desc">Bruker aldri kontoen til hovedspillet (%1$s).</string>

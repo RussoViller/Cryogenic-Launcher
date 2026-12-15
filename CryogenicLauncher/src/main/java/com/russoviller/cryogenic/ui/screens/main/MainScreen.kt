@@ -781,7 +781,11 @@ private fun <E: TitledNavKey> TopBar(
             if (!idle) {
                 com.russoviller.cryogenic.ui.components.Interface2Button(modifier = Modifier.padding(end = 8.dp))
             }
-            IdleToggleButton(idle = idle, onClick = onToggleIdle)
+            //O olho para entrar no modo descanso fica no cartão principal da tela inicial;
+            //aqui só aparece a pílula para sair do modo descanso.
+            if (idle) {
+                IdleToggleButton(idle = idle, onClick = onToggleIdle)
+            }
 
             AnimatedVisibility(
                 visible = !idle,
