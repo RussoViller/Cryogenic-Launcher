@@ -153,8 +153,22 @@ private class LensNode(var cornerRadius: Dp) : Modifier.Node(), DrawModifierNode
     /** Vidro dentro de outro vidro: o de fora já refrata o fundo, o de dentro não repete o efeito. */
     private var nested = false
 
+    /**
+     * Vidro numa janela separada (Dialog/Popup): o fundo gravado é o wallpaper puro, sem as telas por
+     * cima, então a lente mostrava um pedaço ampliado e nítido do wallpaper (parecia uma imagem
+     * dentro da janela). Nessas janelas o vidro fica só translúcido sobre o que está atrás.
+     */
+    private var otherWindow = false
+
     override fun onAttach() {
         nested = findNearestAncestor(this) != null
+        otherWindow = runCatching {
+            val view = currentValueOf(androidx.compose.ui.platform.LocalView)
+            var ctx: android.content.Context? = view.context
+            while (ctx is android.content.ContextWrapper && ctx !is android.app.Activity) ctx = ctx.baseContext
+            val decor = (ctx as? android.app.Activity)?.window?.decorView
+            decor != null && view.rootView !== decor
+        }.getOrDefault(false)
     }
 
     private var context: GraphicsContext? = null
@@ -214,7 +228,7 @@ private class LensNode(var cornerRadius: Dp) : Modifier.Node(), DrawModifierNode
     override fun ContentDrawScope.draw() {
         val backdrop = CryoBackdrop.layer
         val from = CryoBackdrop.origin
-        if (nested || backdrop == null || !CryoLiquid.on || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        if (nested || otherWindow || backdrop == null || !CryoLiquid.on || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             currentValueOf(LocalCryoLensOff)) {
             drawContent()
             return

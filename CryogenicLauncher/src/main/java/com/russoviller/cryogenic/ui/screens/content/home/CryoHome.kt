@@ -512,7 +512,8 @@ private fun PortraitWallpaperCard(modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxSize(),
                         refreshTrigger = generation,
                         muted = true,
-                        volume = 0f
+                        volume = 0f,
+                        resumeKey = "portrait:" + PortraitWallpaperStore.file.absolutePath + ":" + generation
                     )
                 } else {
                     com.russoviller.cryogenic.ui.screens.content.elements.BackgroundImage(
@@ -2063,7 +2064,8 @@ private fun HeroBackdrop(modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxSize(),
                     refreshTrigger = generation,
                     muted = true,
-                    volume = 0f
+                    volume = 0f,
+                        resumeKey = "hero:" + HeroWallpaperStore.file.absolutePath + ":" + generation
                 )
             } else {
                 com.russoviller.cryogenic.ui.screens.content.elements.BackgroundImage(

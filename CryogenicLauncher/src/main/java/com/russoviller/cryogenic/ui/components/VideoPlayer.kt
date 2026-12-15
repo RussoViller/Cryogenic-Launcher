@@ -67,7 +67,12 @@ fun VideoPlayer(
     @FloatRange(from = 0.0, to = 1.0) volume: Float = if (muted) 0.0f else 1.0f,
     resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
     refreshTrigger: Any? = null,
-    useSurfaceView: Boolean = false
+    useSurfaceView: Boolean = false,
+    /**
+     * Continua o vídeo de onde estava quando este player é recriado com a mesma chave (ex.: os
+     * wallpapers da tela inicial ao entrar/sair do modo descanso), em vez de voltar ao início.
+     */
+    resumeKey: String? = null
 ) {
     val context = LocalContext.current
     val player = remember {
@@ -111,8 +116,16 @@ fun VideoPlayer(
 
     LaunchedEffect(videoUri, refreshTrigger) {
         val mediaItem = MediaItem.fromUri(videoUri)
-        player.setMediaItem(mediaItem)
+        val start = resumeKey?.let { VideoResume.startPosition(it, player) }
+        if (start != null) player.setMediaItem(mediaItem, start) else player.setMediaItem(mediaItem)
         player.prepare()
+    }
+
+    if (resumeKey != null) {
+        DisposableEffect(player, resumeKey) {
+            VideoResume.attach(resumeKey, player)
+            onDispose { VideoResume.detach(resumeKey, player) }
+        }
     }
 
     LaunchedEffect(autoPlay) {
@@ -226,4 +239,53 @@ fun VideoPlayer(
         factory = { playerView },
         modifier = modifier.fillMaxSize()
     )
+}
+
+/**
+ * Posição dos vídeos com [VideoPlayer] resumeKey: guarda onde cada wallpaper estava quando o player
+ * saiu da tela, e quanto tempo passou desde então, para o novo player continuar no mesmo ponto
+ * do loop. Se ainda existe outro player vivo com a mesma chave (troca com animação), copia dele.
+ */
+private object VideoResume {
+    private class Saved(val position: Long, val duration: Long, val at: Long)
+
+    private val live = HashMap<String, MutableList<ExoPlayer>>()
+    private val saved = HashMap<String, Saved>()
+
+    fun startPosition(key: String, self: ExoPlayer): Long? {
+        live[key]?.firstOrNull { it !== self && it.playbackState == Player.STATE_READY }?.let {
+            return it.currentPosition
+        }
+        val entry = saved[key] ?: return null
+        val elapsed = (android.os.SystemClock.elapsedRealtime() - entry.at).coerceAtLeast(0L)
+        val position = entry.position + elapsed
+        return if (entry.duration > 0) position % entry.duration else entry.position
+    }
+
+    fun attach(key: String, player: ExoPlayer) {
+        live.getOrPut(key) { mutableListOf() }.add(player)
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    player.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { durations[key] = it }
+                }
+            }
+        })
+    }
+
+    /** Duração conhecida de cada chave (depois de stop() o player pode não informar mais). */
+    private val durations = HashMap<String, Long>()
+
+    fun detach(key: String, player: ExoPlayer) {
+        val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 }
+            ?.also { durations[key] = it } ?: durations[key] ?: 0L
+        val position = player.currentPosition
+        if (player.mediaItemCount > 0 && (position > 0 || saved[key] == null)) {
+            saved[key] = Saved(position = position, duration = duration, at = android.os.SystemClock.elapsedRealtime())
+        }
+        live[key]?.let { list ->
+            list.remove(player)
+            if (list.isEmpty()) live.remove(key)
+        }
+    }
 }
