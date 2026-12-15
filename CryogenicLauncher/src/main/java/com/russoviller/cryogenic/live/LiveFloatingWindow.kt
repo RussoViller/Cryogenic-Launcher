@@ -200,23 +200,23 @@ class LiveFloatingWindow(
         fun counter(icon: Int): TextView = TextView(context).apply {
             setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD)
-            textSize = 14f
+            textSize = 12f
             gravity = Gravity.CENTER_VERTICAL
             text = "0"
             // largura mínima: o número mudar de 1 para 2 dígitos não redimensiona a janela
-            minWidth = dp(34f)
-            val d = context.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(17f), dp(17f)) }
+            minWidth = dp(26f)
+            val d = context.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(14f), dp(14f)) }
             setCompoundDrawables(d, null, null, null)
-            compoundDrawablePadding = dp(5f)
+            compoundDrawablePadding = dp(4f)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                marginStart = dp(10f)
+                marginStart = dp(8f)
             }
         }
         viewersText = counter(R.drawable.ic_live_viewer)
         commentsText = counter(R.drawable.ic_live_comment)
         lockText = TextView(context).apply {
             text = "🔒"
-            textSize = 14f
+            textSize = 12f
             visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 marginStart = dp(6f)
@@ -225,7 +225,7 @@ class LiveFloatingWindow(
         bubble = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6f), dp(6f), dp(14f), dp(6f))
+            setPadding(dp(5f), dp(5f), dp(11f), dp(5f))
             addView(avatarView)
             addView(viewersText)
             addView(commentsText)
@@ -567,7 +567,7 @@ class LiveFloatingWindow(
             lp.y = anchorY.coerceAtMost(screenH - panel.measuredHeight - dp(8f)).coerceAtLeast(0)
         } else if (docked != 0) {
             // minimizado: só metade da foto aparece na borda
-            val peek = dp(22f)
+            val peek = dp(18f)
             lp.x = if (docked < 0) -(bubbleW - peek) else screenW - peek
             lp.y = anchorY
         } else {
@@ -637,7 +637,7 @@ class LiveFloatingWindow(
         viewersText.visibility = if (full) View.VISIBLE else View.GONE
         commentsText.visibility = if (full) View.VISIBLE else View.GONE
         lockText.visibility = if (full && state.privacy) View.VISIBLE else View.GONE
-        bubble.setPadding(dp(6f), dp(6f), if (full) dp(14f) else dp(6f), dp(6f))
+        bubble.setPadding(dp(5f), dp(5f), if (full) dp(11f) else dp(5f), dp(5f))
         if (!full) {
             handler.removeCallbacks(hidePreview)
             hidePreview.run()
@@ -886,8 +886,8 @@ class LiveFloatingWindow(
 
     companion object {
         private const val PREVIEW_MS = 8000L
-        private const val AVATAR_DP = 34f
-        private const val BUBBLE_DP = 46f
+        private const val AVATAR_DP = 26f
+        private const val BUBBLE_DP = 36f
         private const val PREVIEW_W_DP = 260f
         /** Android 12+: janela que deixa o toque passar precisa ter no máximo esta opacidade */
         private const val MAX_PASSTHROUGH_ALPHA = 0.8f

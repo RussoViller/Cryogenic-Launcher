@@ -527,8 +527,6 @@ class LiveService : Service(), ConnectChecker {
     private fun applyPrivacy() {
         val s = stream ?: return
         if (!privacy) {
-            // volta a espelhar a tela antes de tirar a imagem da tela bloqueada
-            s.setCapturePaused(false)
             s.withGl { gl ->
                 runCatching { gl.clearFilters() }
                 if (gl.isVideoMuted()) gl.unMuteVideo()
@@ -556,8 +554,6 @@ class LiveService : Service(), ConnectChecker {
                 Logger.error(TAG, "Privacy screen failed", it)
                 runCatching { gl.muteVideo() }
             }
-            // a imagem/tela preta já cobre tudo: para de espelhar a tela do jogo
-            s.setCapturePaused(true)
         }
     }
 
