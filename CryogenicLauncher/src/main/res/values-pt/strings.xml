@@ -2731,6 +2731,9 @@
     <string name="cryo_live_screen_note">Ao começar, o Android pede para gravar a tela: escolha a tela inteira. A live continua se você sair do app; o chat por cima do jogo também aparece para quem assiste.</string>
     <string name="cryo_live_start">Iniciar live</string>
     <string name="cryo_live_stop">Encerrar live</string>
+    <string name="cryo_live_stop_confirm">Deseja mesmo fechar a live?</string>
+    <string name="cryo_live_stop_confirm_close">Fechar</string>
+    <string name="cryo_live_menu_color">Cor do menu e do chat</string>
     <string name="cryo_live_status_idle">Live desligada</string>
     <string name="cryo_live_status_connecting">Conectando ao TikTok…</string>
     <string name="cryo_live_status_reconnecting">Conexão caiu, reconectando…</string>

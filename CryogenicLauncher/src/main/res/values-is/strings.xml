@@ -2732,6 +2732,9 @@
     <string name="cryo_live_screen_note">Í byrjun biður Android um að taka upp skjáinn: veldu allan skjáinn. Útsendingin heldur áfram ef þú ferð úr forritinu; spjallið yfir leiknum sést líka hjá áhorfendum.</string>
     <string name="cryo_live_start">Hefja útsendingu</string>
     <string name="cryo_live_stop">Ljúka útsendingu</string>
+    <string name="cryo_live_stop_confirm">Viltu örugglega loka beinu útsendingunni?</string>
+    <string name="cryo_live_stop_confirm_close">Loka</string>
+    <string name="cryo_live_menu_color">Litur valmyndar og spjalls</string>
     <string name="cryo_live_status_idle">Slökkt á útsendingu</string>
     <string name="cryo_live_status_connecting">Tengist TikTok…</string>
     <string name="cryo_live_status_reconnecting">Tenging rofnaði, tengist aftur…</string>

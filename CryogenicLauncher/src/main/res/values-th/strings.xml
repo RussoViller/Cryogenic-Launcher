@@ -2731,6 +2731,9 @@
     <string name="cryo_live_screen_note">เมื่อเริ่ม Android จะขออนุญาตบันทึกหน้าจอ: ให้เลือกทั้งหน้าจอ ไลฟ์จะดำเนินต่อแม้ออกจากแอป แชทบนเกมผู้ชมก็มองเห็นด้วย</string>
     <string name="cryo_live_start">เริ่มไลฟ์</string>
     <string name="cryo_live_stop">จบไลฟ์</string>
+    <string name="cryo_live_stop_confirm">ต้องการปิดไลฟ์จริงไหม?</string>
+    <string name="cryo_live_stop_confirm_close">ปิด</string>
+    <string name="cryo_live_menu_color">สีของเมนูและแชท</string>
     <string name="cryo_live_status_idle">ไลฟ์ปิดอยู่</string>
     <string name="cryo_live_status_connecting">กำลังเชื่อมต่อ TikTok…</string>
     <string name="cryo_live_status_reconnecting">การเชื่อมต่อหลุด กำลังเชื่อมต่อใหม่…</string>

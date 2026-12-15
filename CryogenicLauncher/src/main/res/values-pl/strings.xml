@@ -2732,6 +2732,9 @@
     <string name="cryo_live_screen_note">Przy starcie Android poprosi o nagrywanie ekranu: wybierz cały ekran. Transmisja trwa dalej, gdy wyjdziesz z aplikacji; czat nad grą widzą też widzowie.</string>
     <string name="cryo_live_start">Rozpocznij transmisję</string>
     <string name="cryo_live_stop">Zakończ transmisję</string>
+    <string name="cryo_live_stop_confirm">Na pewno zakończyć transmisję?</string>
+    <string name="cryo_live_stop_confirm_close">Zakończ</string>
+    <string name="cryo_live_menu_color">Kolor menu i czatu</string>
     <string name="cryo_live_status_idle">Transmisja wyłączona</string>
     <string name="cryo_live_status_connecting">Łączenie z TikTokiem…</string>
     <string name="cryo_live_status_reconnecting">Utracono połączenie, ponowne łączenie…</string>

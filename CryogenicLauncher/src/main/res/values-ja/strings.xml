@@ -2731,6 +2731,9 @@
     <string name="cryo_live_screen_note">開始時に Android が画面の録画を求めます。画面全体を選んでください。アプリを離れてもライブは続きます。ゲーム上のチャットは視聴者にも見えます。</string>
     <string name="cryo_live_start">ライブを開始</string>
     <string name="cryo_live_stop">ライブを終了</string>
+    <string name="cryo_live_stop_confirm">本当にライブを終了しますか？</string>
+    <string name="cryo_live_stop_confirm_close">終了</string>
+    <string name="cryo_live_menu_color">メニューとチャットの色</string>
     <string name="cryo_live_status_idle">ライブはオフです</string>
     <string name="cryo_live_status_connecting">TikTok に接続中…</string>
     <string name="cryo_live_status_reconnecting">接続が切れました。再接続中…</string>

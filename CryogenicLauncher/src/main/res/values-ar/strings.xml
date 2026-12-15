@@ -2732,6 +2732,9 @@
     <string name="cryo_live_screen_note">عند البدء يطلب Android تسجيل الشاشة: اختر الشاشة بالكامل. يستمر البث إذا غادرت التطبيق؛ والدردشة فوق اللعبة يراها المشاهدون أيضًا.</string>
     <string name="cryo_live_start">بدء البث</string>
     <string name="cryo_live_stop">إنهاء البث</string>
+    <string name="cryo_live_stop_confirm">هل تريد فعلًا إنهاء البث؟</string>
+    <string name="cryo_live_stop_confirm_close">إنهاء</string>
+    <string name="cryo_live_menu_color">لون القائمة والدردشة</string>
     <string name="cryo_live_status_idle">البث متوقف</string>
     <string name="cryo_live_status_connecting">جارٍ الاتصال بـ TikTok…</string>
     <string name="cryo_live_status_reconnecting">انقطع الاتصال، جارٍ إعادة الاتصال…</string>

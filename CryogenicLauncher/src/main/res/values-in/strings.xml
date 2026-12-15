@@ -2731,6 +2731,9 @@
     <string name="cryo_live_screen_note">Saat mulai, Android meminta izin merekam layar: pilih seluruh layar. Live tetap berjalan jika kamu keluar dari aplikasi; chat di atas game juga terlihat oleh penonton.</string>
     <string name="cryo_live_start">Mulai live</string>
     <string name="cryo_live_stop">Akhiri live</string>
+    <string name="cryo_live_stop_confirm">Yakin ingin menutup live?</string>
+    <string name="cryo_live_stop_confirm_close">Tutup</string>
+    <string name="cryo_live_menu_color">Warna menu dan obrolan</string>
     <string name="cryo_live_status_idle">Live mati</string>
     <string name="cryo_live_status_connecting">Menghubungkan ke TikTok…</string>
     <string name="cryo_live_status_reconnecting">Koneksi terputus, menghubungkan ulang…</string>

@@ -2731,6 +2731,9 @@
     <string name="cryo_live_screen_note">Al empezar, Android pide grabar la pantalla: elige la pantalla completa. El directo sigue si sales de la app; el chat sobre el juego también lo ven los espectadores.</string>
     <string name="cryo_live_start">Iniciar directo</string>
     <string name="cryo_live_stop">Terminar directo</string>
+    <string name="cryo_live_stop_confirm">¿Seguro que quieres cerrar el directo?</string>
+    <string name="cryo_live_stop_confirm_close">Cerrar</string>
+    <string name="cryo_live_menu_color">Color del menú y del chat</string>
     <string name="cryo_live_status_idle">Directo apagado</string>
     <string name="cryo_live_status_connecting">Conectando a TikTok…</string>
     <string name="cryo_live_status_reconnecting">Conexión perdida, reconectando…</string>

@@ -2731,6 +2731,9 @@
     <string name="cryo_live_screen_note">Khi bắt đầu, Android sẽ xin quyền ghi màn hình: hãy chọn toàn bộ màn hình. Buổi live vẫn tiếp tục nếu bạn rời ứng dụng; người xem cũng thấy khung trò chuyện trên trò chơi.</string>
     <string name="cryo_live_start">Bắt đầu live</string>
     <string name="cryo_live_stop">Kết thúc live</string>
+    <string name="cryo_live_stop_confirm">Bạn có chắc muốn kết thúc live?</string>
+    <string name="cryo_live_stop_confirm_close">Đóng</string>
+    <string name="cryo_live_menu_color">Màu menu và trò chuyện</string>
     <string name="cryo_live_status_idle">Live đang tắt</string>
     <string name="cryo_live_status_connecting">Đang kết nối TikTok…</string>
     <string name="cryo_live_status_reconnecting">Mất kết nối, đang kết nối lại…</string>

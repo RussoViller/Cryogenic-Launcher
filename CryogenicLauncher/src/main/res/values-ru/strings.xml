@@ -2731,6 +2731,9 @@
     <string name="cryo_live_screen_note">При запуске Android попросит разрешение на запись экрана: выберите весь экран. Эфир продолжается, если вы выйдете из приложения; чат поверх игры тоже видят зрители.</string>
     <string name="cryo_live_start">Начать эфир</string>
     <string name="cryo_live_stop">Завершить эфир</string>
+    <string name="cryo_live_stop_confirm">Точно завершить эфир?</string>
+    <string name="cryo_live_stop_confirm_close">Завершить</string>
+    <string name="cryo_live_menu_color">Цвет меню и чата</string>
     <string name="cryo_live_status_idle">Эфир выключен</string>
     <string name="cryo_live_status_connecting">Подключение к TikTok…</string>
     <string name="cryo_live_status_reconnecting">Связь потеряна, переподключение…</string>

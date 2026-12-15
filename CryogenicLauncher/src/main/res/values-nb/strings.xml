@@ -2732,6 +2732,9 @@
     <string name="cryo_live_screen_note">Ved start ber Android om å ta opp skjermen: velg hele skjermen. Liven fortsetter hvis du forlater appen; chatten over spillet er også synlig for seerne.</string>
     <string name="cryo_live_start">Start live</string>
     <string name="cryo_live_stop">Avslutt live</string>
+    <string name="cryo_live_stop_confirm">Vil du virkelig avslutte livesendingen?</string>
+    <string name="cryo_live_stop_confirm_close">Avslutt</string>
+    <string name="cryo_live_menu_color">Farge på meny og chat</string>
     <string name="cryo_live_status_idle">Live av</string>
     <string name="cryo_live_status_connecting">Kobler til TikTok…</string>
     <string name="cryo_live_status_reconnecting">Tilkoblingen brøt, kobler til på nytt…</string>

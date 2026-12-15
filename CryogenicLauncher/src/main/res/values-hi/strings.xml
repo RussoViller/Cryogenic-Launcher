@@ -2732,6 +2732,9 @@
     <string name="cryo_live_screen_note">शुरू करते समय Android स्क्रीन रिकॉर्ड करने की अनुमति माँगता है: पूरी स्क्रीन चुनें। ऐप छोड़ने पर भी लाइव चलता रहता है; गेम के ऊपर की चैट दर्शकों को भी दिखती है।</string>
     <string name="cryo_live_start">लाइव शुरू करें</string>
     <string name="cryo_live_stop">लाइव खत्म करें</string>
+    <string name="cryo_live_stop_confirm">क्या आप सच में लाइव बंद करना चाहते हैं?</string>
+    <string name="cryo_live_stop_confirm_close">बंद करें</string>
+    <string name="cryo_live_menu_color">मेन्यू और चैट का रंग</string>
     <string name="cryo_live_status_idle">लाइव बंद</string>
     <string name="cryo_live_status_connecting">TikTok से कनेक्ट हो रहा है…</string>
     <string name="cryo_live_status_reconnecting">कनेक्शन टूटा, फिर से कनेक्ट हो रहा है…</string>

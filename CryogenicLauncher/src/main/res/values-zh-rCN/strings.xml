@@ -2731,6 +2731,9 @@
     <string name="cryo_live_screen_note">开始时 Android 会请求录制屏幕：请选择整个屏幕。离开应用后直播会继续；游戏上方的聊天观众也能看到。</string>
     <string name="cryo_live_start">开始直播</string>
     <string name="cryo_live_stop">结束直播</string>
+    <string name="cryo_live_stop_confirm">确定要结束直播吗？</string>
+    <string name="cryo_live_stop_confirm_close">结束</string>
+    <string name="cryo_live_menu_color">菜单和聊天颜色</string>
     <string name="cryo_live_status_idle">直播未开启</string>
     <string name="cryo_live_status_connecting">正在连接 TikTok…</string>
     <string name="cryo_live_status_reconnecting">连接中断，正在重连…</string>

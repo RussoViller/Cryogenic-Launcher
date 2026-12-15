@@ -2732,6 +2732,9 @@
     <string name="cryo_live_screen_note">Aloitettaessa Android pyytää lupaa tallentaa näyttö: valitse koko näyttö. Live jatkuu, vaikka poistuisit sovelluksesta; pelin päällä oleva chat näkyy myös katsojille.</string>
     <string name="cryo_live_start">Aloita live</string>
     <string name="cryo_live_stop">Lopeta live</string>
+    <string name="cryo_live_stop_confirm">Haluatko varmasti lopettaa livelähetyksen?</string>
+    <string name="cryo_live_stop_confirm_close">Lopeta</string>
+    <string name="cryo_live_menu_color">Valikon ja chatin väri</string>
     <string name="cryo_live_status_idle">Live pois päältä</string>
     <string name="cryo_live_status_connecting">Yhdistetään TikTokiin…</string>
     <string name="cryo_live_status_reconnecting">Yhteys katkesi, yhdistetään uudelleen…</string>

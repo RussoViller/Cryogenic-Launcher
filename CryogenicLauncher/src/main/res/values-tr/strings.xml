@@ -2731,6 +2731,9 @@
     <string name="cryo_live_screen_note">Başlarken Android ekranı kaydetmek için izin ister: tüm ekranı seçin. Uygulamadan çıksanız da canlı yayın devam eder; oyunun üzerindeki sohbeti izleyiciler de görür.</string>
     <string name="cryo_live_start">Canlı yayını başlat</string>
     <string name="cryo_live_stop">Canlı yayını bitir</string>
+    <string name="cryo_live_stop_confirm">Canlı yayını kapatmak istediğine emin misin?</string>
+    <string name="cryo_live_stop_confirm_close">Kapat</string>
+    <string name="cryo_live_menu_color">Menü ve sohbet rengi</string>
     <string name="cryo_live_status_idle">Canlı yayın kapalı</string>
     <string name="cryo_live_status_connecting">TikTok\'a bağlanılıyor…</string>
     <string name="cryo_live_status_reconnecting">Bağlantı koptu, yeniden bağlanılıyor…</string>
