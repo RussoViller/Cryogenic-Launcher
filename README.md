@@ -32,6 +32,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Streamer mode:** widgets, images and texts over the game.
 - **ChunkBase**
 - **Delete Chunks:** erase unwanted chunks from your world to free up space!
+- **Multiplayer (Terracotta):** create or join a room with friends over the internet, right from the in-game menu.
 - **YSM Models:** send Yes Steve Model models straight to your version and organize them in folders!
 - **In-game menu:** music player, ChunkBase, textures and shaders without leaving the game.
 - **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor.
@@ -55,7 +56,7 @@ Cryogenic Launcher is not the official Zalith Launcher 2 project and is not affi
 
 The ChunkBase tab uses **[cubiomes](https://github.com/Cubitect/cubiomes)** (MIT License) for biome and structure generation.
 
-Other credits: the TikTok live uses **[RootEncoder](https://github.com/pedroSG94/RootEncoder)** (Apache-2.0); the scroll effect comes from **[Miuix](https://github.com/compose-miuix-ui/miuix)** (Apache-2.0); the FCL HUD system ships the default HUD of **[Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher)** (GPL-3.0); the PojaRush HUD icon and the PojaRush Bedrock HUD system come from **[PojaRush](https://github.com/WandersTest3/Pojarush_Test3)** by WandersTest3, used with the author's permission.
+Other credits: the TikTok live uses **[RootEncoder](https://github.com/pedroSG94/RootEncoder)** (Apache-2.0); the scroll effect comes from **[Miuix](https://github.com/compose-miuix-ui/miuix)** (Apache-2.0); the multiplayer uses **[Terracotta](https://github.com/burningtnt/Terracotta)** by Burning_TNT (AGPL-3.0), integrated the same way as in Zalith Launcher 2; the FCL HUD system ships the default HUD of **[Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher)** (GPL-3.0); the PojaRush HUD icon and the PojaRush Bedrock HUD system come from **[PojaRush](https://github.com/WandersTest3/Pojarush_Test3)** by WandersTest3, used with the author's permission.
 
 **References:**
 - [Zalith Launcher 2 — official repository](https://github.com/ZalithLauncher/ZalithLauncher2)

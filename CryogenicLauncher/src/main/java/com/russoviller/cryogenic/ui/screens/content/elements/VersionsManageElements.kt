@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import coil3.request.crossfade
 import com.russoviller.cryogenic.ui.components.UltraChip
 import com.russoviller.cryogenic.ui.components.UltraIconButton
 import com.russoviller.cryogenic.ui.components.UltraIconTile
@@ -1132,12 +1133,20 @@ fun rememberVersionAccent(version: Version): Color {
     val color by produceState<Color?>(stamp?.let { versionAccentCache[it]?.let(::Color) }, stamp) {
         if (stamp == null) { value = null; return@produceState }
         versionAccentCache[stamp]?.let { value = Color(it); return@produceState }
-        value = withContext(Dispatchers.IO) {
-            //usa a miniatura (a mesma que o cartão carrega), não o arquivo original
-            runCatching { accentFromImage(VersionThumbs.resolve(iconFile, stamp)) }.getOrNull()
-        }?.also { versionAccentCache[stamp] = it.toArgb() }
+        value = withContext(Dispatchers.IO) { prewarmVersionAccent(iconFile, stamp) }
     }
     return color ?: fallback
+}
+
+/**
+ * Calcula (fora da thread principal) a cor do cartão a partir da imagem parada pequena e guarda
+ * no cache. Chamado também ao carregar a lista de versões, para o cartão já abrir colorido.
+ */
+internal fun prewarmVersionAccent(iconFile: java.io.File, stamp: String): Color? {
+    versionAccentCache[stamp]?.let { return Color(it) }
+    //usa a imagem pequena (nunca o GIF/arquivo original inteiro)
+    return runCatching { accentFromImage(VersionThumbs.still(iconFile, stamp)) }.getOrNull()
+        ?.also { versionAccentCache[stamp] = it.toArgb() }
 }
 
 /** Média das cores mais vivas da imagem, clareada (pastel) para servir de borda e texto. */
@@ -1426,26 +1435,43 @@ fun VersionIconImage(
         )
         return
     }
+    //quadro parado (GIF/WebP animado): aparece na hora, a animação carrega por cima
+    val still by produceState(stamp.let { VersionThumbs.cachedStill(it) }, stamp, refreshKey) {
+        if (iconFile == null) return@produceState
+        VersionThumbs.cachedStill(stamp)?.let { value = it; return@produceState }
+        value = withContext(Dispatchers.IO) { VersionThumbs.still(iconFile, stamp) }
+    }
     val file = shown
-    if (file == null) {
+    val stillFile = still
+    if (file == null && stillFile == null) {
         //gerando a miniatura: espaço reservado, sem piscar o ícone padrão
         Box(modifier = modifier)
         return
     }
-    val model = remember(file, stamp, refreshKey) {
-        coil3.request.ImageRequest.Builder(context)
-            .data(file)
-            .memoryCacheKey("vthumb:$stamp")
-            .diskCachePolicy(coil3.request.CachePolicy.DISABLED)
-            .build()
+    val scale = if (fill) ContentScale.Crop else ContentScale.Fit
+    Box(modifier = modifier) {
+        if (stillFile != null && stillFile != file) {
+            val stillModel = remember(stillFile, stamp, refreshKey) { versionImageRequest(context, stillFile, "vstill:$stamp") }
+            AsyncImage(model = stillModel, contentDescription = null, contentScale = scale, modifier = Modifier.matchParentSize())
+        }
+        if (file != null) {
+            val model = remember(file, stamp, refreshKey) { versionImageRequest(context, file, "vthumb:$stamp") }
+            AsyncImage(model = model, contentDescription = null, contentScale = scale, modifier = Modifier.matchParentSize())
+        }
     }
-    AsyncImage(
-        model = model,
-        contentDescription = null,
-        contentScale = if (fill) ContentScale.Crop else ContentScale.Fit,
-        modifier = modifier
-    )
 }
+
+/**
+ * Pedido de imagem dos cartões de versão: sem crossfade (a imagem aparece na hora) e com a chave
+ * de memória fixa, a mesma do pré-carregamento feito ao ler a lista de versões.
+ */
+internal fun versionImageRequest(context: android.content.Context, file: java.io.File, key: String): coil3.request.ImageRequest =
+    coil3.request.ImageRequest.Builder(context)
+        .data(file)
+        .memoryCacheKey(key)
+        .diskCachePolicy(coil3.request.CachePolicy.DISABLED)
+        .crossfade(false)
+        .build()
 
 /**
  * 模组加载器图标展示组件，包装 [Image]

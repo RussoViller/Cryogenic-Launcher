@@ -820,6 +820,10 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
 
     private fun stopAllService() {
         stopService(Intent(this, GameService::class.java))
+        if (com.russoviller.cryogenic.terracotta.TerracottaVPNService.isRunning()) {
+            //a parada da VPN tem que ir por stopService
+            stopService(Intent(this, com.russoviller.cryogenic.terracotta.TerracottaVPNService::class.java))
+        }
     }
 
     @SuppressLint("RestrictedApi")

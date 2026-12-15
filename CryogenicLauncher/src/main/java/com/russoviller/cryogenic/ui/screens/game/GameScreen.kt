@@ -778,6 +778,20 @@ fun GameScreen(
         eventViewModel.sendEvent(EventViewModel.Event.Game.KeyHandle(allowKeyHandle))
     }
 
+    //Multiplayer Terracotta: menu da sala (criar/entrar) dentro do jogo
+    val terracottaViewModel = com.russoviller.cryogenic.ui.screens.game.multiplayer.rememberTerracottaViewModel(
+        keyTag = gameHandler.toString() + "_Terracotta",
+        gameHandler = gameHandler,
+        eventViewModel = eventViewModel,
+        getUserName = getAccountName
+    )
+    com.russoviller.cryogenic.ui.screens.game.multiplayer.TerracottaOperation(
+        viewModel = terracottaViewModel,
+        onShowToast = { text, duration ->
+            eventViewModel.sendToast(text, duration)
+        }
+    )
+
     SendKeycodeOperation(
         operation = viewModel.sendKeycodeState,
         onChange = { viewModel.sendKeycodeState = it },
@@ -788,6 +802,7 @@ fun GameScreen(
         operation = viewModel.forceCloseState,
         onChange = { viewModel.forceCloseState = it },
         onForceClose = {
+            com.russoviller.cryogenic.terracotta.Terracotta.setWaiting(false)
             ZLNativeInvoker.jvmExit(0, false)
         },
         text = stringResource(R.string.game_menu_option_force_close_text)
@@ -1003,7 +1018,12 @@ fun GameScreen(
                 eventViewModel.sendToast(text, duration)
             },
             controlLayout = viewModel.observableLayout.takeIf { viewModel.hudScheme == HudScheme.CRYOGENIC },
-            version = version
+            version = version,
+            enableTerracotta = AllSettings.enableTerracotta.state,
+            onOpenTerracottaMenu = {
+                viewModel.gameMenuState = MenuState.HIDE
+                terracottaViewModel.openMenu()
+            }
         )
 
         if (AllSettings.gamepadControl.state) {

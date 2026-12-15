@@ -215,11 +215,17 @@ private fun TabMenu(
     modifier: Modifier = Modifier
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
-    //Quantidade de itens em cada pasta, recontada ao trocar de aba (ex.: depois de apagar mods)
+    //Quantidade de itens em cada pasta: recontada sozinha enquanto a tela está aberta, então o número
+    //muda logo depois de adicionar/remover um mod, textura, modelo YSM, esquema etc. (só listar
+    //as pastas, leve; o estado só muda, e redesenha, quando algum número mudou)
     var counts by remember(version) { mutableStateOf<Map<TitledNavKey, Int>>(emptyMap()) }
     LaunchedEffect(version, versionsScreenKey, isVisible) {
-        counts = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { countVersionFolders(version) }.getOrDefault(emptyMap())
+        while (true) {
+            counts = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { countVersionFolders(version) }.getOrDefault(counts)
+            }
+            if (!isVisible) break
+            kotlinx.coroutines.delay(1000)
         }
     }
     CryoTabStrip(

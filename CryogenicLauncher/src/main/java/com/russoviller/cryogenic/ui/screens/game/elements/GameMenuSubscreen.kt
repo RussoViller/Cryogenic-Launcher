@@ -133,7 +133,9 @@ fun GameMenuSubscreen(
     onEditLayout: () -> Unit,
     onShowToast: (AndroidStringText, Int) -> Unit,
     controlLayout: com.russoviller.layer_controller.observable.ObservableControlLayout? = null,
-    version: com.russoviller.cryogenic.game.version.installed.Version? = null
+    version: com.russoviller.cryogenic.game.version.installed.Version? = null,
+    enableTerracotta: Boolean = false,
+    onOpenTerracottaMenu: () -> Unit = {}
 ) {
     val color = cardColor(false)
     val contentColor = onCardColor()
@@ -225,6 +227,13 @@ fun GameMenuSubscreen(
             XModeButton(R.drawable.ic_music_note, stringResource(R.string.cryo_music_title), id = MUSIC_PANEL_ID, panel = {
                 CryoMusicPanel(modifier = Modifier.fillMaxSize())
             })
+        ) + (
+            //Multiplayer Terracotta: só quando ativado na tela de Multiplayer do launcher
+            if (enableTerracotta) listOf(
+                XModeButton(R.drawable.ic_cryo_multiplayer, stringResource(R.string.terracotta_menu), onClick = {
+                    onOpenTerracottaMenu()
+                })
+            ) else emptyList()
         ),
         //segunda página da asa direita: instalar texturas e shaders sem sair do jogo
         rightPageButtons = listOf(

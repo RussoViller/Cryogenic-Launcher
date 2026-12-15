@@ -756,6 +756,15 @@ object AllSettings : SettingsRegistry() {
     /** Patrocínio mais recente já mostrado (segundos Unix): se aparecer um mais novo, a tela abre de novo. */
     val cryoSponsorSeen = stringSetting("cryoSponsorSeen", "")
 
+    /** Multiplayer Terracotta ativado */
+    val enableTerracotta = boolSetting("enableTerracotta", false)
+
+    /** Multiplayer Terracotta: usar servidores (nós EasyTier) próprios */
+    val enableTerracottaNodes = boolSetting("enableTerracottaNodes", false)
+
+    /** Multiplayer Terracotta: nós EasyTier próprios */
+    val terracottaNodes = stringSetting("terracottaNodes", "")
+
     /**
      * 搜索模组的初始搜索平台
      */

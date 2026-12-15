@@ -63,6 +63,10 @@ sealed interface NormalNavKey : TitledNavKey {
     @Serializable data object TikTokLive : NormalNavKey {
         @Contextual override val title: AndroidStringText = androidText(R.string.cryo_nav_live)
     }
+    /** Multiplayer (Terracotta) */
+    @Serializable data object Multiplayer : NormalNavKey {
+        @Contextual override val title: AndroidStringText = androidText(R.string.terracotta_terracotta)
+    }
     /** Apagar chunks dos mapas */
     @Serializable data object ChunkEraser : NormalNavKey {
         @Contextual override val title: AndroidStringText = androidText(R.string.cryo_nav_chunks)

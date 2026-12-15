@@ -221,6 +221,15 @@ fun MainScreen(
     val inChunkBaseScreen = mainScreenKey is NormalNavKey.ChunkBase
     val inLiveScreen = mainScreenKey is NormalNavKey.TikTokLive
     val inCryoModsScreen = mainScreenKey is NormalNavKey.CryoMods
+    val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
+    val toMultiplayerScreen: () -> Unit = {
+        if (!inMultiplayerScreen) {
+            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                removes = screenBackStackModel.clearBeforeNavKeys,
+                screenKey = NormalNavKey.Multiplayer
+            )
+        }
+    }
 
     val toSettingsScreen: () -> Unit = {
         screenBackStackModel.mainScreen.removeAndNavigateTo(
@@ -613,6 +622,8 @@ fun MainScreen(
                         },
                         idle = idle,
                         onToggleIdle = toggleIdle,
+                        inMultiplayerScreen = inMultiplayerScreen,
+                        toMultiplayerScreen = toMultiplayerScreen,
                     )
 
                     Box(
@@ -678,6 +689,8 @@ private fun <E: TitledNavKey> TopBar(
     changeExpandedState: () -> Unit,
     idle: Boolean,
     onToggleIdle: () -> Unit,
+    inMultiplayerScreen: Boolean = false,
+    toMultiplayerScreen: () -> Unit = {},
 ) {
     CompositionLocalProvider(
         LocalContentColor provides contentColor
@@ -780,6 +793,8 @@ private fun <E: TitledNavKey> TopBar(
 
             if (!idle) {
                 com.russoviller.cryogenic.ui.components.Interface2Button(modifier = Modifier.padding(end = 8.dp))
+                //Multiplayer (Terracotta): botão redondo no mesmo estilo do botão do modo descanso
+                MultiplayerTopButton(selected = inMultiplayerScreen, onClick = toMultiplayerScreen)
             }
             //O olho para entrar no modo descanso fica no cartão principal da tela inicial;
             //aqui só aparece a pílula para sair do modo descanso.
@@ -879,6 +894,37 @@ private fun TopBarClock() {
             color = Color.White,
             maxLines = 1
         )
+    }
+}
+
+/**
+ * Botão redondo do Multiplayer (Terracotta), no mesmo estilo do botão do modo descanso.
+ */
+@Composable
+private fun MultiplayerTopButton(selected: Boolean, onClick: () -> Unit) {
+    val label = stringResource(R.string.terracotta_terracotta)
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .then(if (selected) Modifier.cryoGlow(19.dp, selected = true, strength = 0.8f) else Modifier)
+            .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
+            .clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .cryoBackground(cryoGradient()),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_cryo_multiplayer),
+                contentDescription = label,
+                tint = CryoGlassColors.Deep
+            )
+        }
     }
 }
 
@@ -1057,6 +1103,12 @@ private fun NavigationUI(
                                 screenKey = screenBackStackModel.settingsScreen
                             )
                         }
+                    )
+                }
+                entry<NormalNavKey.Multiplayer> {
+                    com.russoviller.cryogenic.ui.screens.content.MultiplayerScreen(
+                        backScreenViewModel = screenBackStackModel,
+                        eventViewModel = eventViewModel
                     )
                 }
                 entry<NormalNavKey.TikTokLive> { key ->
