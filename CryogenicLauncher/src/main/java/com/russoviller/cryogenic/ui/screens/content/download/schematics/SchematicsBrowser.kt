@@ -145,14 +145,14 @@ fun SchematicsBrowser(version: Version?, compact: Boolean, modifier: Modifier = 
         all.filter { sources.isEmpty() || it.source in sources }.groupingBy { it.category }.eachCount()
     }
     val gridState = rememberLazyGridState()
-    LaunchedEffect(query, category, sort, sources) { gridState.scrollToItem(0) }
+    LaunchedEffect(query, category, sort, sources) { gridState.requestScrollToItem(0) }
 
     Box(modifier = modifier.fillMaxSize()) {
         if (compact) {
             Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SearchCapsule(query, { query = it }, Modifier.weight(1f))
-                    RefreshButton { scope.launch { CryoSchematics.load(force = true) } }
+                    RefreshButton { CryoSchematics.load(force = true) }
                 }
                 ChipRow {
                     Pill(stringResource(R.string.cryo_schem_cat_all), R.drawable.ic_cryo_view_grid, category == null, counts.values.sum()) { category = null }
@@ -166,7 +166,7 @@ fun SchematicsBrowser(version: Version?, compact: Boolean, modifier: Modifier = 
                     CryoSchematics.sources.forEach { src -> SourcePill(src) }
                 }
                 Results(shown, version, compact = true, gridState = gridState, modifier = Modifier.weight(1f), onOpen = { openKey = it.key }) {
-                    scope.launch { CryoSchematics.load(force = true) }
+                    CryoSchematics.load(force = true)
                 }
             }
         } else {
@@ -185,10 +185,10 @@ fun SchematicsBrowser(version: Version?, compact: Boolean, modifier: Modifier = 
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         SearchCapsule(query, { query = it }, Modifier.weight(1f))
                         CountBadge(shown.size)
-                        RefreshButton { scope.launch { CryoSchematics.load(force = true) } }
+                        RefreshButton { CryoSchematics.load(force = true) }
                     }
                     Results(shown, version, compact = false, gridState = gridState, modifier = Modifier.weight(1f), onOpen = { openKey = it.key }) {
-                        scope.launch { CryoSchematics.load(force = true) }
+                        CryoSchematics.load(force = true)
                     }
                 }
             }
@@ -490,7 +490,7 @@ private fun SchematicCard(post: SchematicPost, version: Version?, onOpen: () -> 
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).padding(5.dp).clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.35f))) {
-            AsyncImage(model = post.thumbnailUrl ?: post.images.firstOrNull(), contentDescription = post.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            AsyncImage(model = rememberSchemImage(post.thumbnailUrl ?: post.images.firstOrNull(), 480, 300), contentDescription = post.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             //sombra embaixo para o texto
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f))))
             Row(Modifier.align(Alignment.TopStart).padding(7.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -560,7 +560,7 @@ private fun DownloadButton(post: SchematicPost, version: Version?, size: Dp) {
                 }
             )
             .border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape)
-            .clickable(enabled = version != null && !running) { scope.launch { CryoSchematics.download(version!!, post) } },
+            .clickable(enabled = version != null && !running) { version?.let { CryoSchematics.download(it, post) } },
         contentAlignment = Alignment.Center
     ) {
         if (running) {
@@ -617,13 +617,31 @@ private fun DetailPanel(post: SchematicPost, version: Version?, compact: Boolean
     }
 }
 
+/**
+ * Pedido de imagem com tamanho fixo: a foto é decodificada já pequena (o site manda fotos grandes);
+ * dentro do jogo, com a memória disputada pelo Minecraft, decodificar várias fotos inteiras de uma vez
+ * ao trocar de página podia derrubar o processo.
+ */
+@Composable
+private fun rememberSchemImage(url: String?, w: Int, h: Int): Any? {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return remember(url, w, h) {
+        url?.let {
+            coil3.request.ImageRequest.Builder(context)
+                .data(it)
+                .size(w, h)
+                .build()
+        }
+    }
+}
+
 @Composable
 private fun Gallery(images: List<String>, modifier: Modifier) {
     val pager = rememberPagerState { images.size.coerceAtLeast(1) }
     val scope = rememberCoroutineScope()
     Box(modifier.clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(alpha = 0.4f))) {
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-            AsyncImage(model = images.getOrNull(page), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            AsyncImage(model = rememberSchemImage(images.getOrNull(page), 1280, 800), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         if (images.size > 1) {
             Row(
@@ -684,7 +702,7 @@ private fun Info(post: SchematicPost, version: Version?, modifier: Modifier, scr
                 Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(50))
                     .then(if (done) Modifier.background(Color(0xFF2EC27E)) else if (failed) Modifier.background(Color(0xFFE5484D)) else Modifier.cryoBackground(cryoGradient()))
                     .border(1.5.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(50))
-                    .clickable(enabled = version != null && !running) { scope.launch { CryoSchematics.download(version!!, post) } },
+                    .clickable(enabled = version != null && !running) { version?.let { CryoSchematics.download(it, post) } },
                 contentAlignment = Alignment.Center
             ) {
                 if (running) {

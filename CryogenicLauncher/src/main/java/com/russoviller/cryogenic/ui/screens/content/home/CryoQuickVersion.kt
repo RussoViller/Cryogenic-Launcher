@@ -50,6 +50,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.unit.IntSize
+import android.os.Build
+import com.russoviller.cryogenic.ui.components.cryoBorderBrush
+import com.russoviller.cryogenic.ui.components.cryoGlow
+import com.russoviller.cryogenic.ui.components.cryoLiquid
+import com.russoviller.cryogenic.ui.components.cryoLiquidRim
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -74,7 +90,6 @@ import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.game.version.installed.VersionsManager
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.cryoBackground
-import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.cryoGradient
 import com.russoviller.cryogenic.ui.screens.content.elements.VersionIconImage
 import kotlin.math.roundToInt
@@ -98,12 +113,73 @@ internal object QuickVersionSwitch {
     fun close() {
         anchor = null
     }
+
+    /** Tela inicial gravada (aparece desfocada por trás do vidro do menu). */
+    var homeLayer: GraphicsLayer? = null
+
+    /** Canto da tela inicial na janela. */
+    var homeOrigin: Offset = Offset.Zero
+}
+
+/**
+ * Vidro do menu: em vez do wallpaper puro, mostra a própria tela inicial desfocada por trás
+ * (Android 12+), com o tom do tema fechado o bastante para ler os nomes. Sem desfoque
+ * (Android 11 ou menos) o tom fica mais fechado ainda.
+ */
+@Composable
+private fun Modifier.quickGlass(shape: RoundedCornerShape, corner: androidx.compose.ui.unit.Dp): Modifier {
+    val panelLayer = rememberGraphicsLayer()
+    var panelOrigin by remember { mutableStateOf(Offset.Zero) }
+    val liquid = cryoLiquid
+    val navy = CryoGlassColors.Navy
+    val deep = CryoGlassColors.Deep
+    val ice = CryoGlassColors.Ice
+    return this
+        .cryoGlow(corner, selected = true)
+        .onGloballyPositioned { panelOrigin = it.positionInWindow() }
+        .clip(shape)
+        .drawWithCache {
+            val home = QuickVersionSwitch.homeLayer
+            val blur = home != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            val outline = shape.createOutline(size, layoutDirection, this)
+            //tom do tema: mais fechado do que o vidro comum para os nomes ficarem legíveis
+            val tint = Brush.verticalGradient(
+                if (blur) listOf(navy.copy(alpha = 0.62f), deep.copy(alpha = 0.72f))
+                else listOf(navy.copy(alpha = 0.86f), deep.copy(alpha = 0.92f))
+            )
+            val frost = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = if (liquid) 0.12f else 0.07f), Color.White.copy(alpha = 0.03f), ice.copy(alpha = 0.08f))
+            )
+            val band = minOf(size.height * 0.5f, 44.dp.toPx())
+            val sheen = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = if (liquid) 0.22f else 0.12f), Color.Transparent), startY = 0f, endY = band
+            )
+            val stroke = (if (liquid) 1.8.dp else 1.5.dp).toPx()
+            val rim = if (liquid) cryoLiquidRim(1.2f) else cryoBorderBrush(1.3f)
+            val rimOutline = shape.createOutline(Size(size.width - stroke, size.height - stroke), layoutDirection, this)
+            if (blur) panelLayer.renderEffect = BlurEffect(14.dp.toPx(), 14.dp.toPx(), TileMode.Clamp)
+            onDrawWithContent {
+                if (blur && home != null) {
+                    val dx = QuickVersionSwitch.homeOrigin.x - panelOrigin.x
+                    val dy = QuickVersionSwitch.homeOrigin.y - panelOrigin.y
+                    panelLayer.record(IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))) {
+                        translate(dx, dy) { drawLayer(home) }
+                    }
+                    drawLayer(panelLayer)
+                }
+                drawOutline(outline, tint)
+                drawOutline(outline, frost)
+                drawOutline(outline, sheen)
+                drawContent()
+                translate(stroke / 2f, stroke / 2f) { drawOutline(rimOutline, rim, style = Stroke(stroke)) }
+            }
+        }
 }
 
 private val PanelWidth = 340.dp
 
 /**
- * Menu da troca rápida: vidro do tema (Liquid Glass incluso, com o fundo aparecendo por trás),
+ * Menu da troca rápida: vidro do tema mostrando a tela inicial desfocada por trás,
  * à esquerda do cartão da versão, no alto. Cada versão entra deslizando; a que está em uso
  * fica com o degradê do tema e o selo "EM USO".
  */
@@ -196,8 +272,7 @@ internal fun QuickVersionPanelContent(maxHeight: androidx.compose.ui.unit.Dp, ro
         modifier = Modifier
             .width(PanelWidth)
             .heightIn(max = maxHeight)
-            .cryoGlass(shape = shape, cornerRadius = 28.dp, selected = true)
-            .clip(shape)
+            .quickGlass(shape, 28.dp)
             //brilho do tema no topo do vidro
             .drawBehind {
                 drawCircle(

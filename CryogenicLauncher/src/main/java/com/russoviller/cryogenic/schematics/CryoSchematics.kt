@@ -7,7 +7,10 @@ import androidx.compose.runtime.setValue
 import com.russoviller.cryogenic.game.version.installed.Version
 import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.utils.logging.Logger
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -122,49 +125,74 @@ object CryoSchematics {
 
     private fun cacheFile(source: String) = File(PathManager.DIR_CACHE, "schematics/$source.json")
 
-    /** Carrega (cache primeiro, depois a rede). force = ignora o intervalo mínimo. */
-    suspend fun load(force: Boolean = false) {
+    /**
+     * Tudo que vai à rede roda aqui, fora da tela: trocar de página, de categoria ou fechar o painel
+     * nunca cancela uma requisição no meio (dentro do jogo isso derrubava o processo), e o estado
+     * que a tela lê só é escrito na thread principal.
+     */
+    private val work = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val loadingDetails = HashSet<String>()
+    private val downloading = HashSet<String>()
+
+    /** Carrega (cache primeiro, depois a rede). force = ignora o intervalo mínimo. Só um de cada vez. */
+    fun load(force: Boolean = false) {
         if (state == LoadState.LOADING) return
         if (!force && state == LoadState.READY && System.currentTimeMillis() - lastLoad < 5 * 60_000L) return
         state = LoadState.LOADING
         error = null
-        //cache para mostrar já
-        if (posts.isEmpty()) {
-            val cached = withContext(Dispatchers.IO) { sources.flatMap { s -> runCatching { readCache(s.id) }.getOrDefault(emptyList()) } }
-            if (cached.isNotEmpty()) posts = cached
-        }
-        val result = withContext(Dispatchers.IO) {
-            val all = ArrayList<SchematicPost>()
-            var lastError: Throwable? = null
-            for (s in sources) {
-                runCatching { s.loadAll() }
-                    .onSuccess { list ->
-                        all += list
-                        runCatching { writeCache(s.id, list) }
+        work.launch {
+            try {
+                //cache para mostrar já
+                if (posts.isEmpty()) {
+                    val cached = withContext(Dispatchers.IO) { sources.flatMap { s -> runCatching { readCache(s.id) }.getOrDefault(emptyList()) } }
+                    if (cached.isNotEmpty()) posts = cached.distinctBy { it.key }
+                }
+                val result = withContext(Dispatchers.IO) {
+                    val all = ArrayList<SchematicPost>()
+                    var lastError: Throwable? = null
+                    for (s in sources) {
+                        try {
+                            val list = s.loadAll()
+                            all += list
+                            runCatching { writeCache(s.id, list) }
+                        } catch (t: Throwable) {
+                            lastError = t
+                            Logger.warning(TAG, "Source ${s.id} failed", t)
+                            all += runCatching { readCache(s.id) }.getOrDefault(emptyList())
+                        }
                     }
-                    .onFailure {
-                        lastError = it
-                        Logger.warning(TAG, "Source ${s.id} failed", it)
-                        all += runCatching { readCache(s.id) }.getOrDefault(emptyList())
-                    }
+                    all.distinctBy { it.key } to lastError
+                }
+                if (result.first.isNotEmpty()) {
+                    posts = result.first
+                    state = LoadState.READY
+                    lastLoad = System.currentTimeMillis()
+                } else {
+                    state = LoadState.ERROR
+                }
+                error = result.second?.let { it.message ?: it.javaClass.simpleName }
+            } catch (t: Throwable) {
+                Logger.warning(TAG, "Load failed", t)
+                state = if (posts.isNotEmpty()) LoadState.READY else LoadState.ERROR
+                error = t.message ?: t.javaClass.simpleName
             }
-            all to lastError
         }
-        if (result.first.isNotEmpty()) {
-            posts = result.first
-            state = LoadState.READY
-            lastLoad = System.currentTimeMillis()
-        } else {
-            state = LoadState.ERROR
-        }
-        error = result.second?.let { it.message ?: it.javaClass.simpleName }
     }
 
-    suspend fun loadDetails(post: SchematicPost) {
-        if (details.containsKey(post.key)) return
+    fun loadDetails(post: SchematicPost) {
+        val key = post.key
+        if (details.containsKey(key) || key in loadingDetails) return
         val source = sources.firstOrNull { it.id == post.source } ?: return
-        val full = withContext(Dispatchers.IO) { runCatching { source.details(post) }.getOrNull() }
-        if (full != null) details[post.key] = full
+        loadingDetails += key
+        work.launch {
+            val full = try {
+                withContext(Dispatchers.IO) { runCatching { source.details(post) }.getOrNull() }
+            } catch (t: Throwable) {
+                null
+            }
+            if (full != null) details[key] = full
+            loadingDetails -= key
+        }
     }
 
     fun pageUrl(post: SchematicPost): String? = sources.firstOrNull { it.id == post.source }?.pageUrl(post)
@@ -205,12 +233,29 @@ object CryoSchematics {
     fun isDownloaded(version: Version?, post: SchematicPost): Boolean = version != null && targetFile(version, post).isFile
 
     /** Baixa para a pasta schematics da versão. Verifica o host e o SHA-256 quando o site informa. */
-    suspend fun download(version: Version, post: SchematicPost): Result<File> = withContext(Dispatchers.IO) {
+    fun download(version: Version, post: SchematicPost) {
         val key = post.key
+        if (!downloading.add(key)) return
         progress[key] = 0f
-        runCatching {
+        val fileUrl = details[key]?.fileUrl ?: post.fileUrl
+        work.launch {
+            val result = withContext(Dispatchers.IO) { downloadFile(version, post, fileUrl) }
+            result.onSuccess {
+                progress[key] = 1.01f
+            }.onFailure {
+                Logger.warning(TAG, "Download of ${post.title} failed", it)
+                progress[key] = -1f
+            }
+            downloading.remove(key)
+        }
+    }
+
+    /** Thread de fundo; o progresso vai para a tela pela thread principal (no máximo ~10x por segundo). */
+    private fun downloadFile(version: Version, post: SchematicPost, fileUrl: String?): Result<File> {
+        val key = post.key
+        return runCatching {
             val source = sources.firstOrNull { it.id == post.source } ?: error("unknown source")
-            val url = (details[key]?.fileUrl ?: post.fileUrl) ?: error("no file")
+            val url = fileUrl ?: error("no file")
             require(source.isAllowedFile(url)) { "untrusted host" }
             val dir = folderOf(version)
             if (!dir.isDirectory && !dir.mkdirs()) error("cannot create ${dir.name}")
@@ -230,12 +275,18 @@ object CryoSchematics {
                         val buf = ByteArray(16 * 1024)
                         var read: Int
                         var done = 0L
+                        var lastPost = 0L
                         while (input.read(buf).also { read = it } > 0) {
                             out.write(buf, 0, read)
                             digest.update(buf, 0, read)
                             done += read
                             if (done > 256L * 1024 * 1024) error("file too big")
-                            if (total > 0) progress[key] = (done.toFloat() / total).coerceIn(0f, 0.99f)
+                            val now = System.currentTimeMillis()
+                            if (total > 0 && now - lastPost > 100) {
+                                lastPost = now
+                                val f = (done.toFloat() / total).coerceIn(0f, 0.99f)
+                                work.launch { if (key in downloading) progress[key] = f }
+                            }
                         }
                     }
                 }
@@ -256,11 +307,6 @@ object CryoSchematics {
             } finally {
                 conn.disconnect()
             }
-        }.onSuccess {
-            progress[key] = 1.01f
-        }.onFailure {
-            Logger.warning(TAG, "Download of ${post.title} failed", it)
-            progress[key] = -1f
         }
     }
 

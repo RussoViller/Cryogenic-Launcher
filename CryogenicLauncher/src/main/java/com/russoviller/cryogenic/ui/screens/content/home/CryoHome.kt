@@ -14,6 +14,7 @@ import com.russoviller.cryogenic.filemanager.ui.components.PortraitWallpaperStor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.layer.drawLayer
 import com.russoviller.cryogenic.ui.components.cryoFillFactor
 import com.russoviller.cryogenic.ui.components.CryoTheme
 import com.russoviller.cryogenic.ui.components.cryoGradient
@@ -66,6 +67,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -152,8 +154,25 @@ fun CryoHome(
     actions: CryoHomeActions,
     modifier: Modifier = Modifier
 ) {
+    //a tela inicial é gravada enquanto a troca rápida está aberta: o vidro do menu mostra ela por trás
+    val homeLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
     Box(modifier = modifier) {
-        CryoHomeContent(isVisible = isVisible, actions = actions, modifier = Modifier.fillMaxSize())
+        CryoHomeContent(
+            isVisible = isVisible,
+            actions = actions,
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { QuickVersionSwitch.homeOrigin = it.positionInWindow() }
+                .drawWithContent {
+                    if (QuickVersionSwitch.anchor != null) {
+                        homeLayer.record { this@drawWithContent.drawContent() }
+                        QuickVersionSwitch.homeLayer = homeLayer
+                        drawLayer(homeLayer)
+                    } else {
+                        drawContent()
+                    }
+                }
+        )
         QuickVersionOverlay()
     }
 }
