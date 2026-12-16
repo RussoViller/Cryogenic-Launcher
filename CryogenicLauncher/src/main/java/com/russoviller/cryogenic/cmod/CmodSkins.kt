@@ -810,7 +810,7 @@ object CmodSkins {
         return batteryCache
     }
 
-    private val PLACEHOLDER = Regex("\\{([a-zA-Z_]+)}")
+    private val PLACEHOLDER = Regex("\\{([a-zA-Z_]+)\\}")
 
     /** "XYZ: {bx} {by} {bz}" -> "XYZ: 12 64 -3" ("?" para o que não chegou ainda). */
     fun format(template: String): String = PLACEHOLDER.replace(template) { m -> value(m.groupValues[1]).ifEmpty { "?" } }
