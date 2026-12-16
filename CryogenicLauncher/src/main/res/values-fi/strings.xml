@@ -3263,4 +3263,20 @@
     <string name="cryo_game_killed_ram">Androidilta loppui RAM ja se sulki pelin. Anna pelille vähemmän RAM-muistia, käytä kevyempää shaderia tai vähemmän modeja ja sulje muut sovellukset.</string>
     <string name="cryo_game_killed_native">Peli kaatui natiivikoodissa (näytönohjaimen ajuri, renderöijä tai natiivikirjasto). Kokeile toista renderöijää, poista shader käytöstä tai poista äskettäin lisätyt modit.</string>
     <string name="cryo_game_killed_other">Android lopetti pelin prosessin (%1$s).</string>
+    <string name="cryo_logs_title">Launcherin lokit</string>
+    <string name="cryo_logs_summary">Launcherin lokit ja kaatumiset</string>
+    <string name="cryo_logs_tab_launcher">Launcherin lokit</string>
+    <string name="cryo_logs_tab_crash">Kaatumislokit</string>
+    <string name="cryo_logs_empty_launcher">Ei vielä launcherin lokeja</string>
+    <string name="cryo_logs_empty_crash">Ei kirjattuja launcherin kaatumisia</string>
+    <string name="cryo_logs_pick">Valitse tiedosto listasta</string>
+    <string name="cryo_logs_view">Näytä</string>
+    <string name="cryo_logs_share">Jaa</string>
+    <string name="cryo_logs_download">Lataa</string>
+    <string name="cryo_logs_current">NYKYINEN</string>
+    <string name="cryo_logs_truncated">Näytetään tiedoston loppu (viimeiset 512 kt)</string>
+    <string name="cryo_logs_saved">Loki tallennettu</string>
+    <string name="cryo_logs_error">Tiedostoa ei voitu avata</string>
+    <string name="cryo_logs_view_hint">Napauta Näytä lukeaksesi lokin tässä</string>
+    <string name="cryo_logs_lines">%1$d riviä</string>
 </resources>

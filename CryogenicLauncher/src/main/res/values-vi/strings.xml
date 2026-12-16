@@ -3262,4 +3262,20 @@
     <string name="cryo_game_killed_ram">Android hết RAM và đã đóng trò chơi. Hãy giảm RAM cho trò chơi, dùng shader nhẹ hơn hoặc ít mod hơn và đóng các ứng dụng khác.</string>
     <string name="cryo_game_killed_native">Trò chơi bị lỗi trong mã gốc (driver đồ họa, trình kết xuất hoặc thư viện gốc). Hãy thử trình kết xuất khác, tắt shader hoặc gỡ các mod mới thêm.</string>
     <string name="cryo_game_killed_other">Android đã kết thúc tiến trình trò chơi (%1$s).</string>
+    <string name="cryo_logs_title">Nhật ký Launcher</string>
+    <string name="cryo_logs_summary">Nhật ký và lỗi crash của Launcher</string>
+    <string name="cryo_logs_tab_launcher">Nhật ký Launcher</string>
+    <string name="cryo_logs_tab_crash">Nhật ký crash</string>
+    <string name="cryo_logs_empty_launcher">Chưa có nhật ký Launcher</string>
+    <string name="cryo_logs_empty_crash">Chưa ghi nhận crash nào của Launcher</string>
+    <string name="cryo_logs_pick">Chọn một tệp trong danh sách</string>
+    <string name="cryo_logs_view">Xem</string>
+    <string name="cryo_logs_share">Chia sẻ</string>
+    <string name="cryo_logs_download">Tải xuống</string>
+    <string name="cryo_logs_current">HIỆN TẠI</string>
+    <string name="cryo_logs_truncated">Đang hiển thị cuối tệp (512 KB cuối)</string>
+    <string name="cryo_logs_saved">Đã lưu nhật ký</string>
+    <string name="cryo_logs_error">Không thể mở tệp này</string>
+    <string name="cryo_logs_view_hint">Nhấn Xem để đọc nhật ký tại đây</string>
+    <string name="cryo_logs_lines">%1$d dòng</string>
 </resources>

@@ -3262,4 +3262,20 @@
     <string name="cryo_game_killed_ram">Android の RAM が不足し、ゲームが終了されました。ゲームに割り当てる RAM を減らし、軽いシェーダーや少ない MOD を使い、他のアプリを閉じてください。</string>
     <string name="cryo_game_killed_native">ゲームがネイティブコード（グラフィックドライバー、レンダラー、ネイティブライブラリ）でクラッシュしました。別のレンダラーを試すか、シェーダーをオフにするか、最近追加した MOD を外してください。</string>
     <string name="cryo_game_killed_other">Android がゲームのプロセスを終了しました（%1$s）。</string>
+    <string name="cryo_logs_title">ランチャーログ</string>
+    <string name="cryo_logs_summary">ランチャーのログとクラッシュ</string>
+    <string name="cryo_logs_tab_launcher">ランチャーログ</string>
+    <string name="cryo_logs_tab_crash">クラッシュログ</string>
+    <string name="cryo_logs_empty_launcher">ランチャーのログはまだありません</string>
+    <string name="cryo_logs_empty_crash">ランチャーのクラッシュは記録されていません</string>
+    <string name="cryo_logs_pick">リストからファイルを選んでください</string>
+    <string name="cryo_logs_view">表示</string>
+    <string name="cryo_logs_share">共有</string>
+    <string name="cryo_logs_download">ダウンロード</string>
+    <string name="cryo_logs_current">現在</string>
+    <string name="cryo_logs_truncated">ファイルの末尾を表示中（最後の512 KB）</string>
+    <string name="cryo_logs_saved">ログを保存しました</string>
+    <string name="cryo_logs_error">このファイルを開けませんでした</string>
+    <string name="cryo_logs_view_hint">「表示」をタップするとここでログを読めます</string>
+    <string name="cryo_logs_lines">%1$d 行</string>
 </resources>

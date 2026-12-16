@@ -66,6 +66,7 @@ import com.russoviller.cryogenic.ui.components.cryoBorderBrush
 import com.russoviller.cryogenic.ui.components.cryoGlow
 import com.russoviller.cryogenic.ui.components.cryoLiquid
 import com.russoviller.cryogenic.ui.components.cryoLiquidRim
+import com.russoviller.cryogenic.ui.components.cryoLensEffect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -122,9 +123,11 @@ internal object QuickVersionSwitch {
 }
 
 /**
- * Vidro do menu: em vez do wallpaper puro, mostra a própria tela inicial desfocada por trás
- * (Android 12+), com o tom do tema fechado o bastante para ler os nomes. Sem desfoque
- * (Android 11 ou menos) o tom fica mais fechado ainda.
+ * Vidro do menu: mostra a própria tela inicial por trás (não o wallpaper puro).
+ * - Liquid Glass (Android 13+): a mesma lente dos outros vidros (bordas entortando o fundo,
+ *   dispersão e brilho), com desfoque leve, e um tom do tema só o bastante para ler os nomes.
+ * - Sem Liquid Glass: desfoque leve (Android 12+) e tom do tema mais fechado.
+ * - Android 11 ou menos: sem desfoque, tom ainda mais fechado.
  */
 @Composable
 private fun Modifier.quickGlass(shape: RoundedCornerShape, corner: androidx.compose.ui.unit.Dp): Modifier {
@@ -136,40 +139,77 @@ private fun Modifier.quickGlass(shape: RoundedCornerShape, corner: androidx.comp
     val ice = CryoGlassColors.Ice
     return this
         .cryoGlow(corner, selected = true)
+        .then(
+            if (liquid) Modifier.drawBehind {
+                //sombra macia embaixo do vidro (ele "flutua" sobre a tela), como os outros vidros
+                val r = corner.toPx().coerceAtMost(size.minDimension / 2f)
+                for (i in 1..4) {
+                    val grow = i * 1.6.dp.toPx()
+                    drawRoundRect(
+                        color = Color.Black.copy(alpha = 0.11f / i),
+                        topLeft = Offset(-grow, -grow + 3.dp.toPx()),
+                        size = Size(size.width + grow * 2, size.height + grow * 2),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
+                        style = Stroke(2.2.dp.toPx())
+                    )
+                }
+            } else Modifier
+        )
         .onGloballyPositioned { panelOrigin = it.positionInWindow() }
         .clip(shape)
         .drawWithCache {
             val home = QuickVersionSwitch.homeLayer
-            val blur = home != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            val w = size.width.toInt()
+            val h = size.height.toInt()
+            val lens = home != null && liquid && w > 0 && h > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            val blur = home != null && !lens && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             val outline = shape.createOutline(size, layoutDirection, this)
-            //tom do tema: mais fechado do que o vidro comum para os nomes ficarem legíveis
+            //tom do tema: claro no Liquid Glass (a tela aparece), fechado sem ele
             val tint = Brush.verticalGradient(
-                if (blur) listOf(navy.copy(alpha = 0.62f), deep.copy(alpha = 0.72f))
-                else listOf(navy.copy(alpha = 0.86f), deep.copy(alpha = 0.92f))
+                when {
+                    lens -> listOf(navy.copy(alpha = 0.42f), deep.copy(alpha = 0.52f))
+                    blur -> listOf(navy.copy(alpha = 0.66f), deep.copy(alpha = 0.76f))
+                    else -> listOf(navy.copy(alpha = 0.86f), deep.copy(alpha = 0.92f))
+                }
             )
             val frost = Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = if (liquid) 0.12f else 0.07f), Color.White.copy(alpha = 0.03f), ice.copy(alpha = 0.08f))
+                listOf(Color.White.copy(alpha = if (liquid) 0.14f else 0.07f), Color.White.copy(alpha = 0.04f), ice.copy(alpha = 0.10f))
             )
             val band = minOf(size.height * 0.5f, 44.dp.toPx())
             val sheen = Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = if (liquid) 0.22f else 0.12f), Color.Transparent), startY = 0f, endY = band
+                listOf(Color.White.copy(alpha = if (liquid) 0.26f else 0.12f), Color.White.copy(alpha = 0.04f), Color.Transparent), startY = 0f, endY = band
+            )
+            val cornerLight = Brush.linearGradient(
+                listOf(Color.White.copy(alpha = if (liquid) 0.18f else 0.08f), Color.Transparent),
+                start = Offset.Zero,
+                end = Offset(size.width * 0.55f, minOf(size.height * 0.6f, 200.dp.toPx()))
             )
             val stroke = (if (liquid) 1.8.dp else 1.5.dp).toPx()
             val rim = if (liquid) cryoLiquidRim(1.2f) else cryoBorderBrush(1.3f)
             val rimOutline = shape.createOutline(Size(size.width - stroke, size.height - stroke), layoutDirection, this)
-            if (blur) panelLayer.renderEffect = BlurEffect(14.dp.toPx(), 14.dp.toPx(), TileMode.Clamp)
+            val inset = stroke + 1.dp.toPx()
+            val bevel = if (liquid && size.minDimension > inset * 4) shape.createOutline(Size(size.width - inset * 2, size.height - inset * 2), layoutDirection, this) else null
+            if (lens) {
+                val radius = corner.toPx().coerceAtMost(minOf(w, h) / 2f)
+                val edge = minOf(24.dp.toPx(), minOf(w, h) * 0.34f).coerceAtLeast(2f)
+                panelLayer.renderEffect = cryoLensEffect(w, h, radius, edge, 4.dp.toPx())
+            } else if (blur) {
+                panelLayer.renderEffect = BlurEffect(6.dp.toPx(), 6.dp.toPx(), TileMode.Clamp)
+            }
             onDrawWithContent {
-                if (blur && home != null) {
+                if ((lens || blur) && home != null) {
                     val dx = QuickVersionSwitch.homeOrigin.x - panelOrigin.x
                     val dy = QuickVersionSwitch.homeOrigin.y - panelOrigin.y
-                    panelLayer.record(IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))) {
+                    panelLayer.record(IntSize(w.coerceAtLeast(1), h.coerceAtLeast(1))) {
                         translate(dx, dy) { drawLayer(home) }
                     }
                     drawLayer(panelLayer)
                 }
                 drawOutline(outline, tint)
                 drawOutline(outline, frost)
+                drawOutline(outline, cornerLight)
                 drawOutline(outline, sheen)
+                bevel?.let { translate(inset, inset) { drawOutline(it, Color.White.copy(alpha = 0.18f), style = Stroke(1.2.dp.toPx())) } }
                 drawContent()
                 translate(stroke / 2f, stroke / 2f) { drawOutline(rimOutline, rim, style = Stroke(stroke)) }
             }
@@ -384,9 +424,12 @@ private fun QuickVersionRow(index: Int, row: QuickRow) {
             }
             .clip(shape)
             .then(
-                if (selected) Modifier.background(
+                if (selected) Modifier.background(CryoGlassColors.Deep.copy(alpha = 0.30f)).background(
                     Brush.horizontalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.30f), CryoGlassColors.Aurora.copy(alpha = 0.18f)))
-                ) else Modifier.background(Color.White.copy(alpha = if (pressed) 0.12f else 0.05f))
+                ) else Modifier
+                    //fundo do tema por trás do nome: legível mesmo com a tela inicial aparecendo pelo vidro
+                    .background(CryoGlassColors.Deep.copy(alpha = 0.34f))
+                    .background(Color.White.copy(alpha = if (pressed) 0.12f else 0.05f))
             )
             .border(
                 width = if (selected) 1.4.dp else 1.dp,

@@ -3262,4 +3262,20 @@
     <string name="cryo_game_killed_ram">Android มี RAM ไม่พอและปิดเกม ลด RAM ของเกม ใช้เชเดอร์ที่เบากว่าหรือม็อดน้อยลง และปิดแอปอื่น</string>
     <string name="cryo_game_killed_native">เกมแครชในโค้ดเนทีฟ (ไดรเวอร์กราฟิก ตัวเรนเดอร์ หรือไลบรารีเนทีฟ) ลองตัวเรนเดอร์อื่น ปิดเชเดอร์ หรือเอาม็อดที่เพิ่งเพิ่มออก</string>
     <string name="cryo_game_killed_other">Android ยุติโปรเซสของเกม (%1$s)</string>
+    <string name="cryo_logs_title">บันทึกของ Launcher</string>
+    <string name="cryo_logs_summary">บันทึกและการแครชของ Launcher</string>
+    <string name="cryo_logs_tab_launcher">บันทึกของ Launcher</string>
+    <string name="cryo_logs_tab_crash">บันทึกการแครช</string>
+    <string name="cryo_logs_empty_launcher">ยังไม่มีบันทึกของ Launcher</string>
+    <string name="cryo_logs_empty_crash">ไม่มีการแครชของ Launcher ที่บันทึกไว้</string>
+    <string name="cryo_logs_pick">เลือกไฟล์จากรายการ</string>
+    <string name="cryo_logs_view">ดู</string>
+    <string name="cryo_logs_share">แชร์</string>
+    <string name="cryo_logs_download">ดาวน์โหลด</string>
+    <string name="cryo_logs_current">ปัจจุบัน</string>
+    <string name="cryo_logs_truncated">แสดงท้ายไฟล์ (512 KB สุดท้าย)</string>
+    <string name="cryo_logs_saved">บันทึกล็อกแล้ว</string>
+    <string name="cryo_logs_error">ไม่สามารถเปิดไฟล์นี้ได้</string>
+    <string name="cryo_logs_view_hint">แตะ ดู เพื่ออ่านบันทึกที่นี่</string>
+    <string name="cryo_logs_lines">%1$d บรรทัด</string>
 </resources>

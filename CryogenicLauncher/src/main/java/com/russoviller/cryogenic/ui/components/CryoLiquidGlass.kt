@@ -276,6 +276,14 @@ private class LensNode(var cornerRadius: Dp) : Modifier.Node(), DrawModifierNode
     }
 }
 
+/**
+ * Efeito da lente do Liquid Glass para quem grava o próprio fundo (ex.: troca rápida de versão,
+ * que refrata a tela inicial em vez do wallpaper puro).
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+internal fun cryoLensEffect(w: Int, h: Int, radius: Float, edge: Float, frost: Float): androidx.compose.ui.graphics.RenderEffect =
+    LensEffects.get(w, h, radius, edge, frost)
+
 /** Passo mínimo (dp) para a lente acompanhar um vidro em movimento durante a troca de página. */
 private const val LENS_STEP_DP = 12f
 

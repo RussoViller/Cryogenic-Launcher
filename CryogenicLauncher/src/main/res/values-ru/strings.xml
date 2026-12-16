@@ -3262,4 +3262,20 @@
     <string name="cryo_game_killed_ram">Android не хватило оперативной памяти, и он закрыл игру. Уменьшите RAM для игры, используйте более лёгкий шейдер или меньше модов и закройте другие приложения.</string>
     <string name="cryo_game_killed_native">Игра упала в нативном коде (графический драйвер, рендерер или нативная библиотека). Попробуйте другой рендерер, отключите шейдер или удалите недавно добавленные моды.</string>
     <string name="cryo_game_killed_other">Android завершил процесс игры (%1$s).</string>
+    <string name="cryo_logs_title">Логи лаунчера</string>
+    <string name="cryo_logs_summary">Логи и вылеты лаунчера</string>
+    <string name="cryo_logs_tab_launcher">Логи лаунчера</string>
+    <string name="cryo_logs_tab_crash">Логи вылетов</string>
+    <string name="cryo_logs_empty_launcher">Логов лаунчера пока нет</string>
+    <string name="cryo_logs_empty_crash">Вылетов лаунчера не записано</string>
+    <string name="cryo_logs_pick">Выберите файл в списке</string>
+    <string name="cryo_logs_view">Просмотр</string>
+    <string name="cryo_logs_share">Поделиться</string>
+    <string name="cryo_logs_download">Скачать</string>
+    <string name="cryo_logs_current">ТЕКУЩИЙ</string>
+    <string name="cryo_logs_truncated">Показан конец файла (последние 512 КБ)</string>
+    <string name="cryo_logs_saved">Лог сохранён</string>
+    <string name="cryo_logs_error">Не удалось открыть файл</string>
+    <string name="cryo_logs_view_hint">Нажмите «Просмотр», чтобы прочитать лог здесь</string>
+    <string name="cryo_logs_lines">Строк: %1$d</string>
 </resources>

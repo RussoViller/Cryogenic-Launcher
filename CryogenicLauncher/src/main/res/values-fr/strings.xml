@@ -3263,4 +3263,20 @@
     <string name="cryo_game_killed_ram">Android n\'avait plus de RAM et a fermé le jeu. Réduisez la RAM du jeu, utilisez un shader plus léger ou moins de mods, et fermez les autres apps.</string>
     <string name="cryo_game_killed_native">Le jeu a planté dans du code natif (pilote graphique, moteur de rendu ou bibliothèque native). Essayez un autre moteur de rendu, désactivez le shader ou retirez les mods ajoutés récemment.</string>
     <string name="cryo_game_killed_other">Android a arrêté le processus du jeu (%1$s).</string>
+    <string name="cryo_logs_title">Logs du Launcher</string>
+    <string name="cryo_logs_summary">Logs et crashs du Launcher</string>
+    <string name="cryo_logs_tab_launcher">Logs du Launcher</string>
+    <string name="cryo_logs_tab_crash">Logs de crash</string>
+    <string name="cryo_logs_empty_launcher">Aucun log du Launcher pour l\'instant</string>
+    <string name="cryo_logs_empty_crash">Aucun crash du Launcher enregistré</string>
+    <string name="cryo_logs_pick">Choisissez un fichier dans la liste</string>
+    <string name="cryo_logs_view">Afficher</string>
+    <string name="cryo_logs_share">Partager</string>
+    <string name="cryo_logs_download">Télécharger</string>
+    <string name="cryo_logs_current">ACTUEL</string>
+    <string name="cryo_logs_truncated">Fin du fichier affichée (derniers 512 Ko)</string>
+    <string name="cryo_logs_saved">Log enregistré</string>
+    <string name="cryo_logs_error">Impossible d\'ouvrir ce fichier</string>
+    <string name="cryo_logs_view_hint">Touchez Afficher pour lire le log ici</string>
+    <string name="cryo_logs_lines">%1$d lignes</string>
 </resources>

@@ -3263,4 +3263,20 @@
     <string name="cryo_game_killed_ram">Android gikk tom for RAM og lukket spillet. Gi spillet mindre RAM, bruk en lettere shader eller færre modder og lukk andre apper.</string>
     <string name="cryo_game_killed_native">Spillet krasjet i native kode (grafikkdriver, renderer eller et native bibliotek). Prøv en annen renderer, slå av shaderen eller fjern nylig lagt til modder.</string>
     <string name="cryo_game_killed_other">Android avsluttet spillprosessen (%1$s).</string>
+    <string name="cryo_logs_title">Launcher-logger</string>
+    <string name="cryo_logs_summary">Logger og krasj fra launcheren</string>
+    <string name="cryo_logs_tab_launcher">Launcher-logger</string>
+    <string name="cryo_logs_tab_crash">Krasjlogger</string>
+    <string name="cryo_logs_empty_launcher">Ingen launcher-logger ennå</string>
+    <string name="cryo_logs_empty_crash">Ingen launcher-krasj registrert</string>
+    <string name="cryo_logs_pick">Velg en fil fra listen</string>
+    <string name="cryo_logs_view">Vis</string>
+    <string name="cryo_logs_share">Del</string>
+    <string name="cryo_logs_download">Last ned</string>
+    <string name="cryo_logs_current">NÅVÆRENDE</string>
+    <string name="cryo_logs_truncated">Viser slutten av filen (siste 512 KB)</string>
+    <string name="cryo_logs_saved">Logg lagret</string>
+    <string name="cryo_logs_error">Kunne ikke åpne filen</string>
+    <string name="cryo_logs_view_hint">Trykk Vis for å lese loggen her</string>
+    <string name="cryo_logs_lines">%1$d linjer</string>
 </resources>

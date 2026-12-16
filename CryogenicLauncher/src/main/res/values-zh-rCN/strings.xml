@@ -3262,4 +3262,20 @@
     <string name="cryo_game_killed_ram">Android 内存不足，关闭了游戏。请减少游戏内存、使用更轻量的光影或更少的模组，并关闭其他应用。</string>
     <string name="cryo_game_killed_native">游戏在原生代码中崩溃（显卡驱动、渲染器或原生库）。请尝试其他渲染器、关闭光影或移除最近添加的模组。</string>
     <string name="cryo_game_killed_other">Android 结束了游戏进程（%1$s）。</string>
+    <string name="cryo_logs_title">启动器日志</string>
+    <string name="cryo_logs_summary">启动器日志与崩溃</string>
+    <string name="cryo_logs_tab_launcher">启动器日志</string>
+    <string name="cryo_logs_tab_crash">崩溃日志</string>
+    <string name="cryo_logs_empty_launcher">暂无启动器日志</string>
+    <string name="cryo_logs_empty_crash">没有记录到启动器崩溃</string>
+    <string name="cryo_logs_pick">从列表中选择一个文件</string>
+    <string name="cryo_logs_view">查看</string>
+    <string name="cryo_logs_share">分享</string>
+    <string name="cryo_logs_download">下载</string>
+    <string name="cryo_logs_current">当前</string>
+    <string name="cryo_logs_truncated">显示文件末尾（最后 512 KB）</string>
+    <string name="cryo_logs_saved">日志已保存</string>
+    <string name="cryo_logs_error">无法打开此文件</string>
+    <string name="cryo_logs_view_hint">点击“查看”在这里阅读日志</string>
+    <string name="cryo_logs_lines">%1$d 行</string>
 </resources>

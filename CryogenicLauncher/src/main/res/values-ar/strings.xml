@@ -3263,4 +3263,20 @@
     <string name="cryo_game_killed_ram">نفدت ذاكرة RAM في Android فأغلق اللعبة. قلّل ذاكرة اللعبة، واستخدم شيدر أخف أو مودات أقل، وأغلق التطبيقات الأخرى.</string>
     <string name="cryo_game_killed_native">تعطلت اللعبة في الشيفرة الأصلية (تعريف الرسوميات أو المُصيّر أو مكتبة أصلية). جرّب مُصيّرًا آخر، أو أوقف الشيدر، أو أزل المودات المضافة مؤخرًا.</string>
     <string name="cryo_game_killed_other">أنهى Android عملية اللعبة (%1$s).</string>
+    <string name="cryo_logs_title">سجلات المشغّل</string>
+    <string name="cryo_logs_summary">سجلات وأعطال المشغّل</string>
+    <string name="cryo_logs_tab_launcher">سجلات المشغّل</string>
+    <string name="cryo_logs_tab_crash">سجلات الأعطال</string>
+    <string name="cryo_logs_empty_launcher">لا توجد سجلات للمشغّل بعد</string>
+    <string name="cryo_logs_empty_crash">لم تُسجَّل أعطال للمشغّل</string>
+    <string name="cryo_logs_pick">اختر ملفًا من القائمة</string>
+    <string name="cryo_logs_view">عرض</string>
+    <string name="cryo_logs_share">مشاركة</string>
+    <string name="cryo_logs_download">تنزيل</string>
+    <string name="cryo_logs_current">الحالي</string>
+    <string name="cryo_logs_truncated">عرض نهاية الملف (آخر 512 ك.ب)</string>
+    <string name="cryo_logs_saved">تم حفظ السجل</string>
+    <string name="cryo_logs_error">تعذّر فتح هذا الملف</string>
+    <string name="cryo_logs_view_hint">اضغط عرض لقراءة السجل هنا</string>
+    <string name="cryo_logs_lines">%1$d سطر</string>
 </resources>

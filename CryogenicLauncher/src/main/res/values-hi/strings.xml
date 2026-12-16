@@ -3263,4 +3263,20 @@
     <string name="cryo_game_killed_ram">Android की RAM खत्म हो गई और उसने गेम बंद कर दिया। गेम की RAM कम करें, हल्का शेडर या कम मॉड इस्तेमाल करें और दूसरे ऐप बंद करें।</string>
     <string name="cryo_game_killed_native">गेम नेटिव कोड (ग्राफ़िक्स ड्राइवर, रेंडरर या नेटिव लाइब्रेरी) में क्रैश हुआ। दूसरा रेंडरर आज़माएँ, शेडर बंद करें या हाल में जोड़े गए मॉड हटाएँ।</string>
     <string name="cryo_game_killed_other">Android ने गेम की प्रक्रिया बंद कर दी (%1$s)।</string>
+    <string name="cryo_logs_title">लॉन्चर लॉग</string>
+    <string name="cryo_logs_summary">लॉन्चर के लॉग और क्रैश</string>
+    <string name="cryo_logs_tab_launcher">लॉन्चर लॉग</string>
+    <string name="cryo_logs_tab_crash">क्रैश लॉग</string>
+    <string name="cryo_logs_empty_launcher">अभी तक कोई लॉन्चर लॉग नहीं</string>
+    <string name="cryo_logs_empty_crash">कोई लॉन्चर क्रैश दर्ज नहीं</string>
+    <string name="cryo_logs_pick">सूची से एक फ़ाइल चुनें</string>
+    <string name="cryo_logs_view">देखें</string>
+    <string name="cryo_logs_share">शेयर करें</string>
+    <string name="cryo_logs_download">डाउनलोड करें</string>
+    <string name="cryo_logs_current">वर्तमान</string>
+    <string name="cryo_logs_truncated">फ़ाइल का अंत दिखाया जा रहा है (अंतिम 512 KB)</string>
+    <string name="cryo_logs_saved">लॉग सेव हुआ</string>
+    <string name="cryo_logs_error">यह फ़ाइल नहीं खुल सकी</string>
+    <string name="cryo_logs_view_hint">लॉग यहाँ पढ़ने के लिए देखें दबाएँ</string>
+    <string name="cryo_logs_lines">%1$d पंक्तियाँ</string>
 </resources>

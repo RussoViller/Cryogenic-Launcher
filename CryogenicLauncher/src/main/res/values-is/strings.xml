@@ -3263,4 +3263,20 @@
     <string name="cryo_game_killed_ram">Android varð uppiskroppa með vinnsluminni og lokaði leiknum. Gefðu leiknum minna vinnsluminni, notaðu léttari shader eða færri mods og lokaðu öðrum öppum.</string>
     <string name="cryo_game_killed_native">Leikurinn hrundi í native kóða (skjákortsrekli, renderer eða native safni). Prófaðu annan renderer, slökktu á shader eða fjarlægðu nýleg mods.</string>
     <string name="cryo_game_killed_other">Android stöðvaði ferli leiksins (%1$s).</string>
+    <string name="cryo_logs_title">Logs ræsiforrits</string>
+    <string name="cryo_logs_summary">Logs og hrun ræsiforrits</string>
+    <string name="cryo_logs_tab_launcher">Logs ræsiforrits</string>
+    <string name="cryo_logs_tab_crash">Hrunlogs</string>
+    <string name="cryo_logs_empty_launcher">Engin logs ræsiforrits enn</string>
+    <string name="cryo_logs_empty_crash">Engin hrun ræsiforrits skráð</string>
+    <string name="cryo_logs_pick">Veldu skrá af listanum</string>
+    <string name="cryo_logs_view">Skoða</string>
+    <string name="cryo_logs_share">Deila</string>
+    <string name="cryo_logs_download">Sækja</string>
+    <string name="cryo_logs_current">NÚVERANDI</string>
+    <string name="cryo_logs_truncated">Sýnir enda skrárinnar (síðustu 512 KB)</string>
+    <string name="cryo_logs_saved">Log vistað</string>
+    <string name="cryo_logs_error">Ekki tókst að opna skrána</string>
+    <string name="cryo_logs_view_hint">Ýttu á Skoða til að lesa logið hér</string>
+    <string name="cryo_logs_lines">%1$d línur</string>
 </resources>

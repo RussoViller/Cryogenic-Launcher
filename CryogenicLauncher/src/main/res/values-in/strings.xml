@@ -3262,4 +3262,20 @@
     <string name="cryo_game_killed_ram">Android kehabisan RAM dan menutup game. Kurangi RAM untuk game, gunakan shader yang lebih ringan atau lebih sedikit mod, dan tutup aplikasi lain.</string>
     <string name="cryo_game_killed_native">Game crash di kode native (driver grafis, renderer, atau library native). Coba renderer lain, matikan shader, atau hapus mod yang baru ditambahkan.</string>
     <string name="cryo_game_killed_other">Android menghentikan proses game (%1$s).</string>
+    <string name="cryo_logs_title">Log Launcher</string>
+    <string name="cryo_logs_summary">Log dan crash Launcher</string>
+    <string name="cryo_logs_tab_launcher">Log Launcher</string>
+    <string name="cryo_logs_tab_crash">Log Crash</string>
+    <string name="cryo_logs_empty_launcher">Belum ada log Launcher</string>
+    <string name="cryo_logs_empty_crash">Tidak ada crash Launcher yang tercatat</string>
+    <string name="cryo_logs_pick">Pilih file dari daftar</string>
+    <string name="cryo_logs_view">Lihat</string>
+    <string name="cryo_logs_share">Bagikan</string>
+    <string name="cryo_logs_download">Unduh</string>
+    <string name="cryo_logs_current">SAAT INI</string>
+    <string name="cryo_logs_truncated">Menampilkan akhir file (512 KB terakhir)</string>
+    <string name="cryo_logs_saved">Log disimpan</string>
+    <string name="cryo_logs_error">Tidak dapat membuka file ini</string>
+    <string name="cryo_logs_view_hint">Ketuk Lihat untuk membaca log di sini</string>
+    <string name="cryo_logs_lines">%1$d baris</string>
 </resources>

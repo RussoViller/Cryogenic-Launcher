@@ -1315,6 +1315,7 @@ private fun OutlineButton(
 private fun ExtrasCard(modifier: Modifier = Modifier) {
     var showPresets by remember { mutableStateOf(false) }
     var showConfigs by remember { mutableStateOf(false) }
+    var showLogs by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         CryoPresets.load()
         com.russoviller.cryogenic.extras.CryoConfigs.load()
@@ -1370,6 +1371,15 @@ private fun ExtrasCard(modifier: Modifier = Modifier) {
             accent = CryoGlassColors.Aurora,
             onClick = { showConfigs = true }
         )
+        Spacer(Modifier.height(8.dp))
+        //Logs do Launcher: logs e crashes do Launcher (visualizar, compartilhar, baixar)
+        ExtrasRow(
+            iconRes = R.drawable.ic_terminal_outlined,
+            title = stringResource(R.string.cryo_logs_title),
+            subtitle = stringResource(R.string.cryo_logs_summary),
+            accent = lerp(CryoGlassColors.Ice, CryoGlassColors.Aurora, 0.5f),
+            onClick = { showLogs = true }
+        )
         }
     }
     if (showPresets) {
@@ -1377,6 +1387,9 @@ private fun ExtrasCard(modifier: Modifier = Modifier) {
     }
     if (showConfigs) {
         com.russoviller.cryogenic.ui.screens.content.extras.ConfigsDialog(onDismiss = { showConfigs = false })
+    }
+    if (showLogs) {
+        com.russoviller.cryogenic.ui.screens.content.extras.LogsDialog(onDismiss = { showLogs = false })
     }
 }
 
