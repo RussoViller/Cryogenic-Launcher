@@ -220,4 +220,45 @@ public interface CryoGameApi {
 
     /** API 4: opens the Cryo-Mode menu (and, if entryId is not null, that entry). */
     void openMenu(String entryId);
+
+    // ------------------------------------------------------------------ API 4: menu skins
+
+    /**
+     * API 4: applies a whole menu skin (same format as menu/menu.json: layout, brand, theme,
+     * categories, built-in buttons, buttons, modules and HUD widgets). A mod with menu/menu.json
+     * does not need to call this: the skin is applied by itself when the game opens. Use it to
+     * switch skins while playing (e.g. a theme picker). null = back to menu/menu.json (or to the
+     * Launcher menu). Images are read from "menu/" and "assets/" of this mod.
+     *
+     * @throws IllegalArgumentException when the JSON is not valid
+     */
+    void setMenuSkin(String json);
+
+    /**
+     * API 4: adds (or replaces) a module of this mod in the skin menu. The JSON is one module of
+     * menu.json: {"id", "name", "description", "icon", "category", "enabled", "settings": [...],
+     * "widget": {...}}. Works with any layout (in Dock/List/Grid/Bar it shows inside the modules
+     * button).
+     */
+    CryoModule addModule(String json);
+
+    void removeModule(String moduleId);
+
+    /** A module of this mod (from menu.json or addModule), or null. */
+    CryoModule getModule(String moduleId);
+
+    java.util.List<CryoModule> getModules();
+
+    void addModuleListener(CryoModuleListener listener);
+
+    void removeModuleListener(CryoModuleListener listener);
+
+    /**
+     * API 4: game info streamed by the client side bridge (only while a skin has HUD widgets or
+     * after this call): "x", "y", "z", "yaw", "pitch", "facing", "fps", "cps", "rcps", "biome",
+     * "dimension", "day", "time", "speed", "health", "food", "armor", "level", "ping", "server",
+     * "held", "held_count", "held_durability"... (the same names as the placeholders of the text
+     * widget). "" when unknown.
+     */
+    String getGameInfo(String key);
 }

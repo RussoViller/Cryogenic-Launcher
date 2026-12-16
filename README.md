@@ -34,6 +34,8 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Delete Chunks:** erase unwanted chunks from your world to free up space!
 - **Multiplayer (Terracotta):** create or join a room with friends over the internet, right from the in-game menu.
 - **CryoMods API 4:** launcher mods that run inside Minecraft Java like a client (any version and loader), client style menus and a customizable Cryo-Mode menu.
+- **Menu skins:** a CryoMod can change the whole Cryo-Mode menu by itself when it is turned on (cards, sidebar or click GUI columns), with its own modules, settings, buttons and HUD widgets (keystrokes, CPS, armor durability, coordinates, effects, compass), without any Minecraft mod.
+- **World effects for CryoMods:** game info, entities, player events (hits, damage, jumps, steps) and drawing in the world (trails, rings, hitboxes, cosmetics).
 - **YSM Models:** send Yes Steve Model models straight to your version and organize them in folders!
 - **In-game menu:** music player, ChunkBase, textures and shaders without leaving the game.
 - **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor.
@@ -92,7 +94,7 @@ Only install APK files from sources you trust.
 
 The full launcher source code is in this repository. Build instructions are in [`BUILDING.md`](BUILDING.md).
 
-**Launcher Mods (.cmod)** add new features to the launcher itself and, with CryoMod API 2, can also act inside the game (overlays over the game, keys and mouse, chat, game log, extra Java/Minecraft arguments). With **CryoMod API 4** a mod can also run **inside Minecraft Java** like a client: read and change the game with the official Mojang names, hook any game method and draw over the game, on any version (1.14.4 to 26.x) and loader (vanilla, Fabric, Quilt, Forge, NeoForge), build client style menus and restyle or replace the in-game Cryo-Mode menu. Install them in **Settings › Launcher › Launcher Mods** and use them from the **CryoMods** page.
+**Launcher Mods (.cmod)** add new features to the launcher itself and, with CryoMod API 2, can also act inside the game (overlays over the game, keys and mouse, chat, game log, extra Java/Minecraft arguments). With **CryoMod API 4** a mod can also run **inside Minecraft Java** like a client: read and change the game with the official Mojang names, hook any game method and draw over the game, on any version (1.14.4 to 26.x) and loader (vanilla, Fabric, Quilt, Forge, NeoForge), build client style menus and restyle or replace the in-game Cryo-Mode menu. A **menu skin** (`menu/menu.json`, no code needed) changes the Cryo-Mode menu as soon as the mod is turned on and adds modules with settings and HUD widgets drawn by the launcher; the client side can also draw in the world (trails, jump circles, hitboxes, cosmetics) and react to hits, damage, jumps and steps. Install them in **Settings › Launcher › Launcher Mods** and use them from the **CryoMods** page.
 
 - [`CryoMod-Tutorial.txt`](CryoMod-Tutorial.txt): step-by-step guide, API reference and tips, including how to ask an AI to write a mod.
 - [`CryoMod-Example.cmod`](CryoMod-Example.cmod): a ready example to install and study.

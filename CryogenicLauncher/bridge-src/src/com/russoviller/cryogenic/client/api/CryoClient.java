@@ -138,4 +138,71 @@ public interface CryoClient {
      * version and renderer). Each layer keeps its last committed frame.
      */
     CryoCanvas canvas(String layer);
+
+    // ------------------------------------------------------------------ ready-made game info
+
+    /**
+     * Position, facing, FPS, CPS, pressed keys, armor and hand items with durability, effects,
+     * biome, time... read by the bridge on every frame (any version, no hooks needed).
+     */
+    CryoGameStats stats();
+
+    // ------------------------------------------------------------------ modules (Cryo-Mode menu)
+
+    /**
+     * True when the module (declared in menu/menu.json of this mod, or added by its Android side
+     * with CryoGameApi#addModule) is turned on in the Cryo-Mode menu. Any thread.
+     */
+    boolean isModuleEnabled(String moduleId);
+
+    /** A setting of a module as text ("true", "0.75", "#FF33AAFF", "Blue"), or def. */
+    String getModuleSetting(String moduleId, String key, String def);
+
+    float getModuleSetting(String moduleId, String key, float def);
+
+    boolean getModuleSetting(String moduleId, String key, boolean def);
+
+    /** Called (game thread) when a module is turned on/off or a setting changes. */
+    void addModuleListener(CryoModuleListener listener);
+
+    void removeModuleListener(CryoModuleListener listener);
+
+    // ------------------------------------------------------------------ chat
+
+    /** Runs a command as the player ("time query day", no "/"). False when not in a world. */
+    boolean sendCommand(String command);
+
+    /** Sends a chat message as the player. False when not in a world. */
+    boolean sendChat(String message);
+
+    /** Shows a message in the player's chat (only on this phone). */
+    boolean showMessage(String message);
+
+    // ------------------------------------------------------------------ world, entities and events
+
+    /** The player of this phone as an entity (smoothed position), or null without a world. Game thread. */
+    CryoEntity self();
+
+    /** The entity under the crosshair (target HUDs), or null. Game thread. */
+    CryoEntity target();
+
+    /** Entities within the radius (blocks) around the player, nearest first (max 256). Game thread. */
+    java.util.List<CryoEntity> entities(double radius);
+
+    /** Attack, damage, jump, landing, footsteps and nearby entities being hurt. */
+    void addPlayerListener(CryoPlayerListener listener);
+
+    void removePlayerListener(CryoPlayerListener listener);
+
+    // ------------------------------------------------------------------ internet
+
+    /**
+     * Downloads a text (JSON...) in the background, e.g. the list of players that own a cosmetic
+     * hosted by the mod author ({"uuid": "wings"...}). https/http only, up to 2 MB, 15 s timeout.
+     * The callback runs on the game thread.
+     */
+    void fetch(String url, CryoFetchCallback callback);
+
+    /** Sends a text (JSON...) with POST and reads the answer. Same limits as {@link #fetch}. */
+    void post(String url, String contentType, String body, CryoFetchCallback callback);
 }

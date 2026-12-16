@@ -3,6 +3,11 @@ package com.russoviller.cryogenic.client.bridge;
 import com.russoviller.cryogenic.client.api.At;
 import com.russoviller.cryogenic.client.api.CryoCamera;
 import com.russoviller.cryogenic.client.api.CryoCanvas;
+import com.russoviller.cryogenic.client.api.CryoGameStats;
+import com.russoviller.cryogenic.client.api.CryoEntity;
+import com.russoviller.cryogenic.client.api.CryoFetchCallback;
+import com.russoviller.cryogenic.client.api.CryoPlayerListener;
+import com.russoviller.cryogenic.client.api.CryoModuleListener;
 import com.russoviller.cryogenic.client.api.CryoClient;
 import com.russoviller.cryogenic.client.api.CryoClientMessageListener;
 import com.russoviller.cryogenic.client.api.CryoClientMod;
@@ -163,5 +168,156 @@ final class ClientImpl implements CryoClient {
             canvases.put(key, c);
         }
         return c;
+    }
+
+    // ------------------------------------------------------------------ game info
+
+    @Override public CryoGameStats stats() {
+        Stats.INSTANCE.wanted = true;
+        return Stats.INSTANCE;
+    }
+
+    // ------------------------------------------------------------------ modules
+
+    /** Estado vindo do Launcher pelo link (mais novo que o arquivo de configurações). */
+    private final Map<String, String> moduleState = new ConcurrentHashMap<String, String>();
+    private final List<CryoModuleListener> moduleListeners = new CopyOnWriteArrayList<CryoModuleListener>();
+
+    private String moduleValue(String key) {
+        String v = moduleState.get(key);
+        return v != null ? v : prefs.getString(key, null);
+    }
+
+    @Override public boolean isModuleEnabled(String moduleId) {
+        return "true".equals(moduleValue("module." + moduleId)) || "1".equals(moduleValue("module." + moduleId));
+    }
+
+    @Override public String getModuleSetting(String moduleId, String key, String def) {
+        String v = moduleValue("module." + moduleId + "." + key);
+        return v != null ? v : def;
+    }
+
+    @Override public float getModuleSetting(String moduleId, String key, float def) {
+        String v = getModuleSetting(moduleId, key, (String) null);
+        if (v == null) return def;
+        try { return Float.parseFloat(v.trim()); } catch (NumberFormatException e) { return def; }
+    }
+
+    @Override public boolean getModuleSetting(String moduleId, String key, boolean def) {
+        String v = getModuleSetting(moduleId, key, (String) null);
+        return v == null ? def : "true".equalsIgnoreCase(v.trim()) || "1".equals(v.trim());
+    }
+
+    @Override public void addModuleListener(CryoModuleListener listener) { if (listener != null) moduleListeners.add(listener); }
+    @Override public void removeModuleListener(CryoModuleListener listener) { moduleListeners.remove(listener); }
+
+    void moduleChanged(final String moduleId, final boolean enabled) {
+        moduleState.put("module." + moduleId, enabled ? "true" : "false");
+        Bridge.gameQueue.add(new Runnable() {
+            @Override public void run() {
+                for (CryoModuleListener l : moduleListeners) {
+                    try { l.onModuleChanged(moduleId, enabled); } catch (Throwable t) { guard("module listener", t); }
+                }
+            }
+        });
+    }
+
+    void settingChanged(final String moduleId, final String key, final String value) {
+        moduleState.put("module." + moduleId + "." + key, value);
+        Bridge.gameQueue.add(new Runnable() {
+            @Override public void run() {
+                for (CryoModuleListener l : moduleListeners) {
+                    try { l.onSettingChanged(moduleId, key, value); } catch (Throwable t) { guard("module listener", t); }
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ chat
+
+    @Override public boolean sendCommand(String command) {
+        if (command == null) return false;
+        final String cmd = command.startsWith("/") ? command.substring(1) : command;
+        return onGame(new Chat() {
+            @Override boolean run(Ref mc, Ref player) {
+                Ref conn = player.get("connection");
+                //1.19.3+: ClientPacketListener.sendCommand; 1.19-1.19.2: LocalPlayer.commandUnsigned/command; antes: chat("/...")
+                if (conn.has("sendCommand")) { conn.call("sendCommand", cmd); return true; }
+                if (conn.has("sendUnsignedCommand")) { conn.call("sendUnsignedCommand", cmd); return true; }
+                if (player.has("commandUnsigned")) { player.call("commandUnsigned", cmd); return true; }
+                if (player.has("command")) { player.call("command", cmd); return true; }
+                if (player.has("chat")) { player.call("chat", "/" + cmd); return true; }
+                return false;
+            }
+        });
+    }
+
+    @Override public boolean sendChat(final String message) {
+        if (message == null || message.isEmpty()) return false;
+        return onGame(new Chat() {
+            @Override boolean run(Ref mc, Ref player) {
+                Ref conn = player.get("connection");
+                if (conn.has("sendChat")) { conn.call("sendChat", message); return true; }
+                if (player.has("chat")) { player.call("chat", message); return true; }
+                return false;
+            }
+        });
+    }
+
+    @Override public boolean showMessage(final String message) {
+        if (message == null) return false;
+        return onGame(new Chat() {
+            @Override boolean run(Ref mc, Ref player) {
+                Ref text;
+                Ref component = type("net.minecraft.network.chat.Component");
+                if (component.exists() && component.has("literal")) text = component.call("literal", message);
+                else text = type("net.minecraft.network.chat.TextComponent").create(message);
+                mc.get("gui").call("getChat").call("addMessage", text.raw());
+                return true;
+            }
+        });
+    }
+
+    private abstract static class Chat {
+        abstract boolean run(Ref mc, Ref player);
+    }
+
+    /** Runs on the game thread (now or at the next tick). False when there is no world. */
+    private boolean onGame(final Chat action) {
+        if (!player().exists()) return false;
+        runOnGameThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    Ref mc = minecraft();
+                    Ref p = mc.get("player");
+                    if (!p.exists() || !action.run(mc, p)) log("Chat is not available on this version");
+                } catch (Throwable t) {
+                    guard("chat", t);
+                }
+            }
+        });
+        return true;
+    }
+
+    // ------------------------------------------------------------------ mundo e eventos
+
+    @Override public CryoEntity self() { return World.INSTANCE.self(); }
+    @Override public CryoEntity target() { return World.INSTANCE.target(); }
+    @Override public java.util.List<CryoEntity> entities(double radius) { return World.INSTANCE.entities(Math.max(0, Math.min(radius, 256))); }
+
+    @Override public void addPlayerListener(CryoPlayerListener listener) {
+        if (listener != null) World.INSTANCE.listeners.add(new Object[]{this, listener});
+    }
+
+    @Override public void removePlayerListener(CryoPlayerListener listener) {
+        for (Object[] l : World.INSTANCE.listeners) if (l[1] == listener) World.INSTANCE.listeners.remove(l);
+    }
+
+    @Override public void fetch(String url, CryoFetchCallback callback) {
+        World.INSTANCE.request(this, url, "GET", null, null, callback);
+    }
+
+    @Override public void post(String url, String contentType, String body, CryoFetchCallback callback) {
+        World.INSTANCE.request(this, url, "POST", contentType, body == null ? "" : body, callback);
     }
 }

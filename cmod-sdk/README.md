@@ -28,7 +28,10 @@ Optional folders next to `src/`: `assets/`, `game/` (files for the game side, e.
 `-javaagent` jar) and `libs/` (.jar libraries compiled into the mod).
 API 4: `client-src/` (client side, plain Java that runs inside Minecraft Java, compiled for Java 8
 into `client/client.jar`) and `client-libs/` (its .jar libraries). A mod can have only a client
-side (no `src/`).
+side (no `src/`). `menu/` (API 4): a menu skin (`menu.json`, images and fonts) that changes the
+Cryo-Mode menu by itself when the mod is turned on, with modules, settings and HUD widgets drawn by
+the Launcher (keystrokes, CPS, armor durability, coordinates...). A mod can have only `menu/` and
+`cmod.json` (`"menu": "menu/menu.json"`), with no code at all. See sections 22 to 24 of the tutorial.
 
 Requires JDK 17+ and the Android SDK (platform + build-tools).
 

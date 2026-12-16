@@ -48,13 +48,35 @@ internal class CmodClientOverlay(context: Context) : View(context) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
+        //atrás do menu Cryo-Mode não desenha (fica por cima de tudo)
+        if (CmodSkins.menuVisible) return
         for ((key, list) in CmodClientBridge.layers) {
             if (key in CmodClientBridge.hiddenLayers) continue
-            for (op in list.ops) draw(canvas, op, w, h)
+            val mod = key.substringBefore('\u0000')
+            for (op in list.ops) draw(canvas, op, w, h, mod)
         }
     }
 
-    private fun draw(canvas: Canvas, op: CmodDrawList.Op, w: Float, h: Float) {
+    private val pixel = Paint().apply { isFilterBitmap = false }
+    private val smooth = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
+    private val dst = RectF()
+
+    private fun bitmap(canvas: Canvas, bmp: android.graphics.Bitmap?, cx: Float, cy: Float, bw: Float, bh: Float, rotation: Float, alpha: Float, sharp: Boolean) {
+        if (bmp == null || bw <= 0f) return
+        val height = if (bh > 0f) bh else bw * bmp.height / bmp.width.coerceAtLeast(1)
+        if (bw > width * 4f || height > this.height * 4f) return
+        val p = if (sharp) pixel else smooth
+        p.alpha = (alpha.coerceIn(0f, 1f) * 255).toInt()
+        dst.set(cx - bw / 2f, cy - height / 2f, cx + bw / 2f, cy + height / 2f)
+        if (rotation != 0f) {
+            canvas.save()
+            canvas.rotate(rotation, cx, cy)
+            canvas.drawBitmap(bmp, null, dst, p)
+            canvas.restore()
+        } else canvas.drawBitmap(bmp, null, dst, p)
+    }
+
+    private fun draw(canvas: Canvas, op: CmodDrawList.Op, w: Float, h: Float, mod: String) {
         when (op) {
             is CmodDrawList.Op.Line -> {
                 stroke.color = op.color
@@ -82,6 +104,30 @@ internal class CmodClientOverlay(context: Context) : View(context) {
                     canvas.drawText(line, op.x * w, ty, text)
                     ty += lineH
                 }
+            }
+            is CmodDrawList.Op.Item -> {
+                val s = op.size * density
+                bitmap(canvas, CmodGameAssets.item(op.id), op.x * w + s / 2f, op.y * h + s / 2f, s, s, 0f, 1f, true)
+            }
+            is CmodDrawList.Op.Image -> {
+                val bmp = CmodGameAssets.modImage(mod, op.name) ?: return
+                val bw = op.w * density
+                val bh = if (op.h > 0f) op.h * density else bw * bmp.height / bmp.width.coerceAtLeast(1)
+                bitmap(canvas, bmp, op.x * w + bw / 2f, op.y * h + bh / 2f, bw, bh, 0f, 1f, false)
+            }
+            is CmodDrawList.Op.ImageRot -> bitmap(canvas, CmodGameAssets.modImage(mod, op.name), op.x * w, op.y * h, op.w * density, op.h * density, op.rotation, op.alpha, false)
+            is CmodDrawList.Op.Dot -> {
+                fill.color = op.color
+                canvas.drawCircle(op.x * w, op.y * h, (op.radius * h).coerceIn(0.5f, h), fill)
+            }
+            is CmodDrawList.Op.WorldImage -> {
+                val bmp = CmodGameAssets.modImage(mod, op.name) ?: return
+                val bh = op.size * h
+                bitmap(canvas, bmp, op.x * w, op.y * h, bh * bmp.width / bmp.height.coerceAtLeast(1), bh, op.rotation, op.alpha, false)
+            }
+            is CmodDrawList.Op.WorldItem -> {
+                val s = op.size * h
+                bitmap(canvas, CmodGameAssets.item(op.id), op.x * w, op.y * h, s, s, 0f, 1f, true)
             }
             is CmodDrawList.Op.Path -> {
                 val pts = op.points

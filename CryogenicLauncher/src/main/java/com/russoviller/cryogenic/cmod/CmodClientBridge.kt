@@ -85,8 +85,12 @@ object CmodClientBridge {
     private fun prepareInternal(version: Version, gameHome: String) {
         val wanted = AllSettings.cryoEnabledMods.getValue().toSet()
         val infos = CmodPaths.order(CmodPaths.readInstalled().map { it.first }, wanted).first
-            .filter { it.hasClientSide && it.apiVersion <= CryoModApi.API_VERSION }
+            .filter { it.needsBridge && it.apiVersion <= CryoModApi.API_VERSION }
         if (infos.isEmpty()) return
+        //skins do menu: valores padrão dos módulos e se algum widget de HUD precisa das informações do jogo
+        val wantStats = runCatching { CmodSkins.prepare() }.getOrDefault(false) || infos.any { it.gameInfo }
+        //texturas dos itens (ícones dos widgets e do CryoCanvas)
+        runCatching { CmodGameAssets.prepare(version, gameHome) }
         val agent = LibPath.CRYO_BRIDGE
         if (!agent.isFile) {
             LoggerBridge.appendInfo("CryoMods: CryoBridge.jar missing, client mods are off")
@@ -114,6 +118,7 @@ object CmodClientBridge {
         lines += "loader=$loaderName"
         lines += "ns=$ns"
         lines += "gameDir=${version.getGameDir().absolutePath}"
+        if (wantStats) lines += "stats=1"
         if (ns != "named") {
             val mojang = mojangMappings(version, gameHome)
             if (mojang != null) lines += "mojang=${mojang.absolutePath}"
@@ -121,7 +126,7 @@ object CmodClientBridge {
             if (ns == "srg") findMcpConfig(gameHome, mc)?.let { lines += "srg=${it.absolutePath}" }
         }
         val ids = LinkedHashSet<String>()
-        for (m in infos) {
+        for (m in infos.filter { it.hasClientSide }) {
             val dir = CmodPaths.modDir(m.id)
             val jars = File(dir, "client").listFiles { f -> f.name.endsWith(".jar") }?.sortedBy { it.name }.orEmpty()
             if (jars.isEmpty()) continue
@@ -131,7 +136,7 @@ object CmodClientBridge {
             ids += m.id
             runCatching { CmodPaths.gameLogFile(m.id).apply { parentFile?.mkdirs(); appendText("") } }
         }
-        if (ids.isEmpty()) {
+        if (ids.isEmpty() && !wantStats && infos.none { it.hasMenu }) {
             stop()
             return
         }
@@ -139,7 +144,7 @@ object CmodClientBridge {
         val cfg = File(bridgeDir(), "bridge.cfg")
         cfg.writeText(lines.joinToString("\n", postfix = "\n"))
         jvmArgs = listOf("-javaagent:${agent.absolutePath}=${cfg.absolutePath}")
-        LoggerBridge.appendInfo("CryoMods: client bridge for ${ids.joinToString()} (Minecraft $mc, $loaderName, names: $ns)")
+        LoggerBridge.appendInfo("CryoMods: client bridge for ${infos.joinToString { it.id }} (Minecraft $mc, $loaderName, names: $ns${if (wantStats) ", game info" else ""})")
         acceptLoop(srv)
     }
 
@@ -295,6 +300,7 @@ object CmodClientBridge {
                 if (p[3] == "1") hiddenLayers.remove(key) else hiddenLayers.add(key)
                 onFrame?.invoke()
             }
+            "S" -> CmodSkins.onStats(p)
             "STATE" -> if (p.size >= 2 && p[1] == "ready") {
                 LoggerBridge.appendInfo("CryoMods: client side ready")
                 CmodGameHost.bump()
@@ -308,6 +314,15 @@ object CmodClientBridge {
         val line = line("M", modId, channel, message) + "\n"
         Thread {
             runCatching { synchronized(this) { o.write(line.toByteArray(Charsets.UTF_8)); o.flush() } }
+        }.apply { isDaemon = true }.start()
+    }
+
+    /** Linha de controle para o CryoBridge (MOD, SET, CMD, CHAT, STATS). Qualquer thread. */
+    fun sendRaw(vararg fields: String) {
+        val o = out ?: return
+        val l = line(*fields) + "\n"
+        Thread {
+            runCatching { synchronized(this) { o.write(l.toByteArray(Charsets.UTF_8)); o.flush() } }
         }.apply { isDaemon = true }.start()
     }
 
@@ -378,6 +393,18 @@ internal class CmodDrawList(val ops: List<Op>) {
         class Circle(val x: Float, val y: Float, val radius: Float, val color: Int, val stroke: Float) : Op()
         class Text(val x: Float, val y: Float, val size: Float, val color: Int, val align: Int, val text: String) : Op()
         class Path(val color: Int, val width: Float, val closed: Boolean, val points: FloatArray) : Op()
+        /** Ícone de item: canto (x,y), tamanho em dp. */
+        class Item(val x: Float, val y: Float, val size: Float, val id: String) : Op()
+        /** PNG do mod: canto (x,y), tamanho em dp (h 0 = proporção). */
+        class Image(val x: Float, val y: Float, val w: Float, val h: Float, val name: String) : Op()
+        /** PNG do mod pelo centro, com rotação e opacidade. */
+        class ImageRot(val x: Float, val y: Float, val w: Float, val h: Float, val rotation: Float, val alpha: Float, val name: String) : Op()
+        /** Ponto do mundo: raio em fração da altura da tela. */
+        class Dot(val x: Float, val y: Float, val radius: Float, val color: Int) : Op()
+        /** PNG do mod no mundo: centro, altura em fração da tela. */
+        class WorldImage(val x: Float, val y: Float, val size: Float, val rotation: Float, val alpha: Float, val name: String) : Op()
+        /** Item no mundo: centro, altura em fração da tela. */
+        class WorldItem(val x: Float, val y: Float, val size: Float, val id: String) : Op()
     }
 
     companion object {
@@ -427,6 +454,12 @@ internal class CmodDrawList(val ops: List<Op>) {
                         "R" -> list += Op.Rect(f(p[1]), f(p[2]), f(p[3]), f(p[4]), c(p[5]), f(p[6]), f(p[7]))
                         "C" -> list += Op.Circle(f(p[1]), f(p[2]), f(p[3]), c(p[4]), f(p[5]))
                         "T" -> list += Op.Text(f(p[1]), f(p[2]), f(p[3]), c(p[4]), f(p[5]).toInt(), p.getOrElse(6) { "" })
+                        "I" -> list += Op.Item(f(p[1]), f(p[2]), f(p[3]), p[4])
+                        "G" -> list += Op.Image(f(p[1]), f(p[2]), f(p[3]), f(p[4]), p[5])
+                        "H" -> list += Op.ImageRot(f(p[1]), f(p[2]), f(p[3]), f(p[4]), f(p[5]), f(p[6]), p[7])
+                        "O" -> list += Op.Dot(f(p[1]), f(p[2]), f(p[3]), c(p[4]))
+                        "W" -> list += Op.WorldImage(f(p[1]), f(p[2]), f(p[3]), f(p[4]), f(p[5]), p[6])
+                        "J" -> list += Op.WorldItem(f(p[1]), f(p[2]), f(p[3]), p[4])
                         "P" -> {
                             val pts = FloatArray(p.size - 4) { f(p[it + 4]) }
                             list += Op.Path(c(p[1]), f(p[2]), p[3] == "1", pts)

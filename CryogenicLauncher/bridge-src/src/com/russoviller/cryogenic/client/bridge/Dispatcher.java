@@ -144,6 +144,26 @@ public final class Dispatcher implements java.util.function.Function<Object, Obj
         @Override public void cancel(Object value) { cancelled = true; returnValue = value; }
         @Override public boolean isCancelled() { return cancelled; }
         @Override public Object getReturnValue() { return returnValue; }
+
+        @Override public void setArg(int index, Object value) {
+            if (index < 0 || index >= args.length) throw new IndexOutOfBoundsException("argument " + index);
+            Object old = args[index];
+            Object v = value instanceof Ref ? ((Ref) value).raw() : value;
+            //primitivos: o mesmo tipo de caixa do original (nunca null)
+            if (old instanceof Integer) v = unboxInt(v);
+            else if (old instanceof Float) v = unboxFloat(v);
+            else if (old instanceof Double) v = unboxDouble(v);
+            else if (old instanceof Long) v = unboxLong(v);
+            else if (old instanceof Boolean) v = unboxBoolean(v);
+            else if (old instanceof Byte) v = (byte) unboxInt(v);
+            else if (old instanceof Short) v = (short) unboxInt(v);
+            else if (old instanceof Character) v = (char) unboxInt(v);
+            else if (v != null && old != null && !old.getClass().isInstance(v)
+                && !(old.getClass().getSuperclass() != null && old.getClass().getSuperclass().isInstance(v))) {
+                throw new IllegalArgumentException("argument " + index + " must be a " + old.getClass().getName() + ", not " + v.getClass().getName());
+            }
+            args[index] = v;
+        }
         @Override public void setReturnValue(Object value) { returnValue = value; }
     }
 }

@@ -137,6 +137,11 @@ final class HookTransformer implements ClassFileTransformer {
                 storeLocal(argsLocal);
             }
             if (head == null) return;
+            //um array de argumentos para todos os HEAD: o que o callback trocar (setArg) volta
+            //para os parâmetros antes do código do método
+            loadArgArray();
+            final int headArgs = newLocal(Type.getType(Object[].class));
+            storeLocal(headArgs);
             for (HookSpec spec : head) {
                 pushDispatcher();
                 //payload {0, id, self, args, method, null, sort}
@@ -145,10 +150,17 @@ final class HookTransformer implements ClassFileTransformer {
                 store(0, () -> boxInt(0));
                 store(1, () -> boxInt(spec.id));
                 store(2, this::pushSelf);
-                store(3, this::loadArgArray);
+                store(3, () -> loadLocal(headArgs));
                 store(4, () -> visitLdcInsn(methodName));
                 store(6, () -> visitLdcInsn(sortOf()));
                 callApply();
+                for (int i = 0; i < argTypes.length; i++) {
+                    loadLocal(headArgs);
+                    push(i);
+                    visitInsn(Opcodes.AALOAD);
+                    unbox(argTypes[i]);
+                    storeArg(i);
+                }
                 if (isCtor) {
                     //construtor não pode ser interrompido depois do super()
                     visitInsn(Opcodes.POP);

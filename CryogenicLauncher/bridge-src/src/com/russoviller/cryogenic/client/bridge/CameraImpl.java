@@ -68,6 +68,13 @@ final class CameraImpl implements CryoCamera {
     @Override public int getWindowHeight() { return height; }
     @Override public float getPartialTick() { return partialTick; }
 
+    /** Distância ao longo da direção da câmera (negativa = atrás). */
+    double depthOf(double px, double py, double pz) {
+        double ry = Math.toRadians(yaw), rp = Math.toRadians(pitch);
+        double cp = Math.cos(rp);
+        return (px - x) * (-Math.sin(ry) * cp) + (py - y) * (-Math.sin(rp)) + (pz - z) * (Math.cos(ry) * cp);
+    }
+
     @Override
     public float[] project(double px, double py, double pz) {
         double dx = px - x, dy = py - y, dz = pz - z;

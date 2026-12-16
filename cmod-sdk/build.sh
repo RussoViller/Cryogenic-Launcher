@@ -13,6 +13,7 @@
 #   client-libs/   (optional, API 4) .jar libraries for the client side, copied to client/
 #   icon.png       (optional) mod icon
 #   assets/        (optional) extra files, copied as they are
+#   menu/          (optional, API 4) menu skin of the Cryo-Mode menu: menu.json, images, fonts
 #   game/          (optional) files for the game side (e.g. a -javaagent jar), copied as they are
 #   libs/          (optional) .jar libraries compiled into the mod
 #
@@ -87,6 +88,7 @@ cp "$MOD_DIR/cmod.json" "$WORK/pkg/"
 [ -f "$MOD_DIR/icon.png" ] && cp "$MOD_DIR/icon.png" "$WORK/pkg/"
 [ -d "$MOD_DIR/assets" ] && cp -r "$MOD_DIR/assets" "$WORK/pkg/"
 [ -d "$MOD_DIR/game" ] && cp -r "$MOD_DIR/game" "$WORK/pkg/"
+[ -d "$MOD_DIR/menu" ] && cp -r "$MOD_DIR/menu" "$WORK/pkg/"
 rm -f "$OUT"
 (cd "$WORK/pkg" && jar cfM "$OUT" .)
 echo "OK: $OUT"

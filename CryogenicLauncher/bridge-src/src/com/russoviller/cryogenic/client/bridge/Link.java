@@ -53,6 +53,7 @@ final class Link {
                 out = s.getOutputStream();
                 writeNow(line("HELLO", token, Config.VERSION, Bridge.namespace(), Bridge.config.mc));
                 linked = true;
+                Stats.INSTANCE.resend();
                 Bridge.log("Linked with the Launcher");
                 Thread w = new Thread(new Runnable() {
                     @Override public void run() {
@@ -79,6 +80,20 @@ final class Link {
             if (p.length >= 4 && "M".equals(p[0])) {
                 ClientImpl c = Bridge.client(p[1]);
                 if (c != null) c.deliver(p[2], p[3]);
+            } else if (p.length >= 4 && "MOD".equals(p[0])) {
+                //módulo ligado/desligado no menu Cryo-Mode
+                ClientImpl c = Bridge.client(p[1]);
+                if (c != null) c.moduleChanged(p[2], "1".equals(p[3]));
+            } else if (p.length >= 3 && ("CMD".equals(p[0]) || "CHAT".equals(p[0]))) {
+                //botões das skins do menu: comando/mensagem como o jogador
+                ClientImpl c = Bridge.systemClient();
+                if ("CMD".equals(p[0])) c.sendCommand(p[2]);
+                else c.sendChat(p[2]);
+            } else if (p.length >= 2 && "STATS".equals(p[0])) {
+                Stats.INSTANCE.publish = "1".equals(p[1]);
+            } else if (p.length >= 5 && "SET".equals(p[0])) {
+                ClientImpl c = Bridge.client(p[1]);
+                if (c != null) c.settingChanged(p[2], p[3], p[4]);
             }
         }
         linked = false;
@@ -131,6 +146,13 @@ final class Link {
     void sendFrame(String modId, String layer, String ops) {
         synchronized (frames) {
             frames.put(modId + "\u0000" + layer, line("D", modId, layer, ops));
+        }
+    }
+
+    /** Game info for the HUD widgets: only the newest line matters (never piles up). */
+    void sendStats(String line) {
+        synchronized (frames) {
+            frames.put("\u0001stats", line);
         }
     }
 

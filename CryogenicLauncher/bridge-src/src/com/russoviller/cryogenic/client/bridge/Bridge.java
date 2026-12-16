@@ -82,6 +82,7 @@ final class Bridge {
             link.start();
         }
         installBuiltins();
+        Stats.INSTANCE.publish = config.stats;
         for (Config.ModEntry m : config.mods) loadMod(m);
         Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {
             @Override public void run() {
@@ -253,6 +254,26 @@ final class Bridge {
         }
     }
 
+    private static volatile ClientImpl system;
+
+    /** Cliente interno (ações das skins do menu, sem mod Java). */
+    static ClientImpl systemClient() {
+        ClientImpl c = system;
+        if (c == null) {
+            Config.ModEntry e = new Config.ModEntry();
+            e.id = "bridge";
+            e.jar = "";
+            e.main = "";
+            e.modDir = config.gameDir;
+            e.dataDir = System.getProperty("java.io.tmpdir", ".");
+            c = new ClientImpl(e, new CryoClientMod() {
+                @Override public void onLoad(com.russoviller.cryogenic.client.api.CryoClient client) {}
+            });
+            system = c;
+        }
+        return c;
+    }
+
     static ClientImpl client(String modId) {
         for (ClientImpl c : clients) if (c.entry.id.equals(modId)) return c;
         return null;
@@ -288,6 +309,10 @@ final class Bridge {
         };
         addHook("bridge", "net.minecraft.client.renderer.GameRenderer", "getFov", null, At.RETURN, fovCapture);
         addHook("bridge", "net.minecraft.client.Camera", "getFov", null, At.RETURN, fovCapture);
+        //cliques (CPS) para as informações prontas do jogo
+        Stats.INSTANCE.install();
+        //ataque, dano, pulo, queda, passos (eventos do jogador)
+        World.INSTANCE.install();
         //fim de cada quadro
         addHook("bridge", "net.minecraft.client.renderer.GameRenderer", "render", null, At.RETURN, new CryoHookCallback() {
             @Override public void call(CryoCallback ci) {
@@ -323,11 +348,21 @@ final class Bridge {
             lastLevel = level;
         }
         if (ticks % 20 == 0) camera.readWindow(minecraft);
+        try {
+            World.INSTANCE.onTick();
+        } catch (Throwable t) {
+            log("Player events failed: " + t);
+        }
         for (ClientImpl c : clients) c.fireTick();
     }
 
     private static void onFrame() {
         if (!gameReady) return;
+        try {
+            Stats.INSTANCE.onFrame();
+        } catch (Throwable t) {
+            log("Game info failed: " + t);
+        }
         camera.validFrame = lastLevel != null && camera.hasCapture;
         for (ClientImpl c : clients) c.fireFrame(camera);
     }

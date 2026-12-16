@@ -16,6 +16,12 @@ public interface CryoCallback {
     /** Argument wrapped in a {@link Ref}. */
     Ref argRef(int index);
 
+    /**
+     * HEAD: replaces an argument before the method runs (like Mixin @ModifyArg): numbers are
+     * converted to the parameter type; objects must be of the same class as the original.
+     */
+    void setArg(int index, Object value);
+
     /** Runtime name of the hooked method. */
     String methodName();
 

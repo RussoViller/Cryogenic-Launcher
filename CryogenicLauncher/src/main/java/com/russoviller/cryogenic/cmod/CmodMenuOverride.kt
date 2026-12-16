@@ -76,7 +76,7 @@ object CmodMenuOverride {
     }
 
     private fun copy(s: CryoMenuStyle) = CryoMenuStyle().apply {
-        layout = s.layout.coerceIn(CryoMenuStyle.LAYOUT_DOCK, CryoMenuStyle.LAYOUT_BAR)
+        layout = s.layout.coerceIn(CryoMenuStyle.LAYOUT_DOCK, CryoMenuStyle.LAYOUT_COLUMNS)
         accent = s.accent
         accent2 = s.accent2
         backgroundTop = s.backgroundTop

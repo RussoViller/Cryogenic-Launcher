@@ -25,6 +25,8 @@ final class Config {
     String mojang = "";
     String srg = "";
     String intermediary = "";
+    /** Send the game info stream (menu skins with HUD widgets). */
+    boolean stats;
     final List<ModEntry> mods = new ArrayList<ModEntry>();
 
     static final class ModEntry {
@@ -51,6 +53,7 @@ final class Config {
                 else if ("mojang".equals(k)) c.mojang = v;
                 else if ("srg".equals(k)) c.srg = v;
                 else if ("intermediary".equals(k)) c.intermediary = v;
+                else if ("stats".equals(k)) c.stats = "1".equals(v);
                 else if ("mod".equals(k)) {
                     String[] p = v.split("\\|", -1);
                     if (p.length < 5) continue;

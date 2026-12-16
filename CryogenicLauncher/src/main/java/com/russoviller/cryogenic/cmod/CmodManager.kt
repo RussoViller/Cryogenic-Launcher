@@ -71,8 +71,15 @@ data class CmodInfo(
     /** O botão da função do mod também aparece na barra lateral (páginas 2, 3...). */
     val sidebar: Boolean = false,
     /** API 4: classe do lado cliente (CryoClientMod), roda dentro do Minecraft Java (jars em client). */
-    val clientMain: String = ""
+    val clientMain: String = "",
+    /** API 4: skin do menu Cryo-Mode (caminho dentro do mod, ex.: "menu/menu.json"). Vazio = nenhuma. */
+    val menu: String = "",
+    /** API 4: o código do lado do jogo lê as informações do jogo (CryoGameApi#getGameInfo). */
+    val gameInfo: Boolean = false
 ) {
+    val hasMenu: Boolean get() = menu.isNotEmpty()
+    /** Precisa do CryoBridge dentro do Minecraft (lado cliente, skin ou informações do jogo). */
+    val needsBridge: Boolean get() = hasClientSide || hasMenu || gameInfo
     val hasLauncherSide: Boolean get() = main.isNotEmpty()
     val hasGameSide: Boolean get() = gameMain.isNotEmpty()
     val hasClientSide: Boolean get() = clientMain.isNotEmpty()
@@ -95,7 +102,15 @@ data class CmodInfo(
             val main = o.optString("main").trim()
             val gameMain = o.optString("gameMain").trim()
             val clientMain = o.optString("clientMain").trim()
-            require(main.isNotEmpty() || gameMain.isNotEmpty() || clientMain.isNotEmpty()) { "missing main" }
+            //API 4: "menu": true (= "menu/menu.json") ou um caminho dentro de menu/
+            val menu = when (val m = o.opt("menu")) {
+                true -> "menu/menu.json"
+                is String -> m.trim().trimStart('/').takeIf { it.isNotEmpty() }?.also {
+                    require(!it.contains("..") && it.startsWith("menu/") && it.endsWith(".json")) { "invalid menu" }
+                }.orEmpty()
+                else -> ""
+            }
+            require(main.isNotEmpty() || gameMain.isNotEmpty() || clientMain.isNotEmpty() || menu.isNotEmpty()) { "missing main" }
             require(main.isEmpty() || CLASS.matches(main)) { "invalid main" }
             require(gameMain.isEmpty() || CLASS.matches(gameMain)) { "invalid gameMain" }
             require(clientMain.isEmpty() || CLASS.matches(clientMain)) { "invalid clientMain" }
@@ -116,7 +131,9 @@ data class CmodInfo(
                 jvmArgs = jvmArgs,
                 gameArgs = o.strings("gameArgs", 32, 1024),
                 sidebar = o.optBoolean("sidebar", false),
-                clientMain = clientMain
+                clientMain = clientMain,
+                menu = menu,
+                gameInfo = o.optBoolean("gameInfo", false)
             )
         }
     }
@@ -438,7 +455,9 @@ object CmodManager {
                     val allowed = path == "cmod.json" || path == "icon.png" ||
                         path.matches(Regex("classes\\d*\\.dex")) || path.startsWith("assets/") || path.startsWith("game/") ||
                         //API 4: lado cliente (jar Java que roda dentro do Minecraft)
-                        path.startsWith("client/") && path.endsWith(".jar")
+                        path.startsWith("client/") && path.endsWith(".jar") ||
+                        //API 4: skin do menu Cryo-Mode (json, imagens e fontes)
+                        path.startsWith("menu/") && Regex(".*\\.(json|png|webp|jpg|jpeg|ttf|otf)$", RegexOption.IGNORE_CASE).matches(path)
                     if (!allowed) continue
                     val out = File(tmp, path)
                     if (!out.canonicalPath.startsWith(tmp.canonicalPath + File.separator)) throw InvalidCmod("invalid path")
@@ -461,6 +480,12 @@ object CmodManager {
             //mod só do cliente (clientMain) não precisa de classes.dex
             if ((info.hasLauncherSide || info.hasGameSide) && File(tmp, "classes.dex").length() <= 0L) throw InvalidCmod("missing classes.dex")
             if (info.hasClientSide && File(tmp, "client").listFiles { f -> f.name.endsWith(".jar") }.isNullOrEmpty()) throw InvalidCmod("missing client/*.jar")
+            if (info.hasMenu) {
+                val mf = File(tmp, info.menu)
+                if (!mf.isFile) throw InvalidCmod("missing ${info.menu}")
+                runCatching { CmodSkins.parse(info.id, org.json.JSONObject(mf.readText()), null, null) }
+                    .onFailure { throw InvalidCmod("invalid ${info.menu}: ${it.message}") }
+            }
             val target = File(root, info.id)
             if (target.exists()) {
                 target.walkBottomUp().forEach { it.setWritable(true); it.delete() }

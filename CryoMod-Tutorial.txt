@@ -11,7 +11,8 @@ press keys, move the mouse, type in the chat, read the game log, add
 Java/Minecraft launch arguments (even a -javaagent). Since API 4 it
 can also run INSIDE MINECRAFT JAVA itself, like a client (Lunar,
 Feather...): read and change the game with the official Mojang names,
-hook any game method and draw over the game, on any version (1.14.4 to
+hook any game method, draw over the game and in the world, change
+the Cryo-Mode menu with a skin and show HUD widgets, on any version (1.14.4 to
 26.x) and any loader (vanilla, Fabric, Quilt, Forge, NeoForge). The
 only limit is your creativity.
 
@@ -764,7 +765,238 @@ menu on the phone screen, an info HUD drawn by the client side
 (coordinates, FPS, direction), fullbright and a Cryo-Mode style picker.
 
 ---------------------------------------------------------------------
-22. IDEAS
+22. API 4: MENU SKINS (menu/menu.json, NO CODE NEEDED)
+---------------------------------------------------------------------
+
+A mod with a menu skin changes the in-game Cryo-Mode menu BY ITSELF as
+soon as it is turned on in Launcher > Mods (no Java needed). Put
+"menu": "menu/menu.json" (or "menu": true) in cmod.json and the files
+in the menu/ folder (menu.json, PNG/WebP/JPG images, TTF/OTF fonts).
+A skin-only mod needs no "main", "gameMain" or "clientMain".
+
+  {
+    "layout": "sidebar",          // dock, list, grid, bar, cards,
+                                  // sidebar, columns (see below)
+    "brand": {"name": "Hiro Client", "subtitle": "Configure built-in client mods",
+              "logo": "logo.png"},
+    "label": "HIRO",              // text of the old layouts
+    "theme": {
+      "accent": "#FF8A3D", "accent2": "#FFB36B",
+      "background": "#E6121417", "background2": "#F00C0D10",
+      "surface": "#FF1C1F25", "surfaceActive": "#FF23272E",
+      "text": "#FFFFFF", "textDim": "#99FFFFFF",
+      "on": "#FF4E7A23", "off": "#FF2C3037", "border": "#1FFFFFFF",
+      "radius": 18, "cardRadius": 12, "scrim": 0.45,
+      "font": "condensed",        // default, mono, serif, condensed,
+                                  // light, medium or "myfont.ttf"
+      "backgroundImage": "bg.png"
+    },
+    "size": {"width": 0.86, "height": 0.86},   // part of the screen
+    "search": true, "columns": 0,              // 0 = automatic
+    "modulesName": "Modules",
+    "categories": [
+      {"id": "hud", "name": "HUD", "icon": "grid"},
+      {"id": "pvp", "name": "PvP", "icon": "sword"}
+    ],
+    "builtin": {                   // the Launcher buttons
+      "show": true, "category": "launcher", "name": "Launcher",
+      "hide": ["cryo.log", "cryo.chunkbase"],
+      "order": ["cryo.controls", "cryo.keyboard"],
+      "rename": {"cryo.controls": "Controls"}
+    },
+    "modules": [ ... ],            // see section 23
+    "buttons": [ ... ]
+  }
+
+Layouts:
+  dock     the Launcher dock (only colors change)
+  list     one list with all the buttons
+  grid     a grid of round tiles
+  bar      a bar at the bottom
+  cards    "mod menu": tabs, search and a grid of cards with an
+           Enabled/Disabled button and a gear for settings
+  sidebar  brand and pages on the left, module cards with
+           descriptions, switches and gears on the right
+  columns  "click GUI": one panel per category, side by side;
+           settings open under the module
+Colors: "#RRGGBB" or "#AARRGGBB". Corners are always round.
+
+Ids of the Launcher buttons (hide/order/rename): cryo.controls,
+cryo.mouse, cryo.gestures, cryo.gyroscope, cryo.keyboard, cryo.layers,
+cryo.resolution, cryo.performance, cryo.floating_menu, cryo.log,
+cryo.live, music, cryo.multiplayer, cryo.textures, cryo.shaders,
+cryo.chunkbase, cryo.secondary, cryomods.
+
+Buttons ("buttons"): your own buttons with an action.
+  {"id": "spawn", "name": "Spawn", "icon": "home", "category": "pvp",
+   "action": {"type": "command", "value": "spawn"}}
+  Action types:
+    open     opens a Launcher panel (value = id above)
+    command  runs a command as the player (no "/")
+    chat     sends a chat message
+    key      presses a key: "F5", "F3", "E", "SPACE", "ESC"...
+    url      opens a https link
+    toggle   turns a module of this mod on/off (value = module id)
+    message  goes to your code: the game side gets it in its module
+             listener (key "action"), the client side on channel "menu"
+    hud      opens the HUD editor
+
+Icons: bolt, shield, music, paw, eye, gear, info, star, sword, user,
+world, palette, keyboard, chart, fps, map, cube, heart, clock, bell,
+target, compass, sun, moon, run, potion, speed, mouse, grid, light,
+layers, search, rocket, gamepad, chat, home, image, code, snowflake,
+brush, terminal, link, group, discord, touch, edit; or "myicon.png".
+
+Code can do the same: api.setMenuSkin(jsonText) (e.g. a theme picker),
+api.setMenuSkin(null) goes back to menu.json. A style set with
+api.setMenuStyle(...) can also use LAYOUT_CARDS, LAYOUT_SIDEBAR and
+LAYOUT_COLUMNS.
+
+---------------------------------------------------------------------
+23. API 4: MODULES, SETTINGS AND HUD WIDGETS
+---------------------------------------------------------------------
+
+A module is an on/off feature of your client with settings. It shows
+in the menu of the skin (in the old layouts, inside a "Modules"
+button). The state is saved in the mod settings:
+"module.<id>" = true/false and "module.<id>.<setting>" = value, so the
+Launcher side, the game side and the client side all read it.
+
+  {"id": "fullbright", "name": "Fullbright", "description": "See in the dark",
+   "icon": "light", "category": "render", "enabled": false,
+   "settings": [
+     {"id": "level", "type": "slider", "name": "Brightness", "min": 1, "max": 15, "step": 1, "value": 15},
+     {"id": "mode", "type": "choice", "name": "Mode", "options": ["Gamma", "Night vision"]},
+     {"id": "color", "type": "color", "name": "Color", "value": "#FFFFFF",
+      "options": ["#FFFFFF", "#FF5A4A", "#4FC3FF"]},
+     {"id": "smooth", "type": "toggle", "name": "Smooth", "value": true},
+     {"id": "label", "type": "text", "name": "Text", "value": "Hello"}
+   ]}
+
+The client side (inside Minecraft) uses it:
+  client.isModuleEnabled("fullbright")
+  client.getModuleSetting("fullbright", "level", 15f)
+  client.addModuleListener(new CryoModuleListener() {
+      public void onModuleChanged(String id, boolean on) { ... }
+      public void onSettingChanged(String id, String key, String v) { ... }
+  });
+The game side: api.getModule("fullbright").isEnabled(),
+api.addModuleListener(...), api.addModule(json), api.removeModule(id).
+
+HUD widgets: a module with a "widget" is drawn by the LAUNCHER over the
+game while the module is on. No Minecraft mod and no Java needed: the
+bridge reads the game and the Launcher draws. The player moves them
+with "Edit HUD" in the menu (drag, - and + for the size).
+
+  "widget": {"type": "text", "x": 0.02, "y": 0.05,
+             "text": "XYZ: {bx} {by} {bz}\nFacing: {facing}"}
+
+  Types:
+    text        text with {placeholders} (several lines with \n)
+    keystrokes  W A S D, LMB/RMB with CPS and the space bar
+                ("mouse", "cps", "space", "keySize", "gap", "pressed",
+                "pressedColor", "labels": {"forward": "Z", ...})
+    armor       armor and hands with item icons and durability
+                ("mode": value, percent, value/max or bar; "hand",
+                "offhand", "horizontal", "iconSize", "colorByDurability")
+    effects     active effects with icons, level and time
+    compass     direction bar (N, NE, E...) ("width", "span")
+    image       a PNG of the mod ("image", "width", "alpha", "pixelated")
+    fps, cps, coords, direction, clock   ready-made texts
+  Common: "x", "y" (0..1, top-left), "scale", "background", "color",
+  "accent" (color of "Label:"), "border", "radius", "padding",
+  "textSize", "shadow", "align".
+  Any value can come from a setting of the module with "$id":
+  "color": "$color", "space": "$showSpace".
+
+  Placeholders: {x} {y} {z} {bx} {by} {bz} {xyz} {yaw} {pitch}
+  {facing} {facing_short} {axis} {fps} {cps} {rcps} {speed} {biome}
+  {dimension} {day} {time} {health} {max_health} {food} {armor}
+  {level} {ping} {server} {held} {held_count} {held_durability}
+  {held_max} {offhand} {offhand_count} {clock} {battery}
+  The game side reads the same values with api.getGameInfo("fps")
+  (put "gameInfo": true in cmod.json for a mod without a skin).
+
+---------------------------------------------------------------------
+24. API 4: GAME INFO, EFFECTS IN THE WORLD AND COSMETICS
+---------------------------------------------------------------------
+
+Ready-made game info on the client side (any version, no hooks):
+
+  CryoGameStats s = client.stats();
+  s.getX(), getY(), getZ(), getYaw(), getPitch(), getFacing(), getFps(),
+  getCps(), getRightCps(), isKeyDown("forward" / "back" / "left" /
+  "right" / "jump" / "sneak" / "sprint" / "attack" / "use"),
+  getSpeed(), getHealth(), getFood(), getArmorPoints(), getXpLevel(),
+  getArmor() (4 CryoItem: id, count, damage, maxDamage,
+  getDurability()), getMainHand(), getOffHand(), getEffects()
+  (CryoEffect: id, amplifier, duration), getBiome(), getDimension(),
+  getDay(), getTimeOfDay(), getPing(), getServer().
+
+Entities and the player:
+
+  CryoEntity me = client.self();          // smoothed position of this frame
+  CryoEntity t = client.target();         // under the crosshair (target HUD)
+  for (CryoEntity e : client.entities(32)) { ... }   // nearest first
+  CryoEntity: ref (the game object), uuid, type ("minecraft:zombie"),
+  name, x, y, z, width, height, health, maxHealth, hurtTime, isPlayer,
+  isSelf, onGround, bodyYaw.
+
+Events of the player (effects on hits, damage, jumps, steps):
+
+  client.addPlayerListener(new CryoPlayerListener() {
+      public void onAttack(CryoEntity target) { }   // the player hit
+      public void onHurt(float amount) { }          // the player took damage
+      public void onJump() { }
+      public void onLand(float fallDistance) { }
+      public void onStep() { }                       // about every block
+      public void onEntityHurt(CryoEntity e) { }     // anything near was hurt
+  });
+
+Drawing in the WORLD (positions in blocks; call inside onFrame):
+
+  CryoCanvas c = client.canvas("fx");
+  c.ring3d(me.x, me.y + 0.02, me.z, 0.8, 0xFF40FF90, 3);   // jump circle
+  c.trail3d(points, 0xFF40FF90, 0x0040FF90, 6, 1);          // fading trail
+  c.box3d(x0, y0, z0, x1, y1, z1, 0xFFFF3040, 2);           // hitbox
+  c.line3d(...); c.dot3d(x, y, z, 0.08, color);             // particles
+  c.text3d(x, y, z, "[VIP] Name", 12, 0xFFFFFFFF);          // tags
+  c.image3d(x, y, z, "halo.png", 0.7, rotation, alpha);     // cosmetics
+  c.item3d(x, y, z, "minecraft:diamond", 0.5);
+  c.item(x, y, "minecraft:diamond_sword", 24);              // 2D item icon
+  c.image(x, y, "logo.png", 64, 0);                         // 2D image
+  c.image(cx, cy, "wing.png", 48, 48, rotation, alpha);
+  c.commit();
+  Images come from menu/ or assets/ of your .cmod. The world drawings
+  follow the camera (third person too), shrink with the distance and
+  are cut behind the camera. They are drawn OVER the game: blocks do
+  not hide them.
+
+Changing what the game does (Mixin-like):
+  cb.setArg(i, value) in a HEAD hook changes an argument before the
+  method runs (numbers are converted to the parameter type). With
+  hooks + Ref a mod can do item physics (rotate the item model in the
+  item renderer), "only night" (change the time the sky uses), custom
+  hit colors, camera effects and so on. The names of renderer methods
+  change between Minecraft versions: check client.getMinecraftVersion()
+  and hook the right one.
+
+Cosmetics seen only by players with your mod:
+  Host a JSON list on the internet (for example a file on GitHub)
+  {"<player uuid>": "wings", ...} and read it with
+  client.fetch(url, (ok, status, body) -> { ... });
+  then, on each frame, for every player in client.entities(64) whose
+  uuid is in the list, draw the cosmetic with image3d/ring3d/trail3d.
+  Only players using the CryoMod download the list and draw it.
+  client.post(url, "application/json", body, callback) sends data to
+  your own server (e.g. to let players choose their cosmetic).
+  https/http only, 2 MB max, 15 s timeout, callback on the game thread.
+
+Chat: client.sendCommand("time query day"), client.sendChat("gg"),
+client.showMessage("only on this phone").
+
+---------------------------------------------------------------------
+25. IDEAS
 ---------------------------------------------------------------------
 
   - In-game: FPS/ping/clock HUD, auto-walk/auto-click buttons,
@@ -777,11 +1009,16 @@ menu on the phone screen, an info HUD drawn by the client side
   - API 3: a YouTube/Spotify/Twitch widget, a notes pad, a timer, a
     calculator window, a server list window, a "best settings" modpack
     pack for weak phones in the Optimization tab.
+  - API 4 skins: a "Lunar/Feather" style menu with only menu.json:
+    keystrokes, armor status, coordinates, FPS, compass and potion
+    HUDs, buttons that run commands, your logo and colors.
   - API 4: a full client with a mod menu: keystrokes and CPS, zoom,
     fullbright, custom time of day/weather on your screen, colored
     hitboxes, trails and jump circles, item physics, PvP HUDs, a
     performance pack that changes game options, your own Cryo-Mode
-    menu.
+    menu, target HUDs, hit particles, damage flashes, running trails,
+    footstep dust, wings/halos/hats cosmetics shared through your own
+    JSON list.
 
 =====================================================================
  Cryogenic Launcher — created by RussoViller
