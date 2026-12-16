@@ -65,6 +65,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -146,6 +148,18 @@ private data class LatestNews(val release: String, val releaseDate: String, val 
 
 @Composable
 fun CryoHome(
+    isVisible: Boolean,
+    actions: CryoHomeActions,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier) {
+        CryoHomeContent(isVisible = isVisible, actions = actions, modifier = Modifier.fillMaxSize())
+        QuickVersionOverlay()
+    }
+}
+
+@Composable
+private fun CryoHomeContent(
     isVisible: Boolean,
     actions: CryoHomeActions,
     modifier: Modifier = Modifier
@@ -824,26 +838,40 @@ private fun MinecraftVersionCard(
     actions: CryoHomeActions,
     modifier: Modifier = Modifier
 ) {
-    GlassCard(modifier = modifier) {
+    GlassCard(modifier = modifier.onGloballyPositioned { QuickVersionSwitch.cardBounds = it.boundsInWindow() }) {
         CardHeader(iconRes = R.drawable.ic_videogame_asset_outlined, title = stringResource(R.string.cryo_home_mc_version))
         Spacer(Modifier.weight(1f))
-        //tocar/segurar a versão abre a troca rápida entre as versões instaladas
+        //segurar a versão (0,25 s) abre a troca rápida entre as versões instaladas
         val installed by VersionsManager.versions.collectAsStateWithLifecycle()
-        var pickerOpen by remember { mutableStateOf(false) }
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-        Box {
+        var pressing by remember { mutableStateOf(false) }
+        val pressScale by androidx.compose.animation.core.animateFloatAsState(if (pressing) 0.97f else 1f, label = "versionPress")
+        val baseConfig = androidx.compose.ui.platform.LocalViewConfiguration.current
+        val quickConfig = remember(baseConfig) {
+            object : androidx.compose.ui.platform.ViewConfiguration by baseConfig {
+                override val longPressTimeoutMillis: Long get() = QUICK_SWITCH_PRESS_MS
+            }
+        }
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalViewConfiguration provides quickConfig) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .combinedClickable(
-                    enabled = installed.isNotEmpty(),
-                    onClick = { pickerOpen = true },
-                    onLongClick = {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                        pickerOpen = true
-                    }
-                ),
+                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+                .pointerInput(installed.isNotEmpty()) {
+                    if (installed.isEmpty()) return@pointerInput
+                    detectTapGestures(
+                        onPress = {
+                            pressing = true
+                            tryAwaitRelease()
+                            pressing = false
+                        },
+                        onLongPress = {
+                            pressing = false
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                            QuickVersionSwitch.open()
+                        }
+                    )
+                },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -894,25 +922,6 @@ private fun MinecraftVersionCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (installed.size > 1) {
-                Icon(
-                    modifier = Modifier.size(22.dp),
-                    painter = painterResource(R.drawable.ic_unfold_more),
-                    contentDescription = null,
-                    tint = CryoGlassColors.Ice.copy(alpha = 0.8f)
-                )
-            }
-        }
-        if (pickerOpen) {
-            QuickVersionPicker(
-                versions = installed,
-                current = version,
-                onSelect = { picked ->
-                    VersionsManager.saveVersion(picked)
-                    pickerOpen = false
-                },
-                onDismiss = { pickerOpen = false }
-            )
         }
         }
         Spacer(Modifier.weight(1f))
@@ -929,101 +938,6 @@ private fun MinecraftVersionCard(
                 onClick = { version?.let(actions.openVersionSettings) ?: actions.openVersions() },
                 size = 40.dp
             )
-        }
-    }
-}
-
-/** Troca rápida de versão: lista de vidro das versões instaladas, presa embaixo da versão atual. */
-@Composable
-private fun QuickVersionPicker(
-    versions: List<Version>,
-    current: Version?,
-    onSelect: (Version) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val shown = remember { androidx.compose.animation.core.MutableTransitionState(false) }.apply { targetState = true }
-    androidx.compose.ui.window.Popup(
-        alignment = Alignment.TopStart,
-        offset = with(density) { androidx.compose.ui.unit.IntOffset(0, 62.dp.roundToPx()) },
-        onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.PopupProperties(focusable = true)
-    ) {
-        androidx.compose.animation.AnimatedVisibility(
-            visibleState = shown,
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) +
-                androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(200), initialScale = 0.92f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f))
-        ) {
-            val shape = RoundedCornerShape(22.dp)
-            Column(
-                modifier = Modifier
-                    .width(300.dp)
-                    .heightIn(max = 300.dp)
-                    .shadow(18.dp, shape)
-                    .clip(shape)
-                    .background(Brush.verticalGradient(listOf(Color(0xF2182436), Color(0xF20E1520))))
-                    .border(1.dp, Brush.linearGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.7f), CryoGlassColors.Aurora.copy(alpha = 0.5f))), shape)
-                    .padding(8.dp)
-            ) {
-                Text(
-                    modifier = Modifier.padding(start = 10.dp, top = 4.dp, bottom = 6.dp),
-                    text = stringResource(R.string.cryo_home_quick_switch),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
-                    color = CryoGlassColors.Ice
-                )
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    versions.forEach { item ->
-                        val selected = item.getVersionName() == current?.getVersionName()
-                        val info = remember(item) { item.getVersionInfo() }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (selected) CryoGlassColors.Ice.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.04f))
-                                .border(1.dp, if (selected) CryoGlassColors.Ice.copy(alpha = 0.55f) else Color.Transparent, RoundedCornerShape(16.dp))
-                                .clickable { if (selected) onDismiss() else onSelect(item) }
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Color.White.copy(alpha = 0.07f)),
-                                contentAlignment = Alignment.Center
-                            ) { VersionIconImage(modifier = Modifier.size(30.dp), version = item) }
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = item.getVersionName(),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = buildString {
-                                        append(info?.minecraftVersion ?: "")
-                                        info?.loaderInfos?.forEach { append(" • ").append(it.loader.displayName) }
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = CryoGlassColors.Frost.copy(alpha = 0.7f),
-                                    maxLines = 1
-                                )
-                            }
-                            if (selected) {
-                                Icon(
-                                    modifier = Modifier.size(20.dp),
-                                    painter = painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = CryoGlassColors.Ice
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }

@@ -27,7 +27,8 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Customization:** themes, custom colors, home screen wallpapers, rest mode and the theme studio.
 - **Liquid Glass**
 - **Skins:** install skins and capes from skin sites right inside the launcher.
-- **Download center:** mods, shaders, modpacks, textures and worlds.
+- **Download center:** mods, shaders, modpacks, textures, schematics and worlds.
+- **Schematics:** search and download builds, farms and machines from The Schematic Index straight into your version's `schematics` folder, also from the in-game menu.
 - **TikTok Live:** stream your game to TikTok straight from the launcher.
 - **Streamer mode:** widgets, images and texts over the game.
 - **ChunkBase**
@@ -37,7 +38,8 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Menu skins:** a CryoMod can change the whole Cryo-Mode menu by itself when it is turned on (cards, sidebar or click GUI columns), with its own modules, settings, buttons and HUD widgets (keystrokes, CPS, armor durability, coordinates, effects, compass), without any Minecraft mod.
 - **World effects for CryoMods:** game info, entities, player events (hits, damage, jumps, steps) and drawing in the world (trails, rings, hitboxes, cosmetics).
 - **YSM Models:** send Yes Steve Model models straight to your version and organize them in folders!
-- **In-game menu:** music player, ChunkBase, textures and shaders without leaving the game.
+- **In-game menu:** music player, ChunkBase, textures, shaders and schematics without leaving the game.
+- **Quick version switch:** long-press the version card on the home screen to switch versions.
 - **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor.
 - **Secondary Version:** play a second version in a floating window over the game.
 - **Gamepad support**

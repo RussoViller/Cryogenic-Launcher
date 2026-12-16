@@ -243,6 +243,10 @@ fun GameMenuSubscreen(
             XModeButton(R.drawable.ic_cryo_shader, stringResource(R.string.cryo_assets_shaders), id = "cryo.shaders", panel = {
                 CryoAssetsPanel(classes = com.russoviller.cryogenic.game.download.assets.platform.PlatformClasses.SHADERS, version = version)
             }),
+            //schematics direto para a pasta schematics da versão aberta (Litematica)
+            XModeButton(R.drawable.ic_cryo_schematic, stringResource(R.string.cryo_schem_title), id = "cryo.schematics", wide = true, panel = {
+                com.russoviller.cryogenic.ui.screens.content.download.schematics.SchematicsBrowser(version = version, compact = true)
+            }),
             //mapa de biomas e estruturas da seed do mundo aberto
             XModeButton(R.drawable.ic_public, stringResource(R.string.cryo_nav_chunkbase), id = "cryo.chunkbase", wide = true, panel = {
                 com.russoviller.cryogenic.ui.screens.content.chunks.CryoChunkBaseGamePanel(version)

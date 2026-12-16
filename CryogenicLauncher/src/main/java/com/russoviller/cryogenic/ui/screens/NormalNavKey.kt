@@ -213,6 +213,10 @@ sealed interface NormalNavKey : TitledNavKey {
     @Serializable data object SearchSaves : NormalNavKey
     /** 搜索光影包屏幕 */
     @Serializable data object SearchShaders : NormalNavKey
+    /** Schematics (The Schematic Index) para a pasta schematics da versão */
+    @Serializable data object Schematics : NormalNavKey {
+        @Contextual override val title: AndroidStringText = androidText(R.string.cryo_schem_title)
+    }
     /** 搜索ID屏幕 */
     @Serializable data object SearchId : NormalNavKey {
         @Contextual override val title: AndroidStringText = androidText(R.string.download_category_by_id)
