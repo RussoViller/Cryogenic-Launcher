@@ -1853,6 +1853,7 @@
     <string name="cryo_home_tagline">新しい旅がここから始まる！</string>
     <string name="cryo_home_play_now">今すぐプレイ</string>
     <string name="cryo_home_mc_version">Minecraft バージョン</string>
+    <string name="cryo_home_quick_switch">バージョン切り替え</string>
     <string name="cryo_home_latest_version">最新</string>
     <string name="cryo_home_see_all">すべて表示</string>
     <string name="cryo_home_see_more">もっと見る</string>

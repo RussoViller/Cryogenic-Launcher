@@ -1854,6 +1854,7 @@
     <string name="cryo_home_tagline">Ditt nya äventyr börjar här!</string>
     <string name="cryo_home_play_now">Spela nu</string>
     <string name="cryo_home_mc_version">Minecraft-version</string>
+    <string name="cryo_home_quick_switch">BYT VERSION</string>
     <string name="cryo_home_latest_version">Senaste</string>
     <string name="cryo_home_see_all">Se alla</string>
     <string name="cryo_home_see_more">Se mer</string>

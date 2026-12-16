@@ -26,6 +26,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -825,7 +827,23 @@ private fun MinecraftVersionCard(
     GlassCard(modifier = modifier) {
         CardHeader(iconRes = R.drawable.ic_videogame_asset_outlined, title = stringResource(R.string.cryo_home_mc_version))
         Spacer(Modifier.weight(1f))
+        //tocar/segurar a versão abre a troca rápida entre as versões instaladas
+        val installed by VersionsManager.versions.collectAsStateWithLifecycle()
+        var pickerOpen by remember { mutableStateOf(false) }
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        Box {
         Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .combinedClickable(
+                    enabled = installed.isNotEmpty(),
+                    onClick = { pickerOpen = true },
+                    onLongClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        pickerOpen = true
+                    }
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -876,6 +894,26 @@ private fun MinecraftVersionCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            if (installed.size > 1) {
+                Icon(
+                    modifier = Modifier.size(22.dp),
+                    painter = painterResource(R.drawable.ic_unfold_more),
+                    contentDescription = null,
+                    tint = CryoGlassColors.Ice.copy(alpha = 0.8f)
+                )
+            }
+        }
+        if (pickerOpen) {
+            QuickVersionPicker(
+                versions = installed,
+                current = version,
+                onSelect = { picked ->
+                    VersionsManager.saveVersion(picked)
+                    pickerOpen = false
+                },
+                onDismiss = { pickerOpen = false }
+            )
+        }
         }
         Spacer(Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -891,6 +929,101 @@ private fun MinecraftVersionCard(
                 onClick = { version?.let(actions.openVersionSettings) ?: actions.openVersions() },
                 size = 40.dp
             )
+        }
+    }
+}
+
+/** Troca rápida de versão: lista de vidro das versões instaladas, presa embaixo da versão atual. */
+@Composable
+private fun QuickVersionPicker(
+    versions: List<Version>,
+    current: Version?,
+    onSelect: (Version) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val shown = remember { androidx.compose.animation.core.MutableTransitionState(false) }.apply { targetState = true }
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.TopStart,
+        offset = with(density) { androidx.compose.ui.unit.IntOffset(0, 62.dp.roundToPx()) },
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true)
+    ) {
+        androidx.compose.animation.AnimatedVisibility(
+            visibleState = shown,
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) +
+                androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(200), initialScale = 0.92f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f))
+        ) {
+            val shape = RoundedCornerShape(22.dp)
+            Column(
+                modifier = Modifier
+                    .width(300.dp)
+                    .heightIn(max = 300.dp)
+                    .shadow(18.dp, shape)
+                    .clip(shape)
+                    .background(Brush.verticalGradient(listOf(Color(0xF2182436), Color(0xF20E1520))))
+                    .border(1.dp, Brush.linearGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.7f), CryoGlassColors.Aurora.copy(alpha = 0.5f))), shape)
+                    .padding(8.dp)
+            ) {
+                Text(
+                    modifier = Modifier.padding(start = 10.dp, top = 4.dp, bottom = 6.dp),
+                    text = stringResource(R.string.cryo_home_quick_switch),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
+                    color = CryoGlassColors.Ice
+                )
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    versions.forEach { item ->
+                        val selected = item.getVersionName() == current?.getVersionName()
+                        val info = remember(item) { item.getVersionInfo() }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (selected) CryoGlassColors.Ice.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.04f))
+                                .border(1.dp, if (selected) CryoGlassColors.Ice.copy(alpha = 0.55f) else Color.Transparent, RoundedCornerShape(16.dp))
+                                .clickable { if (selected) onDismiss() else onSelect(item) }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Color.White.copy(alpha = 0.07f)),
+                                contentAlignment = Alignment.Center
+                            ) { VersionIconImage(modifier = Modifier.size(30.dp), version = item) }
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = item.getVersionName(),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = buildString {
+                                        append(info?.minecraftVersion ?: "")
+                                        info?.loaderInfos?.forEach { append(" • ").append(it.loader.displayName) }
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = CryoGlassColors.Frost.copy(alpha = 0.7f),
+                                    maxLines = 1
+                                )
+                            }
+                            if (selected) {
+                                Icon(
+                                    modifier = Modifier.size(20.dp),
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                    tint = CryoGlassColors.Ice
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

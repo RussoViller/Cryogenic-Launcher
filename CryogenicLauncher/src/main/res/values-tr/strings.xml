@@ -1853,6 +1853,7 @@
     <string name="cryo_home_tagline">Yeni yolculuğun burada başlıyor!</string>
     <string name="cryo_home_play_now">Şimdi Oyna</string>
     <string name="cryo_home_mc_version">Minecraft sürümü</string>
+    <string name="cryo_home_quick_switch">SÜRÜMÜ DEĞİŞTİR</string>
     <string name="cryo_home_latest_version">En yeni</string>
     <string name="cryo_home_see_all">Tümünü gör</string>
     <string name="cryo_home_see_more">Daha fazla</string>

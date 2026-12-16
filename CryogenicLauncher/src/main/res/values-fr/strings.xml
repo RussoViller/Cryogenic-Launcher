@@ -1854,6 +1854,7 @@
     <string name="cryo_home_tagline">Votre nouvelle aventure commence ici !</string>
     <string name="cryo_home_play_now">Jouer maintenant</string>
     <string name="cryo_home_mc_version">Version de Minecraft</string>
+    <string name="cryo_home_quick_switch">CHANGER DE VERSION</string>
     <string name="cryo_home_latest_version">Dernière</string>
     <string name="cryo_home_see_all">Tout voir</string>
     <string name="cryo_home_see_more">Voir plus</string>

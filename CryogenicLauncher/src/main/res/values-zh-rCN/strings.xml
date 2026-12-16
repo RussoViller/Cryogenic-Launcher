@@ -1853,6 +1853,7 @@
     <string name="cryo_home_tagline">你的新旅程从这里开始！</string>
     <string name="cryo_home_play_now">立即游戏</string>
     <string name="cryo_home_mc_version">Minecraft 版本</string>
+    <string name="cryo_home_quick_switch">切换版本</string>
     <string name="cryo_home_latest_version">最新</string>
     <string name="cryo_home_see_all">查看全部</string>
     <string name="cryo_home_see_more">查看更多</string>

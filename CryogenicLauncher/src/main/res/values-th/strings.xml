@@ -1853,6 +1853,7 @@
     <string name="cryo_home_tagline">การเดินทางครั้งใหม่ของคุณเริ่มต้นที่นี่!</string>
     <string name="cryo_home_play_now">เล่นเลย</string>
     <string name="cryo_home_mc_version">เวอร์ชัน Minecraft</string>
+    <string name="cryo_home_quick_switch">สลับเวอร์ชัน</string>
     <string name="cryo_home_latest_version">ล่าสุด</string>
     <string name="cryo_home_see_all">ดูทั้งหมด</string>
     <string name="cryo_home_see_more">ดูเพิ่มเติม</string>

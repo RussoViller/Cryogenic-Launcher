@@ -1853,6 +1853,7 @@
     <string name="cryo_home_tagline">Deine neue Reise beginnt hier!</string>
     <string name="cryo_home_play_now">Jetzt spielen</string>
     <string name="cryo_home_mc_version">Minecraft-Version</string>
+    <string name="cryo_home_quick_switch">VERSION WECHSELN</string>
     <string name="cryo_home_latest_version">Neueste</string>
     <string name="cryo_home_see_all">Alle ansehen</string>
     <string name="cryo_home_see_more">Mehr ansehen</string>
