@@ -228,8 +228,8 @@ object AssistantBrain {
     // ------------------- voz -------------------
     /** Ela se apresenta quando levanta (uma vez por visita à sala). */
     fun greet() {
-        val hello = if (HyokaVoice.isPortuguese(app)) "Oi, meu nome é $name, como posso te ajudar?"
-            else "Hi, my name is $name, how can I help you?"
+        val hello = if (HyokaVoice.isPortuguese(app)) "Olá, meu nome é $name, como posso te ajudar?"
+            else "Hello, my name is $name, how can I help you?"
         if (messages.lastOrNull()?.text != hello) messages += AiMessage(AiMessage.Role.ASSISTANT, hello)
         speak(hello)
         //voz neural ainda não baixada: oferece uma vez, depois da apresentação

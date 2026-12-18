@@ -290,34 +290,34 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         when (phase) {
             Phase.SIT -> {
                 play("sit_idle", t, 0f, true)
-                if (t - phaseStart > 1.6f) { setPhase(Phase.LOOK, t); play("sit_look", t, 0.25f, false) }
+                if (t - phaseStart > 1.6f) { setPhase(Phase.LOOK, t); play("sit_look", t, 0.45f, false) }
             }
             Phase.LOOK -> if (curDone(t)) { setPhase(Phase.STAND, t); play("stand_up", t, 0.08f, false) }
-            Phase.STAND -> if (curDone(t)) { setPhase(Phase.WAIT, t); play("idle", t, 0.35f, true) }
+            Phase.STAND -> if (curDone(t)) { setPhase(Phase.WAIT, t); play("idle", t, 0.6f, true) }
             Phase.WAIT -> {
                 //uns 3 s depois de levantar e virar, o sofá some
                 sofaAlpha = 1f - ease((t - phaseStart - 2.3f) / 0.8f)
-                if (t - phaseStart > 3.2f) { setPhase(Phase.WAVE, t); play("wave", t, 0.3f, false); greet() }
+                if (t - phaseStart > 3.2f) { setPhase(Phase.WAVE, t); play("wave", t, 0.5f, false); greet() }
             }
             Phase.WAVE -> {
                 sofaAlpha = 0f
-                if (curDone(t, 0.25f)) { setPhase(Phase.LIVE, t); play("idle", t, 0.35f, true); nextLook = t + 6f + Random.nextFloat() * 5f }
+                if (curDone(t, 0.4f)) { setPhase(Phase.LIVE, t); play("idle", t, 0.6f, true); nextLook = t + 6f + Random.nextFloat() * 5f }
             }
             Phase.LIVE -> {
                 sofaAlpha = 0f
                 val curName = anims.entries.firstOrNull { it.value == cur }?.key
                 when {
                     poked.getAndSet(false) && curName != "jump" -> {
-                        play("jump", t, 0.12f, false); happyUntil = t + dur(anims["jump"] ?: 0)
+                        play("jump", t, 0.3f, false); happyUntil = t + dur(anims["jump"] ?: 0)
                     }
-                    curName == "jump" -> if (curDone(t, 0.15f)) play(if (talking) "talk" else "idle", t, 0.3f, true)
+                    curName == "jump" -> if (curDone(t, 0.3f)) play(if (talking) "talk" else "idle", t, 0.5f, true)
                     curName == "look_around" -> when {
-                        talking -> play("talk", t, 0.4f, true)
-                        curDone(t, 0.3f) -> { play("idle", t, 0.4f, true); nextLook = t + 9f + Random.nextFloat() * 6f }
+                        talking -> play("talk", t, 0.7f, true)
+                        curDone(t, 0.5f) -> { play("idle", t, 0.7f, true); nextLook = t + 9f + Random.nextFloat() * 6f }
                     }
-                    talking -> play("talk", t, 0.45f, true)
-                    t > nextLook -> play("look_around", t, 0.4f, false)
-                    else -> play("idle", t, 0.45f, true)
+                    talking -> play("talk", t, 0.7f, true)
+                    t > nextLook -> play("look_around", t, 0.6f, false)
+                    else -> play("idle", t, 0.7f, true)
                 }
             }
         }

@@ -60,8 +60,11 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
         private const val SID_EN = 19
         private const val HYOKA_VOICES = "voices_hyoka_v1.bin"
         private const val STYLE_FLOATS = 510 * 256
-        /** Tom um pouco mais agudo (gera mais devagar e toca mais rápido: mesma velocidade de fala). */
-        private const val PITCH = 1.10f
+        /**
+         * Tom bem mais agudo e fofo, no estilo da voz de referência "Fofa" (~350 Hz):
+         * gera mais devagar e toca mais rápido, então a velocidade da fala continua a mesma.
+         */
+        private const val PITCH = 1.45f
         /** Um "quadro" do envelope da boca: 1/30 s a 24 kHz. */
         private const val ENV_HOP = 800
 
@@ -146,7 +149,9 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
         val clean = cleanup(text)
         if (clean.isBlank()) return
         stop()
-        if (neuralAvailable) speakNeural(clean) else speakAndroid(clean)
+        //pronúncia: em português o espeak lê "Minecraft" errado
+        val spoken = if (portuguese) clean.replace(Regex("(?i)minecraft"), "Maincráft") else clean
+        if (neuralAvailable) speakNeural(spoken) else speakAndroid(clean)
     }
 
     fun stop() {
