@@ -104,7 +104,7 @@ private const val ROOM_VOLUME = 0f
 @Composable
 fun CompanionScreen() {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { AssistantBrain.init(context); AssistantBrain.warmUpVoice() }
+    LaunchedEffect(Unit) { AssistantBrain.init(context); AssistantBrain.warmUpVoice(); AssistantBrain.prepareGreeting() }
 
     //entrar na sala: wallpaper mais escuro e som dele quase mudo (volta ao sair)
     LaunchedEffect(Unit) {
@@ -154,6 +154,7 @@ fun CompanionScreen() {
     }
 
     AssistantBrain.downloadOffer?.let { offer -> DownloadDialog(offer) }
+    if (AssistantBrain.voiceTip && AssistantBrain.downloadOffer == null) VoiceTipDialog(onOpenSettings = { showSettings = true })
     if (showSettings) AiSettingsDialog(onDismiss = { showSettings = false })
 }
 
@@ -465,7 +466,8 @@ private fun DownloadDialog(offer: AssistantBrain.DownloadOffer) {
         AssistantBrain.DownloadOffer.Voice -> stringResource(R.string.cryo_companion_voice_label) to HyokaVoice.TOTAL_BYTES
     }
     val isVoice = offer == AssistantBrain.DownloadOffer.Voice
-    Dialog(onDismissRequest = { AssistantBrain.downloadOffer = null }) {
+    val intro = offer is AssistantBrain.DownloadOffer.OnDevice && offer.intro
+    Dialog(onDismissRequest = { AssistantBrain.dismissOffer() }) {
         Column(
             modifier = Modifier
                 .width(420.dp)
@@ -473,10 +475,16 @@ private fun DownloadDialog(offer: AssistantBrain.DownloadOffer) {
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(stringResource(if (isVoice) R.string.cryo_companion_voice_title else R.string.cryo_companion_download_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
             Text(
-                text = if (isVoice) stringResource(R.string.cryo_companion_voice_body, "${size / 1_000_000} MB")
-                    else stringResource(R.string.cryo_companion_download_body, title, if (size > 0) "${size / 1_000_000} MB" else "?"),
+                stringResource(when { isVoice -> R.string.cryo_companion_voice_title; intro -> R.string.cryo_companion_ai_tip_title; else -> R.string.cryo_companion_download_title }),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White
+            )
+            Text(
+                text = when {
+                    isVoice -> stringResource(R.string.cryo_companion_voice_body, "${size / 1_000_000} MB")
+                    intro -> stringResource(R.string.cryo_companion_ai_tip_body, AssistantBrain.name, title, "${size / 1_000_000} MB")
+                    else -> stringResource(R.string.cryo_companion_download_body, title, if (size > 0) "${size / 1_000_000} MB" else "?")
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = CryoGlassColors.Frost
             )
@@ -484,8 +492,35 @@ private fun DownloadDialog(offer: AssistantBrain.DownloadOffer) {
                 Text(it.summary(), style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = CryoGlassColors.Ice)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CryoTonalButton(modifier = Modifier.weight(1f), onClick = { AssistantBrain.downloadOffer = null }) { Text(stringResource(R.string.cryo_companion_not_now)) }
+                CryoTonalButton(modifier = Modifier.weight(1f), onClick = { AssistantBrain.dismissOffer() }) { Text(stringResource(R.string.cryo_companion_not_now)) }
                 CryoButton(modifier = Modifier.weight(1f), onClick = { AssistantBrain.acceptDownload(offer) }) { Text(stringResource(R.string.cryo_companion_download)) }
+            }
+        }
+    }
+}
+
+/** Aviso depois da IA recomendada: como deixar a voz dela realista com uma chave da nuvem. */
+@Composable
+private fun VoiceTipDialog(onOpenSettings: () -> Unit) {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    Dialog(onDismissRequest = { AssistantBrain.voiceTip = false }) {
+        Column(
+            modifier = Modifier
+                .width(440.dp)
+                .cryoGlass(shape = RoundedCornerShape(26.dp), cornerRadius = 26.dp, opaque = true)
+                .verticalScroll(rememberScrollState())
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(stringResource(R.string.cryo_companion_voice_tip_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
+            Text(stringResource(R.string.cryo_companion_voice_tip_body), style = MaterialTheme.typography.bodyMedium, color = CryoGlassColors.Frost)
+            CryoTonalButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { runCatching { uri.openUri(com.russoviller.cryogenic.assistant.voice.CloudVoiceProvider.FISH.keyUrl) } }
+            ) { Text(stringResource(R.string.cryo_companion_voice_tip_key)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CryoTonalButton(modifier = Modifier.weight(1f), onClick = { AssistantBrain.voiceTip = false }) { Text(stringResource(R.string.cryo_companion_voice_tip_ok)) }
+                CryoButton(modifier = Modifier.weight(1f), onClick = { AssistantBrain.voiceTip = false; onOpenSettings() }) { Text(stringResource(R.string.cryo_companion_voice_tip_settings)) }
             }
         }
     }

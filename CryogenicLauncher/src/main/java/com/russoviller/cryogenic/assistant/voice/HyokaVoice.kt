@@ -17,6 +17,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -176,16 +179,54 @@ class HyokaVoice(
     fun enqueue(text: String) {
         val clean = cleanup(text)
         if (clean.isBlank()) return
-        //pronúncia: em português o espeak lê "Minecraft" errado
-        val spoken = if (portuguese) clean.replace(Regex("(?i)minecraft"), "Maincráft") else clean
         val q = textQueue
-        if (q != null) q.trySend(spoken) else speakAndroid(clean)
+        if (q != null) { if (firstEnqueue == 0L) firstEnqueue = System.currentTimeMillis(); q.trySend(spokenForm(clean)) } else speakAndroid(clean)
     }
+
+    //pronúncia: em português o espeak lê "Minecraft" errado
+    private fun spokenForm(clean: String) = if (portuguese) clean.replace(Regex("(?i)minecraft"), "Maincráft") else clean
+
+    // ------------------- áudio preparado (apresentação) -------------------
+    private class Prepared(val text: String, val chunks: Channel<Pair<FloatArray, Int>>, val pending: StringBuilder, val job: Job)
+    private var prepared: Prepared? = null
+
+    /** Começa a gerar o áudio de um texto agora, para tocar depois sem espera (ex.: a apresentação). */
+    fun prepare(text: String) {
+        if (prepared?.text == text) return
+        prepared?.job?.cancel(); prepared = null
+        val c = cloud()?.takeIf { it.usable }
+        if (c == null && !neuralAvailable) { ensureAndroidTts(); return }
+        val clean = cleanup(text)
+        if (clean.isBlank()) return
+        val texts = Channel<String>(1).apply { trySend(spokenForm(clean)); close() }
+        //sem limite: a geração adianta tudo enquanto ela ainda está sentada
+        val out = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
+        val pending = StringBuilder()
+        val j = scope.launch(synthDispatcher) { synthesizeInto(texts, out, c, portuguese, pending) }
+        prepared = Prepared(text, out, pending, j)
+    }
+
+    /** Toca o que [prepare] gerou (ou fala normalmente se não houver nada preparado para esse texto). */
+    fun speakPrepared(text: String) {
+        val p = prepared?.takeIf { it.text == text && !it.job.isCancelled }
+        prepared = null
+        if (p == null) { speak(text); return }
+        stop()
+        job = scope.launch(Dispatchers.Default) {
+            try { playQueue(p.chunks, p.pending) } finally { p.job.cancel() }
+        }
+    }
+
+    /** Tempo médio entre mandar o 1º pedaço de texto e o som começar (para a voz entrar na hora certa). */
+    fun audioLatencyMs(): Long = latencyEma.toLong()
+    @Volatile private var latencyEma = 450.0
+    @Volatile private var firstEnqueue = 0L
 
     fun finishStream() { textQueue?.close(); androidStream = false }
 
     fun stop() {
         textQueue?.close(); textQueue = null
+        firstEnqueue = 0L
         job?.cancel(); job = null
         track?.let { t -> runCatching { t.pause(); t.flush(); t.stop() }; runCatching { t.release() } }
         track = null
@@ -203,6 +244,7 @@ class HyokaVoice(
     }
 
     fun release() {
+        prepared?.job?.cancel(); prepared = null
         stop()
         val k = kokoro; kokoro = null; kokoroLang = null
         if (k != null) scope.launch(synthDispatcher) { runCatching { k.release() } }
@@ -290,85 +332,102 @@ class HyokaVoice(
     /** Gera e toca frase por frase: voz da nuvem (se configurada), senão a voz neural do aparelho. */
     private fun startPipeline(cloudCfg: CloudVoiceConfig?) {
         val pt = portuguese
-        val sid = if (pt) SID_PT else SID_EN
         val texts = Channel<String>(Channel.UNLIMITED)
         textQueue = texts
         val queue = Channel<Pair<FloatArray, Int>>(capacity = 3)
-        val spokenSoFar = StringBuilder()
         val pending = StringBuilder()
         job = scope.launch(Dispatchers.Default) {
-            val producer = launch(synthDispatcher) {
-                var useCloud = cloudCfg != null
-                try {
-                    for (piece in texts) {
-                        spokenSoFar.append(piece).append(' ')
-                        for (p in sentences(piece)) {
-                            if (!isActive) break
-                            var chunk: Pair<FloatArray, Int>? = null
-                            if (useCloud && cloudCfg != null) {
-                                chunk = try {
-                                    //a nuvem recebe o texto original (as vozes de lá leem "Minecraft" certo)
-                                    CloudTts.synthesize(cloudCfg, p.replace("Maincráft", "Minecraft"), pt)
-                                } catch (t: Throwable) {
-                                    if (t is kotlinx.coroutines.CancellationException) throw t
-                                    Logger.warning(TAG, "Cloud voice failed, using device voice", t)
-                                    useCloud = false
-                                    scope.launch(Dispatchers.Main) { onCloudError(t.message ?: t.javaClass.simpleName) }
-                                    null
-                                }
-                            }
-                            if (chunk == null) {
-                                val k = ensureKokoro()
-                                if (k == null) {
-                                    //sem voz neural: o resto vai para a voz do Android
-                                    pending.append(p).append(' ')
-                                    continue
-                                }
-                                val audio = k.generate(text = p, sid = sid, speed = 1.0f / PITCH)
-                                chunk = audio.samples to (audio.sampleRate * PITCH).toInt()
-                            }
-                            if (chunk.first.isNotEmpty()) queue.send(chunk)
+            val producer = launch(synthDispatcher) { synthesizeInto(texts, queue, cloudCfg, pt, pending) }
+            try { playQueue(queue, pending) } finally { producer.cancel() }
+        }
+    }
+
+    /** Roda no synthDispatcher: transforma cada texto em áudio e fecha [out] no fim. */
+    private suspend fun synthesizeInto(
+        texts: ReceiveChannel<String>,
+        out: SendChannel<Pair<FloatArray, Int>>,
+        cloudCfg: CloudVoiceConfig?,
+        pt: Boolean,
+        pending: StringBuilder
+    ) {
+        val sid = if (pt) SID_PT else SID_EN
+        var useCloud = cloudCfg != null
+        try {
+            for (piece in texts) {
+                for (p in sentences(piece)) {
+                    if (!kotlin.coroutines.coroutineContext.isActive) break
+                    var chunk: Pair<FloatArray, Int>? = null
+                    if (useCloud && cloudCfg != null) {
+                        chunk = try {
+                            //a nuvem recebe o texto original (as vozes de lá leem "Minecraft" certo)
+                            CloudTts.synthesize(cloudCfg, p.replace("Maincráft", "Minecraft"), pt)
+                        } catch (t: Throwable) {
+                            if (t is kotlinx.coroutines.CancellationException) throw t
+                            Logger.warning(TAG, "Cloud voice failed, using device voice", t)
+                            useCloud = false
+                            scope.launch(Dispatchers.Main) { onCloudError(t.message ?: t.javaClass.simpleName) }
+                            null
                         }
                     }
-                } catch (t: Throwable) {
-                    if (t !is kotlinx.coroutines.CancellationException) Logger.warning(TAG, "Synthesis failed", t)
-                } finally { queue.close() }
-            }
-            var t: AudioTrack? = null
-            var rate = 0
-            var written = 0L
-            try {
-                for ((samples, r) in queue) {
-                    if (t == null) {
-                        rate = r
-                        t = newTrack(rate)
-                        track = t
-                        envHop = (rate / 30).coerceAtLeast(1)
-                        envelope = FloatArray(0); envLen = 0
-                        t.play()
-                        neuralPlaying = true
-                        onSpeaking(true)
+                    if (chunk == null) {
+                        val k = ensureKokoro()
+                        if (k == null) {
+                            //sem voz neural: o resto vai para a voz do Android
+                            synchronized(pending) { pending.append(p).append(' ') }
+                            continue
+                        }
+                        val audio = k.generate(text = p, sid = sid, speed = 1.0f / PITCH)
+                        chunk = audio.samples to (audio.sampleRate * PITCH).toInt()
                     }
-                    val chunk = if (r == rate) samples else resample(samples, r, rate)
-                    appendEnvelope(chunk)
-                    var off = 0
-                    while (off < chunk.size && isActive) {
-                        val n = t.write(chunk, off, chunk.size - off, AudioTrack.WRITE_BLOCKING)
-                        if (n <= 0) break
-                        off += n
-                    }
-                    written += chunk.size
+                    if (chunk.first.isNotEmpty()) out.send(chunk)
                 }
-                if (t != null) while (isActive && t.playbackHeadPosition < written) delay(40)
-                val rest = pending.toString().trim()
-                if (isActive && rest.isNotEmpty()) scope.launch(Dispatchers.Main) { speakAndroid(rest) }
-            } finally {
-                producer.cancel()
-                neuralPlaying = false
-                if (track === t) track = null
-                t?.let { runCatching { it.stop() }; runCatching { it.release() } }
-                onSpeaking(false)
             }
+        } catch (t: Throwable) {
+            if (t !is kotlinx.coroutines.CancellationException) Logger.warning(TAG, "Synthesis failed", t)
+        } finally { out.close() }
+    }
+
+    /** Toca os pedaços de áudio na ordem; no fim fala com a voz do Android o que não deu para gerar. */
+    private suspend fun playQueue(queue: ReceiveChannel<Pair<FloatArray, Int>>, pending: StringBuilder) = coroutineScope {
+        var t: AudioTrack? = null
+        var rate = 0
+        var written = 0L
+        try {
+            for ((samples, r) in queue) {
+                if (t == null) {
+                    rate = r
+                    t = newTrack(rate)
+                    track = t
+                    envHop = (rate / 30).coerceAtLeast(1)
+                    envelope = FloatArray(0); envLen = 0
+                    t.play()
+                    neuralPlaying = true
+                    onSpeaking(true)
+                    val sent = firstEnqueue
+                    if (sent > 0L) {
+                        val lat = (System.currentTimeMillis() - sent).toDouble().coerceIn(50.0, 3000.0)
+                        latencyEma = latencyEma * 0.6 + lat * 0.4
+                        firstEnqueue = 0L
+                    }
+                }
+                val chunk = if (r == rate) samples else resample(samples, r, rate)
+                appendEnvelope(chunk)
+                var off = 0
+                while (off < chunk.size && isActive) {
+                    val n = t.write(chunk, off, chunk.size - off, AudioTrack.WRITE_BLOCKING)
+                    if (n <= 0) break
+                    off += n
+                }
+                written += chunk.size
+            }
+            if (t != null) while (isActive && t.playbackHeadPosition < written) delay(40)
+            val rest = synchronized(pending) { pending.toString().trim() }
+            if (isActive && rest.isNotEmpty()) scope.launch(Dispatchers.Main) { speakAndroid(rest) }
+        } finally {
+            neuralPlaying = false
+            if (track === t) track = null
+            t?.let { runCatching { it.stop() }; runCatching { it.release() } }
+            onSpeaking(false)
         }
     }
 

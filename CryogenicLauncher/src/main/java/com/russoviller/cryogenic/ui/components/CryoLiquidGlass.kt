@@ -59,18 +59,30 @@ object CryoBackdrop {
     var origin by mutableStateOf(Offset.Zero)
         private set
 
-    private var owner: Any? = null
+    /** Fontes gravando ao mesmo tempo (ex.: launcher atrás + editor de HUD em tela cheia): a mais nova manda. */
+    private class Source(val owner: Any, var layer: GraphicsLayer, var origin: Offset)
+    private val sources = ArrayList<Source>()
 
     internal fun publish(owner: Any, layer: GraphicsLayer, origin: Offset) {
-        this.owner = owner
-        if (this.layer !== layer) this.layer = layer
-        if (this.origin != origin) this.origin = origin
+        val entry = sources.firstOrNull { it.owner === owner }
+        if (entry == null) sources.add(Source(owner, layer, origin))
+        else { entry.layer = layer; entry.origin = origin }
+        //só a fonte mais nova aparece nos vidros; as de baixo só ficam guardadas
+        if (sources.last().owner === owner) apply(layer, origin)
     }
 
     internal fun withdraw(owner: Any) {
-        if (this.owner !== owner) return
-        this.owner = null
-        layer = null
+        val wasTop = sources.lastOrNull()?.owner === owner
+        sources.removeAll { it.owner === owner }
+        if (!wasTop) return
+        //ao fechar uma tela por cima, a lente volta para o fundo que estava por baixo
+        val top = sources.lastOrNull()
+        if (top == null) layer = null else apply(top.layer, top.origin)
+    }
+
+    private fun apply(layer: GraphicsLayer, origin: Offset) {
+        if (this.layer !== layer) this.layer = layer
+        if (this.origin != origin) this.origin = origin
     }
 
     /** Vidro líquido real ativo agora (Liquid Glass ligado, Android 13+ e fundo gravado). */

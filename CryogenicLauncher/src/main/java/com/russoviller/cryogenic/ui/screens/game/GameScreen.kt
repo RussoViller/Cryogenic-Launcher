@@ -486,10 +486,7 @@ private class GameViewModel(
             )
             HudAction.Keyboard -> if (pressed) onKeyEvent(ClickEvent(ClickEvent.Type.LauncherEvent, LAUNCHER_EVENT_SWITCH_IME), true)
             HudAction.Menu -> if (pressed) onKeyEvent(ClickEvent(ClickEvent.Type.LauncherEvent, LAUNCHER_EVENT_SWITCH_MENU), true)
-            HudAction.MouseMode -> if (pressed) {
-                val next = if (AllSettings.mouseControlMode.getValue() == MouseControlMode.CLICK) MouseControlMode.SLIDE else MouseControlMode.CLICK
-                AllSettings.mouseControlMode.save(next)
-            }
+            HudAction.MouseMode -> if (pressed) com.russoviller.cryogenic.ui.control.mouse.SpecialMouse.toggle()
             is HudAction.Text -> if (pressed) onKeyEvent(ClickEvent(ClickEvent.Type.SendText, action.text), true)
             is HudAction.Layer, HudAction.HideHud -> {}
         }

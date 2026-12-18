@@ -51,10 +51,15 @@ object AssistantBrain {
     /** Pedido de autorização para baixar um modelo (a tela mostra o diálogo). */
     var downloadOffer by mutableStateOf<DownloadOffer?>(null)
     var downloadProgress by mutableStateOf<Float?>(null); private set
+    /** Aviso com o passo a passo da voz realista na nuvem (Fish Audio etc.). */
+    var voiceTip by mutableStateOf(false)
+    private var voiceTipAfterOffer = false
+    private var setupTipsShown = false
     var lastError by mutableStateOf<String?>(null)
 
     sealed interface DownloadOffer {
-        data class OnDevice(val model: LocalModel) : DownloadOffer
+        /** [intro] = recomendação que aparece depois da apresentação (em seguida vem a dica da voz). */
+        data class OnDevice(val model: LocalModel, val intro: Boolean = false) : DownloadOffer
         data class Ollama(val model: String) : DownloadOffer
         /** Voz neural da Hyoka (Kokoro). */
         data object Voice : DownloadOffer
@@ -107,6 +112,7 @@ object AssistantBrain {
     private lateinit var voice: HyokaVoice
     private var job: Job? = null
     private var initialized = false
+    private const val SPEECH_START_MS = 1200L
 
     fun init(context: Context) {
         if (initialized) return
@@ -236,6 +242,7 @@ object AssistantBrain {
     /** Só roda depois de a pessoa aceitar no diálogo. */
     fun acceptDownload(offer: DownloadOffer) {
         downloadOffer = null
+        afterOffer(offer)
         if (downloadProgress != null) return
         downloadProgress = 0f
         scope.launch {
@@ -264,46 +271,91 @@ object AssistantBrain {
     // ------------------- voz -------------------
     private fun greeting() = if (HyokaVoice.isPortuguese(app)) "Olá querido, bem vindo ao Cryogenic, meu nome é $name e eu serei sua assistente pessoal."
         else "Hello dear, welcome to Cryogenic, my name is $name and I will be your personal assistant."
-    /** Corta a resposta que está chegando em pedaços falados (frases; ou vírgulas depois de ~2 s). */
+    /**
+     * Corta a resposta que está chegando em pedaços falados. A voz começa ~1,2 s depois de a
+     * mensagem começar a ser escrita: o 1º pedaço sai cedo, descontando o tempo que a voz leva
+     * para gerar o áudio; depois segue por frases (ou vírgulas, se o texto demorar).
+     */
     private class VoiceFeeder {
         private var sent = 0
         private var done = false
-        private var lastSend = System.currentTimeMillis()
+        private var firstText = 0L
+        private var lastSend = 0L
 
         fun feed(text: String, final: Boolean) {
             if (done || text.length <= sent) { if (final && !done) { done = true; voice.finishStream() }; return }
+            val now = System.currentTimeMillis()
+            if (firstText == 0L) { firstText = now; lastSend = now }
             val pending = text.substring(sent)
             var cut = -1
             //fim de frase
             Regex("[.!?…:;\\n](\\s|$)").findAll(pending).lastOrNull()?.let { cut = it.range.first + 1 }
-            //texto demorando: corta numa vírgula ou espaço depois de ~2 s
-            if (cut < 0 && System.currentTimeMillis() - lastSend > 2000 && pending.length > 40) {
-                cut = (pending.lastIndexOf(',').takeIf { it > 15 } ?: pending.lastIndexOf(' ').takeIf { it > 25 } ?: -1).let { if (it >= 0) it + 1 else -1 }
+            if (cut < 0) {
+                cut = if (sent == 0) {
+                    //1º pedaço: sai a tempo de a voz começar em ~1,2 s
+                    val deadline = (SPEECH_START_MS - voice.audioLatencyMs()).coerceIn(250L, SPEECH_START_MS)
+                    if (now - firstText >= deadline) pending.lastIndexOf(' ').takeIf { it >= 6 }?.plus(1) ?: -1 else -1
+                } else if (now - lastSend > SPEECH_START_MS && pending.length > 40) {
+                    //texto demorando: corta numa vírgula ou espaço
+                    (pending.lastIndexOf(',').takeIf { it > 15 } ?: pending.lastIndexOf(' ').takeIf { it > 25 } ?: -1).let { if (it >= 0) it + 1 else -1 }
+                } else -1
             }
             if (final) cut = pending.length
             if (cut > 0) {
                 voice.enqueue(pending.substring(0, cut))
                 sent += cut
-                lastSend = System.currentTimeMillis()
+                lastSend = now
             }
             if (final) { done = true; voice.finishStream() }
         }
     }
 
-    /** Ela se apresenta quando levanta (uma vez por visita à sala). */
+    /** Gera o áudio da apresentação enquanto ela ainda está sentada: na hora do aceno a voz sai na hora. */
+    fun prepareGreeting() {
+        if (initialized && voiceOn) voice.prepare(greeting())
+    }
+
+    /** Ela se apresenta quando levanta a mão (uma vez por visita à sala): texto e voz juntos. */
     fun greet() {
         val hello = greeting()
         if (messages.lastOrNull()?.text != hello) messages += AiMessage(AiMessage.Role.ASSISTANT, hello)
-        speak(hello)
-        //voz neural ainda não baixada: oferece uma vez, depois da apresentação
-        if (voiceOn && !voiceInstalled && cloudVoiceConfig() == null && !prefs.getBoolean("voice_offer_seen", false)) {
+        if (voiceOn) voice.speakPrepared(hello)
+        //depois da apresentação: 1º a IA ideal para o aparelho; depois a dica da voz da nuvem
+        if (!setupTipsShown) {
+            setupTipsShown = true
             scope.launch {
-                delay(4500)
-                if (downloadOffer == null && downloadProgress == null) {
-                    prefs.edit().putBoolean("voice_offer_seen", true).apply()
-                    downloadOffer = DownloadOffer.Voice
-                }
+                delay(1500)
+                var waited = 0
+                while (speaking && waited < 200) { delay(100); waited++ }
+                delay(700)
+                showSetupTips()
             }
+        }
+    }
+
+    private suspend fun showSetupTips() {
+        if (downloadOffer != null || downloadProgress != null) return
+        val hw = hardware ?: withContext(Dispatchers.IO) { DeviceHardware.detect(app) }.also { hardware = it }
+        val cloudAi = mode == AiMode.CLOUD && cloudKey.isNotBlank()
+        val needsModel = hw.is64Bit && !cloudAi && LocalModels.installed(app).isEmpty()
+        val needsVoice = cloudVoiceConfig() == null
+        when {
+            needsModel -> { voiceTipAfterOffer = needsVoice; downloadOffer = DownloadOffer.OnDevice(LocalModels.recommended(hw), intro = true) }
+            needsVoice -> voiceTip = true
+        }
+    }
+
+    /** A pessoa fechou o aviso de download (cancelou). */
+    fun dismissOffer() {
+        val offer = downloadOffer ?: return
+        downloadOffer = null
+        afterOffer(offer)
+    }
+
+    private fun afterOffer(offer: DownloadOffer) {
+        if (offer is DownloadOffer.OnDevice && offer.intro && voiceTipAfterOffer) {
+            voiceTipAfterOffer = false
+            voiceTip = true
         }
     }
 

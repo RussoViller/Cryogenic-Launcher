@@ -41,7 +41,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **In-game menu:** music player, ChunkBase, textures, shaders and schematics without leaving the game.
 - **Quick version switch:** long-press the version card on the home screen to switch versions.
 - **Hyoka:** the launcher's animated 3D assistant (sofa button): sits on her sofa, stands up, waves, blinks, talks with lip movement and jumps when touched. Chat with a natural offline neural voice or realistic cloud voices (Fish Audio, ElevenLabs, OpenAI, Pollinations), in Portuguese or English following the launcher language, using local AI (Gemma 4 / Qwen 3 on device, or Ollama), cloud AI (Gemini, Groq, Pollinations, OpenAI or any OpenAI-compatible service) or automatic selection based on the device's hardware.
-- **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor.
+- **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor (launcher style with Liquid Glass), including a special mouse action to turn the virtual mouse on/off in game.
 - **Secondary Version:** play a second version in a floating window over the game.
 - **Gamepad support**
 - **File manager**

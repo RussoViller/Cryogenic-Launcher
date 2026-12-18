@@ -311,7 +311,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 if (talking) speechSeen = true
                 val inLoop = t - phaseStart
                 if (!waveOutPending && ((speechSeen && !talking && inLoop > 1.8f) || (!speechSeen && inLoop > 5.4f) || inLoop > 16f)) waveOutPending = true
-                val period = max(0.01f, dur(cur))
+                //o laço tem dois vai-e-volta: pode sair no fim de qualquer um
+                val period = max(0.01f, dur(cur) / 2f)
                 val local = (t - curStart) % period
                 if (waveOutPending && (local < 0.06f || local > period - 0.04f)) { setPhase(Phase.WAVE_OUT, t); play("wave_out", t, 0.12f, false) }
             }
