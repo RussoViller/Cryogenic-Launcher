@@ -147,12 +147,12 @@ fun VideoPlayer(
     //(sem reativar/desativar a faixa de áudio a cada quadro)
     val currentVolume = androidx.compose.runtime.rememberUpdatedState(volume)
     LaunchedEffect(player) {
-        androidx.compose.runtime.snapshotFlow { CryoInterface2.audioScale.floatValue }
+        androidx.compose.runtime.snapshotFlow { CryoInterface2.audioScale.floatValue * CryoInterface2.roomDuck.floatValue }
             .collect { scale -> player.volume = currentVolume.value * scale }
     }
 
     LaunchedEffect(muted, volume) {
-        player.volume = volume * CryoInterface2.audioScale.floatValue
+        player.volume = volume * CryoInterface2.audioScale.floatValue * CryoInterface2.roomDuck.floatValue
         //Volume zero: não decodifica o áudio do vídeo (menos CPU e RAM).
         //Vale só o volume: o fundo do Launcher passa o volume sem mexer em "muted".
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()

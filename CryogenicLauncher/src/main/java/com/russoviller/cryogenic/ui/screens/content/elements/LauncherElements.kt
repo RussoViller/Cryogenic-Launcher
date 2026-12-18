@@ -682,6 +682,11 @@ fun Background(
                     }
                 }
             }
+            //sala da Hyoka: o wallpaper fica mais escuro
+            val dim = com.russoviller.cryogenic.ui.components.CryoInterface2.roomDim.floatValue
+            if (dim > 0f) {
+                Box(modifier = Modifier.fillMaxSize().drawBehind { drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = dim)) })
+            }
         }
     }
 }

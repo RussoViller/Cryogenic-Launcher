@@ -143,8 +143,30 @@ class CryoHomeActions(
     val openTikTokLive: () -> Unit = {},
     val openCryoMods: () -> Unit = {},
     val openGamepadSettings: () -> Unit = {},
-    val openLauncherExtras: () -> Unit = {}
+    val openLauncherExtras: () -> Unit = {},
+    val openMultiplayer: () -> Unit = {}
 )
+
+/** Botão redondo do Multiplayer (Terracotta) no canto do cartão da versão. */
+@Composable
+private fun MultiplayerCardButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.terracotta_terracotta)
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .cryoBackground(cryoGradient())
+            .clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            modifier = Modifier.size(19.dp),
+            painter = painterResource(R.drawable.ic_cryo_multiplayer),
+            contentDescription = label,
+            tint = CryoGlassColors.Deep
+        )
+    }
+}
 
 private data class LatestNews(val release: String, val releaseDate: String, val snapshot: String, val snapshotDate: String)
 
@@ -858,7 +880,12 @@ private fun MinecraftVersionCard(
     modifier: Modifier = Modifier
 ) {
     GlassCard(modifier = modifier.onGloballyPositioned { QuickVersionSwitch.cardBounds = it.boundsInWindow() }) {
-        CardHeader(iconRes = R.drawable.ic_videogame_asset_outlined, title = stringResource(R.string.cryo_home_mc_version))
+        CardHeader(
+            iconRes = R.drawable.ic_videogame_asset_outlined,
+            title = stringResource(R.string.cryo_home_mc_version),
+            //Multiplayer (Terracotta): mudou da barra de cima para cá
+            trailing = { MultiplayerCardButton(onClick = actions.openMultiplayer) }
+        )
         Spacer(Modifier.weight(1f))
         //segurar a versão (0,25 s) abre a troca rápida entre as versões instaladas
         val installed by VersionsManager.versions.collectAsStateWithLifecycle()
