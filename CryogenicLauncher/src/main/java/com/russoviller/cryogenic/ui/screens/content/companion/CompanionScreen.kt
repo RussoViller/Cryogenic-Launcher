@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,6 +81,7 @@ import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.assistant.AiMessage
 import com.russoviller.cryogenic.assistant.AiMode
 import com.russoviller.cryogenic.assistant.AssistantBrain
+import com.russoviller.cryogenic.assistant.voice.HyokaVoice
 import com.russoviller.cryogenic.assistant.LocalModel
 import com.russoviller.cryogenic.ui.components.CryoButton
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
@@ -145,14 +147,10 @@ fun CompanionScreen() {
 @Composable
 private fun Stage(modifier: Modifier) {
     val context = LocalContext.current
-    val sofaColor = lerp(CryoGlassColors.Ice, Color.White, 0.35f)
     var renderer by remember { mutableStateOf<CompanionRenderer?>(null) }
     var failed by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
         onDispose { renderer?.destroy(); renderer = null }
-    }
-    LaunchedEffect(renderer, sofaColor) {
-        renderer?.sofaColor = floatArrayOf(sofaColor.red, sofaColor.green, sofaColor.blue)
     }
     LaunchedEffect(renderer, AssistantBrain.speaking) { renderer?.talking = AssistantBrain.speaking }
     //app em segundo plano: o 3D para de desenhar
@@ -176,6 +174,12 @@ private fun Stage(modifier: Modifier) {
                     .fillMaxSize()
                     .pointerInput(Unit) {
                         detectHorizontalDragGestures { _, dx -> renderer?.let { it.dragYaw = (it.dragYaw + dx * 0.35f).coerceIn(-70f, 70f) } }
+                    }
+                    .pointerInput(Unit) {
+                        //tocar nela (meio do palco): pulinhos felizes
+                        detectTapGestures { pos ->
+                            if (pos.x in size.width * 0.28f..size.width * 0.72f && pos.y > size.height * 0.08f) renderer?.poke()
+                        }
                     },
                 factory = { ctx ->
                     TextureView(ctx).apply {
@@ -183,6 +187,7 @@ private fun Stage(modifier: Modifier) {
                         try {
                             renderer = CompanionRenderer(ctx).also { r ->
                                 r.onGreeting = { AssistantBrain.greet() }
+                                r.mouthLevel = { AssistantBrain.voiceLevel() }
                                 r.attach(this)
                             }
                         } catch (t: Throwable) {
@@ -443,7 +448,9 @@ private fun DownloadDialog(offer: AssistantBrain.DownloadOffer) {
     val (title, size) = when (offer) {
         is AssistantBrain.DownloadOffer.OnDevice -> offer.model.label to offer.model.sizeBytes
         is AssistantBrain.DownloadOffer.Ollama -> "Ollama: ${offer.model}" to 0L
+        AssistantBrain.DownloadOffer.Voice -> stringResource(R.string.cryo_companion_voice_label) to HyokaVoice.TOTAL_BYTES
     }
+    val isVoice = offer == AssistantBrain.DownloadOffer.Voice
     Dialog(onDismissRequest = { AssistantBrain.downloadOffer = null }) {
         Column(
             modifier = Modifier
@@ -452,13 +459,14 @@ private fun DownloadDialog(offer: AssistantBrain.DownloadOffer) {
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(stringResource(R.string.cryo_companion_download_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
+            Text(stringResource(if (isVoice) R.string.cryo_companion_voice_title else R.string.cryo_companion_download_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
             Text(
-                text = stringResource(R.string.cryo_companion_download_body, title, if (size > 0) "${size / 1_000_000} MB" else "?"),
+                text = if (isVoice) stringResource(R.string.cryo_companion_voice_body, "${size / 1_000_000} MB")
+                    else stringResource(R.string.cryo_companion_download_body, title, if (size > 0) "${size / 1_000_000} MB" else "?"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = CryoGlassColors.Frost
             )
-            AssistantBrain.hardware?.let {
+            if (!isVoice) AssistantBrain.hardware?.let {
                 Text(it.summary(), style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = CryoGlassColors.Ice)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -498,6 +506,35 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                 Section(stringResource(R.string.cryo_companion_device))
                 Text(hw.summary(), style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace), color = CryoGlassColors.Ice)
                 Text(stringResource(R.string.cryo_companion_tier, hw.tier.name), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost)
+            }
+
+            Section(stringResource(R.string.cryo_companion_voice))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.05f))
+                    .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.cryo_companion_voice_label), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        (if (AssistantBrain.voiceInstalled) stringResource(R.string.cryo_companion_voice_ready) + " · " else "${HyokaVoice.TOTAL_BYTES / 1_000_000} MB · ") +
+                            stringResource(R.string.cryo_companion_voice_hint),
+                        color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                if (AssistantBrain.voiceInstalled) {
+                    CryoTonalButton(onClick = { AssistantBrain.deleteVoice() }) { Text(stringResource(R.string.cryo_companion_delete)) }
+                } else {
+                    CryoButton(
+                        enabled = AssistantBrain.downloadProgress == null,
+                        onClick = { AssistantBrain.downloadOffer = AssistantBrain.DownloadOffer.Voice; onDismiss() }
+                    ) { Text(stringResource(R.string.cryo_companion_download)) }
+                }
             }
 
             Section(stringResource(R.string.cryo_companion_local_models))

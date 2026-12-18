@@ -3305,4 +3305,10 @@
     <string name="cryo_companion_cloud_key">Chave da API</string>
     <string name="cryo_companion_clear">Limpar conversa</string>
     <string name="cryo_companion_save">Salvar</string>
+    <string name="cryo_companion_voice">Voz</string>
+    <string name="cryo_companion_voice_label">Voz natural da Hyoka</string>
+    <string name="cryo_companion_voice_hint">Voz neural que roda offline no aparelho, bem menos robótica. Ela fala português com o Launcher em português e inglês nos outros idiomas.</string>
+    <string name="cryo_companion_voice_ready">Instalada</string>
+    <string name="cryo_companion_voice_title">Baixar a voz natural da Hyoka?</string>
+    <string name="cryo_companion_voice_body">A voz natural dela (neural, offline) precisa ser baixada uma vez (%1$s). Use o Wi-Fi se puder. Até lá ela usa a voz do sistema.</string>
 </resources>

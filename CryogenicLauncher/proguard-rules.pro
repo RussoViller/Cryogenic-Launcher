@@ -74,3 +74,4 @@
 -keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
 -dontwarn com.google.auto.value.**
 -dontwarn com.google.mediapipe.framework.**
+-keep class com.k2fsa.sherpa.onnx.** { *; }

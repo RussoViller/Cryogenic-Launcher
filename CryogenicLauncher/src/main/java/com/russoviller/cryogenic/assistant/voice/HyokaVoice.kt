@@ -1,0 +1,346 @@
+package com.russoviller.cryogenic.assistant.voice
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import com.k2fsa.sherpa.onnx.OfflineTts
+import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.russoviller.cryogenic.assistant.LocalModels
+import com.russoviller.cryogenic.utils.logging.Logger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.Locale
+import kotlin.math.sqrt
+
+/**
+ * Voz da Hyoka.
+ *
+ * - Principal: voz neural offline (Kokoro via sherpa-onnx), bem menos robótica.
+ *   O modelo (~142 MB) só é baixado depois da pessoa autorizar.
+ * - Reserva: a voz do Android (TextToSpeech), quando a neural não está baixada ou falha.
+ *
+ * Idioma: aparelho/launcher em português → fala português (voz feminina pt-BR);
+ * qualquer outro idioma → inglês (voz feminina en-US).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HyokaVoice(private val app: Context, private val scope: CoroutineScope, private val onSpeaking: (Boolean) -> Unit) {
+
+    companion object {
+        private const val TAG = "HyokaVoice"
+        private const val REPO = "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/main/"
+        private const val MODEL = "model.int8.onnx"
+        private const val VOICES = "voices.bin"
+        private const val MODEL_BYTES = 114_202_993L
+        private const val VOICES_BYTES = 28_200_960L
+        const val TOTAL_BYTES = MODEL_BYTES + VOICES_BYTES
+        /** Arquivos pequenos (fonemas do espeak-ng, tokens, léxico inglês) vêm dentro do APK. */
+        private const val ASSET_DIR = "companion/kokoro"
+        private const val ASSET_VERSION = "1"
+        //vozes do Kokoro v1.0: pf_dora (pt-BR, feminina) e af_heart (en-US, feminina)
+        private const val SID_PT = 42
+        private const val SID_EN = 3
+        /** Um "quadro" do envelope da boca: 1/30 s a 24 kHz. */
+        private const val ENV_HOP = 800
+
+        fun isPortuguese(context: Context): Boolean =
+            context.resources.configuration.locales[0].language.equals("pt", ignoreCase = true)
+
+        fun dir(context: Context) = File(context.filesDir, "hyoka_voice")
+        fun installed(context: Context): Boolean {
+            val d = dir(context)
+            return File(d, MODEL).length() == MODEL_BYTES && File(d, VOICES).length() == VOICES_BYTES
+        }
+
+        /** Baixa o modelo da voz (só depois da autorização). */
+        suspend fun download(context: Context, onProgress: (Float) -> Unit) {
+            val d = dir(context)
+            val total = TOTAL_BYTES.toFloat()
+            if (File(d, MODEL).length() != MODEL_BYTES) {
+                LocalModels.downloadFile(context, REPO + MODEL, File(d, MODEL), MODEL_BYTES) { p -> onProgress(p * MODEL_BYTES / total) }
+            }
+            if (File(d, VOICES).length() != VOICES_BYTES) {
+                LocalModels.downloadFile(context, REPO + VOICES, File(d, VOICES), VOICES_BYTES) { p -> onProgress((MODEL_BYTES + p * VOICES_BYTES) / total) }
+            }
+            onProgress(1f)
+        }
+
+        fun delete(context: Context) { dir(context).deleteRecursively() }
+    }
+
+    val portuguese get() = isPortuguese(app)
+
+    // ------------------- voz neural -------------------
+    private val synthDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private var kokoro: OfflineTts? = null
+    private var kokoroLang: Boolean? = null
+    private var kokoroFailed = false
+    private var job: Job? = null
+    @Volatile private var track: AudioTrack? = null
+    /** Envelope (0..1) do áudio que está tocando, por quadro de 1/30 s. */
+    @Volatile private var envelope = FloatArray(0)
+    @Volatile private var envLen = 0
+    @Volatile private var neuralPlaying = false
+
+    // ------------------- reserva: voz do Android -------------------
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var pending: String? = null
+    @Volatile private var androidSpeaking = false
+
+    val neuralAvailable get() = !kokoroFailed && installed(app)
+
+    /**
+     * Abertura da boca agora (0..1). -1 = não dá para saber (voz do Android): a boca é animada sozinha.
+     */
+    fun level(): Float {
+        if (androidSpeaking) return -1f
+        val t = track ?: return 0f
+        if (!neuralPlaying) return 0f
+        val head = runCatching { t.playbackHeadPosition }.getOrDefault(0)
+        val i = head / ENV_HOP
+        val env = envelope
+        return if (i in 0 until envLen.coerceAtMost(env.size)) env[i] else 0f
+    }
+
+    fun speak(text: String) {
+        val clean = cleanup(text)
+        if (clean.isBlank()) return
+        stop()
+        if (neuralAvailable) speakNeural(clean) else speakAndroid(clean)
+    }
+
+    fun stop() {
+        job?.cancel(); job = null
+        track?.let { t -> runCatching { t.pause(); t.flush(); t.stop() }; runCatching { t.release() } }
+        track = null
+        neuralPlaying = false
+        envLen = 0
+        tts?.stop()
+        androidSpeaking = false
+        onSpeaking(false)
+    }
+
+    fun warmUp() {
+        if (neuralAvailable) scope.launch(synthDispatcher) { runCatching { ensureKokoro() } }
+        else ensureAndroidTts()
+    }
+
+    fun release() {
+        stop()
+        val k = kokoro; kokoro = null; kokoroLang = null
+        if (k != null) scope.launch(synthDispatcher) { runCatching { k.release() } }
+        tts?.shutdown(); tts = null; ttsReady = false
+    }
+
+    // ---------------------------------------------------------------------------------------------
+
+    private fun cleanup(text: String): String = text
+        .replace(Regex("[*_#`>~|\\[\\]]"), "")
+        .replace(Regex("[\\p{So}\\p{Cn}\\x{1F000}-\\x{1FFFF}]"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
+    /** Frases curtas: a primeira começa a tocar enquanto a próxima é gerada. */
+    private fun sentences(text: String): List<String> {
+        val out = mutableListOf<String>()
+        for (s in text.split(Regex("(?<=[.!?…])\\s+"))) {
+            var rest = s.trim()
+            while (rest.length > 220) {
+                val cut = rest.lastIndexOf(',', 220).takeIf { it > 60 } ?: rest.lastIndexOf(' ', 220).takeIf { it > 60 } ?: 220
+                out += rest.substring(0, cut + 1).trim(); rest = rest.substring(cut + 1).trim()
+            }
+            if (rest.isNotEmpty()) out += rest
+        }
+        return out
+    }
+
+    private fun copyAssets(target: File) {
+        val marker = File(target, ".assets_v$ASSET_VERSION")
+        if (marker.exists()) return
+        File(target, "espeak-ng-data").deleteRecursively()
+        fun copy(path: String, out: File) {
+            val children = app.assets.list(path).orEmpty()
+            if (children.isEmpty()) {
+                out.parentFile?.mkdirs()
+                app.assets.open(path).use { i -> out.outputStream().use { o -> i.copyTo(o) } }
+            } else {
+                out.mkdirs()
+                children.forEach { copy("$path/$it", File(out, it)) }
+            }
+        }
+        copy(ASSET_DIR, target)
+        marker.createNewFile()
+    }
+
+    /** Roda só no synthDispatcher. */
+    private fun ensureKokoro(): OfflineTts? {
+        val pt = portuguese
+        kokoro?.let { if (kokoroLang == pt) return it; runCatching { it.release() }; kokoro = null }
+        if (kokoroFailed || !installed(app)) return null
+        return try {
+            val d = dir(app)
+            copyAssets(d)
+            val cfg = OfflineTtsConfig(
+                model = OfflineTtsModelConfig(
+                    kokoro = OfflineTtsKokoroModelConfig(
+                        model = File(d, MODEL).path,
+                        voices = File(d, VOICES).path,
+                        tokens = File(d, "tokens.txt").path,
+                        dataDir = File(d, "espeak-ng-data").path,
+                        lexicon = if (pt) "" else File(d, "lexicon-us-en.txt").path,
+                        lang = if (pt) "pt-br" else "en-us",
+                        dictDir = "",
+                        lengthScale = 1.0f
+                    ),
+                    numThreads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4),
+                    debug = false,
+                    provider = "cpu"
+                ),
+                maxNumSentences = 1
+            )
+            val started = System.currentTimeMillis()
+            OfflineTts(assetManager = null, config = cfg).also {
+                kokoro = it; kokoroLang = pt
+                Logger.info(TAG, "Kokoro ready (${if (pt) "pt-br" else "en-us"}) in ${System.currentTimeMillis() - started} ms")
+            }
+        } catch (t: Throwable) {
+            Logger.warning(TAG, "Kokoro failed, using Android TTS", t)
+            kokoroFailed = true
+            null
+        }
+    }
+
+    private fun speakNeural(text: String) {
+        val sid = if (portuguese) SID_PT else SID_EN
+        val parts = sentences(text)
+        val queue = Channel<FloatArray>(capacity = 3)
+        job = scope.launch(Dispatchers.Default) {
+            //gera frase por frase em uma thread própria
+            val producer = launch(synthDispatcher) {
+                try {
+                    val k = ensureKokoro()
+                    if (k == null) { queue.close(); return@launch }
+                    for (p in parts) {
+                        if (!isActive) break
+                        val audio = k.generate(text = p, sid = sid, speed = 1.0f)
+                        if (audio.samples.isNotEmpty()) queue.send(audio.samples)
+                    }
+                } catch (t: Throwable) {
+                    if (t !is kotlinx.coroutines.CancellationException) Logger.warning(TAG, "Synthesis failed", t)
+                } finally { queue.close() }
+            }
+            var t: AudioTrack? = null
+            var written = 0L
+            try {
+                for (chunk in queue) {
+                    if (t == null) {
+                        t = newTrack(24_000)
+                        track = t
+                        envelope = FloatArray(0); envLen = 0
+                        t.play()
+                        neuralPlaying = true
+                        onSpeaking(true)
+                    }
+                    appendEnvelope(chunk)
+                    var off = 0
+                    while (off < chunk.size && isActive) {
+                        val n = t.write(chunk, off, chunk.size - off, AudioTrack.WRITE_BLOCKING)
+                        if (n <= 0) break
+                        off += n
+                    }
+                    written += chunk.size
+                }
+                if (t == null) {
+                    //a voz neural não gerou nada: usa a do Android para não ficar muda
+                    if (isActive && kokoroFailed) scope.launch(Dispatchers.Main) { speakAndroid(text) }
+                    return@launch
+                }
+                //espera terminar de tocar
+                while (isActive && t.playbackHeadPosition < written) delay(40)
+            } finally {
+                producer.cancel()
+                neuralPlaying = false
+                if (track === t) track = null
+                t?.let { runCatching { it.stop() }; runCatching { it.release() } }
+                onSpeaking(false)
+            }
+        }
+    }
+
+    private fun newTrack(rate: Int): AudioTrack {
+        val min = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT)
+        return AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setBufferSizeInBytes(maxOf(min, rate / 5 * 4))
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+    }
+
+    private fun appendEnvelope(samples: FloatArray) {
+        val frames = (samples.size + ENV_HOP - 1) / ENV_HOP
+        var env = envelope
+        if (env.size < envLen + frames) env = env.copyOf((envLen + frames) * 2)
+        for (f in 0 until frames) {
+            var sum = 0.0
+            val a = f * ENV_HOP; val b = minOf(samples.size, a + ENV_HOP)
+            for (i in a until b) sum += samples[i] * samples[i]
+            val rms = sqrt(sum / maxOf(1, b - a)).toFloat()
+            env[envLen + f] = ((rms - 0.012f) * 7.5f).coerceIn(0f, 1f)
+        }
+        envelope = env
+        envLen += frames
+    }
+
+    // ------------------- voz do Android -------------------
+    private fun ensureAndroidTts() {
+        if (tts != null) return
+        tts = TextToSpeech(app) { st ->
+            ttsReady = st == TextToSpeech.SUCCESS
+            tts?.let { t ->
+                val pt = portuguese
+                val loc = if (pt) Locale("pt", "BR") else Locale.US
+                t.language = loc
+                runCatching {
+                    val voices = t.voices.orEmpty().filter {
+                        it.locale.language == loc.language && (it.locale.country == loc.country || it.locale.country.isBlank())
+                    }
+                    fun female(v: android.speech.tts.Voice): Boolean {
+                        val n = v.name.lowercase()
+                        return "female" in n || "smtf" in n || "#f" in n || "-afs-" in n || "-pte-" in n || "-tpf-" in n || "-sfg-" in n || "-iob-" in n
+                    }
+                    (voices.firstOrNull { female(it) && !it.isNetworkConnectionRequired }
+                        ?: voices.firstOrNull { female(it) }
+                        ?: voices.firstOrNull { !it.isNetworkConnectionRequired })?.let { t.voice = it }
+                }
+                //tom natural: subir muito o tom deixa a voz robótica
+                t.setPitch(1.06f)
+                t.setSpeechRate(1.0f)
+                t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) { androidSpeaking = true; onSpeaking(true) }
+                    override fun onDone(utteranceId: String?) { androidSpeaking = false; onSpeaking(false) }
+                    @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) { androidSpeaking = false; onSpeaking(false) }
+                })
+                pending?.let { p -> pending = null; t.speak(p, TextToSpeech.QUEUE_FLUSH, null, "cryo-${System.nanoTime()}") }
+            }
+        }
+    }
+
+    private fun speakAndroid(text: String) {
+        ensureAndroidTts()
+        val t = tts ?: return
+        if (ttsReady) t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "cryo-${System.nanoTime()}") else pending = text
+    }
+}

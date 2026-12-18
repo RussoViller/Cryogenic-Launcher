@@ -40,7 +40,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **YSM Models:** send Yes Steve Model models straight to your version and organize them in folders!
 - **In-game menu:** music player, ChunkBase, textures, shaders and schematics without leaving the game.
 - **Quick version switch:** long-press the version card on the home screen to switch versions.
-- **Hyoka:** the launcher's 3D assistant (sofa button). Chat with voice in Portuguese, using local AI (on-device or Ollama), cloud AI or automatic selection based on the device's hardware.
+- **Hyoka:** the launcher's animated 3D assistant (sofa button): sits on her sofa, stands up, waves, blinks, talks with lip movement and jumps when touched. Chat with a natural offline neural voice (Portuguese or English, following the launcher language), using local AI (on-device or Ollama), cloud AI or automatic selection based on the device's hardware.
 - **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor.
 - **Secondary Version:** play a second version in a floating window over the game.
 - **Gamepad support**
@@ -62,6 +62,8 @@ Cryogenic Launcher is not the official Zalith Launcher 2 project and is not affi
 - The app keeps a different name from the original and shows, in the app, that it is a modified version, as the Zalith Launcher 2 terms require.
 
 The ChunkBase tab uses **[cubiomes](https://github.com/Cubitect/cubiomes)** (MIT License) for biome and structure generation.
+
+Hyoka's voice uses **[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)** (Apache-2.0) with the **[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)** model (Apache-2.0, downloaded only with the user's permission) and **[espeak-ng](https://github.com/espeak-ng/espeak-ng)** phoneme data (GPL-3.0). Her 3D view uses **[Filament](https://github.com/google/filament)** (Apache-2.0).
 
 Other credits: the TikTok live uses **[RootEncoder](https://github.com/pedroSG94/RootEncoder)** (Apache-2.0); the scroll effect comes from **[Miuix](https://github.com/compose-miuix-ui/miuix)** (Apache-2.0); the multiplayer uses **[Terracotta](https://github.com/burningtnt/Terracotta)** by Burning_TNT (AGPL-3.0), integrated the same way as in Zalith Launcher 2; the FCL HUD system ships the default HUD of **[Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher)** (GPL-3.0); the PojaRush HUD icon and the PojaRush Bedrock HUD system come from **[PojaRush](https://github.com/WandersTest3/Pojarush_Test3)** by WandersTest3, used with the author's permission.
 

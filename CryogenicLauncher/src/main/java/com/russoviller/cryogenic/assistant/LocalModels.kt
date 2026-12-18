@@ -94,13 +94,17 @@ object LocalModels {
      * Baixa o modelo (só depois da pessoa autorizar). Continua de onde parou se cair a conexão;
      * o arquivo só ganha o nome final quando termina inteiro.
      */
-    suspend fun download(context: Context, model: LocalModel, onProgress: (Float) -> Unit) = withContext(Dispatchers.IO) {
-        val target = model.file(context)
+    suspend fun download(context: Context, model: LocalModel, onProgress: (Float) -> Unit) =
+        downloadFile(context, model.url, model.file(context), model.sizeBytes, onProgress)
+
+    /** Download genérico com retomada (.part) e verificação de tamanho; usado pelos modelos e pela voz. */
+    suspend fun downloadFile(context: Context, sourceUrl: String, target: File, sizeBytes: Long, onProgress: (Float) -> Unit) = withContext(Dispatchers.IO) {
+        target.parentFile?.mkdirs()
         val part = File(target.path + ".part")
-        if (freeBytes(context) < model.sizeBytes - part.length() + 200_000_000L) {
-            throw AssistantException("Espaço insuficiente: o modelo precisa de ${model.sizeBytes / 1_000_000} MB livres.")
+        if (target.parentFile!!.usableSpace < sizeBytes - part.length() + 200_000_000L) {
+            throw AssistantException("Espaço insuficiente: o modelo precisa de ${sizeBytes / 1_000_000} MB livres.")
         }
-        var url = model.url
+        var url = sourceUrl
         var conn: HttpURLConnection
         var redirects = 0
         while (true) {
@@ -121,7 +125,7 @@ object LocalModels {
         try {
             val resume = conn.responseCode == 206
             if (!resume) part.delete()
-            val total = model.sizeBytes.coerceAtLeast(1)
+            val total = sizeBytes.coerceAtLeast(1)
             var done = if (resume) part.length() else 0L
             var last = 0L
             conn.inputStream.use { input ->
@@ -136,10 +140,10 @@ object LocalModels {
                     }
                 }
             }
-            if (part.length() < model.sizeBytes * 0.9) throw IOException("download incompleto")
+            if (part.length() < sizeBytes * 0.98) throw IOException("download incompleto")
             if (!part.renameTo(target)) throw IOException("não foi possível salvar o modelo")
             onProgress(1f)
-            Logger.info(TAG, "Model downloaded: ${model.fileName} (${target.length()} bytes)")
+            Logger.info(TAG, "Downloaded: ${target.name} (${target.length()} bytes)")
         } finally {
             conn.disconnect()
         }

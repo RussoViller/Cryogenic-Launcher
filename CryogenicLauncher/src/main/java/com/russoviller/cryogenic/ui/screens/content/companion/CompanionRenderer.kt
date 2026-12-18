@@ -1,6 +1,7 @@
 package com.russoviller.cryogenic.ui.screens.content.companion
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.view.Choreographer
 import android.view.Surface
 import android.view.TextureView
@@ -10,12 +11,16 @@ import com.google.android.filament.Colors
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
 import com.google.android.filament.Filament
+import com.google.android.filament.MaterialInstance
 import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
 import com.google.android.filament.SwapChain
+import com.google.android.filament.Texture
+import com.google.android.filament.TextureSampler
 import com.google.android.filament.ToneMapper
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
+import com.google.android.filament.android.TextureHelper
 import com.google.android.filament.android.UiHelper
 import com.google.android.filament.gltfio.AssetLoader
 import com.google.android.filament.gltfio.FilamentAsset
@@ -25,22 +30,28 @@ import com.google.android.filament.gltfio.UbershaderProvider
 import com.russoviller.cryogenic.utils.logging.Logger
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlin.math.PI
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
 
 /**
- * 3D da aba da personagem (Filament, fundo transparente sobre o wallpaper).
+ * 3D da sala da Hyoka (Filament, fundo transparente sobre o wallpaper).
  *
- * Cena de entrada:
- * - Com modelo riggado (animações "sit"/"stand"/"idle" no GLB): ela fica sentada no sofá,
- *   olha para a pessoa, levanta e o sofá some devagar (fade).
- * - Sem esqueleto (o GLB atual): ela aparece em frente ao sofá virada de lado, vira para a pessoa
- *   e o sofá some devagar. Depois fica "viva": respiração, leve balanço, e mexe ao falar.
+ * Abertura: ela está sentada no sofá de pernas cruzadas, mãos no joelho, olhando para o nada →
+ * olha para a pessoa → levanta e vira para a frente → uns 3 s depois o sofá some (fade) →
+ * acena e se apresenta. Depois fica "viva": respira, olha para os lados quando está à toa,
+ * gesticula enquanto fala, pisca sempre, mexe a boca com a voz, o cabelo balança com os
+ * movimentos e, ao tocar nela, dá pulinhos sorrindo.
+ *
+ * As animações vêm do próprio GLB (hyoka.glb): sit_idle, sit_look, stand_up, idle, wave,
+ * look_around, jump e talk. Rosto: texturas trocadas na hora (olhos abertos/fechados,
+ * boca fechada/meio/aberta e o rostinho feliz).
  */
 class CompanionRenderer(private val context: Context) : Choreographer.FrameCallback {
     private val tag = "CompanionRenderer"
@@ -60,25 +71,57 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var sofaInScene = false
     private val choreographer = Choreographer.getInstance()
     private var startNanos = 0L
+    private var lastNanos = 0L
     private var running = false
 
-    // animações do modelo riggado (-1 = não tem)
-    private var animSit = -1
-    private var animStand = -1
-    private var animIdle = -1
-    private var animTalk = -1
-    private var animWave = -1
-
-    /** Chamado uma vez quando ela termina de levantar/virar (hora do aceno e do "oi"). */
+    /** Chamado uma vez quando ela vai acenar (hora do "oi"). */
     @Volatile var onGreeting: (() -> Unit)? = null
-    private var greeted = false
-
-    /** Cor do sofá (sRGB 0..1), segue o tema. */
-    @Volatile var sofaColor = floatArrayOf(0.62f, 0.70f, 1f)
     /** true enquanto a voz está falando. */
     @Volatile var talking = false
+    /** Abertura da boca vinda da voz (0..1); -1 = desconhecida (a boca anima sozinha). */
+    @Volatile var mouthLevel: () -> Float = { 0f }
     /** Arrastar com o dedo gira a personagem (volta sozinha). */
     @Volatile var dragYaw = 0f
+    private val poked = AtomicBoolean(false)
+
+    // ---------------- animações ----------------
+    private val anims = HashMap<String, Int>()
+    private enum class Phase { SIT, LOOK, STAND, WAIT, WAVE, LIVE }
+    private var phase = Phase.SIT
+    private var phaseStart = 0f
+    private var cur = -1
+    private var curStart = 0f
+    private var curLoop = false
+    private var prev = -1
+    private var prevLoop = false
+    private var prevTime0 = 0f
+    private var fadeStart = 0f
+    private var fadeDur = 0f
+    private var nextLook = 0f
+    private var happyUntil = -1f
+    private var greeted = false
+
+    // ---------------- rosto ----------------
+    private var faceMi: MaterialInstance? = null
+    private val faceTex = HashMap<String, Texture>()
+    private val faceSampler = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE)
+    private var faceKey = ""
+    private var nextBlink = 1.5f
+    private var blinkEnd = 0f
+    private var mouth = 0f
+
+    // ---------------- cabelo (molas) ----------------
+    private class Strand(val entity: Int, val length: Float, val rest: FloatArray) {
+        val tip = FloatArray(3); val prevTip = FloatArray(3); var init = false
+    }
+    private val strands = ArrayList<Strand>()
+    private var headEntity = 0
+
+    companion object {
+        /** Onde ela fica em pé (na frente do sofá), em metros. */
+        private const val STAND_Z = 0.34f
+        private val FACE_KEYS = listOf("e0m0", "e0m1", "e0m2", "e1m0", "e1m1", "e1m2", "happy")
+    }
 
     init {
         Filament.init()
@@ -140,30 +183,54 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     }
 
     private fun load() {
-        //o modelo riggado (se existir) tem prioridade; senão o modelo parado
-        character = loadGlb("companion/mascote_rig.glb") ?: loadGlb("companion/mascote.glb")
+        character = loadGlb("companion/hyoka.glb")
         sofa = loadGlb("companion/sofa.glb")
         sofaInScene = sofa != null
-        character?.instance?.animator?.let { a ->
-            for (i in 0 until a.animationCount) {
-                val n = a.getAnimationName(i).lowercase()
-                when {
-                    animStand < 0 && ("stand" in n || "levant" in n) -> animStand = i
-                    animSit < 0 && ("sit" in n || "sent" in n) -> animSit = i
-                    animWave < 0 && ("wave" in n || "acen" in n || "hello" in n) -> animWave = i
-                    animTalk < 0 && ("talk" in n || "fal" in n) -> animTalk = i
-                    animIdle < 0 && ("idle" in n || "parad" in n) -> animIdle = i
-                }
-            }
-            Logger.info(tag, "Animations: ${a.animationCount} sit=$animSit stand=$animStand idle=$animIdle talk=$animTalk")
+        //o sofá é transparente só durante o fade; com depth write ele se desenha como opaco
+        sofa?.instance?.materialInstances?.forEach { runCatching { it.setDepthWrite(true) } }
+        val ch = character ?: return
+        ch.instance.animator.let { a ->
+            for (i in 0 until a.animationCount) anims[a.getAnimationName(i)] = i
+            Logger.info(tag, "Animations: ${anims.keys}")
         }
-        camera.lookAt(0.0, 0.05, 4.6, 0.0, -0.02, 0.0, 0.0, 1.0, 0.0)
+        //rosto: material "Face" e as texturas de expressão
+        faceMi = ch.instance.materialInstances.firstOrNull { runCatching { it.name }.getOrNull() == "Face" }
+        if (faceMi == null) {
+            //reserva: o rosto é a 2ª parte (primitive) da malha
+            val rm = engine.renderableManager
+            for (e in ch.renderableEntities) {
+                val ri = rm.getInstance(e)
+                if (ri != 0 && rm.getPrimitiveCount(ri) >= 2) { faceMi = rm.getMaterialInstanceAt(ri, 1); break }
+            }
+        }
+        if (faceMi != null) FACE_KEYS.forEach { k -> loadTexture("companion/face/$k.jpg")?.let { faceTex[k] = it } }
+        //cabelo: ossos com mola
+        val tm = engine.transformManager
+        headEntity = ch.getFirstEntityByName("Head")
+        for ((name, len) in listOf("HairB" to 0.30f, "HairL" to 0.22f, "HairR" to 0.22f)) {
+            val e = ch.getFirstEntityByName(name)
+            if (e == 0 || headEntity == 0) continue
+            val m = FloatArray(16); tm.getTransform(tm.getInstance(e), m)
+            strands += Strand(e, len, m)
+        }
+        camera.lookAt(0.0, 0.98, 4.2, 0.0, 0.80, 0.25, 0.0, 1.0, 0.0)
     }
+
+    private fun loadTexture(path: String): Texture? = runCatching {
+        val bmp = context.assets.open(path).use { BitmapFactory.decodeStream(it) } ?: return null
+        val levels = 1 + (kotlin.math.ln(max(bmp.width, bmp.height).toDouble()) / kotlin.math.ln(2.0)).toInt()
+        val tex = Texture.Builder().width(bmp.width).height(bmp.height).levels(levels)
+            .sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.SRGB8_A8).build(engine)
+        TextureHelper.setBitmap(engine, tex, 0, bmp)
+        tex.generateMipmaps(engine)
+        bmp.recycle()
+        tex
+    }.onFailure { Logger.warning(tag, "Face texture $path failed", it) }.getOrNull()
 
     fun start() {
         if (running) return
         running = true
-        startNanos = 0L
+        lastNanos = 0L
         choreographer.postFrameCallback(this)
     }
 
@@ -172,14 +239,19 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         choreographer.removeFrameCallback(this)
     }
 
-    private val rigged get() = animSit >= 0 && animStand >= 0
+    /** Toque nela: pulinhos felizes (depois que ela já levantou). */
+    fun poke() { poked.set(true) }
 
     override fun doFrame(frameTimeNanos: Long) {
         if (!running) return
         choreographer.postFrameCallback(this)
         if (startNanos == 0L) startNanos = frameTimeNanos
+        //pausado: o tempo da cena não anda
+        if (lastNanos != 0L && frameTimeNanos - lastNanos > 250_000_000L) startNanos += frameTimeNanos - lastNanos - 16_000_000L
+        val dt = if (lastNanos == 0L) 1f / 60f else ((frameTimeNanos - lastNanos) / 1e9f).coerceIn(1f / 240f, 1f / 20f)
+        lastNanos = frameTimeNanos
         val t = (frameTimeNanos - startNanos) / 1e9f
-        runCatching { update(t) }.onFailure { Logger.warning(tag, "update failed", it) }
+        runCatching { update(t, dt) }.onFailure { Logger.warning(tag, "update failed", it) }
         val sc = swapChain ?: return
         if (!uiHelper.isReadyToRender) return
         if (renderer.beginFrame(sc, frameTimeNanos)) {
@@ -189,53 +261,85 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     }
 
     private fun ease(x: Float): Float { val c = x.coerceIn(0f, 1f); return c * c * (3 - 2 * c) }
+    private fun dur(i: Int): Float = character?.instance?.animator?.getAnimationDuration(i) ?: 0f
 
-    private fun update(t: Float) {
+    private fun play(name: String, now: Float, fade: Float, loop: Boolean) {
+        val i = anims[name] ?: return
+        if (i == cur) return
+        if (cur >= 0) { prev = cur; prevLoop = curLoop; prevTime0 = animTime(cur, now - curStart, curLoop) }
+        cur = i; curStart = now; curLoop = loop
+        fadeStart = now; fadeDur = fade
+    }
+
+    private fun animTime(i: Int, local: Float, loop: Boolean): Float {
+        val d = max(0.001f, dur(i))
+        return if (loop) local % d else min(local, d)
+    }
+
+    private fun curDone(now: Float, early: Float = 0f) = cur < 0 || now - curStart >= dur(cur) - early
+
+    private fun setPhase(p: Phase, now: Float) { phase = p; phaseStart = now }
+
+    private fun update(t: Float, dt: Float) {
         val ch = character ?: return
         val tm = engine.transformManager
-        var sofaAlpha: Float
-        val m = FloatArray(16)
-        if (rigged) {
-            //sentada (laço) -> levanta -> parada; o sofá some enquanto ela levanta
-            val a = ch.instance.animator
-            val sitEnd = 3.2f
-            val standDur = a.getAnimationDuration(animStand)
-            when {
-                t < sitEnd -> a.applyAnimation(animSit, t % max(0.01f, a.getAnimationDuration(animSit)))
-                t < sitEnd + standDur -> a.applyAnimation(animStand, t - sitEnd)
-                animWave >= 0 && t < sitEnd + standDur + a.getAnimationDuration(animWave) -> {
-                    greet()
-                    a.applyAnimation(animWave, t - sitEnd - standDur)
-                }
-                else -> {
-                    greet()
-                    val idle = if (talking && animTalk >= 0) animTalk else animIdle
-                    if (idle >= 0) a.applyAnimation(idle, (t - sitEnd - standDur) % max(0.01f, a.getAnimationDuration(idle)))
+
+        // ---------- roteiro ----------
+        var sofaAlpha = 1f
+        when (phase) {
+            Phase.SIT -> {
+                play("sit_idle", t, 0f, true)
+                if (t - phaseStart > 1.6f) { setPhase(Phase.LOOK, t); play("sit_look", t, 0.25f, false) }
+            }
+            Phase.LOOK -> if (curDone(t)) { setPhase(Phase.STAND, t); play("stand_up", t, 0.08f, false) }
+            Phase.STAND -> if (curDone(t)) { setPhase(Phase.WAIT, t); play("idle", t, 0.35f, true) }
+            Phase.WAIT -> {
+                //uns 3 s depois de levantar e virar, o sofá some
+                sofaAlpha = 1f - ease((t - phaseStart - 2.3f) / 0.8f)
+                if (t - phaseStart > 3.2f) { setPhase(Phase.WAVE, t); play("wave", t, 0.3f, false); greet() }
+            }
+            Phase.WAVE -> {
+                sofaAlpha = 0f
+                if (curDone(t, 0.25f)) { setPhase(Phase.LIVE, t); play("idle", t, 0.35f, true); nextLook = t + 6f + Random.nextFloat() * 5f }
+            }
+            Phase.LIVE -> {
+                sofaAlpha = 0f
+                val curName = anims.entries.firstOrNull { it.value == cur }?.key
+                when {
+                    poked.getAndSet(false) && curName != "jump" -> {
+                        play("jump", t, 0.12f, false); happyUntil = t + dur(anims["jump"] ?: 0)
+                    }
+                    curName == "jump" -> if (curDone(t, 0.15f)) play(if (talking) "talk" else "idle", t, 0.3f, true)
+                    curName == "look_around" -> when {
+                        talking -> play("talk", t, 0.4f, true)
+                        curDone(t, 0.3f) -> { play("idle", t, 0.4f, true); nextLook = t + 9f + Random.nextFloat() * 6f }
+                    }
+                    talking -> play("talk", t, 0.45f, true)
+                    t > nextLook -> play("look_around", t, 0.4f, false)
+                    else -> play("idle", t, 0.45f, true)
                 }
             }
-            a.updateBoneMatrices()
-            sofaAlpha = 1f - ease((t - sitEnd - standDur * 0.35f) / 2.6f)
-            yawTranslate(m, dragYaw, 0f, 0f, 0f, 1f, 1f)
-        } else {
-            //sem esqueleto: entra, vira para a pessoa e o sofá some devagar
-            val enter = ease(t / 0.9f)
-            val turn = ease((t - 0.9f) / 1.6f)
-            sofaAlpha = 1f - ease((t - 2.4f) / 2.6f)
-            val baseYaw = -38f * (1 - turn)
-            val breathe = sin(t * 2f * PI.toFloat() * 0.24f)
-            val sway = sin(t * 2f * PI.toFloat() * 0.11f)
-            val talk = if (talking) sin(t * 2f * PI.toFloat() * 3.2f).let { it * it } else 0f
-            //"aceno" sem esqueleto: um balancinho alegre logo depois de virar para a pessoa
-            val waveT = t - 2.5f
-            val wave = if (waveT in 0f..1.6f) sin(waveT * 2f * PI.toFloat() * 1.8f) * (1f - waveT / 1.6f) else 0f
-            if (t >= 2.5f) greet()
-            val y = -0.06f * (1 - enter) + 0.008f * breathe + 0.014f * talk + 0.01f * kotlin.math.abs(wave)
-            val scale = 0.96f + 0.04f * enter
-            yawTranslate(m, baseYaw + 3f * sway + 7f * wave + dragYaw, 0f, y, 0.42f, scale, 1f + 0.006f * breathe)
         }
+        if (phase != Phase.LIVE) poked.set(false)
+
+        // ---------- corpo inteiro: arrastar gira em volta dela ----------
+        val m = FloatArray(16)
+        yawAround(m, dragYaw, STAND_Z)
         tm.setTransform(tm.getInstance(ch.root), m)
-        //o arrasto volta sozinho
-        dragYaw *= exp(-0.06f)
+        dragYaw *= exp(-3.5f * dt)
+
+        // ---------- esqueleto ----------
+        val a = ch.instance.animator
+        if (cur >= 0) {
+            a.applyAnimation(cur, animTime(cur, t - curStart, curLoop))
+            if (prev >= 0 && fadeDur > 0f && t - fadeStart < fadeDur) {
+                a.applyCrossFade(prev, animTime(prev, prevTime0 + (t - fadeStart), prevLoop), ease((t - fadeStart) / fadeDur))
+            }
+        }
+        updateHair(t, dt)
+        a.updateBoneMatrices()
+
+        updateFace(t, dt)
         updateSofa(sofaAlpha)
     }
 
@@ -245,18 +349,131 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         onGreeting?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
     }
 
-    /** Matriz (coluna principal) com giro em Y, posição e escala (scaleY extra para a respiração). */
-    private fun yawTranslate(out: FloatArray, yawDeg: Float, x: Float, y: Float, z: Float, s: Float, sy: Float) {
+    // ---------------------------------------------------------------------------------------------
+    // rosto: piscar sempre, boca com a voz, carinha feliz nos pulinhos
+
+    private fun updateFace(t: Float, dt: Float) {
+        val mi = faceMi ?: return
+        if (faceTex.isEmpty()) return
+        if (t >= nextBlink) {
+            blinkEnd = t + 0.12f
+            //às vezes pisca duas vezes seguidas
+            nextBlink = if (Random.nextFloat() < 0.18f) t + 0.32f else t + 2.2f + Random.nextFloat() * 3.6f
+        }
+        val eyesClosed = t < blinkEnd
+        var target = 0f
+        if (talking) {
+            val lv = runCatching { mouthLevel() }.getOrDefault(0f)
+            target = if (lv < 0f) (0.5f + 0.5f * sin(t * 12.5f) * sin(t * 4.7f + 1.3f)).coerceIn(0f, 1f) else lv
+        }
+        mouth += (target - mouth) * (1f - exp(-dt * 22f))
+        val key = when {
+            t < happyUntil -> "happy"
+            else -> "e${if (eyesClosed) 1 else 0}m${when { mouth < 0.16f -> 0; mouth < 0.48f -> 1; else -> 2 }}"
+        }
+        if (key != faceKey) {
+            faceTex[key]?.let { mi.setParameter("baseColorMap", it, faceSampler); faceKey = key }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // cabelo: cada mecha é uma "ponta" com inércia e gravidade presa ao osso da cabeça
+
+    private val hw = FloatArray(16)
+    private fun updateHair(t: Float, dt: Float) {
+        if (strands.isEmpty()) return
+        val tm = engine.transformManager
+        tm.getWorldTransform(tm.getInstance(headEntity), hw)
+        //rotação da cabeça (sem a escala do armature)
+        val hr = FloatArray(9)
+        for (c in 0..2) {
+            val l = sqrt(hw[c * 4] * hw[c * 4] + hw[c * 4 + 1] * hw[c * 4 + 1] + hw[c * 4 + 2] * hw[c * 4 + 2]).coerceAtLeast(1e-6f)
+            hr[c * 3] = hw[c * 4] / l; hr[c * 3 + 1] = hw[c * 4 + 1] / l; hr[c * 3 + 2] = hw[c * 4 + 2] / l
+        }
+        val damp = exp(-dt * 4.5f)
+        val pull = 1f - exp(-dt * 7f)
+        val maxAngle = 0.5f
+        for (s in strands) {
+            val r = s.rest
+            //pivô no mundo
+            val px = hw[0] * r[12] + hw[4] * r[13] + hw[8] * r[14] + hw[12]
+            val py = hw[1] * r[12] + hw[5] * r[13] + hw[9] * r[14] + hw[13]
+            val pz = hw[2] * r[12] + hw[6] * r[13] + hw[10] * r[14] + hw[14]
+            //direção da mecha "presa" à cabeça (eixo -Y do osso em repouso)
+            val lx = -r[4]; val ly = -r[5]; val lz = -r[6]
+            var cx = hr[0] * lx + hr[3] * ly + hr[6] * lz
+            var cy = hr[1] * lx + hr[4] * ly + hr[7] * lz
+            var cz = hr[2] * lx + hr[5] * ly + hr[8] * lz
+            val cl = sqrt(cx * cx + cy * cy + cz * cz).coerceAtLeast(1e-6f); cx /= cl; cy /= cl; cz /= cl
+            val L = s.length
+            if (!s.init) {
+                s.tip[0] = px + cx * L; s.tip[1] = py + cy * L; s.tip[2] = pz + cz * L
+                s.tip.copyInto(s.prevTip); s.init = true
+            }
+            //inércia + gravidade + leve brisa
+            val vx = (s.tip[0] - s.prevTip[0]) * damp
+            val vy = (s.tip[1] - s.prevTip[1]) * damp
+            val vz = (s.tip[2] - s.prevTip[2]) * damp
+            s.tip.copyInto(s.prevTip)
+            val breeze = 0.04f * sin(t * 1.3f + L * 10f)
+            s.tip[0] += vx + breeze * dt * dt
+            s.tip[1] += vy - 9.8f * dt * dt
+            s.tip[2] += vz
+            //volta para o formato do penteado
+            s.tip[0] += (px + cx * L - s.tip[0]) * pull
+            s.tip[1] += (py + cy * L - s.tip[1]) * pull
+            s.tip[2] += (pz + cz * L - s.tip[2]) * pull
+            //comprimento fixo
+            var dx = s.tip[0] - px; var dy = s.tip[1] - py; var dz = s.tip[2] - pz
+            val dl = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-6f); dx /= dl; dy /= dl; dz /= dl
+            //limite do balanço
+            var dot = (cx * dx + cy * dy + cz * dz).coerceIn(-1f, 1f)
+            var ang = acos(dot)
+            if (ang > maxAngle) {
+                val k = maxAngle / ang
+                dx = cx + (dx - cx) * k; dy = cy + (dy - cy) * k; dz = cz + (dz - cz) * k
+                val n = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-6f); dx /= n; dy /= n; dz /= n
+                dot = (cx * dx + cy * dy + cz * dz).coerceIn(-1f, 1f); ang = acos(dot)
+            }
+            s.tip[0] = px + dx * L; s.tip[1] = py + dy * L; s.tip[2] = pz + dz * L
+            //rotação: eixo (presa x atual) no espaço da cabeça
+            var ax = cy * dz - cz * dy; var ay = cz * dx - cx * dz; var az = cx * dy - cy * dx
+            val al = sqrt(ax * ax + ay * ay + az * az)
+            val local = r.copyOf()
+            if (al > 1e-5f && ang > 1e-4f) {
+                ax /= al; ay /= al; az /= al
+                val hx = hr[0] * ax + hr[1] * ay + hr[2] * az
+                val hy = hr[3] * ax + hr[4] * ay + hr[5] * az
+                val hz = hr[6] * ax + hr[7] * ay + hr[8] * az
+                val rot = axisAngle(hx, hy, hz, ang)
+                for (c in 0..2) for (row in 0..2) {
+                    local[c * 4 + row] = rot[row] * r[c * 4] + rot[3 + row] * r[c * 4 + 1] + rot[6 + row] * r[c * 4 + 2]
+                }
+            }
+            tm.setTransform(tm.getInstance(s.entity), local)
+        }
+    }
+
+    /** Matriz 3x3 (coluna principal) de rotação em volta de um eixo unitário. */
+    private fun axisAngle(x: Float, y: Float, z: Float, a: Float): FloatArray {
+        val c = cos(a); val s = sin(a); val k = 1 - c
+        return floatArrayOf(
+            c + x * x * k, y * x * k + z * s, z * x * k - y * s,
+            x * y * k - z * s, c + y * y * k, z * y * k + x * s,
+            x * z * k + y * s, y * z * k - x * s, c + z * z * k
+        )
+    }
+
+    /** Giro em Y em volta do ponto (0, 0, z). */
+    private fun yawAround(out: FloatArray, yawDeg: Float, z: Float) {
         val r = Math.toRadians(yawDeg.toDouble())
         val c = cos(r).toFloat(); val sn = sin(r).toFloat()
         out.fill(0f)
-        out[0] = c * s; out[2] = -sn * s
-        out[5] = s * sy
-        out[8] = sn * s; out[10] = c * s
-        out[12] = x; out[13] = y; out[14] = z; out[15] = 1f
+        out[0] = c; out[2] = -sn
+        out[5] = 1f
+        out[8] = sn; out[10] = c
+        out[12] = -sn * z; out[14] = z - c * z; out[15] = 1f
     }
-
-    private fun srgbToLinear(c: Float) = if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
 
     private fun updateSofa(alpha: Float) {
         val s = sofa ?: return
@@ -265,26 +482,26 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             return
         }
         if (!sofaInScene) { scene.addEntities(s.entities); sofaInScene = true }
-        val col = sofaColor
         s.instance.materialInstances.forEach { mi ->
-            mi.setParameter("baseColorFactor", Colors.RgbaType.LINEAR,
-                srgbToLinear(col[0]), srgbToLinear(col[1]), srgbToLinear(col[2]), alpha)
+            mi.setParameter("baseColorFactor", Colors.RgbaType.LINEAR, 1f, 1f, 1f, alpha)
         }
-        //o sofá fica atrás dela
-        val tm = engine.transformManager
-        val m = FloatArray(16).also { it[0] = 1f; it[5] = 1f; it[10] = 1f; it[15] = 1f; it[14] = -0.1f }
-        tm.setTransform(tm.getInstance(s.root), m)
     }
 
     /** Recomeça a cena de entrada. */
-    fun replay() { startNanos = 0L; greeted = false }
+    fun replay() {
+        startNanos = 0L; lastNanos = 0L; greeted = false
+        phase = Phase.SIT; phaseStart = 0f; cur = -1; prev = -1; happyUntil = -1f
+        strands.forEach { it.init = false }
+    }
 
     fun destroy() {
         pause()
         uiHelper.detach()
         character?.let { scene.removeEntities(it.entities); assetLoader.destroyAsset(it) }
         sofa?.let { if (sofaInScene) scene.removeEntities(it.entities); assetLoader.destroyAsset(it) }
-        character = null; sofa = null
+        character = null; sofa = null; faceMi = null
+        faceTex.values.forEach { engine.destroyTexture(it) }
+        faceTex.clear()
         resourceLoader.destroy()
         assetLoader.destroy()
         materials.destroyMaterials()

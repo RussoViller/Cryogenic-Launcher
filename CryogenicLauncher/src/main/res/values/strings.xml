@@ -3333,4 +3333,10 @@
     <string name="cryo_companion_cloud_key">API key</string>
     <string name="cryo_companion_clear">Clear chat</string>
     <string name="cryo_companion_save">Save</string>
+    <string name="cryo_companion_voice">Voice</string>
+    <string name="cryo_companion_voice_label">Hyoka\'s natural voice</string>
+    <string name="cryo_companion_voice_hint">Neural voice that runs offline on the device, much less robotic. She speaks Portuguese when the Launcher is in Portuguese and English in other languages.</string>
+    <string name="cryo_companion_voice_ready">Installed</string>
+    <string name="cryo_companion_voice_title">Download Hyoka\'s natural voice?</string>
+    <string name="cryo_companion_voice_body">Her natural voice (neural, offline) needs a one-time download of %1$s. Use Wi-Fi if you can. Until then she uses the system voice.</string>
 </resources>

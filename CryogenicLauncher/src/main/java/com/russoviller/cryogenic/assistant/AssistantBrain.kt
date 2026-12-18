@@ -2,8 +2,6 @@ package com.russoviller.cryogenic.assistant
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.russoviller.cryogenic.assistant.providers.CloudProvider
 import com.russoviller.cryogenic.assistant.providers.OllamaProvider
 import com.russoviller.cryogenic.assistant.providers.OnDeviceProvider
+import com.russoviller.cryogenic.assistant.voice.HyokaVoice
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
+import kotlinx.coroutines.delay
 
 /**
  * Cérebro da personagem: guarda a conversa, escolhe o provedor (automático, local ou nuvem),
@@ -55,7 +54,12 @@ object AssistantBrain {
     sealed interface DownloadOffer {
         data class OnDevice(val model: LocalModel) : DownloadOffer
         data class Ollama(val model: String) : DownloadOffer
+        /** Voz neural da Hyoka (Kokoro). */
+        data object Voice : DownloadOffer
     }
+
+    /** true quando a voz neural já está baixada. */
+    var voiceInstalled by mutableStateOf(false); private set
 
     // ------------------- configurações -------------------
     var ollamaEndpoint: String
@@ -77,8 +81,7 @@ object AssistantBrain {
     private lateinit var cloud: CloudProvider
     private val providers: List<AiProvider> get() = listOf(ollama, onDevice, cloud)
 
-    private var tts: TextToSpeech? = null
-    private var ttsReady = false
+    private lateinit var voice: HyokaVoice
     private var job: Job? = null
     private var initialized = false
 
@@ -91,6 +94,8 @@ object AssistantBrain {
         onDevice = OnDeviceProvider(app)
         ollama = OllamaProvider({ ollamaEndpoint }, { hardware ?: DeviceHardware.detect(app) })
         cloud = CloudProvider({ cloudBaseUrl }, { cloudKey }, { cloudModel })
+        voice = HyokaVoice(app, scope) { on -> scope.launch(Dispatchers.Main) { speaking = on } }
+        voiceInstalled = HyokaVoice.installed(app)
         scope.launch {
             hardware = withContext(Dispatchers.IO) { DeviceHardware.detect(app) }
             refresh()
@@ -101,7 +106,7 @@ object AssistantBrain {
 
     fun changeVoice(on: Boolean) {
         voiceOn = on; prefs.edit().putBoolean("voice", on).apply()
-        if (!on) { tts?.stop(); speaking = false }
+        if (!on) { voice.stop(); speaking = false }
     }
 
     /** Escolhe o provedor conforme o modo; null = nenhum pronto (status explica o porquê). */
@@ -157,14 +162,15 @@ object AssistantBrain {
                 val provider = choose()
                 if (provider == null) {
                     offerDownloadIfPossible()
-                    val reply = "Ainda não tenho uma IA pronta para responder. ${status}."
+                    val reply = if (HyokaVoice.isPortuguese(app)) "Ainda não tenho uma IA pronta para responder. ${status}."
+                        else "I don't have an AI ready to answer yet. ${status}."
                     messages += AiMessage(AiMessage.Role.ASSISTANT, reply)
                     return@launch
                 }
-                val history = listOf(AiMessage(AiMessage.Role.SYSTEM, AssistantPersona.systemPrompt(name))) +
+                val history = listOf(AiMessage(AiMessage.Role.SYSTEM, AssistantPersona.systemPrompt(name, HyokaVoice.isPortuguese(app)))) +
                     messages.takeLast(12)
                 val answer = provider.reply(history) { partial -> scope.launch { streaming = partial } }
-                    .ifBlank { "Hmm, não consegui pensar em nada agora." }
+                    .ifBlank { if (HyokaVoice.isPortuguese(app)) "Hmm, não consegui pensar em nada agora." else "Hmm, I couldn't think of anything right now." }
                 messages += AiMessage(AiMessage.Role.ASSISTANT, answer)
                 speak(answer)
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -179,7 +185,7 @@ object AssistantBrain {
         }
     }
 
-    fun stop() { providers.forEach { it.cancel() }; job?.cancel(); tts?.stop(); speaking = false; busy = false; streaming = null }
+    fun stop() { providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
 
     fun clearChat() { stop(); messages.clear() }
 
@@ -201,6 +207,11 @@ object AssistantBrain {
                 when (offer) {
                     is DownloadOffer.OnDevice -> LocalModels.download(app, offer.model) { p -> scope.launch { downloadProgress = p } }
                     is DownloadOffer.Ollama -> ollama.pull(offer.model) { p -> scope.launch { downloadProgress = p } }
+                    is DownloadOffer.Voice -> {
+                        HyokaVoice.download(app) { p -> scope.launch { downloadProgress = p } }
+                        voiceInstalled = HyokaVoice.installed(app)
+                        voice.warmUp()
+                    }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -215,61 +226,40 @@ object AssistantBrain {
     }
 
     // ------------------- voz -------------------
-    private fun ensureTts() {
-        if (tts != null) return
-        tts = TextToSpeech(app) { st ->
-            ttsReady = st == TextToSpeech.SUCCESS
-            tts?.let { t ->
-                val br = Locale("pt", "BR")
-                t.language = br
-                //voz feminina em português do Brasil, se o aparelho tiver (melhor a offline)
-                runCatching {
-                    val voices = t.voices.orEmpty().filter { it.locale.language == "pt" && (it.locale.country == "BR" || it.locale.country.isBlank()) }
-                    fun female(v: android.speech.tts.Voice): Boolean {
-                        val n = v.name.lowercase()
-                        return "female" in n || "smtf" in n || "#f" in n || n.contains("-afs-") || n.contains("-pte-")
-                    }
-                    (voices.filter { female(it) && !it.isNetworkConnectionRequired }.firstOrNull()
-                        ?: voices.firstOrNull { female(it) }
-                        ?: voices.firstOrNull { !it.isNetworkConnectionRequired })?.let { t.voice = it }
+    /** Ela se apresenta quando levanta (uma vez por visita à sala). */
+    fun greet() {
+        val hello = if (HyokaVoice.isPortuguese(app)) "Oi, meu nome é $name, como posso te ajudar?"
+            else "Hi, my name is $name, how can I help you?"
+        if (messages.lastOrNull()?.text != hello) messages += AiMessage(AiMessage.Role.ASSISTANT, hello)
+        speak(hello)
+        //voz neural ainda não baixada: oferece uma vez, depois da apresentação
+        if (voiceOn && !voiceInstalled && !prefs.getBoolean("voice_offer_seen", false)) {
+            scope.launch {
+                delay(4500)
+                if (downloadOffer == null && downloadProgress == null) {
+                    prefs.edit().putBoolean("voice_offer_seen", true).apply()
+                    downloadOffer = DownloadOffer.Voice
                 }
-                //doce e agradável: um pouco mais aguda e calma, sem ficar estridente
-                t.setPitch(1.3f)
-                t.setSpeechRate(0.97f)
-                t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) { scope.launch { speaking = true } }
-                    override fun onDone(utteranceId: String?) { scope.launch { speaking = false } }
-                    @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) { scope.launch { speaking = false } }
-                })
-                pendingSpeech?.let { p -> pendingSpeech = null; t.speak(p, TextToSpeech.QUEUE_FLUSH, null, "cryo-${System.nanoTime()}") }
             }
         }
     }
 
-    private var pendingSpeech: String? = null
+    fun warmUpVoice() { if (initialized && voiceOn) voice.warmUp() }
 
-    /** Ela se apresenta quando levanta (uma vez por visita à sala). */
-    fun greet() {
-        val hello = "Oi, meu nome é $name, como posso te ajudar?"
-        if (messages.lastOrNull()?.text != hello) messages += AiMessage(AiMessage.Role.ASSISTANT, hello)
-        speak(hello)
-    }
+    /** Abertura da boca da voz que está tocando (0..1); -1 = desconhecida (voz do Android). */
+    fun voiceLevel(): Float = if (initialized) voice.level() else 0f
 
-    fun warmUpVoice() { if (initialized && voiceOn) ensureTts() }
+    fun deleteVoice() { voice.release(); HyokaVoice.delete(app); voiceInstalled = false }
 
     private fun speak(text: String) {
         if (!voiceOn) return
-        val clean = text.replace(Regex("[*_#`>]"), "")
-        ensureTts()
-        val t = tts ?: return
-        if (ttsReady) t.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "cryo-${System.nanoTime()}")
-        else pendingSpeech = clean
+        voice.speak(text)
     }
 
     /** Ao sair da tela: para tudo e libera o modelo carregado (a conversa continua guardada). */
     fun onScreenClosed() {
         stop()
         scope.launch { runCatching { onDevice.releaseSafely() } }
-        tts?.shutdown(); tts = null; ttsReady = false
+        voice.release()
     }
 }
