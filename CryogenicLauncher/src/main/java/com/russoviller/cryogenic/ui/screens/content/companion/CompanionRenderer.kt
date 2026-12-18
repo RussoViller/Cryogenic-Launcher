@@ -104,7 +104,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     // ---------------- rosto ----------------
     private var faceMi: MaterialInstance? = null
     private val faceTex = HashMap<String, Texture>()
-    private val faceSampler = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE)
+    //criado só depois do Filament.init(): o TextureSampler chama código nativo no construtor
+    private val faceSampler by lazy { TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE) }
     private var faceKey = ""
     private var nextBlink = 1.5f
     private var blinkEnd = 0f

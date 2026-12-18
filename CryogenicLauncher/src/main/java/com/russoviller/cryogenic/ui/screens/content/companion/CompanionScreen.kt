@@ -96,7 +96,7 @@ import kotlinx.coroutines.launch
 
 /** Quanto o wallpaper escurece e o volume dele dentro da sala da Hyoka. */
 private const val ROOM_DIM = 0.55f
-private const val ROOM_VOLUME = 0.04f
+private const val ROOM_VOLUME = 0f
 
 /**
  * Sala da Hyoka: a personagem em 3D (à esquerda) e o chat com a IA (à direita).

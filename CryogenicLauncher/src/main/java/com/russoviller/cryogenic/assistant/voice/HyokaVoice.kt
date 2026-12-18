@@ -48,9 +48,20 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
         /** Arquivos pequenos (fonemas do espeak-ng, tokens, léxico inglês) vêm dentro do APK. */
         private const val ASSET_DIR = "companion/kokoro"
         private const val ASSET_VERSION = "1"
-        //vozes do Kokoro v1.0: pf_dora (pt-BR, feminina) e af_heart (en-US, feminina)
-        private const val SID_PT = 42
-        private const val SID_EN = 3
+        /**
+         * Voz fofa e doce: mistura dos estilos do Kokoro v1.0, gravada no lugar de vozes masculinas
+         * que não são usadas (o arquivo original fica intacto).
+         * - português: 60% pf_dora + 40% jf_tebukuro → vai no lugar de pm_santa (44)
+         * - inglês:    60% af_heart + 40% jf_alpha   → vai no lugar de am_santa (19)
+         * Testado: fala entendida por um reconhecedor de voz (Whisper) nas duas línguas.
+         */
+        private val MIXES = listOf(44 to listOf(42 to 0.6f, 40 to 0.4f), 19 to listOf(3 to 0.6f, 37 to 0.4f))
+        private const val SID_PT = 44
+        private const val SID_EN = 19
+        private const val HYOKA_VOICES = "voices_hyoka_v1.bin"
+        private const val STYLE_FLOATS = 510 * 256
+        /** Tom um pouco mais agudo (gera mais devagar e toca mais rápido: mesma velocidade de fala). */
+        private const val PITCH = 1.10f
         /** Um "quadro" do envelope da boca: 1/30 s a 24 kHz. */
         private const val ENV_HOP = 800
 
@@ -77,6 +88,23 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
         }
 
         fun delete(context: Context) { dir(context).deleteRecursively() }
+
+        /** Cria (uma vez) a tabela de vozes com as vozes da Hyoka misturadas. */
+        private fun hyokaVoices(d: File): File {
+            val out = File(d, HYOKA_VOICES)
+            if (out.length() == VOICES_BYTES) return out
+            val buf = java.nio.ByteBuffer.wrap(File(d, VOICES).readBytes()).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            val f = buf.asFloatBuffer()
+            for ((slot, mix) in MIXES) {
+                val v = FloatArray(STYLE_FLOATS)
+                for ((src, w) in mix) for (i in 0 until STYLE_FLOATS) v[i] += w * f.get(src * STYLE_FLOATS + i)
+                for (i in 0 until STYLE_FLOATS) f.put(slot * STYLE_FLOATS + i, v[i])
+            }
+            val tmp = File(d, "$HYOKA_VOICES.tmp")
+            tmp.writeBytes(buf.array())
+            if (!tmp.renameTo(out)) throw java.io.IOException("cannot save $HYOKA_VOICES")
+            return out
+        }
     }
 
     val portuguese get() = isPortuguese(app)
@@ -196,7 +224,7 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
                 model = OfflineTtsModelConfig(
                     kokoro = OfflineTtsKokoroModelConfig(
                         model = File(d, MODEL).path,
-                        voices = File(d, VOICES).path,
+                        voices = hyokaVoices(d).path,
                         tokens = File(d, "tokens.txt").path,
                         dataDir = File(d, "espeak-ng-data").path,
                         lexicon = if (pt) "" else File(d, "lexicon-us-en.txt").path,
@@ -234,7 +262,7 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
                     if (k == null) { queue.close(); return@launch }
                     for (p in parts) {
                         if (!isActive) break
-                        val audio = k.generate(text = p, sid = sid, speed = 1.0f)
+                        val audio = k.generate(text = p, sid = sid, speed = 1.0f / PITCH)
                         if (audio.samples.isNotEmpty()) queue.send(audio.samples)
                     }
                 } catch (t: Throwable) {
@@ -246,7 +274,7 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
             try {
                 for (chunk in queue) {
                     if (t == null) {
-                        t = newTrack(24_000)
+                        t = newTrack((24_000 * PITCH).toInt())
                         track = t
                         envelope = FloatArray(0); envLen = 0
                         t.play()
