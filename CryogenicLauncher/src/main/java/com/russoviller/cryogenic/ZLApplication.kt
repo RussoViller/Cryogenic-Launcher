@@ -138,6 +138,7 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             com.russoviller.cryogenic.ui.components.CryoArtCache.clear()
             com.russoviller.cryogenic.ui.screens.content.elements.WallpaperImageLoader.clearMemory()
             com.russoviller.cryogenic.ui.screens.content.download.schematics.SchemImageLoader.clearMemory()
+            com.russoviller.cryogenic.ui.screens.content.download.schematics.SchemNetImages.clearMemory()
         }
     }
 

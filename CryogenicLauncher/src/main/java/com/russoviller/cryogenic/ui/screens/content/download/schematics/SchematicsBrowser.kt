@@ -46,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -635,9 +636,13 @@ private fun rememberSchemImage(url: String?, w: Int, h: Int): Any? {
     }
 }
 
-/** Foto de schematic: sempre pelo loader leve (memória baixa no jogo). */
+/** Foto de schematic. No jogo: carregador que nunca cancela conexão (cancelar fecha o jogo). */
 @Composable
 private fun SchemImage(url: String?, w: Int, h: Int, contentDescription: String?, modifier: Modifier) {
+    if (com.russoviller.cryogenic.ui.components.CryoTheme.inGame) {
+        GameSchemImage(url, (w * 0.7f).toInt(), (h * 0.7f).toInt(), contentDescription, modifier)
+        return
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     AsyncImage(
         model = rememberSchemImage(url, w, h),
@@ -646,6 +651,25 @@ private fun SchemImage(url: String?, w: Int, h: Int, contentDescription: String?
         contentScale = ContentScale.Crop,
         modifier = modifier
     )
+}
+
+@Composable
+private fun GameSchemImage(url: String?, w: Int, h: Int, contentDescription: String?, modifier: Modifier) {
+    val k = url?.let { SchemNetImages.key(it, w, h) }
+    if (k != null) {
+        DisposableEffect(k) {
+            SchemNetImages.want(url, w, h)
+            onDispose { SchemNetImages.unwant(k) }
+        }
+    }
+    //lê o estado para recompor quando a foto ficar pronta
+    k?.let { SchemNetImages.ready[it] }
+    val bmp = k?.let { SchemNetImages.get(it) }
+    if (bmp != null) {
+        androidx.compose.foundation.Image(bitmap = bmp, contentDescription = contentDescription, contentScale = ContentScale.Crop, modifier = modifier)
+    } else {
+        Box(modifier)
+    }
 }
 
 @Composable
