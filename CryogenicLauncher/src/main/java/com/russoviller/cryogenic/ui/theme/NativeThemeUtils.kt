@@ -214,6 +214,7 @@ private fun getPredefinedSeedColor(theme: ColorThemeType, darkTheme: Boolean): I
         ColorThemeType.GOLD -> 0xFFFFC21A.toInt()
         ColorThemeType.SAKURA -> 0xFFFF3D9A.toInt()
         ColorThemeType.BLOOD_MOON -> 0xFFB00C12.toInt()
+        ColorThemeType.VENOM -> 0xFFA500CD.toInt()
         ColorThemeType.SILVER -> 0xFFB8C2CE.toInt()
         else -> CryoPalette.SEED_LIGHT.toInt()
     }

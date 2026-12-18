@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import com.russoviller.cryogenic.assistant.providers.CloudProvider
 import com.russoviller.cryogenic.assistant.providers.OllamaProvider
 import com.russoviller.cryogenic.assistant.providers.OnDeviceProvider
+import com.russoviller.cryogenic.assistant.voice.CloudVoiceConfig
+import com.russoviller.cryogenic.assistant.voice.CloudVoiceProvider
 import com.russoviller.cryogenic.assistant.voice.HyokaVoice
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.CoroutineScope
@@ -75,6 +77,27 @@ object AssistantBrain {
         get() = prefs.getString("cloud_model", "") ?: ""
         set(v) { prefs.edit().putString("cloud_model", v.trim()).apply() }
 
+    // ------------------- voz da nuvem (chave da própria pessoa) -------------------
+    var cloudVoiceProvider: CloudVoiceProvider
+        get() = runCatching { CloudVoiceProvider.valueOf(prefs.getString("cv_provider", CloudVoiceProvider.FISH.name)!!) }.getOrDefault(CloudVoiceProvider.FISH)
+        set(v) { prefs.edit().putString("cv_provider", v.name).apply() }
+    var cloudVoiceKey: String
+        get() = prefs.getString("cv_key", "") ?: ""
+        set(v) { prefs.edit().putString("cv_key", v.trim()).apply() }
+    var cloudVoiceId: String
+        get() = prefs.getString("cv_voice", "") ?: ""
+        set(v) { prefs.edit().putString("cv_voice", v.trim()).apply() }
+    var cloudVoiceModel: String
+        get() = prefs.getString("cv_model", "") ?: ""
+        set(v) { prefs.edit().putString("cv_model", v.trim()).apply() }
+
+    fun cloudVoiceConfig(): CloudVoiceConfig? =
+        if (!initialized || cloudVoiceKey.isBlank()) null
+        else CloudVoiceConfig(cloudVoiceProvider, cloudVoiceKey, cloudVoiceId, cloudVoiceModel)
+
+    /** Toca a apresentação para testar a voz escolhida. */
+    fun testVoice() { if (initialized) { lastError = null; voice.speak(greeting()) } }
+
     // ------------------- provedores (adicione novos aqui) -------------------
     private lateinit var onDevice: OnDeviceProvider
     private lateinit var ollama: OllamaProvider
@@ -94,9 +117,18 @@ object AssistantBrain {
         onDevice = OnDeviceProvider(app)
         ollama = OllamaProvider({ ollamaEndpoint }, { hardware ?: DeviceHardware.detect(app) })
         cloud = CloudProvider({ cloudBaseUrl }, { cloudKey }, { cloudModel })
-        voice = HyokaVoice(app, scope) { on -> scope.launch(Dispatchers.Main) { speaking = on } }
+        voice = HyokaVoice(
+            app, scope,
+            onSpeaking = { on -> scope.launch(Dispatchers.Main) { speaking = on } },
+            cloud = { cloudVoiceConfig() },
+            onCloudError = { msg ->
+                lastError = if (HyokaVoice.isPortuguese(app)) "Voz da nuvem: $msg (usando a voz do aparelho)."
+                    else "Cloud voice: $msg (using the device voice)."
+            }
+        )
         voiceInstalled = HyokaVoice.installed(app)
         scope.launch {
+            withContext(Dispatchers.IO) { runCatching { LocalModels.cleanupLegacy(app) } }
             hardware = withContext(Dispatchers.IO) { DeviceHardware.detect(app) }
             refresh()
         }
@@ -230,6 +262,8 @@ object AssistantBrain {
     }
 
     // ------------------- voz -------------------
+    private fun greeting() = if (HyokaVoice.isPortuguese(app)) "Olá querido, bem vindo ao Cryogenic, meu nome é $name e eu serei sua assistente pessoal."
+        else "Hello dear, welcome to Cryogenic, my name is $name and I will be your personal assistant."
     /** Corta a resposta que está chegando em pedaços falados (frases; ou vírgulas depois de ~2 s). */
     private class VoiceFeeder {
         private var sent = 0
@@ -258,12 +292,11 @@ object AssistantBrain {
 
     /** Ela se apresenta quando levanta (uma vez por visita à sala). */
     fun greet() {
-        val hello = if (HyokaVoice.isPortuguese(app)) "Olá, meu nome é $name, como posso te ajudar?"
-            else "Hello, my name is $name, how can I help you?"
+        val hello = greeting()
         if (messages.lastOrNull()?.text != hello) messages += AiMessage(AiMessage.Role.ASSISTANT, hello)
         speak(hello)
         //voz neural ainda não baixada: oferece uma vez, depois da apresentação
-        if (voiceOn && !voiceInstalled && !prefs.getBoolean("voice_offer_seen", false)) {
+        if (voiceOn && !voiceInstalled && cloudVoiceConfig() == null && !prefs.getBoolean("voice_offer_seen", false)) {
             scope.launch {
                 delay(4500)
                 if (downloadOffer == null && downloadProgress == null) {

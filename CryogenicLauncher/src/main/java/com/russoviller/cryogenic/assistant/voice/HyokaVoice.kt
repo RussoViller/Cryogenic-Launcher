@@ -35,7 +35,15 @@ import kotlin.math.sqrt
  * qualquer outro idioma → inglês (voz feminina en-US).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class HyokaVoice(private val app: Context, private val scope: CoroutineScope, private val onSpeaking: (Boolean) -> Unit) {
+class HyokaVoice(
+    private val app: Context,
+    private val scope: CoroutineScope,
+    private val onSpeaking: (Boolean) -> Unit,
+    /** Voz da nuvem configurada (null = não usar). */
+    private val cloud: () -> CloudVoiceConfig? = { null },
+    /** Avisa a tela quando a voz da nuvem falha (a fala continua com a voz do aparelho). */
+    private val onCloudError: (String) -> Unit = {}
+) {
 
     companion object {
         private const val TAG = "HyokaVoice"
@@ -66,7 +74,6 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
          */
         private const val PITCH = 1.32f
         /** Um "quadro" do envelope da boca: 1/30 s a 24 kHz. */
-        private const val ENV_HOP = 800
 
         fun isPortuguese(context: Context): Boolean =
             context.resources.configuration.locales[0].language.equals("pt", ignoreCase = true)
@@ -134,6 +141,7 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
     private val pendingAndroid = java.util.concurrent.atomic.AtomicInteger(0)
 
     val neuralAvailable get() = !kokoroFailed && installed(app)
+    @Volatile private var envHop = 800
 
     /**
      * Abertura da boca agora (0..1). -1 = não dá para saber (voz do Android): a boca é animada sozinha.
@@ -143,7 +151,7 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
         val t = track ?: return 0f
         if (!neuralPlaying) return 0f
         val head = runCatching { t.playbackHeadPosition }.getOrDefault(0)
-        val i = head / ENV_HOP
+        val i = head / envHop
         val env = envelope
         return if (i in 0 until envLen.coerceAtMost(env.size)) env[i] else 0f
     }
@@ -161,7 +169,8 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
      */
     fun startStream() {
         stop()
-        if (neuralAvailable) startNeural() else androidStream = true
+        val c = cloud()?.takeIf { it.usable }
+        if (c != null || neuralAvailable) startPipeline(c) else androidStream = true
     }
 
     fun enqueue(text: String) {
@@ -278,43 +287,69 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
         }
     }
 
-    private fun startNeural() {
-        val sid = if (portuguese) SID_PT else SID_EN
+    /** Gera e toca frase por frase: voz da nuvem (se configurada), senão a voz neural do aparelho. */
+    private fun startPipeline(cloudCfg: CloudVoiceConfig?) {
+        val pt = portuguese
+        val sid = if (pt) SID_PT else SID_EN
         val texts = Channel<String>(Channel.UNLIMITED)
         textQueue = texts
-        val queue = Channel<FloatArray>(capacity = 3)
+        val queue = Channel<Pair<FloatArray, Int>>(capacity = 3)
         val spokenSoFar = StringBuilder()
+        val pending = StringBuilder()
         job = scope.launch(Dispatchers.Default) {
-            //gera frase por frase em uma thread própria, conforme os pedaços chegam
             val producer = launch(synthDispatcher) {
+                var useCloud = cloudCfg != null
                 try {
-                    val k = ensureKokoro()
-                    if (k == null) { queue.close(); return@launch }
                     for (piece in texts) {
                         spokenSoFar.append(piece).append(' ')
                         for (p in sentences(piece)) {
                             if (!isActive) break
-                            val audio = k.generate(text = p, sid = sid, speed = 1.0f / PITCH)
-                            if (audio.samples.isNotEmpty()) queue.send(audio.samples)
+                            var chunk: Pair<FloatArray, Int>? = null
+                            if (useCloud && cloudCfg != null) {
+                                chunk = try {
+                                    //a nuvem recebe o texto original (as vozes de lá leem "Minecraft" certo)
+                                    CloudTts.synthesize(cloudCfg, p.replace("Maincráft", "Minecraft"), pt)
+                                } catch (t: Throwable) {
+                                    if (t is kotlinx.coroutines.CancellationException) throw t
+                                    Logger.warning(TAG, "Cloud voice failed, using device voice", t)
+                                    useCloud = false
+                                    scope.launch(Dispatchers.Main) { onCloudError(t.message ?: t.javaClass.simpleName) }
+                                    null
+                                }
+                            }
+                            if (chunk == null) {
+                                val k = ensureKokoro()
+                                if (k == null) {
+                                    //sem voz neural: o resto vai para a voz do Android
+                                    pending.append(p).append(' ')
+                                    continue
+                                }
+                                val audio = k.generate(text = p, sid = sid, speed = 1.0f / PITCH)
+                                chunk = audio.samples to (audio.sampleRate * PITCH).toInt()
+                            }
+                            if (chunk.first.isNotEmpty()) queue.send(chunk)
                         }
                     }
                 } catch (t: Throwable) {
                     if (t !is kotlinx.coroutines.CancellationException) Logger.warning(TAG, "Synthesis failed", t)
                 } finally { queue.close() }
             }
-            val text = spokenSoFar
             var t: AudioTrack? = null
+            var rate = 0
             var written = 0L
             try {
-                for (chunk in queue) {
+                for ((samples, r) in queue) {
                     if (t == null) {
-                        t = newTrack((24_000 * PITCH).toInt())
+                        rate = r
+                        t = newTrack(rate)
                         track = t
+                        envHop = (rate / 30).coerceAtLeast(1)
                         envelope = FloatArray(0); envLen = 0
                         t.play()
                         neuralPlaying = true
                         onSpeaking(true)
                     }
+                    val chunk = if (r == rate) samples else resample(samples, r, rate)
                     appendEnvelope(chunk)
                     var off = 0
                     while (off < chunk.size && isActive) {
@@ -324,13 +359,9 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
                     }
                     written += chunk.size
                 }
-                if (t == null) {
-                    //a voz neural não gerou nada: usa a do Android para não ficar muda
-                    if (isActive && kokoroFailed) { val txt = text.toString(); scope.launch(Dispatchers.Main) { speakAndroid(txt) } }
-                    return@launch
-                }
-                //espera terminar de tocar
-                while (isActive && t.playbackHeadPosition < written) delay(40)
+                if (t != null) while (isActive && t.playbackHeadPosition < written) delay(40)
+                val rest = pending.toString().trim()
+                if (isActive && rest.isNotEmpty()) scope.launch(Dispatchers.Main) { speakAndroid(rest) }
             } finally {
                 producer.cancel()
                 neuralPlaying = false
@@ -339,6 +370,18 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
                 onSpeaking(false)
             }
         }
+    }
+
+    private fun resample(x: FloatArray, from: Int, to: Int): FloatArray {
+        if (x.isEmpty() || from == to) return x
+        val n = (x.size.toLong() * to / from).toInt().coerceAtLeast(1)
+        val out = FloatArray(n)
+        val step = from.toDouble() / to
+        for (i in 0 until n) {
+            val p = i * step; val a = p.toInt().coerceAtMost(x.size - 1); val b = (a + 1).coerceAtMost(x.size - 1)
+            val f = (p - a).toFloat(); out[i] = x[a] * (1 - f) + x[b] * f
+        }
+        return out
     }
 
     private fun newTrack(rate: Int): AudioTrack {
@@ -352,12 +395,13 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
     }
 
     private fun appendEnvelope(samples: FloatArray) {
-        val frames = (samples.size + ENV_HOP - 1) / ENV_HOP
+        val hop = envHop
+        val frames = (samples.size + hop - 1) / hop
         var env = envelope
         if (env.size < envLen + frames) env = env.copyOf((envLen + frames) * 2)
         for (f in 0 until frames) {
             var sum = 0.0
-            val a = f * ENV_HOP; val b = minOf(samples.size, a + ENV_HOP)
+            val a = f * hop; val b = minOf(samples.size, a + hop)
             for (i in a until b) sum += samples[i] * samples[i]
             val rms = sqrt(sum / maxOf(1, b - a)).toFloat()
             env[envLen + f] = ((rms - 0.012f) * 7.5f).coerceIn(0f, 1f)

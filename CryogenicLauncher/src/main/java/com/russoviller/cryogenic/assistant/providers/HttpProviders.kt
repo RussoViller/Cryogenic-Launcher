@@ -159,21 +159,35 @@ class CloudProvider(
     }
 
     override suspend fun reply(history: List<AiMessage>, onPartial: (String) -> Unit): String = withContext(Dispatchers.IO) {
+        try {
+            request(history, onPartial, simple = false)
+        } catch (e: RetrySimple) {
+            //modelos de raciocínio (GPT-5, etc.) recusam temperature/max_tokens: tenta de novo sem eles
+            request(history, onPartial, simple = true)
+        }
+    }
+
+    private class RetrySimple : Exception()
+
+    private suspend fun request(history: List<AiMessage>, onPartial: (String) -> Unit, simple: Boolean): String {
         val url = baseUrl().trim().trimEnd('/') + "/chat/completions"
         if (!url.startsWith("https://")) throw AssistantException("Use um endereço https:// para a IA na nuvem.")
-        val c = open(url, "POST", 10_000, 90_000, mapOf("Authorization" to "Bearer ${apiKey().trim()}", "Accept" to "text/event-stream"))
+        val c = open(url, "POST", 15_000, 120_000, mapOf("Authorization" to "Bearer ${apiKey().trim()}", "Accept" to "text/event-stream"))
         active = c
         try {
             c.doOutput = true
-            val body = JSONObject().put("model", model().trim()).put("stream", true).put("max_tokens", 300).put("temperature", 0.7)
-                .put("messages", messagesJson(history))
+            val body = JSONObject().put("model", model().trim()).put("stream", true).put("messages", messagesJson(history))
+            if (!simple) body.put("max_tokens", 700).put("temperature", 0.75)
             c.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = c.responseCode
             if (code !in 200..299) {
                 val err = runCatching { c.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull().orEmpty()
                 val msg = runCatching { JSONObject(err).optJSONObject("error")?.optString("message") }.getOrNull()
+                if (!simple && code == 400 && (err.contains("temperature") || err.contains("max_tokens") || err.contains("max_completion_tokens"))) throw RetrySimple()
                 throw AssistantException(when (code) {
                     401, 403 -> "Chave da IA na nuvem recusada."
+                    402 -> "Os créditos da IA na nuvem acabaram."
+                    404 -> "Modelo da IA na nuvem não encontrado (${model().trim()})."
                     429 -> "Limite da IA na nuvem atingido; tente daqui a pouco."
                     else -> "A IA na nuvem respondeu HTTP $code${msg?.let { ": $it" } ?: ""}."
                 })
@@ -192,8 +206,8 @@ class CloudProvider(
                     if (!delta.isNullOrEmpty() && delta != "null") { sb.append(delta); onPartial(sb.toString()) }
                 }
             }
-            sb.toString().trim()
-        } catch (e: AssistantException) { throw e } catch (e: Exception) {
+            return sb.toString().replace(Regex("(?s)<think>.*?(</think>|$)"), "").trim()
+        } catch (e: AssistantException) { throw e } catch (e: RetrySimple) { throw e } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             throw AssistantException("Sem conexão com a IA na nuvem (${e.message ?: e.javaClass.simpleName}).", e)
         } finally { active = null; c.disconnect() }
     }

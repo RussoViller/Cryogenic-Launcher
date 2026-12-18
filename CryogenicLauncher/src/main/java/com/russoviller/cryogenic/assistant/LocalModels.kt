@@ -12,8 +12,9 @@ import java.net.URL
 import kotlin.coroutines.coroutineContext
 
 /**
- * Modelos que rodam no próprio celular (formato .task do MediaPipe), do menor para o maior.
- * Só modelos de licença aberta e sem login para baixar (Qwen: Apache 2.0, Phi-4 mini: MIT).
+ * Modelos que rodam no próprio celular (formato .litertlm do LiteRT-LM do Google), do menor para o maior.
+ * Gemma 4 (Google) e Qwen 3 (Alibaba): modelos novos, bem mais espertos que os antigos (Qwen 2.5/Phi-4),
+ * de licença aberta e sem login para baixar.
  */
 enum class LocalModel(
     val label: String,
@@ -21,52 +22,29 @@ enum class LocalModel(
     val url: String,
     val sizeBytes: Long,
     val minRamGb: Float,
-    val tier: DeviceHardware.Tier,
-    val template: Template
+    val tier: DeviceHardware.Tier
 ) {
-    QWEN_05B(
-        "Qwen 2.5 0.5B (leve)",
-        "Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
-        "https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
-        547_000_000L, 3f, DeviceHardware.Tier.LOW, Template.CHATML
+    QWEN3_17B(
+        "Qwen 3 1.7B (leve)",
+        "Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
+        "https://huggingface.co/litert-community/Qwen3-1.7B/resolve/main/Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
+        977_184_032L, 4f, DeviceHardware.Tier.LOW
     ),
-    QWEN_15B(
-        "Qwen 2.5 1.5B (equilibrado)",
-        "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
-        "https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
-        1_598_000_000L, 5.5f, DeviceHardware.Tier.MID, Template.CHATML
+    GEMMA4_E2B(
+        "Gemma 4 E2B (esperta e rápida)",
+        "gemma-4-E2B-it.litertlm",
+        "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
+        2_481_831_936L, 6f, DeviceHardware.Tier.MID
     ),
-    PHI4_MINI(
-        "Phi-4 mini 3.8B (forte)",
-        "Phi-4-mini-instruct_multi-prefill-seq_q8_ekv1280.task",
-        "https://huggingface.co/litert-community/Phi-4-mini-instruct/resolve/main/Phi-4-mini-instruct_multi-prefill-seq_q8_ekv1280.task",
-        3_944_000_000L, 10f, DeviceHardware.Tier.HIGH, Template.PHI
+    GEMMA4_E4B(
+        "Gemma 4 E4B (a mais inteligente)",
+        "gemma-4-E4B-it.litertlm",
+        "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
+        3_486_040_064L, 10f, DeviceHardware.Tier.HIGH
     );
 
-    enum class Template { CHATML, PHI }
-
     fun file(context: Context) = File(LocalModels.dir(context), fileName)
-    fun isInstalled(context: Context) = file(context).let { it.isFile && it.length() > sizeBytes * 0.9 }
-
-    /** Monta o texto de entrada no formato de conversa que o modelo espera. */
-    fun prompt(history: List<AiMessage>): String = buildString {
-        when (template) {
-            Template.CHATML -> {
-                history.forEach { m ->
-                    val role = when (m.role) { AiMessage.Role.SYSTEM -> "system"; AiMessage.Role.USER -> "user"; AiMessage.Role.ASSISTANT -> "assistant" }
-                    append("<|im_start|>").append(role).append('\n').append(m.text).append("<|im_end|>\n")
-                }
-                append("<|im_start|>assistant\n")
-            }
-            Template.PHI -> {
-                history.forEach { m ->
-                    val role = when (m.role) { AiMessage.Role.SYSTEM -> "system"; AiMessage.Role.USER -> "user"; AiMessage.Role.ASSISTANT -> "assistant" }
-                    append("<|").append(role).append("|>").append(m.text).append("<|end|>")
-                }
-                append("<|assistant|>")
-            }
-        }
-    }
+    fun isInstalled(context: Context) = file(context).let { it.isFile && it.length() == sizeBytes }
 }
 
 object LocalModels {
@@ -76,13 +54,21 @@ object LocalModels {
 
     fun installed(context: Context) = LocalModel.entries.filter { it.isInstalled(context) }
 
+    /** Apaga os modelos antigos (.task do MediaPipe, que não são mais usados) para liberar espaço. */
+    fun cleanupLegacy(context: Context) {
+        dir(context).listFiles()?.filter { it.name.endsWith(".task") || it.name.endsWith(".task.part") }?.forEach {
+            Logger.info(TAG, "Removing legacy model ${it.name}")
+            it.delete()
+        }
+    }
+
     /**
      * Escolha automática: o maior modelo que o aparelho aguenta (RAM e nota).
      * Se já houver um instalado que caiba, ele vem primeiro (sem baixar nada).
      */
     fun recommended(hw: DeviceHardware): LocalModel =
         LocalModel.entries.filter { it.minRamGb <= hw.totalRamGb && it.tier.ordinal <= hw.tier.ordinal }
-            .maxByOrNull { it.sizeBytes } ?: LocalModel.QWEN_05B
+            .maxByOrNull { it.sizeBytes } ?: LocalModel.QWEN3_17B
 
     fun bestInstalled(context: Context, hw: DeviceHardware): LocalModel? =
         installed(context).filter { it.minRamGb <= hw.totalRamGb }.maxByOrNull { it.sizeBytes }

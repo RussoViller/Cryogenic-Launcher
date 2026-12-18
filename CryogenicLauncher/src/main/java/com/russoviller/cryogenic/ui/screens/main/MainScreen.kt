@@ -903,13 +903,16 @@ private fun TopBarClock() {
 @Composable
 private fun CompanionTopButton(selected: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.cryo_companion_title)
-    Box(
+    //pílula com o sofá + "Beta" dourado (a sala da Hyoka ainda está em desenvolvimento)
+    Row(
         modifier = Modifier
-            .size(38.dp)
+            .height(38.dp)
             .then(if (selected) Modifier.cryoGlow(19.dp, selected = true, strength = 0.8f) else Modifier)
             .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
-            .clickable(onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center
+            .clickable(onClickLabel = label, onClick = onClick)
+            .padding(start = 4.dp, end = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Box(
             modifier = Modifier
@@ -925,6 +928,17 @@ private fun CompanionTopButton(selected: Boolean, onClick: () -> Unit) {
                 tint = CryoGlassColors.Deep
             )
         }
+        Text(
+            text = "Beta",
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(androidx.compose.ui.graphics.Color(0xFFFFE27A), androidx.compose.ui.graphics.Color(0xFFFFB300), androidx.compose.ui.graphics.Color(0xFFE09A00))
+                ),
+                shadow = androidx.compose.ui.graphics.Shadow(androidx.compose.ui.graphics.Color(0x66000000), blurRadius = 4f)
+            ),
+            maxLines = 1
+        )
     }
 }
 

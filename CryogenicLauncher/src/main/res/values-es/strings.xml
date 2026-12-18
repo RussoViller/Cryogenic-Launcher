@@ -2068,6 +2068,7 @@
     <string name="cryo_theme_desert">Desierto</string>
     <string name="cryo_theme_gold">Dorado</string>
     <string name="cryo_theme_sakura">Amor</string>
+    <string name="cryo_theme_venom">Veneno</string>
     <string name="cryo_theme_blood_moon">Luna de Sangre</string>
     <string name="cryo_extras_title">Funciones Extra</string>
     <string name="cryo_extras_presets_summary">Guarda tema + fondos</string>
@@ -3311,4 +3312,9 @@
     <string name="cryo_companion_voice_ready">Instalada</string>
     <string name="cryo_companion_voice_title">¿Descargar la voz natural de Hyoka?</string>
     <string name="cryo_companion_voice_body">Su voz natural (neuronal, sin conexión) se descarga una sola vez (%1$s). Usa Wi-Fi si puedes. Mientras tanto usa la voz del sistema.</string>
+    <string name="cryo_companion_cloud_voice">Voz realista en la nube</string>
+    <string name="cryo_companion_cloud_voice_hint">Una voz de personaje de verdad (mucho mejor que la del dispositivo). Elige el servicio, pega tu clave (hay planes gratis) y, si quieres, el ID de la voz. Fish Audio tiene miles de voces de anime; la clave queda solo en este dispositivo.</string>
+    <string name="cryo_companion_voice_id">ID o enlace de la voz (ej.: %1$s)</string>
+    <string name="cryo_companion_get_key">Obtener clave</string>
+    <string name="cryo_companion_test_voice">Probar voz</string>
 </resources>

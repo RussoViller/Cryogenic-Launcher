@@ -2069,6 +2069,7 @@
     <string name="cryo_theme_desert">Aavikko</string>
     <string name="cryo_theme_gold">Kulta</string>
     <string name="cryo_theme_sakura">Rakkaus</string>
+    <string name="cryo_theme_venom">Myrkky</string>
     <string name="cryo_theme_blood_moon">Verikuu</string>
     <string name="cryo_extras_title">Lisätoiminnot</string>
     <string name="cryo_extras_presets_summary">Tallenna teema + taustakuvat</string>

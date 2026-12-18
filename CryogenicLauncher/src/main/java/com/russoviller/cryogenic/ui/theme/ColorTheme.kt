@@ -48,6 +48,8 @@ enum class ColorThemeType {
     SAKURA,
     /** Lua de Sangue: vermelho de sangue quase preto */
     BLOOD_MOON,
+    /** Veneno: roxo/violeta de veneno, da predefinição enviada pelo RussoViller */
+    VENOM,
     SILVER,
     CUSTOM
 }

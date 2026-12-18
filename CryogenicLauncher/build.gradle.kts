@@ -385,7 +385,8 @@ dependencies {
     //aba da personagem: 3D (Filament + glTF) e IA no próprio aparelho (MediaPipe LLM Inference)
     implementation("com.google.android.filament:filament-android:1.82.0")
     implementation("com.google.android.filament:gltfio-android:1.82.0")
-    implementation("com.google.mediapipe:tasks-genai:0.10.35")
+    //IA no aparelho: LiteRT-LM (Gemma 4 / Qwen 3, .litertlm)
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
     ksp(libs.dagger.hilt.android.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
     //Test

@@ -2069,6 +2069,7 @@
     <string name="cryo_theme_desert">사막</string>
     <string name="cryo_theme_gold">골드</string>
     <string name="cryo_theme_sakura">사랑</string>
+    <string name="cryo_theme_venom">베놈</string>
     <string name="cryo_theme_blood_moon">블러드 문</string>
     <string name="cryo_extras_title">추가 기능</string>
     <string name="cryo_extras_presets_summary">테마 + 배경화면 저장</string>

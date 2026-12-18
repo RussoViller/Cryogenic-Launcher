@@ -143,6 +143,8 @@ private fun baseLauncherColorScheme(
     colorTheme == ColorThemeType.SAKURA -> dynamicColorScheme(primary = Color(0xFFFF3D9A), isDark = darkTheme, style = PaletteStyle.Vibrant)
     //Lua de Sangue: Fidelity mantém o vermelho escuro de sangue
     colorTheme == ColorThemeType.BLOOD_MOON -> dynamicColorScheme(primary = Color(0xFFB00C12), isDark = darkTheme, style = PaletteStyle.Fidelity)
+    //Veneno: violeta da predefinição (TonalSpot, igual à predefinição)
+    colorTheme == ColorThemeType.VENOM -> dynamicColorScheme(primary = Color(0xFFA500CD), isDark = darkTheme, style = PaletteStyle.TonalSpot)
     colorTheme == ColorThemeType.SILVER -> dynamicColorScheme(primary = Color(0xFFB8C2CE), isDark = darkTheme, style = PaletteStyle.Monochrome)
     //branco, cinza ou preto: escala neutra (a paleta do Material inventaria um matiz)
     colorTheme == ColorThemeType.CUSTOM && com.russoviller.cryogenic.ui.components.isAchromatic(customColor) ->

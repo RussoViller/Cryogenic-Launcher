@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -214,8 +215,8 @@ private fun Stage(modifier: Modifier) {
         //nome dela embaixo, num vidro
         Row(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp)
+                .align(Alignment.BottomStart)
+                .padding(start = 4.dp, bottom = 4.dp)
                 .cryoGlass(shape = RoundedCornerShape(50), cornerRadius = 20.dp)
                 .padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -228,8 +229,8 @@ private fun Stage(modifier: Modifier) {
                 Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(16.dp), tint = CryoGlassColors.Deep)
             }
             Text(
-                text = AssistantBrain.name.uppercase(),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black, letterSpacing = 3.sp),
+                text = "${AssistantBrain.name} - v1",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black, letterSpacing = 1.sp),
                 color = Color.White
             )
             if (AssistantBrain.speaking) SpeakingBars()
@@ -498,6 +499,15 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
     var base by remember { mutableStateOf(AssistantBrain.cloudBaseUrl) }
     var model by remember { mutableStateOf(AssistantBrain.cloudModel) }
     var key by remember { mutableStateOf(AssistantBrain.cloudKey) }
+    var vProvider by remember { mutableStateOf(AssistantBrain.cloudVoiceProvider) }
+    var vKey by remember { mutableStateOf(AssistantBrain.cloudVoiceKey) }
+    var vId by remember { mutableStateOf(AssistantBrain.cloudVoiceId) }
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    fun saveVoice() {
+        AssistantBrain.cloudVoiceProvider = vProvider
+        AssistantBrain.cloudVoiceKey = vKey
+        AssistantBrain.cloudVoiceId = vId
+    }
     var ollamaModels by remember { mutableStateOf<List<Pair<String, Long>>>(emptyList()) }
     var installed by remember { mutableStateOf(AssistantBrain.installedLocal()) }
     LaunchedEffect(endpoint) { ollamaModels = AssistantBrain.ollamaModels() }
@@ -550,6 +560,23 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                 }
             }
 
+            //voz realista na nuvem (chave da própria pessoa)
+            Section(stringResource(R.string.cryo_companion_cloud_voice))
+            Text(stringResource(R.string.cryo_companion_cloud_voice_hint), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                com.russoviller.cryogenic.assistant.voice.CloudVoiceProvider.entries.forEach { p ->
+                    PresetChip(p.label, selected = p == vProvider) {
+                        if (p != vProvider) { vProvider = p; vId = "" }
+                    }
+                }
+            }
+            Field(vKey, { vKey = it }, stringResource(R.string.cryo_companion_cloud_key), secret = true)
+            Field(vId, { vId = it }, stringResource(R.string.cryo_companion_voice_id, vProvider.defaultVoice.ifBlank { "fish.audio/m/…" }))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CryoTonalButton(modifier = Modifier.weight(1f), onClick = { runCatching { uri.openUri(vProvider.keyUrl) } }) { Text(stringResource(R.string.cryo_companion_get_key)) }
+                CryoButton(modifier = Modifier.weight(1f), enabled = vKey.isNotBlank(), onClick = { saveVoice(); AssistantBrain.testVoice() }) { Text(stringResource(R.string.cryo_companion_test_voice)) }
+            }
+
             Section(stringResource(R.string.cryo_companion_local_models))
             LocalModel.entries.forEach { m ->
                 val isInstalled = m in installed
@@ -597,6 +624,15 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
 
             Section(stringResource(R.string.cryo_companion_cloud))
             Text(stringResource(R.string.cryo_companion_cloud_hint), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost)
+            //serviços prontos: preenche o endereço e um modelo bom (a chave é da pessoa)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CLOUD_PRESETS.forEach { pr ->
+                    PresetChip(pr.name, selected = base.trim().trimEnd('/') == pr.base) {
+                        base = pr.base; model = pr.model
+                        runCatching { if (key.isBlank()) uri.openUri(pr.keyUrl) }
+                    }
+                }
+            }
             Field(base, { base = it }, "https://api.groq.com/openai/v1")
             Field(model, { model = it }, stringResource(R.string.cryo_companion_cloud_model))
             Field(key, { key = it }, stringResource(R.string.cryo_companion_cloud_key), secret = true)
@@ -608,11 +644,36 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                     AssistantBrain.cloudBaseUrl = base
                     AssistantBrain.cloudModel = model
                     AssistantBrain.cloudKey = key
+                    saveVoice()
                     scope.launch { AssistantBrain.refresh() }
                     onDismiss()
                 }) { Text(stringResource(R.string.cryo_companion_save)) }
             }
         }
+    }
+}
+
+private class CloudPreset(val name: String, val base: String, val model: String, val keyUrl: String)
+
+/** Serviços de IA na nuvem com plano grátis ou barato (modelos espertos). */
+private val CLOUD_PRESETS = listOf(
+    CloudPreset("Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-flash-latest", "https://aistudio.google.com/apikey"),
+    CloudPreset("Groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b", "https://console.groq.com/keys"),
+    CloudPreset("Pollinations", "https://gen.pollinations.ai/v1", "openai", "https://enter.pollinations.ai"),
+    CloudPreset("OpenAI", "https://api.openai.com/v1", "gpt-5-mini", "https://platform.openai.com/api-keys")
+)
+
+@Composable
+private fun PresetChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .then(if (selected) Modifier.cryoBackground(cryoGradient()) else Modifier.background(Color.White.copy(alpha = 0.07f)))
+            .border(1.dp, if (selected) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.15f), RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Text(text, color = if (selected) CryoGlassColors.Deep else Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 

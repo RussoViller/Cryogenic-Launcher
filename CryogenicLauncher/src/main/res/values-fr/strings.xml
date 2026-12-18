@@ -2069,6 +2069,7 @@
     <string name="cryo_theme_desert">Désert</string>
     <string name="cryo_theme_gold">Or</string>
     <string name="cryo_theme_sakura">Amour</string>
+    <string name="cryo_theme_venom">Venin</string>
     <string name="cryo_theme_blood_moon">Lune de Sang</string>
     <string name="cryo_extras_title">Fonctions supplémentaires</string>
     <string name="cryo_extras_presets_summary">Enregistrer thème + fonds d\'écran</string>

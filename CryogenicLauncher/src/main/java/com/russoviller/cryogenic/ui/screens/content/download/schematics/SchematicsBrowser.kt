@@ -490,7 +490,7 @@ private fun SchematicCard(post: SchematicPost, version: Version?, onOpen: () -> 
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).padding(5.dp).clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.35f))) {
-            AsyncImage(model = rememberSchemImage(post.thumbnailUrl ?: post.images.firstOrNull(), 480, 300), contentDescription = post.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            SchemImage(post.thumbnailUrl ?: post.images.firstOrNull(), 480, 300, post.title, Modifier.fillMaxSize())
             //sombra embaixo para o texto
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f))))
             Row(Modifier.align(Alignment.TopStart).padding(7.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -545,7 +545,9 @@ private fun GlassTag(text: String, gold: Boolean = false) {
 private fun DownloadButton(post: SchematicPost, version: Version?, size: Dp) {
     val scope = rememberCoroutineScope()
     val p = CryoSchematics.progress[post.key]
-    val done = p != null && p > 1f || (p == null && CryoSchematics.isDownloaded(version, post))
+    //o arquivo no disco é olhado uma vez por cartão (não a cada quadro da rolagem)
+    val onDisk = remember(version, post.key) { CryoSchematics.isDownloaded(version, post) }
+    val done = p != null && p > 1f || (p == null && onDisk)
     val running = p != null && p in 0f..1f
     val failed = p != null && p < 0f
     Box(
@@ -625,14 +627,25 @@ private fun DetailPanel(post: SchematicPost, version: Version?, compact: Boolean
 @Composable
 private fun rememberSchemImage(url: String?, w: Int, h: Int): Any? {
     val context = androidx.compose.ui.platform.LocalContext.current
-    return remember(url, w, h) {
-        url?.let {
-            coil3.request.ImageRequest.Builder(context)
-                .data(it)
-                .size(w, h)
-                .build()
-        }
+    val inGame = com.russoviller.cryogenic.ui.components.CryoTheme.inGame
+    //no jogo as fotos são decodificadas ainda menores
+    val scale = if (inGame) 0.7f else 1f
+    return remember(url, w, h, inGame) {
+        url?.let { SchemImageLoader.request(context, it, (w * scale).toInt(), (h * scale).toInt(), inGame) }
     }
+}
+
+/** Foto de schematic: sempre pelo loader leve (memória baixa no jogo). */
+@Composable
+private fun SchemImage(url: String?, w: Int, h: Int, contentDescription: String?, modifier: Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    AsyncImage(
+        model = rememberSchemImage(url, w, h),
+        imageLoader = remember { SchemImageLoader.get(context) },
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -641,7 +654,7 @@ private fun Gallery(images: List<String>, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     Box(modifier.clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(alpha = 0.4f))) {
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-            AsyncImage(model = rememberSchemImage(images.getOrNull(page), 1280, 800), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            SchemImage(images.getOrNull(page), 1280, 800, null, Modifier.fillMaxSize())
         }
         if (images.size > 1) {
             Row(

@@ -86,7 +86,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     // ---------------- animações ----------------
     private val anims = HashMap<String, Int>()
-    private enum class Phase { SIT, LOOK, STAND, WAIT, WAVE, LIVE }
+    private enum class Phase { SIT, LOOK, STAND, WAVE_IN, WAVE_LOOP, WAVE_OUT, LIVE }
+    private var speechSeen = false
+    private var waveOutPending = false
     private var phase = Phase.SIT
     private var phaseStart = 0f
     private var cur = -1
@@ -293,15 +295,29 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 if (t - phaseStart > 1.6f) { setPhase(Phase.LOOK, t); play("sit_look", t, 0.45f, false) }
             }
             Phase.LOOK -> if (curDone(t)) { setPhase(Phase.STAND, t); play("stand_up", t, 0.08f, false) }
-            Phase.STAND -> if (curDone(t)) { setPhase(Phase.WAIT, t); play("idle", t, 0.6f, true) }
-            Phase.WAIT -> {
-                //uns 3 s depois de levantar e virar, o sofá some
-                sofaAlpha = 1f - ease((t - phaseStart - 2.3f) / 0.8f)
-                if (t - phaseStart > 3.2f) { setPhase(Phase.WAVE, t); play("wave", t, 0.5f, false); greet() }
+            Phase.STAND -> {
+                //o sofá some enquanto ela termina de levantar
+                val d = dur(cur)
+                sofaAlpha = 1f - ease((t - phaseStart - (d - 0.75f)) / 0.7f)
+                if (curDone(t, 0.05f)) { setPhase(Phase.WAVE_IN, t); play("wave_in", t, 0.3f, false); greet() }
             }
-            Phase.WAVE -> {
+            Phase.WAVE_IN -> {
                 sofaAlpha = 0f
-                if (curDone(t, 0.4f)) { setPhase(Phase.LIVE, t); play("idle", t, 0.6f, true); nextLook = t + 6f + Random.nextFloat() * 5f }
+                if (curDone(t)) { setPhase(Phase.WAVE_LOOP, t); play("wave_loop", t, 0.12f, true); speechSeen = false; waveOutPending = false }
+            }
+            Phase.WAVE_LOOP -> {
+                sofaAlpha = 0f
+                //acena devagar enquanto se apresenta; termina quando a fala acaba (no fim de um tchauzinho)
+                if (talking) speechSeen = true
+                val inLoop = t - phaseStart
+                if (!waveOutPending && ((speechSeen && !talking && inLoop > 1.8f) || (!speechSeen && inLoop > 5.4f) || inLoop > 16f)) waveOutPending = true
+                val period = max(0.01f, dur(cur))
+                val local = (t - curStart) % period
+                if (waveOutPending && (local < 0.06f || local > period - 0.04f)) { setPhase(Phase.WAVE_OUT, t); play("wave_out", t, 0.12f, false) }
+            }
+            Phase.WAVE_OUT -> {
+                sofaAlpha = 0f
+                if (curDone(t, 0.2f)) { setPhase(Phase.LIVE, t); play("idle", t, 0.6f, true); nextLook = t + 6f + Random.nextFloat() * 5f }
             }
             Phase.LIVE -> {
                 sofaAlpha = 0f

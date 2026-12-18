@@ -289,6 +289,16 @@ fun cryoSpecFor(type: ColorThemeType, scheme: ColorScheme, customColor: Color? =
         navy = Color(0xFF2C0205),
         gradient = listOf(Color(0xFF3A0003), Color(0xFF7A0508), Color(0xFFC8101A), Color(0xFF6A0508), Color(0xFF3A0003))
     )
+    //Veneno: violeta elétrico brilhando no meio de roxos de veneno quase pretos (degradê da predefinição)
+    ColorThemeType.VENOM -> CryoSpec(
+        ice = Color(0xFFA500CD),
+        iceSoft = Color(0xFF5F0080),
+        aurora = Color(0xFFD36BFF),
+        frost = Color(0xFFF7E8FF),
+        deep = Color(0xFF09000F),
+        navy = Color(0xFF2A0640),
+        gradient = listOf(Color(0xFF6B00BF), Color(0xFF5F0080), Color(0xFFA500CD), Color(0xFF5E0078), Color(0xFF5C00AF))
+    )
     ColorThemeType.GOLD -> CryoSpec(
         ice = Color(0xFFFFD24A),
         iceSoft = Color(0xFFE39A12),
