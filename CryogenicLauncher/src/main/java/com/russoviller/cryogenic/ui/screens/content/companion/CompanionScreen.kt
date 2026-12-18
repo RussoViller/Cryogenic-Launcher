@@ -91,7 +91,6 @@ import com.russoviller.cryogenic.ui.components.cryoBackground
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.cryoGradient
 import com.russoviller.cryogenic.utils.logging.Logger
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
 /** Quanto o wallpaper escurece e o volume dele dentro da sala da Hyoka. */
@@ -116,11 +115,25 @@ fun CompanionScreen() {
     DisposableEffect(Unit) {
         onDispose {
             AssistantBrain.onScreenClosed()
-            MainScope().launch {
-                val dim = Animatable(CryoInterface2.roomDim.floatValue)
-                val duck = Animatable(CryoInterface2.roomDuck.floatValue)
-                launch { dim.animateTo(0f, tween(500)) { CryoInterface2.roomDim.floatValue = value } }
-                launch { duck.animateTo(1f, tween(700)) { CryoInterface2.roomDuck.floatValue = value } }
+            //fora da composição não existe relógio de quadros do Compose (Animatable crasha aqui):
+            //volta o escurecimento e o som com o ValueAnimator do Android
+            val dim0 = CryoInterface2.roomDim.floatValue
+            val duck0 = CryoInterface2.roomDuck.floatValue
+            android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 700
+                addUpdateListener { a ->
+                    val f = a.animatedFraction
+                    CryoInterface2.roomDim.floatValue = dim0 * (1f - (f * 700f / 500f).coerceAtMost(1f))
+                    CryoInterface2.roomDuck.floatValue = duck0 + (1f - duck0) * f
+                }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        CryoInterface2.roomDim.floatValue = 0f
+                        CryoInterface2.roomDuck.floatValue = 1f
+                    }
+                    override fun onAnimationCancel(animation: android.animation.Animator) = onAnimationEnd(animation)
+                })
+                start()
             }
         }
     }

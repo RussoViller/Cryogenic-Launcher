@@ -61,10 +61,10 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
         private const val HYOKA_VOICES = "voices_hyoka_v1.bin"
         private const val STYLE_FLOATS = 510 * 256
         /**
-         * Tom bem mais agudo e fofo, no estilo da voz de referência "Fofa" (~350 Hz):
+         * Tom mais agudo e fofo (~300-320 Hz), sem chegar a voz de "esquilo":
          * gera mais devagar e toca mais rápido, então a velocidade da fala continua a mesma.
          */
-        private const val PITCH = 1.45f
+        private const val PITCH = 1.32f
         /** Um "quadro" do envelope da boca: 1/30 s a 24 kHz. */
         private const val ENV_HOP = 800
 
@@ -118,6 +118,8 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
     private var kokoroLang: Boolean? = null
     private var kokoroFailed = false
     private var job: Job? = null
+    private var textQueue: Channel<String>? = null
+    private var androidStream = false
     @Volatile private var track: AudioTrack? = null
     /** Envelope (0..1) do áudio que está tocando, por quadro de 1/30 s. */
     @Volatile private var envelope = FloatArray(0)
@@ -129,6 +131,7 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
     private var ttsReady = false
     private var pending: String? = null
     @Volatile private var androidSpeaking = false
+    private val pendingAndroid = java.util.concurrent.atomic.AtomicInteger(0)
 
     val neuralAvailable get() = !kokoroFailed && installed(app)
 
@@ -145,22 +148,42 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
         return if (i in 0 until envLen.coerceAtMost(env.size)) env[i] else 0f
     }
 
+    /** Fala um texto inteiro de uma vez (ex.: a apresentação). */
     fun speak(text: String) {
-        val clean = cleanup(text)
-        if (clean.isBlank()) return
-        stop()
-        //pronúncia: em português o espeak lê "Minecraft" errado
-        val spoken = if (portuguese) clean.replace(Regex("(?i)minecraft"), "Maincráft") else clean
-        if (neuralAvailable) speakNeural(spoken) else speakAndroid(clean)
+        startStream()
+        enqueue(text)
+        finishStream()
     }
 
+    /**
+     * Fala enquanto a resposta ainda está sendo escrita: abra com [startStream], mande os
+     * pedaços prontos com [enqueue] (cada um começa a ser gerado na hora) e feche com [finishStream].
+     */
+    fun startStream() {
+        stop()
+        if (neuralAvailable) startNeural() else androidStream = true
+    }
+
+    fun enqueue(text: String) {
+        val clean = cleanup(text)
+        if (clean.isBlank()) return
+        //pronúncia: em português o espeak lê "Minecraft" errado
+        val spoken = if (portuguese) clean.replace(Regex("(?i)minecraft"), "Maincráft") else clean
+        val q = textQueue
+        if (q != null) q.trySend(spoken) else speakAndroid(clean)
+    }
+
+    fun finishStream() { textQueue?.close(); androidStream = false }
+
     fun stop() {
+        textQueue?.close(); textQueue = null
         job?.cancel(); job = null
         track?.let { t -> runCatching { t.pause(); t.flush(); t.stop() }; runCatching { t.release() } }
         track = null
         neuralPlaying = false
         envLen = 0
         tts?.stop()
+        pendingAndroid.set(0)
         androidSpeaking = false
         onSpeaking(false)
     }
@@ -255,25 +278,31 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
         }
     }
 
-    private fun speakNeural(text: String) {
+    private fun startNeural() {
         val sid = if (portuguese) SID_PT else SID_EN
-        val parts = sentences(text)
+        val texts = Channel<String>(Channel.UNLIMITED)
+        textQueue = texts
         val queue = Channel<FloatArray>(capacity = 3)
+        val spokenSoFar = StringBuilder()
         job = scope.launch(Dispatchers.Default) {
-            //gera frase por frase em uma thread própria
+            //gera frase por frase em uma thread própria, conforme os pedaços chegam
             val producer = launch(synthDispatcher) {
                 try {
                     val k = ensureKokoro()
                     if (k == null) { queue.close(); return@launch }
-                    for (p in parts) {
-                        if (!isActive) break
-                        val audio = k.generate(text = p, sid = sid, speed = 1.0f / PITCH)
-                        if (audio.samples.isNotEmpty()) queue.send(audio.samples)
+                    for (piece in texts) {
+                        spokenSoFar.append(piece).append(' ')
+                        for (p in sentences(piece)) {
+                            if (!isActive) break
+                            val audio = k.generate(text = p, sid = sid, speed = 1.0f / PITCH)
+                            if (audio.samples.isNotEmpty()) queue.send(audio.samples)
+                        }
                     }
                 } catch (t: Throwable) {
                     if (t !is kotlinx.coroutines.CancellationException) Logger.warning(TAG, "Synthesis failed", t)
                 } finally { queue.close() }
             }
+            val text = spokenSoFar
             var t: AudioTrack? = null
             var written = 0L
             try {
@@ -297,7 +326,7 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
                 }
                 if (t == null) {
                     //a voz neural não gerou nada: usa a do Android para não ficar muda
-                    if (isActive && kokoroFailed) scope.launch(Dispatchers.Main) { speakAndroid(text) }
+                    if (isActive && kokoroFailed) { val txt = text.toString(); scope.launch(Dispatchers.Main) { speakAndroid(txt) } }
                     return@launch
                 }
                 //espera terminar de tocar
@@ -363,8 +392,8 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
                 t.setSpeechRate(1.0f)
                 t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) { androidSpeaking = true; onSpeaking(true) }
-                    override fun onDone(utteranceId: String?) { androidSpeaking = false; onSpeaking(false) }
-                    @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) { androidSpeaking = false; onSpeaking(false) }
+                    override fun onDone(utteranceId: String?) { if (pendingAndroid.decrementAndGet() <= 0) { androidSpeaking = false; onSpeaking(false) } }
+                    @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) { onDone(utteranceId) }
                 })
                 pending?.let { p -> pending = null; t.speak(p, TextToSpeech.QUEUE_FLUSH, null, "cryo-${System.nanoTime()}") }
             }
@@ -374,6 +403,10 @@ class HyokaVoice(private val app: Context, private val scope: CoroutineScope, pr
     private fun speakAndroid(text: String) {
         ensureAndroidTts()
         val t = tts ?: return
-        if (ttsReady) t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "cryo-${System.nanoTime()}") else pending = text
+        //pedaços da mesma resposta entram na fila; uma resposta nova começa do zero
+        val mode = if (androidStream && pendingAndroid.get() > 0) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH
+        if (mode == TextToSpeech.QUEUE_FLUSH) pendingAndroid.set(0)
+        pendingAndroid.incrementAndGet()
+        if (ttsReady) t.speak(text, mode, null, "cryo-${System.nanoTime()}") else pending = (pending?.let { "$it " } ?: "") + text
     }
 }

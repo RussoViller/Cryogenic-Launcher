@@ -169,10 +169,12 @@ object AssistantBrain {
                 }
                 val history = listOf(AiMessage(AiMessage.Role.SYSTEM, AssistantPersona.systemPrompt(name, HyokaVoice.isPortuguese(app)))) +
                     messages.takeLast(12)
-                val answer = provider.reply(history) { partial -> scope.launch { streaming = partial } }
+                //voz acompanhando o texto: começa a falar assim que a 1ª frase (ou ~2 s de texto) fica pronta
+                val talk = if (voiceOn) VoiceFeeder().also { voice.startStream() } else null
+                val answer = provider.reply(history) { partial -> scope.launch { streaming = partial; talk?.feed(partial, false) } }
                     .ifBlank { if (HyokaVoice.isPortuguese(app)) "Hmm, não consegui pensar em nada agora." else "Hmm, I couldn't think of anything right now." }
                 messages += AiMessage(AiMessage.Role.ASSISTANT, answer)
-                speak(answer)
+                talk?.feed(answer, true)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -181,11 +183,13 @@ object AssistantBrain {
             } finally {
                 streaming = null
                 busy = false
+                //resposta acabou (ou deu erro): a voz fala o que já recebeu e termina
+                if (voiceOn) voice.finishStream()
             }
         }
     }
 
-    fun stop() { providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
+    fun stop() { providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
 
     fun clearChat() { stop(); messages.clear() }
 
@@ -226,6 +230,32 @@ object AssistantBrain {
     }
 
     // ------------------- voz -------------------
+    /** Corta a resposta que está chegando em pedaços falados (frases; ou vírgulas depois de ~2 s). */
+    private class VoiceFeeder {
+        private var sent = 0
+        private var done = false
+        private var lastSend = System.currentTimeMillis()
+
+        fun feed(text: String, final: Boolean) {
+            if (done || text.length <= sent) { if (final && !done) { done = true; voice.finishStream() }; return }
+            val pending = text.substring(sent)
+            var cut = -1
+            //fim de frase
+            Regex("[.!?…:;\\n](\\s|$)").findAll(pending).lastOrNull()?.let { cut = it.range.first + 1 }
+            //texto demorando: corta numa vírgula ou espaço depois de ~2 s
+            if (cut < 0 && System.currentTimeMillis() - lastSend > 2000 && pending.length > 40) {
+                cut = (pending.lastIndexOf(',').takeIf { it > 15 } ?: pending.lastIndexOf(' ').takeIf { it > 25 } ?: -1).let { if (it >= 0) it + 1 else -1 }
+            }
+            if (final) cut = pending.length
+            if (cut > 0) {
+                voice.enqueue(pending.substring(0, cut))
+                sent += cut
+                lastSend = System.currentTimeMillis()
+            }
+            if (final) { done = true; voice.finishStream() }
+        }
+    }
+
     /** Ela se apresenta quando levanta (uma vez por visita à sala). */
     fun greet() {
         val hello = if (HyokaVoice.isPortuguese(app)) "Olá, meu nome é $name, como posso te ajudar?"
