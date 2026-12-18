@@ -463,7 +463,8 @@ class HyokaVoice(
             val a = f * hop; val b = minOf(samples.size, a + hop)
             for (i in a until b) sum += samples[i] * samples[i]
             val rms = sqrt(sum / maxOf(1, b - a)).toFloat()
-            env[envLen + f] = ((rms - 0.012f) * 7.5f).coerceIn(0f, 1f)
+            //boca mais sensível: abre bem nas sílabas e fecha nas pausas
+            env[envLen + f] = ((rms - 0.010f) * 10f).coerceIn(0f, 1f)
         }
         envelope = env
         envLen += frames

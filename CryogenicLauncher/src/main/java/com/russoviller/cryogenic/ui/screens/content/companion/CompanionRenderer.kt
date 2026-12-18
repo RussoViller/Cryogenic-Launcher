@@ -112,6 +112,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var nextBlink = 1.5f
     private var blinkEnd = 0f
     private var mouth = 0f
+    private var lastVoiceLevel = 0f
 
     // ---------------- cabelo (molas) ----------------
     private class Strand(val entity: Int, val length: Float, val rest: FloatArray) {
@@ -307,10 +308,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             }
             Phase.WAVE_LOOP -> {
                 sofaAlpha = 0f
-                //acena devagar enquanto se apresenta; termina quando a fala acaba (no fim de um tchauzinho)
+                //dois tchauzinhos com o braço todo e abaixa (a fala continua com a animação de falar)
                 if (talking) speechSeen = true
                 val inLoop = t - phaseStart
-                if (!waveOutPending && ((speechSeen && !talking && inLoop > 1.8f) || (!speechSeen && inLoop > 5.4f) || inLoop > 16f)) waveOutPending = true
+                if (!waveOutPending && inLoop > dur(cur) - 0.15f) waveOutPending = true
                 //o laço tem dois vai-e-volta: pode sair no fim de qualquer um
                 val period = max(0.01f, dur(cur) / 2f)
                 val local = (t - curStart) % period
@@ -382,8 +383,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         var target = 0f
         if (talking) {
             val lv = runCatching { mouthLevel() }.getOrDefault(0f)
-            target = if (lv < 0f) (0.5f + 0.5f * sin(t * 12.5f) * sin(t * 4.7f + 1.3f)).coerceIn(0f, 1f) else lv
-        }
+            if (lv > 0.05f) lastVoiceLevel = t
+            //sem nível da voz (voz do Android, ou o volume não chegou): a boca mexe sozinha enquanto ela fala
+            val synth = lv < 0f || t - lastVoiceLevel > 1.0f
+            target = if (synth) (0.5f + 0.5f * sin(t * 12.5f) * sin(t * 4.7f + 1.3f)).coerceIn(0f, 1f) else lv
+        } else lastVoiceLevel = t
         mouth += (target - mouth) * (1f - exp(-dt * 22f))
         val key = when {
             t < happyUntil -> "happy"
