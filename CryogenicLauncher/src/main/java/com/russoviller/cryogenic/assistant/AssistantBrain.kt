@@ -1,5 +1,7 @@
 package com.russoviller.cryogenic.assistant
 
+import kotlin.random.Random
+
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -192,6 +194,7 @@ object AssistantBrain {
         val msg = text.trim()
         if (msg.isEmpty() || busy) return
         lastError = null
+        touch()
         messages += AiMessage(AiMessage.Role.USER, msg)
         busy = true
         streaming = ""
@@ -205,8 +208,14 @@ object AssistantBrain {
                     messages += AiMessage(AiMessage.Role.ASSISTANT, reply)
                     return@launch
                 }
-                val history = listOf(AiMessage(AiMessage.Role.SYSTEM, AssistantPersona.systemPrompt(name, HyokaVoice.isPortuguese(app)))) +
-                    messages.takeLast(12)
+                val pt = HyokaVoice.isPortuguese(app)
+                //pergunta de jogo: busca rapidinho na Minecraft Wiki para não inventar
+                val wiki = if (AssistantKnowledge.wantsWiki(msg)) AssistantKnowledge.wikiContext(msg, pt) else null
+                val system = AssistantPersona.systemPrompt(name, pt) + (wiki?.let {
+                    if (pt) "\n\nTRECHO DA MINECRAFT WIKI SOBRE A PERGUNTA (fonte confiável, use se for relevante):\n$it"
+                    else "\n\nMINECRAFT WIKI EXCERPT ABOUT THE QUESTION (reliable, use it if relevant):\n$it"
+                } ?: "")
+                val history = listOf(AiMessage(AiMessage.Role.SYSTEM, system)) + messages.takeLast(12)
                 //voz acompanhando o texto: começa a falar assim que a 1ª frase (ou ~2 s de texto) fica pronta
                 val talk = if (voiceOn) VoiceFeeder().also { voice.startStream() } else null
                 val answer = provider.reply(history) { partial -> scope.launch { streaming = partial; talk?.feed(partial, false) } }
@@ -269,8 +278,52 @@ object AssistantBrain {
     }
 
     // ------------------- voz -------------------
-    private fun greeting() = if (HyokaVoice.isPortuguese(app)) "Olá querido, bem vindo ao Cryogenic, meu nome é $name e eu serei sua assistente pessoal."
-        else "Hello dear, welcome to Cryogenic, my name is $name and I will be your personal assistant."
+    /** Apresentações: uma diferente a cada visita (nunca repete a da visita anterior). */
+    private fun greetings(pt: Boolean) = if (pt) listOf(
+        "Olá querido, bem vindo ao Cryogenic, meu nome é $name e eu serei sua assistente pessoal.",
+        "Olá meu bem, eu me chamo $name, no que posso te ajudar?",
+        "Eai manooo!! Eu me chamo $name, e tô aqui pra te ajudar no que você precisar.",
+        "Olá querido, eu sou a $name, prazer em te conhecer.",
+        "Ohh, bem vindo a minha sala meu bem, eu sou a $name, tô aqui pra te ajudar!"
+    ) else listOf(
+        "Hello dear, welcome to Cryogenic, my name is $name and I will be your personal assistant.",
+        "Hi sweetie, my name is $name, how can I help you?",
+        "Heyyy buddy!! I'm $name, and I'm here to help you with whatever you need.",
+        "Hello dear, I'm $name, nice to meet you.",
+        "Ohh, welcome to my room sweetie, I'm $name, I'm here to help!"
+    )
+    private var greetingText: String? = null
+    private fun greeting(): String {
+        greetingText?.let { return it }
+        val list = greetings(HyokaVoice.isPortuguese(app))
+        val last = prefs.getInt("greet_last", -1)
+        val idx = (list.indices.filter { it != last }).random()
+        prefs.edit().putInt("greet_last", idx).apply()
+        return list[idx].also { greetingText = it }
+    }
+
+    /** Falas soltas quando ela fica parada esperando (só voz). A última é bem rara. */
+    fun idleRemark() {
+        if (!initialized || !voiceOn || busy || speaking) return
+        val pt = HyokaVoice.isPortuguese(app)
+        val lines = if (pt) listOf(
+            "Seu plano de fundo é bonito." to 3,
+            "Você vai perguntar algo ou vai ficar no mundo da lua?" to 3,
+            "Vai perguntar ou vai ficar me admirando?" to 3,
+            "Pergunta algo logo seu besta!" to 1
+        ) else listOf(
+            "Your wallpaper is pretty." to 3,
+            "Are you going to ask something or keep daydreaming?" to 3,
+            "Gonna ask or just keep admiring me?" to 3,
+            "Just ask something already, silly!" to 1
+        )
+        val pool = lines.filter { it.first != lastRemark }
+        var r = Random.nextInt(pool.sumOf { it.second })
+        val pick = pool.first { r -= it.second; r < 0 }.first
+        lastRemark = pick
+        speak(pick)
+    }
+    private var lastRemark: String? = null
     /**
      * Corta a resposta que está chegando em pedaços falados. A voz começa ~1,2 s depois de a
      * mensagem começar a ser escrita: o 1º pedaço sai cedo, descontando o tempo que a voz leva
@@ -316,7 +369,12 @@ object AssistantBrain {
     }
 
     /** Ela se apresenta (só com a voz) quando levanta a mão, uma vez por visita à sala; a fala não entra no chat. */
+    /** Última vez que a pessoa fez algo na sala (ms); 0 = ela ainda não se apresentou. */
+    @Volatile var lastActivity = 0L
+    fun touch() { if (lastActivity != 0L) lastActivity = System.currentTimeMillis() }
+
     fun greet() {
+        lastActivity = System.currentTimeMillis()
         val hello = greeting()
         if (voiceOn) voice.speakPrepared(hello)
         //depois da apresentação: 1º a IA ideal para o aparelho; depois a dica da voz da nuvem
@@ -373,6 +431,9 @@ object AssistantBrain {
     /** Ao sair da tela: para tudo e libera o modelo carregado (a conversa continua guardada). */
     fun onScreenClosed() {
         stop()
+        //próxima visita: outra apresentação
+        greetingText = null
+        lastActivity = 0L
         //sair da sala zera a conversa: na próxima visita o chat começa limpo
         messages.clear()
         scope.launch { runCatching { onDevice.releaseSafely() } }

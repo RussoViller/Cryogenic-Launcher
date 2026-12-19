@@ -168,6 +168,21 @@ private fun Stage(modifier: Modifier) {
         onDispose { renderer?.destroy(); renderer = null }
     }
     LaunchedEffect(renderer, AssistantBrain.speaking) { renderer?.talking = AssistantBrain.speaking }
+    //parada esperando: de vez em quando ela olha em volta e solta uma frase (35 a 70 s sem ninguém mexer)
+    LaunchedEffect(renderer) {
+        var gap = 35_000L + kotlin.random.Random.nextLong(35_000L)
+        while (true) {
+            kotlinx.coroutines.delay(1000)
+            val last = AssistantBrain.lastActivity
+            if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip) continue
+            if (System.currentTimeMillis() - last < gap) continue
+            renderer?.lookAround()
+            kotlinx.coroutines.delay(900)
+            AssistantBrain.idleRemark()
+            AssistantBrain.lastActivity = System.currentTimeMillis()
+            gap = 35_000L + kotlin.random.Random.nextLong(35_000L)
+        }
+    }
     //app em segundo plano: o 3D para de desenhar
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, renderer) {
@@ -193,6 +208,7 @@ private fun Stage(modifier: Modifier) {
                     .pointerInput(Unit) {
                         //tocar nela (meio do palco): pulinhos felizes
                         detectTapGestures { pos ->
+                            AssistantBrain.touch()
                             if (pos.x in size.width * 0.28f..size.width * 0.72f && pos.y > size.height * 0.08f) renderer?.poke()
                         }
                     },
@@ -218,20 +234,20 @@ private fun Stage(modifier: Modifier) {
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(start = 4.dp, bottom = 4.dp)
-                .cryoGlass(shape = RoundedCornerShape(50), cornerRadius = 20.dp)
-                .padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+                .cryoGlass(shape = RoundedCornerShape(50), cornerRadius = 16.dp)
+                .padding(start = 4.dp, end = 11.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Box(
-                modifier = Modifier.size(28.dp).clip(CircleShape).cryoBackground(cryoGradient()),
+                modifier = Modifier.size(20.dp).clip(CircleShape).cryoBackground(cryoGradient()),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(16.dp), tint = CryoGlassColors.Deep)
+                Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(12.dp), tint = CryoGlassColors.Deep)
             }
             Text(
-                text = "${AssistantBrain.name} - v1",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black, letterSpacing = 1.sp),
+                text = "${AssistantBrain.name} - v1.1",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 0.5.sp),
                 color = Color.White
             )
             if (AssistantBrain.speaking) SpeakingBars()
@@ -362,7 +378,7 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
                 }
                 BasicTextField(
                     value = input,
-                    onValueChange = { input = it },
+                    onValueChange = { input = it; AssistantBrain.touch() },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
                     cursorBrush = SolidColor(CryoGlassColors.Ice),
@@ -638,8 +654,10 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                         CryoTonalButton(onClick = { AssistantBrain.selectLocal(m) }) { Text(stringResource(R.string.cryo_companion_use)) }
                         CryoTonalButton(onClick = { AssistantBrain.deleteLocal(m); installed = installed - m }) { Text(stringResource(R.string.cryo_companion_delete)) }
                     } else {
+                        //sem RAM suficiente o modelo nem abre (e pode fechar o app): não deixa baixar
+                        val fits = AssistantBrain.hardware?.let { m.minRamGb <= it.totalRamGb } ?: true
                         CryoButton(
-                            enabled = AssistantBrain.downloadProgress == null,
+                            enabled = AssistantBrain.downloadProgress == null && fits,
                             onClick = { AssistantBrain.downloadOffer = AssistantBrain.DownloadOffer.OnDevice(m); onDismiss() }
                         ) { Text(stringResource(R.string.cryo_companion_download)) }
                     }

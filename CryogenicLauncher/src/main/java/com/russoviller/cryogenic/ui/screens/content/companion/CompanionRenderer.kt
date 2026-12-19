@@ -1,7 +1,6 @@
 package com.russoviller.cryogenic.ui.screens.content.companion
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.view.Choreographer
 import android.view.Surface
 import android.view.TextureView
@@ -11,16 +10,12 @@ import com.google.android.filament.Colors
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
 import com.google.android.filament.Filament
-import com.google.android.filament.MaterialInstance
 import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
 import com.google.android.filament.SwapChain
-import com.google.android.filament.Texture
-import com.google.android.filament.TextureSampler
 import com.google.android.filament.ToneMapper
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
-import com.google.android.filament.android.TextureHelper
 import com.google.android.filament.android.UiHelper
 import com.google.android.filament.gltfio.AssetLoader
 import com.google.android.filament.gltfio.FilamentAsset
@@ -104,10 +99,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var greeted = false
 
     // ---------------- rosto ----------------
-    private var faceMi: MaterialInstance? = null
-    private val faceTex = HashMap<String, Texture>()
-    //criado só depois do Filament.init(): o TextureSampler chama código nativo no construtor
-    private val faceSampler by lazy { TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE) }
+    /** Uma malha de rosto por expressão: só a atual fica na cena (não depende de trocar textura). */
+    private val faceEntities = HashMap<String, Int>()
     private var faceKey = ""
     private var nextBlink = 1.5f
     private var blinkEnd = 0f
@@ -197,17 +190,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             for (i in 0 until a.animationCount) anims[a.getAnimationName(i)] = i
             Logger.info(tag, "Animations: ${anims.keys}")
         }
-        //rosto: material "Face" e as texturas de expressão
-        faceMi = ch.instance.materialInstances.firstOrNull { runCatching { it.name }.getOrNull() == "Face" }
-        if (faceMi == null) {
-            //reserva: o rosto é a 2ª parte (primitive) da malha
-            val rm = engine.renderableManager
-            for (e in ch.renderableEntities) {
-                val ri = rm.getInstance(e)
-                if (ri != 0 && rm.getPrimitiveCount(ri) >= 2) { faceMi = rm.getMaterialInstanceAt(ri, 1); break }
-            }
-        }
-        if (faceMi != null) FACE_KEYS.forEach { k -> loadTexture("companion/face/$k.jpg")?.let { faceTex[k] = it } }
+        //rosto: uma malha por expressão; começa com olhos abertos e boca fechada
+        FACE_KEYS.forEach { k -> ch.getFirstEntityByName("Face_$k").takeIf { it != 0 }?.let { faceEntities[k] = it } }
+        faceEntities.forEach { (k, e) -> if (k != "e0m0") scene.remove(e) }
+        faceKey = "e0m0"
+        Logger.info(tag, "Face expressions: ${faceEntities.keys}")
         //cabelo: ossos com mola
         val tm = engine.transformManager
         headEntity = ch.getFirstEntityByName("Head")
@@ -220,17 +207,6 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         camera.lookAt(0.0, 0.98, 4.2, 0.0, 0.80, 0.25, 0.0, 1.0, 0.0)
     }
 
-    private fun loadTexture(path: String): Texture? = runCatching {
-        val bmp = context.assets.open(path).use { BitmapFactory.decodeStream(it) } ?: return null
-        val levels = 1 + (kotlin.math.ln(max(bmp.width, bmp.height).toDouble()) / kotlin.math.ln(2.0)).toInt()
-        val tex = Texture.Builder().width(bmp.width).height(bmp.height).levels(levels)
-            .sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.SRGB8_A8).build(engine)
-        TextureHelper.setBitmap(engine, tex, 0, bmp)
-        tex.generateMipmaps(engine)
-        bmp.recycle()
-        tex
-    }.onFailure { Logger.warning(tag, "Face texture $path failed", it) }.getOrNull()
-
     fun start() {
         if (running) return
         running = true
@@ -241,6 +217,21 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     fun pause() {
         running = false
         choreographer.removeFrameCallback(this)
+    }
+
+    private val lookRequest = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** Faz ela olhar em volta agora (quando solta uma frase parada). */
+    fun lookAround() { lookRequest.set(true) }
+
+    private fun pickTalk(not: String): String {
+        val options = listOf("talk", "talk_b", "talk_c").filter { it != not && anims.containsKey(it) }
+        return if (options.isEmpty()) "talk" else options[Random.nextInt(options.size)]
+    }
+
+    /** Laço atual chegando no fim de uma volta. */
+    private fun loopEnd(now: Float, margin: Float): Boolean {
+        val d = max(0.01f, dur(cur)); val local = (now - curStart) % d
+        return now - curStart > d * 0.9f && (local > d - margin || local < 0.02f)
     }
 
     /** Toque nela: pulinhos felizes (depois que ela já levantou). */
@@ -300,7 +291,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 //o sofá some enquanto ela termina de levantar
                 val d = dur(cur)
                 sofaAlpha = 1f - ease((t - phaseStart - (d - 0.75f)) / 0.7f)
-                if (curDone(t, 0.05f)) { setPhase(Phase.WAVE_IN, t); play("wave_in", t, 0.3f, false); greet() }
+                //o aceno começa antes do fim do levantar e os dois se misturam: sem parada no meio
+                if (curDone(t, 0.38f)) { setPhase(Phase.WAVE_IN, t); play("wave_in", t, 0.55f, false); greet() }
             }
             Phase.WAVE_IN -> {
                 sofaAlpha = 0f
@@ -319,23 +311,29 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             }
             Phase.WAVE_OUT -> {
                 sofaAlpha = 0f
-                if (curDone(t, 0.2f)) { setPhase(Phase.LIVE, t); play("idle", t, 0.6f, true); nextLook = t + 6f + Random.nextFloat() * 5f }
+                if (curDone(t, 0.25f)) { setPhase(Phase.LIVE, t); play(if (talking) pickTalk("") else "idle", t, 0.6f, true); nextLook = t + 6f + Random.nextFloat() * 5f }
             }
             Phase.LIVE -> {
                 sofaAlpha = 0f
-                val curName = anims.entries.firstOrNull { it.value == cur }?.key
+                val curName = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
+                val wantLook = lookRequest.getAndSet(false)
                 when {
                     poked.getAndSet(false) && curName != "jump" -> {
                         play("jump", t, 0.3f, false); happyUntil = t + dur(anims["jump"] ?: 0)
                     }
-                    curName == "jump" -> if (curDone(t, 0.3f)) play(if (talking) "talk" else "idle", t, 0.5f, true)
-                    curName == "look_around" -> when {
-                        talking -> play("talk", t, 0.7f, true)
-                        curDone(t, 0.5f) -> { play("idle", t, 0.7f, true); nextLook = t + 9f + Random.nextFloat() * 6f }
+                    curName == "jump" -> if (curDone(t, 0.4f)) play(if (talking) pickTalk("") else "idle", t, 0.65f, true)
+                    //falando: troca de gesto no fim de cada laço (nunca o mesmo duas vezes seguidas)
+                    talking -> when {
+                        !curName.startsWith("talk") -> play(pickTalk(""), t, 0.7f, true)
+                        loopEnd(t, 0.06f) -> play(pickTalk(curName), t, 0.9f, true)
                     }
-                    talking -> play("talk", t, 0.7f, true)
-                    t > nextLook -> play("look_around", t, 0.6f, false)
-                    else -> play("idle", t, 0.7f, true)
+                    curName.startsWith("talk") -> { play("idle", t, 0.8f, true); nextLook = t + 7f + Random.nextFloat() * 5f }
+                    curName == "look_around" || curName == "idle_b" -> if (curDone(t, 0.6f)) {
+                        play("idle", t, 0.9f, true); nextLook = t + 8f + Random.nextFloat() * 6f
+                    }
+                    wantLook -> play("look_around", t, 0.7f, false)
+                    t > nextLook -> play(if (Random.nextFloat() < 0.5f) "look_around" else "idle_b", t, 0.8f, false)
+                    else -> play("idle", t, 0.8f, true)
                 }
             }
         }
@@ -372,8 +370,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     // rosto: piscar sempre, boca com a voz, carinha feliz nos pulinhos
 
     private fun updateFace(t: Float, dt: Float) {
-        val mi = faceMi ?: return
-        if (faceTex.isEmpty()) return
+        if (faceEntities.isEmpty()) return
         if (t >= nextBlink) {
             blinkEnd = t + 0.12f
             //às vezes pisca duas vezes seguidas
@@ -394,7 +391,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             else -> "e${if (eyesClosed) 1 else 0}m${when { mouth < 0.16f -> 0; mouth < 0.48f -> 1; else -> 2 }}"
         }
         if (key != faceKey) {
-            faceTex[key]?.let { mi.setParameter("baseColorMap", it, faceSampler); faceKey = key }
+            val next = faceEntities[key] ?: return
+            //coloca a expressão nova antes de tirar a velha: nunca fica um quadro sem rosto
+            scene.addEntity(next)
+            faceEntities[faceKey]?.let { scene.remove(it) }
+            faceKey = key
         }
     }
 
@@ -521,9 +522,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         uiHelper.detach()
         character?.let { scene.removeEntities(it.entities); assetLoader.destroyAsset(it) }
         sofa?.let { if (sofaInScene) scene.removeEntities(it.entities); assetLoader.destroyAsset(it) }
-        character = null; sofa = null; faceMi = null
-        faceTex.values.forEach { engine.destroyTexture(it) }
-        faceTex.clear()
+        character = null; sofa = null
+        faceEntities.clear()
         resourceLoader.destroy()
         assetLoader.destroy()
         materials.destroyMaterials()

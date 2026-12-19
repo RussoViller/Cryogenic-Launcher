@@ -22,7 +22,9 @@ enum class LocalModel(
     val url: String,
     val sizeBytes: Long,
     val minRamGb: Float,
-    val tier: DeviceHardware.Tier
+    val tier: DeviceHardware.Tier,
+    /** false = nunca escolhido sozinho (só se a pessoa baixar), por ser pesado demais */
+    val autoPick: Boolean = true
 ) {
     QWEN3_17B(
         "Qwen 3 1.7B (leve)",
@@ -41,6 +43,12 @@ enum class LocalModel(
         "gemma-4-E4B-it.litertlm",
         "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
         3_486_040_064L, 10f, DeviceHardware.Tier.HIGH
+    ),
+    GEMMA4_12B(
+        "Gemma 4 12B (Super Inteligente)",
+        "gemma-4-12B-it.litertlm",
+        "https://huggingface.co/litert-community/gemma-4-12B-it-litert-lm/resolve/main/gemma-4-12B-it.litertlm",
+        6_883_278_368L, 11f, DeviceHardware.Tier.HIGH, autoPick = false
     );
 
     fun file(context: Context) = File(LocalModels.dir(context), fileName)
@@ -67,7 +75,7 @@ object LocalModels {
      * Se já houver um instalado que caiba, ele vem primeiro (sem baixar nada).
      */
     fun recommended(hw: DeviceHardware): LocalModel =
-        LocalModel.entries.filter { it.minRamGb <= hw.totalRamGb && it.tier.ordinal <= hw.tier.ordinal }
+        LocalModel.entries.filter { it.autoPick && it.minRamGb <= hw.totalRamGb && it.tier.ordinal <= hw.tier.ordinal }
             .maxByOrNull { it.sizeBytes } ?: LocalModel.QWEN3_17B
 
     fun bestInstalled(context: Context, hw: DeviceHardware): LocalModel? =
