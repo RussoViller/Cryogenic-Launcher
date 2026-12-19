@@ -76,9 +76,21 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     @Volatile var talking = false
     /** Abertura da boca vinda da voz (0..1); -1 = desconhecida (a boca anima sozinha). */
     @Volatile var mouthLevel: () -> Float = { 0f }
-    /** Arrastar com o dedo gira a personagem (volta sozinha). */
-    @Volatile var dragYaw = 0f
+    /** Arrastar com o dedo gira a personagem livremente (360°, com embalo ao soltar). */
+    private var yaw = 0f
+    private var yawVel = 0f
+    private val pendingDrag = java.util.concurrent.atomic.AtomicReference(0f)
+    @Volatile var dragging = false
+    fun dragBy(dx: Float) { pendingDrag.getAndUpdate { it + dx } }
     private val poked = AtomicBoolean(false)
+    /** toque na tela (pixels da view): o quadro decide se foi na cabeça, no corpo ou fora dela */
+    private val pendingTap = java.util.concurrent.atomic.AtomicReference<FloatArray?>(null)
+    fun tap(x: Float, y: Float) { pendingTap.set(floatArrayOf(x, y)) }
+    @Volatile var onHeadTouch: (() -> Unit)? = null
+    private var headSayAt = -1f
+    private var vpW = 1
+    private var vpH = 1
+    private val hitBones = HashMap<String, Int>()
 
     // ---------------- animações ----------------
     private val anims = HashMap<String, Int>()
@@ -174,6 +186,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             }
             override fun onResized(width: Int, height: Int) {
                 view.viewport = Viewport(0, 0, width, height)
+                vpW = max(1, width); vpH = max(1, height)
                 camera.setProjection(28.0, width.toDouble() / max(1, height), 0.05, 50.0, Camera.Fov.VERTICAL)
             }
         }
@@ -217,6 +230,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         faceEntities.forEach { (k, e) -> if (k != "e0m0") scene.remove(e) }
         faceKey = "e0m0"
         Logger.info(tag, "Face expressions: ${faceEntities.keys}")
+        for (n in listOf("Head", "Hips", "Spine02", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm",
+                "LeftHand", "RightHand", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")) {
+            ch.getFirstEntityByName(n).takeIf { it != 0 }?.let { hitBones[n] = it }
+        }
         joints = runCatching { if (ch.instance.skinCount > 0) ch.instance.getJointsAt(0) else IntArray(0) }.getOrDefault(IntArray(0))
         //cabelo: ossos com mola
         val tm = engine.transformManager
@@ -285,6 +302,51 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             renderer.render(view)
             renderer.endFrame()
         }
+    }
+
+    /** posição na tela (pixels) de um ponto do mundo; null se estiver atrás da câmera */
+    private fun toScreen(p: DoubleArray, view: DoubleArray, proj: DoubleArray): FloatArray? {
+        fun mul(m: DoubleArray, v: DoubleArray) = DoubleArray(4) { r -> m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r] * v[3] }
+        val c = mul(proj, mul(view, doubleArrayOf(p[0], p[1], p[2], 1.0)))
+        if (c[3] <= 1e-6) return null
+        return floatArrayOf(((c[0] / c[3] * 0.5 + 0.5) * vpW).toFloat(), ((0.5 - c[1] / c[3] * 0.5) * vpH).toFloat())
+    }
+
+    private fun boneWorld(name: String): DoubleArray? {
+        val e = hitBones[name] ?: return null
+        val tm = engine.transformManager
+        val w = FloatArray(16); tm.getWorldTransform(tm.getInstance(e), w)
+        return doubleArrayOf(w[12].toDouble(), w[13].toDouble(), w[14].toDouble())
+    }
+
+    /**
+     * 0 = fora dela, 1 = corpo (do pescoço até o meio das coxas, com as mangas), 2 = cabeça (com o cabelo).
+     * Usa a posição real dos ossos no quadro atual, então funciona com ela girada, pulando etc.
+     */
+    private fun hitTest(x: Float, y: Float): Int {
+        val view = DoubleArray(16).also { camera.getViewMatrix(it) }
+        val proj = DoubleArray(16).also { camera.getProjectionMatrix(it) }
+        val head = boneWorld("Head") ?: return 0
+        val hc = doubleArrayOf(head[0], head[1] + 0.14, head[2])
+        val c = toScreen(hc, view, proj) ?: return 0
+        val up = toScreen(doubleArrayOf(hc[0], hc[1] + 0.17, hc[2]), view, proj) ?: return 0
+        val rad = kotlin.math.abs(c[1] - up[1])
+        val dxh = x - c[0]; val dyh = y - c[1]
+        if (dxh * dxh + dyh * dyh <= rad * rad) return 2
+        //corpo: caixa em volta dos ossos do tronco, braços e metade de cima das coxas
+        val pts = ArrayList<FloatArray>()
+        fun add(p: DoubleArray?) { p?.let { toScreen(it, view, proj) }?.let { pts += it } }
+        for (n in listOf("Spine02", "Hips", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand")) add(boneWorld(n))
+        for (sd in listOf("Left", "Right")) {
+            val a = boneWorld(sd + "UpLeg"); val b = boneWorld(sd + "Leg")
+            if (a != null && b != null) add(DoubleArray(3) { k -> a[k] * 0.5 + b[k] * 0.5 })
+        }
+        val neck = toScreen(head, view, proj) ?: return 0
+        if (pts.isEmpty()) return 0
+        val m = rad * 0.45f
+        val minX = pts.minOf { it[0] } - m; val maxX = pts.maxOf { it[0] } + m
+        val minY = min(neck[1], pts.minOf { it[1] }); val maxY = pts.maxOf { it[1] } + m * 0.3f
+        return if (x in minX..maxX && y in minY..maxY) 1 else 0
     }
 
     private val bm = FloatArray(16)
@@ -416,7 +478,15 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 sofaAlpha = 0f
                 val curName = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
                 val wantLook = lookRequest.getAndSet(false)
+                val tapAt = pendingTap.getAndSet(null)
+                val hit = tapAt?.let { hitTest(it[0], it[1]) } ?: 0
+                if (hit == 1) poked.set(true)
                 when {
+                    hit == 2 && curName != "head_touch" && curName != "jump" && anims.containsKey("head_touch") -> {
+                        //tocou na cabeça: olha pra cima procurando o que foi
+                        play("head_touch", t, 0.45f, false); headSayAt = t + 0.45f
+                    }
+                    curName == "head_touch" -> if (curDone(t, 0.45f)) play(if (talking) pickTalk("") else "idle", t, 0.7f, true)
                     poked.getAndSet(false) && curName != "jump" -> {
                         //mistura longa: o pulo começa com um instantinho parado, então vem macio de qualquer movimento (falando, olhando...)
                         play("jump", t, 0.5f, false); happyFrom = t + 0.2f; happyUntil = t + dur(anims["jump"] ?: 0)
@@ -437,13 +507,33 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 }
             }
         }
-        if (phase != Phase.LIVE) poked.set(false)
+        if (phase != Phase.LIVE) { poked.set(false); pendingTap.set(null) }
+        if (headSayAt in 0f..t) {
+            headSayAt = -1f
+            onHeadTouch?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
+        }
 
-        // ---------- corpo inteiro: arrastar gira em volta dela ----------
+        // ---------- corpo inteiro: arrastar gira em volta dela, livre (só de pé) ----------
+        val d = pendingDrag.getAndSet(0f) * 0.4f
+        if (phase == Phase.LIVE) {
+            if (d != 0f) {
+                yaw += d
+                if (dt > 0f) yawVel += (d / dt - yawVel) * 0.5f
+            } else if (!dragging) {
+                //soltou: continua girando um pouquinho e para macio
+                yaw += yawVel * dt
+                yawVel *= exp(-4.5f * dt)
+            } else yawVel *= exp(-12f * dt)
+        } else {
+            //sentada no sofá ou acenando: volta de frente pelo caminho mais curto
+            yawVel = 0f
+            yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f
+            yaw *= exp(-4f * dt)
+        }
+        if (yaw > 3600f || yaw < -3600f) yaw %= 360f
         val m = FloatArray(16)
-        yawAround(m, dragYaw, STAND_Z)
+        yawAround(m, yaw, STAND_Z)
         tm.setTransform(tm.getInstance(ch.root), m)
-        dragYaw *= exp(-3.5f * dt)
 
         // ---------- esqueleto ----------
         val a = ch.instance.animator

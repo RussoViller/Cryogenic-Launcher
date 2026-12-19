@@ -203,13 +203,17 @@ private fun Stage(modifier: Modifier) {
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(Unit) {
-                        detectHorizontalDragGestures { _, dx -> renderer?.let { it.dragYaw = (it.dragYaw + dx * 0.35f).coerceIn(-70f, 70f) } }
+                        detectHorizontalDragGestures(
+                            onDragStart = { renderer?.dragging = true; AssistantBrain.touch() },
+                            onDragEnd = { renderer?.dragging = false },
+                            onDragCancel = { renderer?.dragging = false }
+                        ) { _, dx -> renderer?.dragBy(dx) }
                     }
                     .pointerInput(Unit) {
-                        //tocar nela (meio do palco): pulinhos felizes
+                        //tocar no corpo dela: pulinhos felizes; na cabeça: olha pra cima
                         detectTapGestures { pos ->
                             AssistantBrain.touch()
-                            if (pos.x in size.width * 0.28f..size.width * 0.72f && pos.y > size.height * 0.08f) renderer?.poke()
+                            renderer?.tap(pos.x, pos.y)
                         }
                     },
                 factory = { ctx ->
@@ -218,6 +222,7 @@ private fun Stage(modifier: Modifier) {
                         try {
                             renderer = CompanionRenderer(ctx).also { r ->
                                 r.onGreeting = { AssistantBrain.greet() }
+                                r.onHeadTouch = { AssistantBrain.headTouched() }
                                 r.mouthLevel = { AssistantBrain.voiceLevel() }
                                 r.attach(this)
                             }

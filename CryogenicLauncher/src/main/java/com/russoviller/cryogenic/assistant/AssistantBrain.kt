@@ -326,6 +326,13 @@ object AssistantBrain {
         speak(pick)
     }
     private var lastRemark: String? = null
+
+    /** tocaram na cabeça dela */
+    fun headTouched() {
+        touch()
+        if (!initialized || !voiceOn || busy || speaking) return
+        speak(if (HyokaVoice.isPortuguese(app)) "Humm, eu senti algo tocando na minha cabeça." else "Hmm, I felt something touching my head.")
+    }
     /**
      * Corta a resposta que está chegando em pedaços falados. A voz começa ~1,2 s depois de a
      * mensagem começar a ser escrita: o 1º pedaço sai cedo, descontando o tempo que a voz leva
