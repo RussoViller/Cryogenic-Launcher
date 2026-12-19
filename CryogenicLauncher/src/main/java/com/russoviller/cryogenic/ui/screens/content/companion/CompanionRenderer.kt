@@ -26,6 +26,7 @@ import com.russoviller.cryogenic.utils.logging.Logger
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.PI
 import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.exp
@@ -96,6 +97,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var fadeDur = 0f
     private var nextLook = 0f
     private var happyUntil = -1f
+    private var happyFrom = 0f
     private var greeted = false
 
     // ---------------- rosto ----------------
@@ -114,8 +116,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
      */
     private class Strand(
         val entity: Int, val length: Float, val rest: FloatArray, val parent: Int,
-        val pull: Float, val damp: Float, val maxAngle: Float, val collide: Boolean
+        val pull: Float, val damp: Float, val maxAngle: Float, val collide: Boolean, val sway: Float = 0f
     ) {
+        val phase = Random.nextFloat() * 6.28f
         val tip = FloatArray(3); val prevTip = FloatArray(3); var init = false
     }
     private val strands = ArrayList<Strand>()
@@ -209,11 +212,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val tm = engine.transformManager
         headEntity = ch.getFirstEntityByName("Head")
         //cabelo solto (balança bem quando ela pula ou vira a cabeça)
-        for ((name, len) in listOf("HairB" to 0.30f, "HairL" to 0.22f, "HairR" to 0.22f)) {
+        for ((name, len) in listOf("HairB" to 0.34f, "HairL" to 0.26f, "HairR" to 0.26f)) {
             val e = ch.getFirstEntityByName(name)
             if (e == 0 || headEntity == 0) continue
             val m = FloatArray(16); tm.getTransform(tm.getInstance(e), m)
-            strands += Strand(e, len, m, headEntity, pull = 3.6f, damp = 2.4f, maxAngle = 0.8f, collide = false)
+            strands += Strand(e, len, m, headEntity, pull = 2.1f, damp = 1.5f, maxAngle = 0.95f, collide = false, sway = 0.11f)
         }
         //abas compridas da roupa: penduradas no quadril, com gravidade, e deitam no assento do sofá
         val hips = ch.getFirstEntityByName("Hips")
@@ -340,7 +343,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 val wantLook = lookRequest.getAndSet(false)
                 when {
                     poked.getAndSet(false) && curName != "jump" -> {
-                        play("jump", t, 0.3f, false); happyUntil = t + dur(anims["jump"] ?: 0)
+                        //mistura longa: o pulo começa com um instantinho parado, então vem macio de qualquer movimento (falando, olhando...)
+                        play("jump", t, 0.5f, false); happyFrom = t + 0.2f; happyUntil = t + dur(anims["jump"] ?: 0)
                     }
                     curName == "jump" -> if (curDone(t, 0.4f)) play(if (talking) pickTalk("") else "idle", t, 0.65f, true)
                     //falando: troca de gesto no fim de cada laço (nunca o mesmo duas vezes seguidas)
@@ -406,9 +410,14 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             val synth = lv < 0f || t - lastVoiceLevel > 1.0f
             target = if (synth) (0.5f + 0.5f * sin(t * 12.5f) * sin(t * 4.7f + 1.3f)).coerceIn(0f, 1f) else lv
         } else lastVoiceLevel = t
+        //no sofá: quando ela inclina a cabeça pra tela, abre e fecha a boquinha uma vez
+        if (phase == Phase.LOOK) {
+            val u = ((t - phaseStart) - 1.55f) / 0.9f
+            if (u in 0f..1f) target = max(target, 0.75f * sin(u * PI.toFloat()))
+        }
         mouth += (target - mouth) * (1f - exp(-dt * 22f))
         val key = when {
-            t < happyUntil -> "happy"
+            t in happyFrom..happyUntil -> "happy"
             else -> "e${if (eyesClosed) 1 else 0}m${when { mouth < 0.16f -> 0; mouth < 0.48f -> 1; else -> 2 }}"
         }
         if (key != faceKey) {
@@ -463,14 +472,16 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             val vy = (s.tip[1] - s.prevTip[1]) * damp
             val vz = (s.tip[2] - s.prevTip[2]) * damp
             s.tip.copyInto(s.prevTip)
-            val breeze = 0.04f * sin(t * 1.3f + L * 10f)
-            s.tip[0] += vx + breeze * dt * dt
+            s.tip[0] += vx
             s.tip[1] += vy - 9.8f * dt * dt
             s.tip[2] += vz
-            //volta para o formato do penteado
-            s.tip[0] += (px + cx * L - s.tip[0]) * pull
+            //volta para o formato do penteado, com um balanço leve e contínuo (brisa) no cabelo
+            val ph = s.phase
+            val sx = s.sway * (sin(t * 1.15f + ph) + 0.35f * sin(t * 2.7f + ph * 1.7f))
+            val sz = s.sway * 0.6f * sin(t * 0.85f + ph * 2.3f)
+            s.tip[0] += (px + (cx + sx) * L - s.tip[0]) * pull
             s.tip[1] += (py + cy * L - s.tip[1]) * pull
-            s.tip[2] += (pz + cz * L - s.tip[2]) * pull
+            s.tip[2] += (pz + (cz + sz) * L - s.tip[2]) * pull
             //assento e encosto do sofá: a aba deita em cima em vez de atravessar
             if (s.collide && onSofa) collideSofa(s.tip)
             //comprimento fixo
