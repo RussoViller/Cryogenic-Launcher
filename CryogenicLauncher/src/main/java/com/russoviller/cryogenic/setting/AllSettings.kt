@@ -759,6 +759,9 @@ object AllSettings : SettingsRegistry() {
     /** Multiplayer Terracotta ativado */
     val enableTerracotta = boolSetting("enableTerracotta", false)
 
+    /** Cartão principal (16:9) da tela inicial só com o wallpaper (2 toques alternam; fica salvo). */
+    val cryoHeroInfoHidden = boolSetting("cryoHeroInfoHidden", false)
+
     /** Multiplayer Terracotta: usar servidores (nós EasyTier) próprios */
     val enableTerracottaNodes = boolSetting("enableTerracottaNodes", false)
 

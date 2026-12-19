@@ -300,6 +300,8 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            //limpa a conversa inteira
+            RoundIcon(R.drawable.ic_delete_outlined) { AssistantBrain.clearChat() }
             RoundIcon(if (AssistantBrain.voiceOn) R.drawable.ic_cryo_volume_on else R.drawable.ic_cryo_volume_off) {
                 AssistantBrain.changeVoice(!AssistantBrain.voiceOn)
             }

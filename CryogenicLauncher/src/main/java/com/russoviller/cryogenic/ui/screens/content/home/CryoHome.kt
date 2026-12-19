@@ -758,10 +758,26 @@ private fun HeroCard(
     if (showWallpaper) {
         HeroWallpaperDialog(onDismiss = { showWallpaper = false })
     }
+    //2 toques no cartão: some com as informações (fica só o wallpaper e o botão de trocar) e volta com mais 2
+    val infoHidden = com.russoviller.cryogenic.setting.AllSettings.cryoHeroInfoHidden.state
     Box(
-        modifier = modifier.cryoGlass(shape = RoundedCornerShape(22.dp), cornerRadius = 22.dp)
+        modifier = modifier
+            .cryoGlass(shape = RoundedCornerShape(22.dp), cornerRadius = 22.dp)
+            .pointerInput(Unit) {
+                detectTapGestures(onDoubleTap = {
+                    val s = com.russoviller.cryogenic.setting.AllSettings.cryoHeroInfoHidden
+                    s.save(!s.getValue())
+                })
+            }
     ) {
         HeroBackdrop(modifier = Modifier.fillMaxSize())
+        androidx.compose.animation.AnimatedVisibility(
+            visible = !infoHidden,
+            modifier = Modifier.fillMaxSize(),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180))
+        ) {
+        Box(Modifier.fillMaxSize()) {
         //Modo Descanso: olho meio transparente no canto do cartão (no modo descanso a saída fica na barra de cima)
         if (!com.russoviller.cryogenic.ui.components.CryoIdleMode.active) {
             val idleLabel = stringResource(R.string.cryo_idle_enter)
@@ -844,6 +860,17 @@ private fun HeroCard(
                 }
                 RoundIconButton(R.drawable.ic_image_filled, onClick = { showWallpaper = true })
             }
+        }
+        }
+        }
+        //informações escondidas: só o botão de trocar o wallpaper, no canto de baixo à esquerda
+        androidx.compose.animation.AnimatedVisibility(
+            visible = infoHidden,
+            modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180))
+        ) {
+            RoundIconButton(R.drawable.ic_image_filled, onClick = { showWallpaper = true })
         }
     }
 }

@@ -229,7 +229,7 @@ object AssistantBrain {
 
     fun stop() { providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
 
-    fun clearChat() { stop(); messages.clear() }
+    fun clearChat() { stop(); messages.clear(); lastError = null }
 
     private suspend fun offerDownloadIfPossible() {
         val hw = hardware ?: return
@@ -315,10 +315,9 @@ object AssistantBrain {
         if (initialized && voiceOn) voice.prepare(greeting())
     }
 
-    /** Ela se apresenta quando levanta a mão (uma vez por visita à sala): texto e voz juntos. */
+    /** Ela se apresenta (só com a voz) quando levanta a mão, uma vez por visita à sala; a fala não entra no chat. */
     fun greet() {
         val hello = greeting()
-        if (messages.lastOrNull()?.text != hello) messages += AiMessage(AiMessage.Role.ASSISTANT, hello)
         if (voiceOn) voice.speakPrepared(hello)
         //depois da apresentação: 1º a IA ideal para o aparelho; depois a dica da voz da nuvem
         if (!setupTipsShown) {
@@ -374,6 +373,8 @@ object AssistantBrain {
     /** Ao sair da tela: para tudo e libera o modelo carregado (a conversa continua guardada). */
     fun onScreenClosed() {
         stop()
+        //sair da sala zera a conversa: na próxima visita o chat começa limpo
+        messages.clear()
         scope.launch { runCatching { onDevice.releaseSafely() } }
         voice.release()
     }
