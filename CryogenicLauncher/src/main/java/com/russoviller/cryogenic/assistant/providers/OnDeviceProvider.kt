@@ -40,6 +40,8 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
     private var engine: Engine? = null
     private var loadedModel: LocalModel? = null
     @Volatile private var conversation: Conversation? = null
+    /** o Engine atual já respondeu alguma conversa (ver LocalModel.freshEngine) */
+    private var engineUsed = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val worker = Dispatchers.IO.limitedParallelism(1)
@@ -64,7 +66,8 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
     }
 
     private fun ensureEngine(model: LocalModel): Engine {
-        engine?.let { if (loadedModel == model) return it }
+        engine?.let { if (loadedModel == model && !(model.freshEngine && engineUsed)) return it }
+        engineUsed = false
         release()
         Logger.info("OnDeviceAI", "Loading ${model.fileName} (${hw.summary()})")
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
@@ -102,6 +105,7 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
                 )
             )
             conversation = conv
+            engineUsed = true
             try {
                 val sb = StringBuilder()
                 conv.sendMessageAsync(last.text).collect { msg ->

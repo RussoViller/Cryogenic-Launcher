@@ -649,6 +649,12 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                             "${m.sizeBytes / 1_000_000} MB · ${m.ramLabel}+ GB RAM" + if (m == recommended) " · " + stringResource(R.string.cryo_companion_recommended) else "",
                             color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall
                         )
+                        m.note?.let {
+                            Text(
+                                if (HyokaVoice.isPortuguese(LocalContext.current)) it else "Recommended for phones with 16GB+",
+                                color = Color(0xFFFFC46B), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall
+                            )
+                        }
                     }
                     if (isInstalled) {
                         CryoTonalButton(onClick = { AssistantBrain.selectLocal(m) }) { Text(stringResource(R.string.cryo_companion_use)) }

@@ -265,16 +265,6 @@ fun CryoLaunchCutscene(
                     topLeft = Offset(w * (1f - bar), h - 2.dp.toPx()),
                     size = Size(w * bar, 2.dp.toPx())
                 )
-                val m = 12.dp.toPx()
-                val l = 26.dp.toPx() * bar
-                val st = 2.dp.toPx()
-                for ((cx, cy, dx, dy) in listOf(
-                    listOf(m, m, 1f, 1f), listOf(w - m, m, -1f, 1f),
-                    listOf(m, h - m, 1f, -1f), listOf(w - m, h - m, -1f, -1f)
-                )) {
-                    drawLine(ice.copy(alpha = 0.8f * bg), Offset(cx, cy), Offset(cx + dx * l, cy), st)
-                    drawLine(ice.copy(alpha = 0.8f * bg), Offset(cx, cy), Offset(cx, cy + dy * l), st)
-                }
             }
 
             Row(

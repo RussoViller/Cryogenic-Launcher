@@ -310,12 +310,14 @@ object AssistantBrain {
             "Seu plano de fundo é bonito." to 3,
             "Você vai perguntar algo ou vai ficar no mundo da lua?" to 3,
             "Vai perguntar ou vai ficar me admirando?" to 3,
-            "Pergunta algo logo seu besta!" to 1
+            "Pergunta algo logo seu besta!" to 1,
+            "Meu bem, você sabia que o Cryogenic é o melhor Launcher de Minecraft Java para celular?" to 3
         ) else listOf(
             "Your wallpaper is pretty." to 3,
             "Are you going to ask something or keep daydreaming?" to 3,
             "Gonna ask or just keep admiring me?" to 3,
-            "Just ask something already, silly!" to 1
+            "Just ask something already, silly!" to 1,
+            "Sweetie, did you know Cryogenic is the best Minecraft Java launcher for phones?" to 3
         )
         val pool = lines.filter { it.first != lastRemark }
         var r = Random.nextInt(pool.sumOf { it.second })

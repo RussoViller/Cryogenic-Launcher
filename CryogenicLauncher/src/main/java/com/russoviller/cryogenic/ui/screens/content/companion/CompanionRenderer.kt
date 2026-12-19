@@ -95,6 +95,15 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var prevTime0 = 0f
     private var fadeStart = 0f
     private var fadeDur = 0f
+    /**
+     * Pose "congelada" do esqueleto no instante em que um movimento novo começou no meio de outra mistura.
+     * O Filament só mistura duas animações; trocar de novo no meio de uma mistura jogava fora a mistura
+     * e o corpo dava um salto (o "corte seco" dos primeiros pulos). Agora o movimento novo sai suave dessa pose.
+     */
+    private var joints = IntArray(0)
+    private var snap: Array<FloatArray>? = null
+    private var snapStart = 0f
+    private var snapDur = 0f
     private var nextLook = 0f
     private var happyUntil = -1f
     private var happyFrom = 0f
@@ -208,6 +217,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         faceEntities.forEach { (k, e) -> if (k != "e0m0") scene.remove(e) }
         faceKey = "e0m0"
         Logger.info(tag, "Face expressions: ${faceEntities.keys}")
+        joints = runCatching { if (ch.instance.skinCount > 0) ch.instance.getJointsAt(0) else IntArray(0) }.getOrDefault(IntArray(0))
         //cabelo: ossos com mola
         val tm = engine.transformManager
         headEntity = ch.getFirstEntityByName("Head")
@@ -277,13 +287,78 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         }
     }
 
+    private val bm = FloatArray(16)
+    /** mistura a pose guardada (w=0) com a pose atual da animação (w=1): posição, rotação (quaternion) e escala */
+    private fun blendFromSnapshot(sp: Array<FloatArray>, w: Float) {
+        val tm = engine.transformManager
+        for (k in joints.indices) {
+            val inst = tm.getInstance(joints[k])
+            tm.getTransform(inst, bm)
+            val s0 = sp[k]
+            val qa = quatOf(s0); val qb = quatOf(bm)
+            val dot = qa[0] * qb[0] + qa[1] * qb[1] + qa[2] * qb[2] + qa[3] * qb[3]
+            val sign = if (dot < 0f) -1f else 1f
+            val q = FloatArray(4) { j -> qa[j] * (1f - w) + qb[j] * sign * w }
+            val n = sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]).coerceAtLeast(1e-6f)
+            for (j in 0..3) q[j] /= n
+            val sa = colLen(s0); val sb = colLen(bm)
+            val sc = FloatArray(3) { j -> sa[j] * (1f - w) + sb[j] * w }
+            val x = q[0]; val y = q[1]; val z = q[2]; val ww = q[3]
+            val out = FloatArray(16)
+            out[0] = (1 - 2 * (y * y + z * z)) * sc[0]; out[1] = (2 * (x * y + z * ww)) * sc[0]; out[2] = (2 * (x * z - y * ww)) * sc[0]
+            out[4] = (2 * (x * y - z * ww)) * sc[1]; out[5] = (1 - 2 * (x * x + z * z)) * sc[1]; out[6] = (2 * (y * z + x * ww)) * sc[1]
+            out[8] = (2 * (x * z + y * ww)) * sc[2]; out[9] = (2 * (y * z - x * ww)) * sc[2]; out[10] = (1 - 2 * (x * x + y * y)) * sc[2]
+            out[12] = s0[12] * (1f - w) + bm[12] * w
+            out[13] = s0[13] * (1f - w) + bm[13] * w
+            out[14] = s0[14] * (1f - w) + bm[14] * w
+            out[15] = 1f
+            tm.setTransform(inst, out)
+        }
+    }
+
+    private fun colLen(m: FloatArray) = FloatArray(3) { c ->
+        sqrt(m[c * 4] * m[c * 4] + m[c * 4 + 1] * m[c * 4 + 1] + m[c * 4 + 2] * m[c * 4 + 2]).coerceAtLeast(1e-6f)
+    }
+
+    /** quaternion (x, y, z, w) da parte de rotação de uma matriz coluna-maior (tirando a escala) */
+    private fun quatOf(m: FloatArray): FloatArray {
+        val s = colLen(m)
+        val m00 = m[0] / s[0]; val m10 = m[1] / s[0]; val m20 = m[2] / s[0]
+        val m01 = m[4] / s[1]; val m11 = m[5] / s[1]; val m21 = m[6] / s[1]
+        val m02 = m[8] / s[2]; val m12 = m[9] / s[2]; val m22 = m[10] / s[2]
+        val tr = m00 + m11 + m22
+        return if (tr > 0f) {
+            val r = sqrt(tr + 1f) * 2f
+            floatArrayOf((m21 - m12) / r, (m02 - m20) / r, (m10 - m01) / r, 0.25f * r)
+        } else if (m00 > m11 && m00 > m22) {
+            val r = sqrt(1f + m00 - m11 - m22) * 2f
+            floatArrayOf(0.25f * r, (m01 + m10) / r, (m02 + m20) / r, (m21 - m12) / r)
+        } else if (m11 > m22) {
+            val r = sqrt(1f + m11 - m00 - m22) * 2f
+            floatArrayOf((m01 + m10) / r, 0.25f * r, (m12 + m21) / r, (m02 - m20) / r)
+        } else {
+            val r = sqrt(1f + m22 - m00 - m11) * 2f
+            floatArrayOf((m02 + m20) / r, (m12 + m21) / r, 0.25f * r, (m10 - m01) / r)
+        }
+    }
+
     private fun ease(x: Float): Float { val c = x.coerceIn(0f, 1f); return c * c * (3 - 2 * c) }
     private fun dur(i: Int): Float = character?.instance?.animator?.getAnimationDuration(i) ?: 0f
 
     private fun play(name: String, now: Float, fade: Float, loop: Boolean) {
         val i = anims[name] ?: return
         if (i == cur) return
-        if (cur >= 0) { prev = cur; prevLoop = curLoop; prevTime0 = animTime(cur, now - curStart, curLoop) }
+        val blending = (prev >= 0 && fadeDur > 0f && now - fadeStart < fadeDur) || (snap != null && now - snapStart < snapDur)
+        if (cur >= 0 && blending && joints.isNotEmpty()) {
+            //no meio de uma mistura: guarda a pose exata que está na tela e sai dela
+            val tm = engine.transformManager
+            snap = Array(joints.size) { k -> FloatArray(16).also { tm.getTransform(tm.getInstance(joints[k]), it) } }
+            snapStart = now; snapDur = max(fade, 0.35f)
+            prev = -1
+        } else if (cur >= 0) {
+            snap = null
+            prev = cur; prevLoop = curLoop; prevTime0 = animTime(cur, now - curStart, curLoop)
+        }
         cur = i; curStart = now; curLoop = loop
         fadeStart = now; fadeDur = fade
     }
@@ -376,6 +451,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             a.applyAnimation(cur, animTime(cur, t - curStart, curLoop))
             if (prev >= 0 && fadeDur > 0f && t - fadeStart < fadeDur) {
                 a.applyCrossFade(prev, animTime(prev, prevTime0 + (t - fadeStart), prevLoop), ease((t - fadeStart) / fadeDur))
+            }
+            snap?.let { sp ->
+                val u = (t - snapStart) / snapDur
+                if (u >= 1f) snap = null else blendFromSnapshot(sp, ease(u))
             }
         }
         updateHair(t, dt, sofaAlpha > 0.02f)

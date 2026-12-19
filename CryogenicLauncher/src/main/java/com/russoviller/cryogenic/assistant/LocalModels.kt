@@ -26,10 +26,17 @@ enum class LocalModel(
     /** false = nunca escolhido sozinho (só se a pessoa baixar), por ser pesado demais */
     val autoPick: Boolean = true,
     /** RAM "de caixa" mostrada na tela (o Android informa menos que o anunciado: 12 GB aparecem como ~10,5-11) */
-    val ramLabel: Int = minRamGb.toInt()
+    val ramLabel: Int = minRamGb.toInt(),
+    /** aviso extra mostrado embaixo do modelo (null = nenhum) */
+    val note: String? = null,
+    /**
+     * true = abre o modelo de novo a cada resposta. O Qwen 3.5 guarda um estado interno (atenção linear) que o
+     * LiteRT-LM não zera ao abrir outra conversa no mesmo Engine, e aí ele responde errado a partir da 2ª mensagem.
+     */
+    val freshEngine: Boolean = false
 ) {
     QWEN3_17B(
-        "Qwen 3 1.7B (leve)",
+        "Qwen 3 1.7B (Leve)",
         "Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
         "https://huggingface.co/litert-community/Qwen3-1.7B/resolve/main/Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
         977_184_032L, 4f, DeviceHardware.Tier.LOW
@@ -41,16 +48,23 @@ enum class LocalModel(
         2_481_831_936L, 6f, DeviceHardware.Tier.MID
     ),
     GEMMA4_E4B(
-        "Gemma 4 E4B (a mais inteligente)",
+        "Gemma 4 E4B (Inteligente)",
         "gemma-4-E4B-it.litertlm",
         "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
         3_486_040_064L, 10f, DeviceHardware.Tier.HIGH
+    ),
+    QWEN35_4B(
+        "Qwen 3.5 4B (Ainda mais Inteligente)",
+        "Qwen3.5-4B_int8.litertlm",
+        "https://huggingface.co/litert-community/Qwen3.5-4B/resolve/main/Qwen3.5-4B_int8.litertlm",
+        4_418_863_104L, 9.5f, DeviceHardware.Tier.HIGH, autoPick = false, ramLabel = 12, freshEngine = true
     ),
     GEMMA4_12B(
         "Gemma 4 12B (Super Inteligente)",
         "gemma-4-12B-it.litertlm",
         "https://huggingface.co/litert-community/gemma-4-12B-it-litert-lm/resolve/main/gemma-4-12B-it.litertlm",
-        6_883_278_368L, 9.5f, DeviceHardware.Tier.HIGH, autoPick = false, ramLabel = 12
+        6_883_278_368L, 9.5f, DeviceHardware.Tier.HIGH, autoPick = false, ramLabel = 12,
+        note = "Recomendado para celulares com 16GB+"
     );
 
     fun file(context: Context) = File(LocalModels.dir(context), fileName)
