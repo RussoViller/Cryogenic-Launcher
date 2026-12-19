@@ -108,7 +108,14 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var lastVoiceLevel = 0f
 
     // ---------------- cabelo (molas) ----------------
-    private class Strand(val entity: Int, val length: Float, val rest: FloatArray) {
+    /**
+     * Uma "ponta" com física presa a um osso pai: mechas do cabelo (na cabeça) e abas da roupa (no quadril).
+     * [pull] = quão rápido volta ao formato, [damp] = quanto perde de velocidade, [maxAngle] = balanço máximo.
+     */
+    private class Strand(
+        val entity: Int, val length: Float, val rest: FloatArray, val parent: Int,
+        val pull: Float, val damp: Float, val maxAngle: Float, val collide: Boolean
+    ) {
         val tip = FloatArray(3); val prevTip = FloatArray(3); var init = false
     }
     private val strands = ArrayList<Strand>()
@@ -117,6 +124,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     companion object {
         /** Onde ela fica em pé (na frente do sofá), em metros. */
         private const val STAND_Z = 0.34f
+        /** Altura do assento e frente do encosto do sofá (metros), para as abas da roupa. */
+        private const val SEAT_Y = 0.47f
+        private const val BACK_Z = -0.12f
         private val FACE_KEYS = listOf("e0m0", "e0m1", "e0m2", "e1m0", "e1m1", "e1m2", "happy")
     }
 
@@ -198,11 +208,20 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         //cabelo: ossos com mola
         val tm = engine.transformManager
         headEntity = ch.getFirstEntityByName("Head")
+        //cabelo solto (balança bem quando ela pula ou vira a cabeça)
         for ((name, len) in listOf("HairB" to 0.30f, "HairL" to 0.22f, "HairR" to 0.22f)) {
             val e = ch.getFirstEntityByName(name)
             if (e == 0 || headEntity == 0) continue
             val m = FloatArray(16); tm.getTransform(tm.getInstance(e), m)
-            strands += Strand(e, len, m)
+            strands += Strand(e, len, m, headEntity, pull = 3.6f, damp = 2.4f, maxAngle = 0.8f, collide = false)
+        }
+        //abas compridas da roupa: penduradas no quadril, com gravidade, e deitam no assento do sofá
+        val hips = ch.getFirstEntityByName("Hips")
+        for ((name, len) in listOf("TailL" to 0.30f, "TailR" to 0.30f, "TailB" to 0.22f)) {
+            val e = ch.getFirstEntityByName(name)
+            if (e == 0 || hips == 0) continue
+            val m = FloatArray(16); tm.getTransform(tm.getInstance(e), m)
+            strands += Strand(e, len, m, hips, pull = 2.4f, damp = 3.0f, maxAngle = 1.45f, collide = true)
         }
         camera.lookAt(0.0, 0.98, 4.2, 0.0, 0.80, 0.25, 0.0, 1.0, 0.0)
     }
@@ -353,7 +372,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 a.applyCrossFade(prev, animTime(prev, prevTime0 + (t - fadeStart), prevLoop), ease((t - fadeStart) / fadeDur))
             }
         }
-        updateHair(t, dt)
+        updateHair(t, dt, sofaAlpha > 0.02f)
         a.updateBoneMatrices()
 
         updateFace(t, dt)
@@ -403,20 +422,24 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     // cabelo: cada mecha é uma "ponta" com inércia e gravidade presa ao osso da cabeça
 
     private val hw = FloatArray(16)
-    private fun updateHair(t: Float, dt: Float) {
+    private fun updateHair(t: Float, dt: Float, onSofa: Boolean) {
         if (strands.isEmpty()) return
         val tm = engine.transformManager
-        tm.getWorldTransform(tm.getInstance(headEntity), hw)
-        //rotação da cabeça (sem a escala do armature)
         val hr = FloatArray(9)
-        for (c in 0..2) {
-            val l = sqrt(hw[c * 4] * hw[c * 4] + hw[c * 4 + 1] * hw[c * 4 + 1] + hw[c * 4 + 2] * hw[c * 4 + 2]).coerceAtLeast(1e-6f)
-            hr[c * 3] = hw[c * 4] / l; hr[c * 3 + 1] = hw[c * 4 + 1] / l; hr[c * 3 + 2] = hw[c * 4 + 2] / l
-        }
-        val damp = exp(-dt * 4.5f)
-        val pull = 1f - exp(-dt * 7f)
-        val maxAngle = 0.5f
+        var parentNow = -1
         for (s in strands) {
+            if (s.parent != parentNow) {
+                parentNow = s.parent
+                tm.getWorldTransform(tm.getInstance(s.parent), hw)
+                //rotação do osso pai (sem a escala do armature)
+                for (c in 0..2) {
+                    val l = sqrt(hw[c * 4] * hw[c * 4] + hw[c * 4 + 1] * hw[c * 4 + 1] + hw[c * 4 + 2] * hw[c * 4 + 2]).coerceAtLeast(1e-6f)
+                    hr[c * 3] = hw[c * 4] / l; hr[c * 3 + 1] = hw[c * 4 + 1] / l; hr[c * 3 + 2] = hw[c * 4 + 2] / l
+                }
+            }
+            val damp = exp(-dt * s.damp)
+            val pull = 1f - exp(-dt * s.pull)
+            val maxAngle = s.maxAngle
             val r = s.rest
             //pivô no mundo
             val px = hw[0] * r[12] + hw[4] * r[13] + hw[8] * r[14] + hw[12]
@@ -446,6 +469,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             s.tip[0] += (px + cx * L - s.tip[0]) * pull
             s.tip[1] += (py + cy * L - s.tip[1]) * pull
             s.tip[2] += (pz + cz * L - s.tip[2]) * pull
+            //assento e encosto do sofá: a aba deita em cima em vez de atravessar
+            if (s.collide && onSofa) collideSofa(s.tip)
             //comprimento fixo
             var dx = s.tip[0] - px; var dy = s.tip[1] - py; var dz = s.tip[2] - pz
             val dl = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-6f); dx /= dl; dy /= dl; dz /= dl
@@ -475,6 +500,12 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             }
             tm.setTransform(tm.getInstance(s.entity), local)
         }
+    }
+
+    private fun collideSofa(p: FloatArray) {
+        if (p[0] < -0.62f || p[0] > 0.62f || p[2] > 0.30f) return
+        if (p[1] < SEAT_Y && p[2] > BACK_Z) p[1] = SEAT_Y
+        if (p[2] < BACK_Z && p[1] < 0.86f) p[2] = BACK_Z
     }
 
     /** Matriz 3x3 (coluna principal) de rotação em volta de um eixo unitário. */

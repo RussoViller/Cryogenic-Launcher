@@ -595,6 +595,8 @@ private fun PortraitWallpaperCard(modifier: Modifier = Modifier) {
                 .align(Alignment.BottomCenter)
                 .background(Brush.verticalGradient(listOf(Color.Transparent, CryoGlassColors.Deep.copy(alpha = 0.75f))))
         )
+        //Modo Descanso: só o wallpaper (sem a etiqueta e sem o botão de trocar)
+        if (!com.russoviller.cryogenic.ui.components.CryoIdleMode.active) {
         Text(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -613,6 +615,7 @@ private fun PortraitWallpaperCard(modifier: Modifier = Modifier) {
                 .padding(10.dp)
         ) {
             RoundIconButton(R.drawable.ic_image_filled, onClick = { showDialog = true }, size = 36.dp)
+        }
         }
     }
 }
