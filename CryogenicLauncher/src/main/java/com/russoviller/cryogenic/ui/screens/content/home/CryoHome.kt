@@ -778,30 +778,6 @@ private fun HeroCard(
             exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180))
         ) {
         Box(Modifier.fillMaxSize()) {
-        //Modo Descanso: olho meio transparente no canto do cartão (no modo descanso a saída fica na barra de cima)
-        if (!com.russoviller.cryogenic.ui.components.CryoIdleMode.active) {
-            val idleLabel = stringResource(R.string.cryo_idle_enter)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(10.dp)
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.22f))
-                    .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
-                    .clickable(onClickLabel = idleLabel) {
-                        com.russoviller.cryogenic.ui.components.CryoIdleMode.active = true
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    modifier = Modifier.size(19.dp),
-                    painter = painterResource(R.drawable.ic_visibility_outlined),
-                    contentDescription = idleLabel,
-                    tint = Color.White.copy(alpha = 0.6f)
-                )
-            }
-        }
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -863,9 +839,35 @@ private fun HeroCard(
         }
         }
         }
-        //informações escondidas: só o botão de trocar o wallpaper, no canto de baixo à esquerda
+        //informações escondidas: o Recarregar some, então no Modo Descanso nenhum toque passa pelo cartão
+        LaunchedEffect(infoHidden) { if (infoHidden) onReloadBounds?.invoke(androidx.compose.ui.geometry.Rect.Zero) }
+        //Modo Descanso: olho meio transparente no canto do cartão (no modo descanso a saída fica na barra de cima)
+        if (!com.russoviller.cryogenic.ui.components.CryoIdleMode.active) {
+            val idleLabel = stringResource(R.string.cryo_idle_enter)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.22f))
+                    .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+                    .clickable(onClickLabel = idleLabel) {
+                        com.russoviller.cryogenic.ui.components.CryoIdleMode.active = true
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    modifier = Modifier.size(19.dp),
+                    painter = painterResource(R.drawable.ic_visibility_outlined),
+                    contentDescription = idleLabel,
+                    tint = Color.White.copy(alpha = 0.6f)
+                )
+            }
+        }
+        //informações escondidas: só o botão de trocar o wallpaper, no canto de baixo à esquerda (fora do Modo Descanso)
         androidx.compose.animation.AnimatedVisibility(
-            visible = infoHidden,
+            visible = infoHidden && !com.russoviller.cryogenic.ui.components.CryoIdleMode.active,
             modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
             enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)),
             exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180))
