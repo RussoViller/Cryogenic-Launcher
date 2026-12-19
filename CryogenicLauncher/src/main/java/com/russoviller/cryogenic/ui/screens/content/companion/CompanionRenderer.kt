@@ -287,7 +287,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     private fun animTime(i: Int, local: Float, loop: Boolean): Float {
         val d = max(0.001f, dur(i))
-        return if (loop) local % d else min(local, d)
+        //o Animator do Filament dá a volta no tempo (fmod): exatamente no fim, a animação pulava pro
+        //primeiro quadro, e a mistura com o próximo movimento dava um "corte seco". Para um tiquinho antes.
+        return if (loop) local % d else min(local, d - 0.002f).coerceAtLeast(0f)
     }
 
     private fun curDone(now: Float, early: Float = 0f) = cur < 0 || now - curStart >= dur(cur) - early

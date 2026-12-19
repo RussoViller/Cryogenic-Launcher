@@ -24,7 +24,9 @@ enum class LocalModel(
     val minRamGb: Float,
     val tier: DeviceHardware.Tier,
     /** false = nunca escolhido sozinho (só se a pessoa baixar), por ser pesado demais */
-    val autoPick: Boolean = true
+    val autoPick: Boolean = true,
+    /** RAM "de caixa" mostrada na tela (o Android informa menos que o anunciado: 12 GB aparecem como ~10,5-11) */
+    val ramLabel: Int = minRamGb.toInt()
 ) {
     QWEN3_17B(
         "Qwen 3 1.7B (leve)",
@@ -48,7 +50,7 @@ enum class LocalModel(
         "Gemma 4 12B (Super Inteligente)",
         "gemma-4-12B-it.litertlm",
         "https://huggingface.co/litert-community/gemma-4-12B-it-litert-lm/resolve/main/gemma-4-12B-it.litertlm",
-        6_883_278_368L, 11f, DeviceHardware.Tier.HIGH, autoPick = false
+        6_883_278_368L, 9.5f, DeviceHardware.Tier.HIGH, autoPick = false, ramLabel = 12
     );
 
     fun file(context: Context) = File(LocalModels.dir(context), fileName)

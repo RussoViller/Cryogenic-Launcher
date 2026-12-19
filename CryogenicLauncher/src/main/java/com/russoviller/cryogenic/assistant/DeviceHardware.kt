@@ -30,7 +30,7 @@ data class DeviceHardware(
     val tier: Tier
         get() = when {
             !is64Bit -> Tier.LOW
-            totalRamGb >= 10f && maxCpuGhz >= 2.8f && cores >= 8 -> Tier.HIGH
+            totalRamGb >= 9.5f && maxCpuGhz >= 2.8f && cores >= 8 -> Tier.HIGH
             totalRamGb >= 5.5f && maxCpuGhz >= 2.0f -> Tier.MID
             else -> Tier.LOW
         }

@@ -646,7 +646,7 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(m.label, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                         Text(
-                            "${m.sizeBytes / 1_000_000} MB · ${m.minRamGb.toInt()}+ GB RAM" + if (m == recommended) " · " + stringResource(R.string.cryo_companion_recommended) else "",
+                            "${m.sizeBytes / 1_000_000} MB · ${m.ramLabel}+ GB RAM" + if (m == recommended) " · " + stringResource(R.string.cryo_companion_recommended) else "",
                             color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall
                         )
                     }
