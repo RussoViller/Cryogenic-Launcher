@@ -181,7 +181,7 @@ class LiveFloatingWindow(
     @SuppressLint("ClickableViewAccessibility")
     fun show(initialOpacity: Int) {
         if (root != null || !canShow()) return
-        opacity = initialOpacity.coerceIn(30, 100)
+        opacity = initialOpacity.coerceIn(MIN_OPACITY, 100)
         seekRows.clear()
         val frame = FrameLayout(context)
 
@@ -200,16 +200,16 @@ class LiveFloatingWindow(
         fun counter(icon: Int): TextView = TextView(context).apply {
             setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD)
-            textSize = 12f
+            textSize = 11f
             gravity = Gravity.CENTER_VERTICAL
             text = "0"
             // largura mínima: o número mudar de 1 para 2 dígitos não redimensiona a janela
-            minWidth = dp(26f)
-            val d = context.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(14f), dp(14f)) }
+            minWidth = dp(22f)
+            val d = context.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(12f), dp(12f)) }
             setCompoundDrawables(d, null, null, null)
-            compoundDrawablePadding = dp(4f)
+            compoundDrawablePadding = dp(3f)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                marginStart = dp(8f)
+                marginStart = dp(6f)
             }
         }
         viewersText = counter(R.drawable.ic_live_viewer)
@@ -225,7 +225,7 @@ class LiveFloatingWindow(
         bubble = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(5f), dp(5f), dp(11f), dp(5f))
+            setPadding(dp(4f), dp(4f), dp(9f), dp(4f))
             addView(avatarView)
             addView(viewersText)
             addView(commentsText)
@@ -331,8 +331,8 @@ class LiveFloatingWindow(
 
         micSeek = labeledSeek(controls, context.getString(R.string.cryo_live_mic_volume), 100, suffix = "%") { actions.setMicVolume(it) }
         internalSeek = labeledSeek(controls, context.getString(R.string.cryo_live_internal_volume), 100, suffix = "%") { actions.setInternalVolume(it) }
-        labeledSeek(controls, context.getString(R.string.cryo_live_bubble_opacity), 70, opacity - 30, suffix = "%", offset = 30) {
-            opacity = it + 30
+        labeledSeek(controls, context.getString(R.string.cryo_live_bubble_opacity), 100 - MIN_OPACITY, opacity - MIN_OPACITY, suffix = "%", offset = MIN_OPACITY) {
+            opacity = it + MIN_OPACITY
             applyOpacity()
             actions.saveOpacity(opacity)
         }
@@ -701,12 +701,22 @@ class LiveFloatingWindow(
         if (root != null && expanded) render()
     }
 
-    /** Opacidade aplicada pela janela (sem desenhar as views numa camada extra). */
+    /**
+     * Opacidade: só o botão fica transparente. A janela continua 100% opaca, porque janela flutuante
+     * quase transparente pode deixar de receber toques (o botão e o menu travavam com a opacidade no
+     * mínimo, até depois de reabrir a live). O menu aberto fica sempre bem visível para dar para mexer.
+     */
     private fun applyOpacity() {
         val a = opacity / 100f
         params?.let { lp ->
-            lp.alpha = a
-            root?.let { r -> if (r.isAttachedToWindow) runCatching { wm.updateViewLayout(r, lp) } }
+            if (lp.alpha != 1f) {
+                lp.alpha = 1f
+                root?.let { r -> if (r.isAttachedToWindow) runCatching { wm.updateViewLayout(r, lp) } }
+            }
+        }
+        if (root != null) {
+            collapsedBox.alpha = a
+            panel.alpha = maxOf(a, PANEL_MIN_ALPHA)
         }
         // a prévia passa o toque adiante: no Android 12+ isso só vale com a janela até 80% opaca
         previewParams?.let { plp ->
@@ -886,8 +896,12 @@ class LiveFloatingWindow(
 
     companion object {
         private const val PREVIEW_MS = 8000L
-        private const val AVATAR_DP = 26f
-        private const val BUBBLE_DP = 36f
+        private const val AVATAR_DP = 22f
+        private const val BUBBLE_DP = 30f
+        /** opacidade mínima do botão (abaixo disso some na tela) */
+        private const val MIN_OPACITY = 40
+        /** o menu aberto nunca fica mais transparente que isso */
+        private const val PANEL_MIN_ALPHA = 0.9f
         private const val PREVIEW_W_DP = 260f
         /** Android 12+: janela que deixa o toque passar precisa ter no máximo esta opacidade */
         private const val MAX_PASSTHROUGH_ALPHA = 0.8f

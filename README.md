@@ -4,7 +4,7 @@
 
 ### A modern, futuristic and gamer-focused Minecraft launcher experience for Android.
 
-**Release:** `r2.0.0` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
+**Release:** `r2.0.1` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
 
 [RussoViller WebPage](https://russoviller.github.io/RussoViller-WebPage/index.html#inicio)
 
@@ -78,9 +78,9 @@ Other credits: the TikTok live uses **[RootEncoder](https://github.com/pedroSG94
 | Item | Details |
 |---|---|
 | Application | Cryogenic Launcher |
-| Version | `r2.0.0` |
-| APK filename | `CryogenicLauncher-r2.0.0-arm64-v8a.apk/CryogenicLauncher-r2.0.0-armeabi-v7a.apk` |
-| APK filename (IS) | `CryogenicLauncher-r2.0.0-arm64-v8a-IS.apk/CryogenicLauncher-r2.0.0-armeabi-v7a-IS.apk` |
+| Version | `r2.0.1` |
+| APK filename | `CryogenicLauncher-r2.0.1-arm64-v8a.apk/CryogenicLauncher-r2.0.1-armeabi-v7a.apk` |
+| APK filename (IS) | `CryogenicLauncher-r2.0.1-arm64-v8a-IS.apk/CryogenicLauncher-r2.0.1-armeabi-v7a-IS.apk` |
 | Package architecture | ARM64/ARM32 (`arm64-v8a/armeabi-v7a`) |
 | Platform | Android |
 | Project identity | RussoViller |
@@ -140,7 +140,7 @@ See [`RVCLapk1.0.md`](RVCLapk1.0.md) (**RVCLapk1.1**) for the full terms.
 
 <div align="center">
 
-**Cryogenic Launcher r2.0.0**
+**Cryogenic Launcher r2.0.1**
 
 *Freeze the limits. Play beyond.*
 
