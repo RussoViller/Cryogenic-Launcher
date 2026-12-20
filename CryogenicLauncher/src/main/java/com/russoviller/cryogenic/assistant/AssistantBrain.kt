@@ -331,7 +331,7 @@ object AssistantBrain {
     fun headTouched() {
         touch()
         if (!initialized || !voiceOn || busy || speaking) return
-        speak(if (HyokaVoice.isPortuguese(app)) "Humm, eu senti algo tocando na minha cabeça." else "Hmm, I felt something touching my head.")
+        speak(if (HyokaVoice.isPortuguese(app)) "Ham? Quem tá aí?" else "Huh? Who's there?")
     }
     /**
      * Corta a resposta que está chegando em pedaços falados. A voz começa ~1,2 s depois de a
