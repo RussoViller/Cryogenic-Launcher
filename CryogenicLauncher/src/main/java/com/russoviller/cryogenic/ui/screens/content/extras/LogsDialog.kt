@@ -120,6 +120,8 @@ internal fun LogsDialogContent(
         launcherLogs = CryoLauncherLogs.list(Kind.LAUNCHER)
         crashLogs = CryoLauncherLogs.list(Kind.CRASH)
         loaded = true
+        //depois de limpar: seleciona o que sobrou (o log atual)
+        if (selected?.file?.exists() != true) selected = (if (kind == Kind.LAUNCHER) launcherLogs else crashLogs).firstOrNull()
     }
     val files = if (kind == Kind.LAUNCHER) launcherLogs else crashLogs
     //trocou de aba: seleciona o mais recente
@@ -237,11 +239,43 @@ internal fun LogsDialogContent(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            CryoTonalButton(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onDismiss
-            ) {
-                Text(text = stringResource(R.string.generic_close))
+            var confirmClear by remember { mutableStateOf(false) }
+            if (confirmClear) {
+                com.russoviller.cryogenic.ui.components.SimpleAlertDialog(
+                    title = stringResource(R.string.cryo_logs_clear),
+                    text = stringResource(R.string.cryo_logs_clear_message),
+                    onConfirm = {
+                        confirmClear = false
+                        scope.launch {
+                            CryoLauncherLogs.deleteAll()
+                            selected = null; viewing = false; message = null
+                            refresh++
+                        }
+                    },
+                    onDismiss = { confirmClear = false }
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CryoTonalButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = onDismiss
+                ) {
+                    Text(text = stringResource(R.string.generic_close))
+                }
+                //apagar todos os logs de uma vez (Launcher e Crash)
+                CryoTonalButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { confirmClear = true }
+                ) {
+                    Icon(
+                        modifier = Modifier.size(18.dp),
+                        painter = painterResource(R.drawable.ic_delete_outlined),
+                        contentDescription = null,
+                        tint = CrashRed
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(text = stringResource(R.string.cryo_logs_clear), maxLines = 1)
+                }
             }
         }
 

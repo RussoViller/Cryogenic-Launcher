@@ -51,6 +51,16 @@ object CryoLauncherLogs {
         }.getOrDefault(emptyList())
     }
 
+    /** Apaga todos os logs do Launcher e de crash (o log que está sendo escrito agora fica). Retorna quantos apagou. */
+    suspend fun deleteAll(): Int = withContext(Dispatchers.IO) {
+        var n = 0
+        for (k in Kind.values()) for (log in list(k)) {
+            if (log.active) continue
+            if (runCatching { log.file.delete() }.getOrDefault(false)) n++
+        }
+        n
+    }
+
     /** Lê o fim do arquivo (até 512 KB) em linhas. */
     suspend fun read(file: File): Content = withContext(Dispatchers.IO) {
         RandomAccessFile(file, "r").use { raf ->

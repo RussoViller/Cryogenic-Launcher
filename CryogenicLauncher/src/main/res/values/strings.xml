@@ -3357,4 +3357,6 @@
     <string name="cryo_mouse_saved_hint">Tap an arrow to equip it. Hold an arrow to show the trash button.</string>
     <string name="cryo_mouse_saved_empty">No saved arrows for this type yet. Every image you choose here, or that comes in an arrow pack, is saved automatically.</string>
     <string name="cryo_mouse_saved_hold">Hold a type to see its saved arrows</string>
+    <string name="cryo_logs_clear">Clear all</string>
+    <string name="cryo_logs_clear_message">Delete all launcher and crash logs? The log being written right now is kept.</string>
 </resources>

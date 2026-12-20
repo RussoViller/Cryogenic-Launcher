@@ -3329,4 +3329,6 @@
     <string name="cryo_mouse_saved_hint">Toque numa seta para equipar. Segure uma seta para aparecer a lixeira.</string>
     <string name="cryo_mouse_saved_empty">Ainda não há setas salvas neste tipo. Toda imagem que você escolher aqui, ou que vier num pacote de setas, fica salva automaticamente.</string>
     <string name="cryo_mouse_saved_hold">Segure um tipo para ver as setas salvas</string>
+    <string name="cryo_logs_clear">Limpar tudo</string>
+    <string name="cryo_logs_clear_message">Apagar todas as logs do Launcher e de crash? O log que está sendo gravado agora fica.</string>
 </resources>

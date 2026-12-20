@@ -145,6 +145,24 @@ object GameExitReport {
                 writeText("Game log: ${logFile.absolutePath}\n$text")
             }
         }.onFailure { Log.w(TAG, "write last_game_exit.log", it) }
+        //também aparece em Logs > Logs de Crash (com o fim do latest_game.log daquela partida)
+        runCatching {
+            val dir = File(PathManager.DIR_LAUNCHER_LOGS, "crashes").apply { mkdirs() }
+            val stamp = SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss", Locale.US).format(Date(info.timestamp))
+            val tail = runCatching {
+                if (!logFile.isFile) "" else java.io.RandomAccessFile(logFile, "r").use { raf ->
+                    val start = (raf.length() - 96 * 1024).coerceAtLeast(0L)
+                    raf.seek(start)
+                    val bytes = ByteArray((raf.length() - start).toInt())
+                    raf.readFully(bytes)
+                    String(bytes, Charsets.UTF_8)
+                }
+            }.getOrDefault("")
+            File(dir, "game_closed_$stamp.log").writeText(
+                "Game log: ${logFile.absolutePath}\n$text" +
+                        (if (tail.isNotEmpty()) "\n---------------- end of latest_game.log ----------------\n$tail" else "")
+            )
+        }.onFailure { Log.w(TAG, "write crash copy", it) }
     }
 
     /**
