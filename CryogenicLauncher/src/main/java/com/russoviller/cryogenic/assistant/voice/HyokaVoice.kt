@@ -217,6 +217,44 @@ class HyokaVoice(
         }
     }
 
+    // ------------------- falas curtas prontas (reações) -------------------
+    /** Áudio já gerado de falas curtas que precisam sair na hora (ex.: quando tocam na cabeça dela). */
+    private val lineCache = java.util.concurrent.ConcurrentHashMap<String, List<Pair<FloatArray, Int>>>()
+    private val lineBusy = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** Gera o áudio de uma fala curta em segundo plano e guarda pronto (não toca). */
+    fun prepareLine(text: String) {
+        if (lineCache.containsKey(text) || !lineBusy.add(text)) return
+        val c = cloud()?.takeIf { it.usable }
+        if (c == null && !neuralAvailable) { lineBusy.remove(text); ensureAndroidTts(); return }
+        val clean = cleanup(text)
+        if (clean.isBlank()) { lineBusy.remove(text); return }
+        val pt = portuguese
+        scope.launch(synthDispatcher) {
+            try {
+                val texts = Channel<String>(1).apply { trySend(spokenForm(clean)); close() }
+                val out = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
+                synthesizeInto(texts, out, c, pt, StringBuilder())
+                val all = mutableListOf<Pair<FloatArray, Int>>()
+                for (ch in out) all += ch
+                if (all.isNotEmpty()) lineCache[text] = all
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                Logger.warning(TAG, "Line prepare failed", t)
+            } finally { lineBusy.remove(text) }
+        }
+    }
+
+    /** Toca uma fala curta já pronta, sem espera; se ainda não estiver pronta, fala do jeito normal. */
+    fun speakLine(text: String) {
+        val chunks = lineCache[text]
+        if (chunks == null) { speak(text); return }
+        stop()
+        val q = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
+        chunks.forEach { q.trySend(it) }; q.close()
+        job = scope.launch(Dispatchers.Default) { playQueue(q, StringBuilder()) }
+    }
+
     /** Tempo médio entre mandar o 1º pedaço de texto e o som começar (para a voz entrar na hora certa). */
     fun audioLatencyMs(): Long = latencyEma.toLong()
     @Volatile private var latencyEma = 450.0
@@ -245,6 +283,7 @@ class HyokaVoice(
 
     fun release() {
         prepared?.job?.cancel(); prepared = null
+        lineCache.clear()
         stop()
         val k = kokoro; kokoro = null; kokoroLang = null
         if (k != null) scope.launch(synthDispatcher) { runCatching { k.release() } }

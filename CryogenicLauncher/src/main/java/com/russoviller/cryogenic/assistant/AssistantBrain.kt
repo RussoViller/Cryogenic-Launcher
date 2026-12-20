@@ -328,10 +328,14 @@ object AssistantBrain {
     private var lastRemark: String? = null
 
     /** tocaram na cabeça dela */
+    private fun headLine() = if (HyokaVoice.isPortuguese(app)) "Ham? Quem tá aí?" else "Huh? Who's there?"
+
     fun headTouched() {
         touch()
         if (!initialized || !voiceOn || busy || speaking) return
-        speak(if (HyokaVoice.isPortuguese(app)) "Ham? Quem tá aí?" else "Huh? Who's there?")
+        //áudio já gerado antes: sai na hora em que ela olha pra cima, sem travar
+        voice.speakLine(headLine())
+        voice.prepareLine(headLine())
     }
     /**
      * Corta a resposta que está chegando em pedaços falados. A voz começa ~1,2 s depois de a
@@ -375,6 +379,7 @@ object AssistantBrain {
     /** Gera o áudio da apresentação enquanto ela ainda está sentada: na hora do aceno a voz sai na hora. */
     fun prepareGreeting() {
         if (initialized && voiceOn) voice.prepare(greeting())
+        if (initialized && voiceOn) voice.prepareLine(headLine())
     }
 
     /** Ela se apresenta (só com a voz) quando levanta a mão, uma vez por visita à sala; a fala não entra no chat. */

@@ -484,7 +484,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 when {
                     hit == 2 && curName != "head_touch" && curName != "jump" && anims.containsKey("head_touch") -> {
                         //tocou na cabeça: olha pra cima procurando o que foi
-                        play("head_touch", t, 0.45f, false); headSayAt = t + 0.85f
+                        play("head_touch", t, 0.45f, false); headSayAt = t + 0.6f
                     }
                     curName == "head_touch" -> if (curDone(t, 0.45f)) play(if (talking) pickTalk("") else "idle", t, 0.7f, true)
                     poked.getAndSet(false) && curName != "jump" -> {
