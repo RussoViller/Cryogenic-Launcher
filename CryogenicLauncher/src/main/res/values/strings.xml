@@ -3353,4 +3353,8 @@
     <string name="cryo_companion_voice_tip_key">Create a key on Fish Audio</string>
     <string name="cryo_companion_voice_tip_ok">Got it</string>
     <string name="cryo_companion_voice_tip_settings">Open settings</string>
+    <string name="cryo_mouse_saved_title">Saved arrows: %1$s</string>
+    <string name="cryo_mouse_saved_hint">Tap an arrow to equip it. Hold an arrow to show the trash button.</string>
+    <string name="cryo_mouse_saved_empty">No saved arrows for this type yet. Every image you choose here, or that comes in an arrow pack, is saved automatically.</string>
+    <string name="cryo_mouse_saved_hold">Hold a type to see its saved arrows</string>
 </resources>

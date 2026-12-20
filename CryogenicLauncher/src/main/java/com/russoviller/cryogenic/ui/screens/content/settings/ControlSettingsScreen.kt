@@ -55,6 +55,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -818,6 +819,32 @@ private fun MouseStyleStudioDialog(
     var refresh by remember { mutableIntStateOf(0) }
     var operation by remember { mutableStateOf<MousePointerOperation>(MousePointerOperation.None) }
     var showSetas by remember { mutableStateOf(false) }
+    //setas salvas: segurar um tipo abre a lista das setas guardadas dele
+    var libraryIndex by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(Unit) {
+        //as setas que já estavam em uso entram na lista de salvas
+        withContext(Dispatchers.IO) { specs.forEach { CursorLibrary.saveCurrent(it.shape, it.file, it.hotspot.state) } }
+    }
+    var lastOperation by remember { mutableStateOf<MousePointerOperation>(MousePointerOperation.None) }
+    LaunchedEffect(operation) {
+        //ponta (hotspot) ajustada: a seta salva passa a lembrar da ponta nova
+        if (lastOperation == MousePointerOperation.Hotspot && operation == MousePointerOperation.None) {
+            val sp = spec
+            withContext(Dispatchers.IO) { CursorLibrary.saveCurrent(sp.shape, sp.file, sp.hotspot.state) }
+        }
+        lastOperation = operation
+    }
+    libraryIndex?.let { li ->
+        val ls = specs[li]
+        SavedCursorsDialog(
+            shape = ls.shape,
+            title = stringResource(ls.nameRes),
+            target = ls.file,
+            hotspot = ls.hotspot,
+            onEquipped = { refresh++ },
+            onDismiss = { libraryIndex = null }
+        )
+    }
     val setasTargets = specs.map { SetasTarget(it.shape, stringResource(it.nameRes), it.file) }
     var setasEntries by remember { mutableStateOf<List<SetasEntry>?>(null) }
     var setasInitial by remember { mutableStateOf<Map<com.russoviller.cryogenic.bridge.CursorShape, SetasEntry>>(emptyMap()) }
@@ -826,7 +853,12 @@ private fun MouseStyleStudioDialog(
     val setasScope = androidx.compose.runtime.rememberCoroutineScope()
     fun applySetasNow(map: Map<com.russoviller.cryogenic.bridge.CursorShape, SetasEntry>) {
         setasScope.launch {
-            val count = withContext(Dispatchers.IO) { runCatching { applySetas(map, setasTargets) }.getOrDefault(0) }
+            val count = withContext(Dispatchers.IO) {
+                runCatching { applySetas(map, setasTargets) }.getOrDefault(0).also {
+                    //cada seta do pacote fica salva no seu tipo
+                    specs.filter { it.shape in map.keys }.forEach { CursorLibrary.saveCurrent(it.shape, it.file, it.hotspot.state) }
+                }
+            }
             refresh++
             com.russoviller.cryogenic.utils.CryoToast.makeText(context, setasDoneText.format(count), android.widget.Toast.LENGTH_LONG).show()
         }
@@ -899,6 +931,8 @@ private fun MouseStyleStudioDialog(
                     task = {
                         context.copyLocalFile(result[0], target)
                         if (!target.isImageFile()) error("The selected file is not an image!")
+                        //fica salva na lista do tipo (segurar o tipo para ver)
+                        CursorLibrary.saveCurrent(currentSpec.shape, target, currentSpec.hotspot.state)
                         withContext(Dispatchers.Main) { refresh++ }
                     },
                     onError = { th ->
@@ -946,6 +980,11 @@ private fun MouseStyleStudioDialog(
                     style = MaterialTheme.typography.labelSmall,
                     color = CryoGlassColors.Frost.copy(alpha = 0.75f)
                 )
+                Text(
+                    text = stringResource(R.string.cryo_mouse_saved_hold),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CryoGlassColors.Aurora.copy(alpha = 0.9f)
+                )
                 Spacer(Modifier.height(8.dp))
                 Column(
                     modifier = Modifier
@@ -964,7 +1003,10 @@ private fun MouseStyleStudioDialog(
                                     else Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.02f)))
                                 )
                                 .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (selected) 0.9f else 0.2f), RoundedCornerShape(14.dp))
-                                .clickable { selectedIndex = index }
+                                .combinedClickable(
+                                    onClick = { selectedIndex = index },
+                                    onLongClick = { selectedIndex = index; libraryIndex = index }
+                                )
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)

@@ -3325,4 +3325,8 @@
     <string name="cryo_companion_voice_tip_key">Criar chave no Fish Audio</string>
     <string name="cryo_companion_voice_tip_ok">Entendi</string>
     <string name="cryo_companion_voice_tip_settings">Abrir configurações</string>
+    <string name="cryo_mouse_saved_title">Setas salvas: %1$s</string>
+    <string name="cryo_mouse_saved_hint">Toque numa seta para equipar. Segure uma seta para aparecer a lixeira.</string>
+    <string name="cryo_mouse_saved_empty">Ainda não há setas salvas neste tipo. Toda imagem que você escolher aqui, ou que vier num pacote de setas, fica salva automaticamente.</string>
+    <string name="cryo_mouse_saved_hold">Segure um tipo para ver as setas salvas</string>
 </resources>
