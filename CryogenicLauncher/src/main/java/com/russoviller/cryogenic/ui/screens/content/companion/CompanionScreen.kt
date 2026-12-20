@@ -140,15 +140,26 @@ fun CompanionScreen() {
     }
 
     var showSettings by remember { mutableStateOf(false) }
+    //sair da sala: pelo preto (o botão de voltar e o voltar do Android fazem igual)
+    val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    var leaving by remember { mutableStateOf(false) }
+    val leave: () -> Unit = {
+        if (!leaving) {
+            leaving = true
+            CompanionRoomFade.run { backDispatcher?.onBackPressed() }
+        }
+    }
+    androidx.activity.compose.BackHandler(enabled = !leaving) { leave() }
+    //a sala é só dela: a Hyoka na esquerda e o chat ocupando a direita
     Row(
         modifier = Modifier
             .fillMaxSize()
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Stage(modifier = Modifier.weight(1f).fillMaxHeight())
+        Stage(modifier = Modifier.weight(0.49f).fillMaxHeight(), onBack = leave)
         ChatPanel(
-            modifier = Modifier.width(380.dp).fillMaxHeight(),
+            modifier = Modifier.weight(0.51f).fillMaxHeight(),
             onSettings = { showSettings = true }
         )
     }
@@ -158,9 +169,15 @@ fun CompanionScreen() {
     if (showSettings) AiSettingsDialog(onDismiss = { showSettings = false })
 }
 
+/** Fade preto ao entrar e sair da sala (quem anima é a tela principal, que continua viva na saída). */
+object CompanionRoomFade {
+    internal var runner: ((() -> Unit) -> Unit)? = null
+    fun run(action: () -> Unit) { runner?.invoke(action) ?: action() }
+}
+
 /** Palco 3D. Arrastar para os lados gira a Hyoka. */
 @Composable
-private fun Stage(modifier: Modifier) {
+private fun Stage(modifier: Modifier, onBack: () -> Unit) {
     val context = LocalContext.current
     var renderer by remember { mutableStateOf<CompanionRenderer?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -234,6 +251,19 @@ private fun Stage(modifier: Modifier) {
                 }
             )
         }
+        //voltar (o único botão da sala que não é dela)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(4.dp)
+                .size(44.dp)
+                .cryoGlass(shape = CircleShape, cornerRadius = 22.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.generic_back), Modifier.size(22.dp), tint = Color.White)
+        }
         //nome dela embaixo, num vidro
         Row(
             modifier = Modifier
@@ -251,7 +281,7 @@ private fun Stage(modifier: Modifier) {
                 Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(12.dp), tint = CryoGlassColors.Deep)
             }
             Text(
-                text = "${AssistantBrain.name} - v1.1",
+                text = "${AssistantBrain.name} - v1.2",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 0.5.sp),
                 color = Color.White
             )

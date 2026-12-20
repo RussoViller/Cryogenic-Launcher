@@ -149,8 +149,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         /** Onde ela fica em pé (na frente do sofá), em metros. */
         private const val STAND_Z = 0.34f
         /** Altura do assento e frente do encosto do sofá (metros), para as abas da roupa. */
+        //poltrona da Hyoka v1.2: assento ~0.435 m, almofada de encosto na frente em z ~ -0.09
         private const val SEAT_Y = 0.47f
-        private const val BACK_Z = -0.12f
+        private const val BACK_Z = -0.09f
+        private const val SEAT_HALF_W = 0.26f
         private val FACE_KEYS = listOf("e0m0", "e0m1", "e0m2", "e1m0", "e1m1", "e1m2", "happy")
     }
 
@@ -685,7 +687,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     }
 
     private fun collideSofa(p: FloatArray) {
-        if (p[0] < -0.62f || p[0] > 0.62f || p[2] > 0.30f) return
+        if (p[0] < -SEAT_HALF_W || p[0] > SEAT_HALF_W || p[2] > 0.22f) return
         if (p[1] < SEAT_Y && p[2] > BACK_Z) p[1] = SEAT_Y
         if (p[2] < BACK_Z && p[1] < 0.86f) p[2] = BACK_Z
     }

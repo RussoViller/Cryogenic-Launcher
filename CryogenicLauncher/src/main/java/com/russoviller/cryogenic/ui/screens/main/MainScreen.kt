@@ -115,6 +115,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.DisposableEffect
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -226,11 +227,39 @@ fun MainScreen(
     val inCompanionScreen = mainScreenKey is NormalNavKey.Assistant
     val toCompanionScreen: () -> Unit = {
         if (!inCompanionScreen) {
-            screenBackStackModel.mainScreen.removeAndNavigateTo(
-                removes = screenBackStackModel.clearBeforeNavKeys,
-                screenKey = NormalNavKey.Assistant
-            )
+            //entra na sala da Hyoka pelo preto (fade in/out, ~1,2 s no total)
+            com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.run {
+                screenBackStackModel.mainScreen.removeAndNavigateTo(
+                    removes = screenBackStackModel.clearBeforeNavKeys,
+                    screenKey = NormalNavKey.Assistant
+                )
+            }
         }
+    }
+    //fade preto da sala: anima aqui (a tela da sala some no meio da saída)
+    val roomFade = remember { androidx.compose.animation.core.Animatable(0f) }
+    val roomScope = rememberCoroutineScope()
+    DisposableEffect(Unit) {
+        var busy = false
+        com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.runner = { action ->
+            if (!busy) {
+                busy = true
+                roomScope.launch {
+                    try {
+                        roomFade.animateTo(1f, androidx.compose.animation.core.tween(600, easing = androidx.compose.animation.core.LinearEasing))
+                        action()
+                        //espera a tela nova aparecer antes de clarear
+                        androidx.compose.runtime.withFrameNanos { }
+                        androidx.compose.runtime.withFrameNanos { }
+                        roomFade.animateTo(0f, androidx.compose.animation.core.tween(600, easing = androidx.compose.animation.core.LinearEasing))
+                    } finally {
+                        roomFade.snapTo(0f)
+                        busy = false
+                    }
+                }
+            }
+        }
+        onDispose { com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.runner = null }
     }
 
     val toSettingsScreen: () -> Unit = {
@@ -583,7 +612,8 @@ fun MainScreen(
                     .fillMaxSize()
                     .onSizeChanged { rowWidth = it.width }
             ) {
-                if (!sidebarRight) sidebarBlock()
+                //na sala da Hyoka não tem nada do Launcher em volta (só as coisas dela)
+                if (!sidebarRight && !inCompanionScreen) sidebarBlock()
 
                 Column(
                     modifier = Modifier
@@ -595,7 +625,7 @@ fun MainScreen(
                         }
                 ) {
                     val bannerContext = androidx.compose.ui.platform.LocalContext.current
-                    com.russoviller.cryogenic.legal.CryoUnofficialBanner(
+                    if (!inCompanionScreen) com.russoviller.cryogenic.legal.CryoUnofficialBanner(
                         openLink = { url ->
                             runCatching {
                                 bannerContext.startActivity(
@@ -605,7 +635,7 @@ fun MainScreen(
                             }
                         }
                     )
-                    TopBar(
+                    if (!inCompanionScreen) TopBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -645,7 +675,7 @@ fun MainScreen(
                             )
                         }
 
-                        TaskMenu(
+                        if (!inCompanionScreen) TaskMenu(
                             isExpanded = isTaskMenuExpanded && !idle,
                             modifier = Modifier
                                 .fillMaxHeight()
@@ -658,7 +688,7 @@ fun MainScreen(
                     }
                 }
 
-                if (sidebarRight) sidebarBlock()
+                if (sidebarRight && !inCompanionScreen) sidebarBlock()
             }
         }
 
@@ -667,13 +697,26 @@ fun MainScreen(
         //Liquid Glass sem cutscene: a interface vira vidro numa onda que sai do botão
         com.russoviller.cryogenic.ui.components.Interface2Morph(modifier = Modifier.fillMaxSize())
 
-        com.russoviller.cryogenic.sponsor.CryoSponsorsHost(
+        if (!inCompanionScreen) com.russoviller.cryogenic.sponsor.CryoSponsorsHost(
             onSupport = {
                 if (!inDonationScreen) {
                     screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.Donation)
                 }
             }
         )
+        if (roomFade.value > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = roomFade.value }
+                    .background(Color.Black)
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                        }
+                    }
+            )
+        }
     }
 }
 
