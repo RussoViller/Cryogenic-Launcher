@@ -227,7 +227,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                         ) { _, dx -> renderer?.dragBy(dx) }
                     }
                     .pointerInput(Unit) {
-                        //tocar no corpo dela: pulinhos felizes; na cabeça: olha pra cima
+                        //tocar no tronco/braços: pulinhos felizes; cabeça pela frente: olha pra cima; por trás: carinho
                         detectTapGestures { pos ->
                             AssistantBrain.touch()
                             renderer?.tap(pos.x, pos.y)
@@ -240,6 +240,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                             renderer = CompanionRenderer(ctx).also { r ->
                                 r.onGreeting = { AssistantBrain.greet() }
                                 r.onHeadTouch = { AssistantBrain.headTouched() }
+                                r.onHeadPat = { AssistantBrain.headPatted() }
                                 r.mouthLevel = { AssistantBrain.voiceLevel() }
                                 r.attach(this)
                             }

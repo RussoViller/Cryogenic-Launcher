@@ -46,7 +46,7 @@ import kotlin.random.Random
  * movimentos e, ao tocar nela, dá pulinhos sorrindo.
  *
  * As animações vêm do próprio GLB (hyoka.glb): sit_idle, sit_look, stand_up, idle, wave,
- * look_around, jump e talk. Rosto: texturas trocadas na hora (olhos abertos/fechados,
+ * look_around, jump, head_touch, head_pat e talk. Rosto: texturas trocadas na hora (olhos abertos/fechados,
  * boca fechada/meio/aberta e o rostinho feliz).
  */
 class CompanionRenderer(private val context: Context) : Choreographer.FrameCallback {
@@ -87,7 +87,13 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private val pendingTap = java.util.concurrent.atomic.AtomicReference<FloatArray?>(null)
     fun tap(x: Float, y: Float) { pendingTap.set(floatArrayOf(x, y)) }
     @Volatile var onHeadTouch: (() -> Unit)? = null
+    /** carinho na cabeça por trás (ela alisa o cabelo e fala) */
+    @Volatile var onHeadPat: (() -> Unit)? = null
     private var headSayAt = -1f
+    private var patSayAt = -1f
+    /** olhos fechados (gostando do carinho), a boca continua seguindo a voz */
+    private var eyesShutFrom = 0f
+    private var eyesShutUntil = -1f
     private var vpW = 1
     private var vpH = 1
     private val hitBones = HashMap<String, Int>()
@@ -232,7 +238,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         faceEntities.forEach { (k, e) -> if (k != "e0m0") scene.remove(e) }
         faceKey = "e0m0"
         Logger.info(tag, "Face expressions: ${faceEntities.keys}")
-        for (n in listOf("Head", "Hips", "Spine02", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm",
+        for (n in listOf("Head", "headfront", "neck", "Hips", "Spine02", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm",
                 "LeftHand", "RightHand", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")) {
             ch.getFirstEntityByName(n).takeIf { it != 0 }?.let { hitBones[n] = it }
         }
@@ -322,7 +328,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     }
 
     /**
-     * 0 = fora dela, 1 = corpo (do pescoço até o meio das coxas, com as mangas), 2 = cabeça (com o cabelo).
+     * 0 = fora dela, 1 = tronco/braços/mãos (do pescoço até a cintura, sem saia nem pernas),
+     * 2 = cabeça pela frente (vendo o rosto), 3 = cabeça por trás.
      * Usa a posição real dos ossos no quadro atual, então funciona com ela girada, pulando etc.
      */
     private fun hitTest(x: Float, y: Float): Int {
@@ -334,21 +341,52 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val up = toScreen(doubleArrayOf(hc[0], hc[1] + 0.17, hc[2]), view, proj) ?: return 0
         val rad = kotlin.math.abs(c[1] - up[1])
         val dxh = x - c[0]; val dyh = y - c[1]
-        if (dxh * dxh + dyh * dyh <= rad * rad) return 2
-        //corpo: caixa em volta dos ossos do tronco, braços e metade de cima das coxas
-        val pts = ArrayList<FloatArray>()
-        fun add(p: DoubleArray?) { p?.let { toScreen(it, view, proj) }?.let { pts += it } }
-        for (n in listOf("Spine02", "Hips", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand")) add(boneWorld(n))
-        for (sd in listOf("Left", "Right")) {
-            val a = boneWorld(sd + "UpLeg"); val b = boneWorld(sd + "Leg")
-            if (a != null && b != null) add(DoubleArray(3) { k -> a[k] * 0.5 + b[k] * 0.5 })
+        if (dxh * dxh + dyh * dyh <= rad * rad) {
+            //frente ou trás: para onde o rosto aponta comparado com a câmera
+            val front = boneWorld("headfront") ?: return 2
+            val cam = DoubleArray(3).also { camera.getPosition(it) }
+            val fx = front[0] - head[0]; val fz = front[2] - head[2]
+            val tx = cam[0] - head[0]; val tz = cam[2] - head[2]
+            return if (fx * tx + fz * tz >= 0.0) 2 else 3
         }
-        val neck = toScreen(head, view, proj) ?: return 0
-        if (pts.isEmpty()) return 0
-        val m = rad * 0.45f
-        val minX = pts.minOf { it[0] } - m; val maxX = pts.maxOf { it[0] } + m
-        val minY = min(neck[1], pts.minOf { it[1] }); val maxY = pts.maxOf { it[1] } + m * 0.3f
-        return if (x in minX..maxX && y in minY..maxY) 1 else 0
+        /** raio em pixels de r metros na profundidade de p */
+        fun pxRad(p: DoubleArray, r: Double): Float {
+            val a = toScreen(p, view, proj) ?: return 0f
+            val b = toScreen(doubleArrayOf(p[0], p[1] + r, p[2]), view, proj) ?: return 0f
+            return kotlin.math.abs(a[1] - b[1])
+        }
+        /** distância do toque até o segmento a-b na tela; caps=false: só a faixa entre as pontas */
+        fun near(a: DoubleArray?, b: DoubleArray?, r: Double, caps: Boolean): Boolean {
+            if (a == null || b == null) return false
+            val sa = toScreen(a, view, proj) ?: return false
+            val sb = toScreen(b, view, proj) ?: return false
+            val vx = sb[0] - sa[0]; val vy = sb[1] - sa[1]
+            val l2 = (vx * vx + vy * vy).coerceAtLeast(1e-4f)
+            var u = ((x - sa[0]) * vx + (y - sa[1]) * vy) / l2
+            if (!caps && (u < 0f || u > 1f)) return false
+            u = u.coerceIn(0f, 1f)
+            val px = sa[0] + vx * u - x; val py = sa[1] + vy * u - y
+            val mid = DoubleArray(3) { k -> a[k] * (1 - u) + b[k] * u }
+            val rp = pxRad(mid, r)
+            return px * px + py * py <= rp * rp
+        }
+        //tronco: do pescoço até a cintura (o cinto), sem descer pra saia
+        val neck = boneWorld("neck") ?: head
+        val hips = boneWorld("Hips")
+        val waist = hips?.let { doubleArrayOf(it[0], it[1] + 0.02, it[2]) }
+        if (near(neck, waist, 0.14, caps = false)) return 1
+        //braços e mãos (as mangas são fofas: raio maior em cima)
+        for (sd in listOf("Left", "Right")) {
+            val sh = boneWorld(sd + "Arm"); val el = boneWorld(sd + "ForeArm"); val wr = boneWorld(sd + "Hand")
+            if (near(sh, el, 0.08, caps = true) || near(el, wr, 0.07, caps = true)) return 1
+            if (el != null && wr != null) {
+                val dx = wr[0] - el[0]; val dy = wr[1] - el[1]; val dz = wr[2] - el[2]
+                val l = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-6)
+                val tip = doubleArrayOf(wr[0] + dx / l * 0.10, wr[1] + dy / l * 0.10, wr[2] + dz / l * 0.10)
+                if (near(wr, tip, 0.05, caps = true)) return 1
+            }
+        }
+        return 0
     }
 
     private val bm = FloatArray(16)
@@ -484,12 +522,18 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 val hit = tapAt?.let { hitTest(it[0], it[1]) } ?: 0
                 if (hit == 1) poked.set(true)
                 when {
-                    hit == 2 && curName != "head_touch" && curName != "jump" && anims.containsKey("head_touch") -> {
+                    hit == 3 && curName != "head_pat" && curName != "jump" && anims.containsKey("head_pat") -> {
+                        //carinho por trás: fecha os olhos, inclina a cabeça e alisa o cabelo
+                        play("head_pat", t, 0.45f, false); patSayAt = t + 0.5f
+                        eyesShutFrom = t + 0.35f; eyesShutUntil = t + dur(anims["head_pat"] ?: 0) - 0.75f
+                    }
+                    curName == "head_pat" -> { poked.set(false); if (curDone(t, 0.45f)) play(if (talking) pickTalk("") else "idle", t, 0.7f, true) }
+                    hit == 2 && curName != "head_touch" && curName != "head_pat" && curName != "jump" && anims.containsKey("head_touch") -> {
                         //tocou na cabeça: olha pra cima procurando o que foi
                         play("head_touch", t, 0.45f, false); headSayAt = t + 0.6f
                     }
                     curName == "head_touch" -> if (curDone(t, 0.45f)) play(if (talking) pickTalk("") else "idle", t, 0.7f, true)
-                    poked.getAndSet(false) && curName != "jump" -> {
+                    poked.getAndSet(false) && curName != "jump" && curName != "head_pat" -> {
                         //mistura longa: o pulo começa com um instantinho parado, então vem macio de qualquer movimento (falando, olhando...)
                         play("jump", t, 0.5f, false); happyFrom = t + 0.2f; happyUntil = t + dur(anims["jump"] ?: 0)
                     }
@@ -510,6 +554,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             }
         }
         if (phase != Phase.LIVE) { poked.set(false); pendingTap.set(null) }
+        if (patSayAt in 0f..t) {
+            patSayAt = -1f
+            onHeadPat?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
+        }
         if (headSayAt in 0f..t) {
             headSayAt = -1f
             onHeadTouch?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
@@ -572,7 +620,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             //às vezes pisca duas vezes seguidas
             nextBlink = if (Random.nextFloat() < 0.18f) t + 0.32f else t + 2.2f + Random.nextFloat() * 3.6f
         }
-        val eyesClosed = t < blinkEnd
+        val eyesClosed = t < blinkEnd || t in eyesShutFrom..eyesShutUntil
         var target = 0f
         if (talking) {
             val lv = runCatching { mouthLevel() }.getOrDefault(0f)
@@ -728,7 +776,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** Recomeça a cena de entrada. */
     fun replay() {
         startNanos = 0L; lastNanos = 0L; greeted = false
-        phase = Phase.SIT; phaseStart = 0f; cur = -1; prev = -1; happyUntil = -1f
+        phase = Phase.SIT; phaseStart = 0f; cur = -1; prev = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f
         strands.forEach { it.init = false }
     }
 

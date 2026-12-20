@@ -330,6 +330,16 @@ object AssistantBrain {
     /** tocaram na cabeça dela */
     private fun headLine() = if (HyokaVoice.isPortuguese(app)) "Ham? Quem tá aí?" else "Huh? Who's there?"
 
+    /** carinho na cabeça por trás: ela alisa o próprio cabelo */
+    private fun patLine() = if (HyokaVoice.isPortuguese(app)) "Aahh... Isso é tão bom..." else "Aahh... That feels so nice..."
+
+    fun headPatted() {
+        touch()
+        if (!initialized || !voiceOn || busy || speaking) return
+        voice.speakLine(patLine())
+        voice.prepareLine(patLine())
+    }
+
     fun headTouched() {
         touch()
         if (!initialized || !voiceOn || busy || speaking) return
@@ -380,6 +390,7 @@ object AssistantBrain {
     fun prepareGreeting() {
         if (initialized && voiceOn) voice.prepare(greeting())
         if (initialized && voiceOn) voice.prepareLine(headLine())
+        if (initialized && voiceOn) voice.prepareLine(patLine())
     }
 
     /** Ela se apresenta (só com a voz) quando levanta a mão, uma vez por visita à sala; a fala não entra no chat. */

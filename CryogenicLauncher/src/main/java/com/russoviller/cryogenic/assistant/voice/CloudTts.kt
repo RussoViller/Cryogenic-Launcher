@@ -22,8 +22,8 @@ enum class CloudVoiceProvider(
     val defaultModel: String,
     val keyUrl: String
 ) {
-    /** Fish Audio: milhares de vozes de personagem (anime, pt-BR...). Tem plano grátis de desenvolvedor. */
-    FISH("Fish Audio", "", "s3-pro-free", "https://fish.audio/app/api-keys/"),
+    /** Fish Audio: a voz oficial da Hyoka (modelo ba6bc3c8...). Plano grátis de desenvolvedor: s3-pro-free. */
+    FISH("Fish Audio", HYOKA_FISH_VOICE, "s3-pro-free", "https://fish.audio/app/api-keys/"),
     /** ElevenLabs: vozes muito naturais; "Elli" é jovem e fofa. Tem plano grátis. */
     ELEVENLABS("ElevenLabs", "MF3mGyEYCl7XYWbV9V6O", "eleven_multilingual_v2", "https://elevenlabs.io/app/settings/api-keys"),
     /** OpenAI: o modelo segue instruções de jeito de falar (doce, fofa). */
@@ -31,6 +31,9 @@ enum class CloudVoiceProvider(
     /** Pollinations: vozes ElevenLabs por uma chave grátis do pollinations.ai. */
     POLLINATIONS("Pollinations", "elli", "elevenlabs", "https://enter.pollinations.ai");
 }
+
+/** Voz oficial da Hyoka no Fish Audio. */
+const val HYOKA_FISH_VOICE = "ba6bc3c80bc3400895f77f8f18b21a2c"
 
 data class CloudVoiceConfig(val provider: CloudVoiceProvider, val key: String, val voice: String, val model: String) {
     val usable get() = key.isNotBlank()
