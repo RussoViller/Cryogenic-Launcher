@@ -55,6 +55,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -904,31 +905,16 @@ private fun TopBarClock() {
 @Composable
 private fun CompanionTopButton(selected: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.cryo_companion_title)
-    //botão minúsculo com o sofá e o "Beta" dourado pequeno em cima dele (a sala da Hyoka ainda está em desenvolvimento)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(1.dp)
-    ) {
-        Text(
-            text = "Beta",
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 9.sp,
-                lineHeight = 10.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-                brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(androidx.compose.ui.graphics.Color(0xFFFFE27A), androidx.compose.ui.graphics.Color(0xFFFFB300), androidx.compose.ui.graphics.Color(0xFFE09A00))
-                ),
-                shadow = androidx.compose.ui.graphics.Shadow(androidx.compose.ui.graphics.Color(0xCC000000), blurRadius = 4f)
-            ),
-            maxLines = 1
-        )
+    //botão do tamanho dos outros (sofá) com o "Beta" dourado por cima, na parte de cima do botão
+    //(a sala da Hyoka ainda está em desenvolvimento)
+    Box(contentAlignment = Alignment.TopCenter) {
         Box(
             modifier = Modifier
-                .size(28.dp)
-                .then(if (selected) Modifier.cryoGlow(14.dp, selected = true, strength = 0.8f) else Modifier)
-                .cryoGlass(shape = cryoGlassShape(14.dp), glow = false, cornerRadius = 14.dp)
+                .size(38.dp)
+                .then(if (selected) Modifier.cryoGlow(19.dp, selected = true, strength = 0.8f) else Modifier)
+                .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
                 .clickable(onClickLabel = label, onClick = onClick)
-                .padding(3.dp),
+                .padding(4.dp),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -939,13 +925,27 @@ private fun CompanionTopButton(selected: Boolean, onClick: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(20.dp),
                     painter = painterResource(R.drawable.ic_cryo_sofa),
                     contentDescription = label,
                     tint = CryoGlassColors.Deep
                 )
             }
         }
+        Text(
+            modifier = Modifier.offset(y = (-6).dp),
+            text = "Beta",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                lineHeight = 10.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(androidx.compose.ui.graphics.Color(0xFFFFE27A), androidx.compose.ui.graphics.Color(0xFFFFB300), androidx.compose.ui.graphics.Color(0xFFE09A00))
+                ),
+                shadow = androidx.compose.ui.graphics.Shadow(androidx.compose.ui.graphics.Color(0xE6000000), blurRadius = 5f)
+            ),
+            maxLines = 1
+        )
     }
 }
 
