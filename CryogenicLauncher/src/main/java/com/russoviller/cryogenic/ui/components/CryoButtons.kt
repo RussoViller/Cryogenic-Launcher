@@ -35,6 +35,9 @@ private enum class CryoButtonKind { Primary, Tonal, Outlined }
 
 private val CryoButtonShape = RoundedCornerShape(14.dp)
 
+/** Até onde o brilho do botão vai (reservado em volta dele). */
+private val CryoButtonGlowSpace = 5.dp
+
 @Composable
 private fun CryoButtonBase(
     kind: CryoButtonKind,
@@ -74,9 +77,11 @@ private fun CryoButtonBase(
     val textStyle = if (kind == CryoButtonKind.Primary || custom != null) baseStyle.copy(shadow = null) else baseStyle
     Row(
         modifier = modifier
+            //espaço do brilho: fica dentro da área do botão (o menu em volta não corta mais a ponta do brilho)
+            .padding(CryoButtonGlowSpace)
             .defaultMinSize(minWidth = 64.dp, minHeight = 40.dp)
             .alpha(if (enabled) 1f else 0.4f)
-            .cryoGlow(14.dp, selected = kind == CryoButtonKind.Primary, strength = 0.9f)
+            .cryoGlow(14.dp, selected = kind == CryoButtonKind.Primary, strength = 0.9f, maxSpread = CryoButtonGlowSpace)
             .clip(buttonShape)
             .cryoBackground(fill)
             .border(if (kind == CryoButtonKind.Primary) 1.5.dp else 1.dp, borderBrush, buttonShape)

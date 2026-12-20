@@ -53,6 +53,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -903,42 +904,48 @@ private fun TopBarClock() {
 @Composable
 private fun CompanionTopButton(selected: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.cryo_companion_title)
-    //pílula com o sofá + "Beta" dourado (a sala da Hyoka ainda está em desenvolvimento)
-    Row(
-        modifier = Modifier
-            .height(38.dp)
-            .then(if (selected) Modifier.cryoGlow(19.dp, selected = true, strength = 0.8f) else Modifier)
-            .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
-            .clickable(onClickLabel = label, onClick = onClick)
-            .padding(start = 4.dp, end = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
+    //botão minúsculo com o sofá e o "Beta" dourado pequeno em cima dele (a sala da Hyoka ainda está em desenvolvimento)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                .cryoBackground(cryoGradient()),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_cryo_sofa),
-                contentDescription = label,
-                tint = CryoGlassColors.Deep
-            )
-        }
         Text(
             text = "Beta",
-            style = MaterialTheme.typography.labelLarge.copy(
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 9.sp,
+                lineHeight = 10.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
                 brush = androidx.compose.ui.graphics.Brush.linearGradient(
                     listOf(androidx.compose.ui.graphics.Color(0xFFFFE27A), androidx.compose.ui.graphics.Color(0xFFFFB300), androidx.compose.ui.graphics.Color(0xFFE09A00))
                 ),
-                shadow = androidx.compose.ui.graphics.Shadow(androidx.compose.ui.graphics.Color(0x66000000), blurRadius = 4f)
+                shadow = androidx.compose.ui.graphics.Shadow(androidx.compose.ui.graphics.Color(0xCC000000), blurRadius = 4f)
             ),
             maxLines = 1
         )
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .then(if (selected) Modifier.cryoGlow(14.dp, selected = true, strength = 0.8f) else Modifier)
+                .cryoGlass(shape = cryoGlassShape(14.dp), glow = false, cornerRadius = 14.dp)
+                .clickable(onClickLabel = label, onClick = onClick)
+                .padding(3.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .cryoBackground(cryoGradient()),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    modifier = Modifier.size(15.dp),
+                    painter = painterResource(R.drawable.ic_cryo_sofa),
+                    contentDescription = label,
+                    tint = CryoGlassColors.Deep
+                )
+            }
+        }
     }
 }
 

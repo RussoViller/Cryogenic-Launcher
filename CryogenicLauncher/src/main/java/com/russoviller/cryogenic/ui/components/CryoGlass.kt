@@ -534,7 +534,8 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCryoNeon(
     cornerPx: Float,
     phase: Float,
     strength: Float = 1f,
-    corePx: Float = 1.6.dp.toPx()
+    corePx: Float = 1.6.dp.toPx(),
+    maxSpreadPx: Float = Float.MAX_VALUE
 ) {
     val w = size.width
     val h = size.height
@@ -549,7 +550,8 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCryoNeon(
     val radius = androidx.compose.ui.geometry.CornerRadius(cornerPx)
     //Halo em camadas largas (o "clarão" do tubo de neon)
     for ((mul, alpha) in listOf(11f to 0.07f, 7.5f to 0.13f, 4.6f to 0.24f, 2.6f to 0.5f)) {
-        drawRoundRect(ice.copy(alpha = alpha * k), cornerRadius = radius, style = Stroke(core * mul))
+        //o halo não passa de [maxSpreadPx] para fora da borda (metade do traço fica do lado de fora)
+        drawRoundRect(ice.copy(alpha = alpha * k), cornerRadius = radius, style = Stroke(minOf(core * mul, maxSpreadPx * 2f)))
     }
     //Tubo colorido saturado + miolo branco quente
     drawRoundRect(
@@ -611,14 +613,22 @@ fun cryoBorderBrush(strength: Float = 1f): Brush = Brush.linearGradient(
     )
 )
 
-fun Modifier.cryoGlow(cornerRadius: Dp, selected: Boolean = false, strength: Float = 1f): Modifier {
+/**
+ * [maxSpread]: até onde o brilho pode sair do elemento. Os botões reservam esse espaço em volta deles
+ * (ver CryoButtons): assim o brilho nunca passa da área do próprio botão e o cartão/menu em volta não
+ * corta a ponta dele.
+ */
+fun Modifier.cryoGlow(cornerRadius: Dp, selected: Boolean = false, strength: Float = 1f, maxSpread: Dp = Dp.Unspecified): Modifier {
     if (CryoTheme.inGame) return this
     if (!AllSettings.cryoGlowEnabled.state) {
         //Só o neon ligado (sem o halo borrado): desenha apenas o contorno animado
         if (!AllSettings.cryoNeonEnabled.state) return this
         val s = (strength * (if (selected) 1f else 0.8f)).coerceIn(0f, 1f)
         return this.drawBehind {
-            drawCryoNeon(cornerRadius.toPx().coerceAtMost(size.minDimension / 2f), CryoNeon.phase.floatValue, s)
+            drawCryoNeon(
+                cornerRadius.toPx().coerceAtMost(size.minDimension / 2f), CryoNeon.phase.floatValue, s,
+                maxSpreadPx = if (maxSpread != Dp.Unspecified) maxSpread.toPx() else Float.MAX_VALUE
+            )
         }
     }
     val level = AllSettings.cryoGlowSize.state
@@ -630,8 +640,12 @@ fun Modifier.cryoGlow(cornerRadius: Dp, selected: Boolean = false, strength: Flo
     //cartão gerava a sua própria imagem borrada na thread da interface (cartões grandes, janelas e
     //qualquer coisa que mudasse de tamanho refaziam o desfoque), o que travava a tela.
     return this.drawWithCache {
-        val radius = (1.5f + level * 1.6f).dp.toPx()
-        val stroke = (1f + level * 0.35f).dp.toPx()
+        var radius = (1.5f + level * 1.6f).dp.toPx()
+        var stroke = (1f + level * 0.35f).dp.toPx()
+        if (maxSpread != Dp.Unspecified) {
+            val k = (maxSpread.toPx() / (radius * 2f + stroke)).coerceAtMost(1f)
+            radius *= k; stroke *= k
+        }
         val w = size.width.toInt()
         val h = size.height.toInt()
         val corner = cornerRadius.toPx().coerceAtMost(minOf(w, h) / 2f).coerceAtLeast(0f)
@@ -662,7 +676,10 @@ fun Modifier.cryoGlow(cornerRadius: Dp, selected: Boolean = false, strength: Flo
             }
             if (w > 0 && h > 0) {
                 if (AllSettings.cryoNeonEnabled.state) {
-                    drawCryoNeon(corner, CryoNeon.phase.floatValue, strength = alpha, corePx = edgeStroke.width * 1.3f)
+                    drawCryoNeon(
+                        corner, CryoNeon.phase.floatValue, strength = alpha, corePx = edgeStroke.width * 1.3f,
+                        maxSpreadPx = if (maxSpread != Dp.Unspecified) maxSpread.toPx() else Float.MAX_VALUE
+                    )
                 } else {
                     drawRoundRect(edge, cornerRadius = edgeRadius, style = edgeStroke, alpha = (alpha * 0.9f).coerceIn(0f, 1f))
                 }
