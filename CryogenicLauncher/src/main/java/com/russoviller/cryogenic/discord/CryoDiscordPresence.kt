@@ -311,7 +311,10 @@ object CryoDiscordPresence {
         }
         publishStatus(Status.CONNECTING)
         bound = try {
-            app.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
+            //BIND_WAIVE_PRIORITY: a ligação não sobe a prioridade do Discord. Sem isso, com o jogo aberto o
+            //Discord ficava com prioridade de primeiro plano e o Android não podia fechá-lo para liberar RAM;
+            //em celulares de 4 GB o jogo era encerrado por falta de memória (LOW_MEMORY) no lugar dele
+            app.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE or Context.BIND_WAIVE_PRIORITY)
         } catch (e: SecurityException) {
             logW("No permission to bind Discord RPC service", e)
             publishStatus(Status.ERROR, e.message ?: "SecurityException")
