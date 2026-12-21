@@ -97,6 +97,14 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** contando nos dedos: fala "1, 2, 3" */
     @Volatile var onCount: (() -> Unit)? = null
     private var countSayAt = -1f
+    /** reação de uma fala: "look_around", "look_back" (olha o plano de fundo) ou "angry" (bravinha) */
+    private val reactRequest = java.util.concurrent.atomic.AtomicReference<String?>(null)
+    private var reaction: String? = null
+    fun react(name: String) { if (name == "look_around") lookRequest.set(true) else reactRequest.set(name) }
+    /** símbolo de raiva na testa: (x, y, tamanho em px, opacidade) na tela; null = escondido */
+    val angerMark = androidx.compose.runtime.mutableStateOf<FloatArray?>(null)
+    private var angerFrom = 0f
+    private var angerUntil = -1f
     /** apontar pra pessoa durante a apresentação (segundos a partir de agora; NaN = nada pedido) */
     private val pointRequest = java.util.concurrent.atomic.AtomicReference<Float?>(null)
     fun pointIn(delaySec: Float) { pointRequest.set(delaySec) }
@@ -604,16 +612,18 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 sofaAlpha = 0f
                 val curName = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
                 val wantLook = lookRequest.getAndSet(false)
+                reactRequest.getAndSet(null)?.let { if (anims.containsKey(it)) reaction = it }
                 val tapAt = pendingTap.getAndSet(null)
                 val hit = tapAt?.let { hitTest(it[0], it[1]) } ?: 0
                 if (hit == 1) poked.set(true)
                 when {
-                    hit == 3 && curName != "head_pat" && curName != "jump" && anims.containsKey("head_pat") -> {
-                        //carinho por trás: fecha os olhos, inclina a cabeça e alisa o cabelo
-                        play("head_pat", t, 0.45f, false); patSayAt = t + 0.5f
-                        eyesShutFrom = t + 0.35f; eyesShutUntil = t + dur(anims["head_pat"] ?: 0) - 0.75f
+                    //reação de uma fala (bravinha, olhar o plano de fundo...)
+                    reaction != null && curName != "jump" && curName != "head_touch" -> {
+                        val rn = reaction!!; reaction = null
+                        play(rn, t, 0.6f, false); nextLook = t + 9f
+                        if (rn == "angry") { angerFrom = t + 0.35f; angerUntil = t + dur(anims[rn] ?: 0) - 0.6f }
                     }
-                    curName == "head_pat" -> { poked.set(false); if (curDone(t, 0.45f)) play(if (talking) pickTalk("") else "idle", t, 0.7f, true) }
+                    curName == "angry" || curName == "look_back" -> { poked.set(false); if (curDone(t, 0.6f)) play(if (talking) pickTalk("") else "idle", t, 0.8f, true) }
                     hit == 2 && curName != "head_touch" && curName != "head_pat" && curName != "jump" && anims.containsKey("head_touch") -> {
                         //tocou na cabeça: olha pra cima procurando o que foi
                         play("head_touch", t, 0.45f, false); headSayAt = t + 0.6f
@@ -703,6 +713,35 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
         updateFace(t, dt)
         updateSofa(sofaAlpha)
+        updateAnger(t)
+    }
+
+    private fun updateAnger(t: Float) {
+        val a = when {
+            t < angerFrom || t > angerUntil + 0.3f -> 0f
+            t < angerFrom + 0.15f -> (t - angerFrom) / 0.15f
+            t > angerUntil -> 1f - (t - angerUntil) / 0.3f
+            else -> 1f
+        }
+        if (a <= 0f || headEntity == 0) { if (angerMark.value != null) angerMark.value = null; return }
+        val tm = engine.transformManager
+        val w = FloatArray(16); tm.getWorldTransform(tm.getInstance(headEntity), w)
+        val r = rot3(w)
+        //testa, do lado direito da tela (lado esquerdo dela), um pouco pra frente
+        val ox = 0.062f; val oy = 0.165f; val oz = 0.07f
+        val p = doubleArrayOf(
+            (w[12] + r[0] * ox + r[3] * oy + r[6] * oz).toDouble(),
+            (w[13] + r[1] * ox + r[4] * oy + r[7] * oz).toDouble(),
+            (w[14] + r[2] * ox + r[5] * oy + r[8] * oz).toDouble()
+        )
+        val view = DoubleArray(16).also { camera.getViewMatrix(it) }
+        val proj = DoubleArray(16).also { camera.getProjectionMatrix(it) }
+        val c = toScreen(p, view, proj) ?: run { angerMark.value = null; return }
+        val up = toScreen(doubleArrayOf(p[0], p[1] + 0.045, p[2]), view, proj) ?: return
+        //pulsando (o "tique" de raiva de anime) e aparecendo com um pulinho
+        val pop = if (t - angerFrom < 0.25f) 0.6f + 0.4f * ((t - angerFrom) / 0.25f) else 1f
+        val pulse = 1f + 0.16f * sin((t - angerFrom) * 11f)
+        angerMark.value = floatArrayOf(c[0], c[1], kotlin.math.abs(c[1] - up[1]) * pop * pulse, a)
     }
 
     private fun greet() {
@@ -897,7 +936,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** Recomeça a cena de entrada. */
     fun replay() {
         startNanos = 0L; lastNanos = 0L; greeted = false
-        phase = Phase.SIT; phaseStart = 0f; cur = -1; prev = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f
+        phase = Phase.SIT; phaseStart = 0f; cur = -1; prev = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f; angerUntil = -1f; reaction = null; angerMark.value = null
         strands.forEach { it.init = false }
     }
 

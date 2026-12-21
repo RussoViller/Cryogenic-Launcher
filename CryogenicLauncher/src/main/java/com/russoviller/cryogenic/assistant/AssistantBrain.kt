@@ -315,27 +315,44 @@ object AssistantBrain {
     }
 
     /** Falas soltas quando ela fica parada esperando (só voz). A última é bem rara. */
+    /** Fala solta + a animação que vai junto (null = só olha em volta antes). Peso maior = mais comum. */
+    private class Remark(val text: String, val weight: Int, val anim: String?)
+    /** A tela liga isso ao 3D: "look_around", "look_back" ou "angry". */
+    @Volatile var onReaction: ((String) -> Unit)? = null
+
     fun idleRemark() {
         if (!initialized || !voiceOn || busy || speaking) return
         val pt = HyokaVoice.isPortuguese(app)
         val lines = if (pt) listOf(
-            "Seu plano de fundo é bonito." to 3,
-            "Você vai perguntar algo ou vai ficar no mundo da lua?" to 3,
-            "Vai perguntar ou vai ficar me admirando?" to 3,
-            "Pergunta algo logo seu besta!" to 1,
-            "Meu bem, você sabia que o Cryogenic é o melhor Launcher de Minecraft Java para celular?" to 3
+            Remark("Humm, eu gostei do seu plano de fundo, ele é bem bonito.", 30, "look_back"),
+            Remark("Você vai perguntar algo ou vai ficar no mundo da lua?", 30, null),
+            Remark("Vai perguntar ou vai ficar me admirando?", 30, null),
+            Remark("Pergunta algo logo seu besta!", 10, "angry"),
+            Remark("Meu bem, você sabia que o Cryogenic é o melhor Launcher de Minecraft Java para celular?", 30, null),
+            //a mais rara de todas
+            Remark("Humm, querido, sabia que eu odeio quem tenta copiar o nosso Launcher?", 2, null)
         ) else listOf(
-            "Your wallpaper is pretty." to 3,
-            "Are you going to ask something or keep daydreaming?" to 3,
-            "Gonna ask or just keep admiring me?" to 3,
-            "Just ask something already, silly!" to 1,
-            "Sweetie, did you know Cryogenic is the best Minecraft Java launcher for phones?" to 3
+            Remark("Hmm, I like your wallpaper, it's really pretty.", 30, "look_back"),
+            Remark("Are you going to ask something or keep daydreaming?", 30, null),
+            Remark("Gonna ask or just keep admiring me?", 30, null),
+            Remark("Just ask something already, silly!", 10, "angry"),
+            Remark("Sweetie, did you know Cryogenic is the best Minecraft Java launcher for phones?", 30, null),
+            Remark("Hmm, sweetie, did you know I hate people who try to copy our Launcher?", 2, null)
         )
-        val pool = lines.filter { it.first != lastRemark }
-        var r = Random.nextInt(pool.sumOf { it.second })
-        val pick = pool.first { r -= it.second; r < 0 }.first
-        lastRemark = pick
-        speak(pick)
+        val pool = lines.filter { it.text != lastRemark }
+        var r = Random.nextInt(pool.sumOf { it.weight })
+        val pick = pool.first { r -= it.weight; r < 0 }
+        lastRemark = pick.text
+        scope.launch {
+            when (pick.anim) {
+                //olha pra trás (o plano de fundo), volta pra frente e só então fala
+                "look_back" -> { onReaction?.invoke("look_back"); delay(2900) }
+                //bravinha: a pose e o símbolo de raiva saem junto com a fala
+                "angry" -> onReaction?.invoke("angry")
+                else -> { onReaction?.invoke("look_around"); delay(900) }
+            }
+            if (!busy && !speaking) speak(pick.text)
+        }
     }
     private var lastRemark: String? = null
 
@@ -346,7 +363,7 @@ object AssistantBrain {
     private fun patLine() = if (HyokaVoice.isPortuguese(app)) "Aahh... Isso é tão bom..." else "Aahh... That feels so nice..."
 
     /** contando nos dedos quando está à toa */
-    private fun countLine() = if (HyokaVoice.isPortuguese(app)) "Um... dois... três!" else "One... two... three!"
+    private fun countLine() = if (HyokaVoice.isPortuguese(app)) "1, 2, e 3!" else "1, 2, and 3!"
 
     fun counted() {
         if (!initialized || !voiceOn || busy || speaking) return
@@ -411,7 +428,6 @@ object AssistantBrain {
     fun prepareGreeting() {
         if (initialized && voiceOn) voice.prepare(greeting())
         if (initialized && voiceOn) voice.prepareLine(headLine())
-        if (initialized && voiceOn) voice.prepareLine(patLine())
         if (initialized && voiceOn) voice.prepareLine(countLine())
     }
 

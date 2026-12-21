@@ -180,6 +180,25 @@ object CompanionRoomFade {
     fun run(action: () -> Unit) { runner?.invoke(action) ?: action() }
 }
 
+/** Símbolo de raiva de anime (quatro "veias" curvas em cruz), centrado em [c], raio [r] px. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAngerMark(c: androidx.compose.ui.geometry.Offset, r: Float, alpha: Float) {
+    val red = Color(0xFFE53935).copy(alpha = alpha.coerceIn(0f, 1f))
+    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.26f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    for (k in 0 until 4) {
+        val a = Math.toRadians(90.0 * k - 8.0)
+        fun pt(x: Float, y: Float): androidx.compose.ui.geometry.Offset {
+            //gira (x, y) e escala pelo raio
+            val cs = kotlin.math.cos(a).toFloat(); val sn = kotlin.math.sin(a).toFloat()
+            return androidx.compose.ui.geometry.Offset(c.x + (x * cs - y * sn) * r, c.y + (x * sn + y * cs) * r)
+        }
+        //cada veia: arco que entra pro meio (como ")(" em cruz)
+        val p0 = pt(-0.62f, -0.95f); val mid = pt(0f, -0.42f); val p1 = pt(0.62f, -0.95f)
+        val ctl = androidx.compose.ui.geometry.Offset(2 * mid.x - (p0.x + p1.x) / 2, 2 * mid.y - (p0.y + p1.y) / 2)
+        val path = androidx.compose.ui.graphics.Path().apply { moveTo(p0.x, p0.y); quadraticTo(ctl.x, ctl.y, p1.x, p1.y) }
+        drawPath(path, red, style = stroke)
+    }
+}
+
 /** Palco 3D. Arrastar para os lados gira a Hyoka. */
 @Composable
 private fun Stage(modifier: Modifier, onBack: () -> Unit) {
@@ -198,8 +217,6 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
             val last = AssistantBrain.lastActivity
             if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip) continue
             if (System.currentTimeMillis() - last < gap) continue
-            renderer?.lookAround()
-            kotlinx.coroutines.delay(900)
             AssistantBrain.idleRemark()
             AssistantBrain.lastActivity = System.currentTimeMillis()
             gap = 35_000L + kotlin.random.Random.nextLong(35_000L)
@@ -232,7 +249,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                         ) { _, dx -> renderer?.dragBy(dx) }
                     }
                     .pointerInput(Unit) {
-                        //tocar no tronco/braços: pulinhos felizes; cabeça pela frente: olha pra cima; por trás: carinho
+                        //tocar no tronco/braços: pulinhos felizes; cabeça pela frente: olha pra cima
                         detectTapGestures { pos ->
                             AssistantBrain.touch()
                             renderer?.tap(pos.x, pos.y)
@@ -245,9 +262,9 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                             renderer = CompanionRenderer(ctx).also { r ->
                                 r.onGreeting = { AssistantBrain.greet() }
                                 r.onHeadTouch = { AssistantBrain.headTouched() }
-                                r.onHeadPat = { AssistantBrain.headPatted() }
                                 r.onCount = { AssistantBrain.counted() }
                                 AssistantBrain.onPointAt = { d -> r.pointIn(d) }
+                                AssistantBrain.onReaction = { n -> r.react(n) }
                                 r.mouthLevel = { AssistantBrain.voiceLevel() }
                                 r.attach(this)
                             }
@@ -258,6 +275,11 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                     }
                 }
             )
+        }
+        //símbolo de raiva animado na testa (quando ela fica bravinha)
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val m = renderer?.angerMark?.value ?: return@Canvas
+            drawAngerMark(androidx.compose.ui.geometry.Offset(m[0], m[1]), m[2], m[3])
         }
         //voltar (o único botão da sala que não é dela)
         Box(
