@@ -206,6 +206,12 @@ class HyokaVoice(
         prepared = Prepared(text, out, pending, j)
     }
 
+    /** true quando o áudio preparado de [text] já está todo pronto (dá pra sincronizar uma animação com o início da fala). */
+    /** tem alguma voz pra falar (a natural ou uma chave na nuvem) */
+    fun hasVoice(): Boolean = cloud()?.usable == true || neuralAvailable
+
+    fun isPrepared(text: String): Boolean = prepared?.let { it.text == text && it.job.isCompleted && !it.job.isCancelled } == true
+
     /** Toca o que [prepare] gerou (ou fala normalmente se não houver nada preparado para esse texto). */
     fun speakPrepared(text: String, onStart: ((totalSec: Float) -> Unit)? = null) {
         val p = prepared?.takeIf { it.text == text && !it.job.isCancelled }

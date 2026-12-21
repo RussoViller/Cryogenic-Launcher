@@ -344,14 +344,20 @@ object AssistantBrain {
         val pick = pool.first { r -= it.weight; r < 0 }
         lastRemark = pick.text
         scope.launch {
+            //gera o áudio antes: a animação começa junto com a voz (sem a voz chegar atrasada)
+            voice.prepare(pick.text)
+            suspend fun waitReady(maxMs: Long) {
+                var w = 0L
+                while (voice.hasVoice() && !voice.isPrepared(pick.text) && w < maxMs) { delay(50); w += 50 }
+            }
             when (pick.anim) {
                 //olha pra trás (o plano de fundo), volta pra frente e só então fala
-                "look_back" -> { onReaction?.invoke("look_back"); delay(2900) }
-                //bravinha: a pose e o símbolo de raiva saem junto com a fala
-                "angry" -> onReaction?.invoke("angry")
-                else -> { onReaction?.invoke("look_around"); delay(900) }
+                "look_back" -> { onReaction?.invoke("look_back"); delay(2900); waitReady(4000) }
+                //bravinha: espera a voz ficar pronta, aí a pose, o símbolo de raiva e a fala saem juntos
+                "angry" -> { waitReady(8000); if (busy || speaking) return@launch; onReaction?.invoke("angry"); delay(280) }
+                else -> { onReaction?.invoke("look_around"); delay(900); waitReady(4000) }
             }
-            if (!busy && !speaking) speak(pick.text)
+            if (!busy && !speaking && voiceOn) voice.speakPrepared(pick.text)
         }
     }
     private var lastRemark: String? = null
