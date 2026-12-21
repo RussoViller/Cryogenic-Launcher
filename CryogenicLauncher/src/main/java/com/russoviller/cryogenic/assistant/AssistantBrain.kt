@@ -290,14 +290,20 @@ object AssistantBrain {
         "Olá meu bem, eu me chamo $name, no que posso te ajudar?",
         "Eai manooo!! Eu me chamo $name, e tô aqui pra te ajudar no que você precisar.",
         "Olá querido, eu sou a $name, prazer em te conhecer.",
-        "Ohh, bem vindo a minha sala meu bem, eu sou a $name, tô aqui pra te ajudar!"
+        "Ohh, bem vindo a minha sala meu bem, eu sou a $name, tô aqui pra te ajudar!",
+        "Oiiieee, eu me chamo $name, sou sua assistente pessoal e sou todinha sua!"
     ) else listOf(
         "Hello dear, welcome to Cryogenic, my name is $name and I will be your personal assistant.",
         "Hi sweetie, my name is $name, how can I help you?",
         "Heyyy buddy!! I'm $name, and I'm here to help you with whatever you need.",
         "Hello dear, I'm $name, nice to meet you.",
-        "Ohh, welcome to my room sweetie, I'm $name, I'm here to help!"
+        "Ohh, welcome to my room sweetie, I'm $name, I'm here to help!",
+        "Hiiiii, my name is $name, I'm your personal assistant and I'm all yours!"
     )
+    /** Trechos da apresentação em que ela aponta o indicador pra pessoa. */
+    private val POINT_WORDS = listOf("pra te ajudar", "te ajudar", "todinha sua", "help you", "to help", "all yours")
+    /** A tela liga isso ao 3D: aponta daqui a N segundos. */
+    @Volatile var onPointAt: ((Float) -> Unit)? = null
     private var greetingText: String? = null
     private fun greeting(): String {
         greetingText?.let { return it }
@@ -417,7 +423,15 @@ object AssistantBrain {
     fun greet() {
         lastActivity = System.currentTimeMillis()
         val hello = greeting()
-        if (voiceOn) voice.speakPrepared(hello)
+        if (voiceOn) voice.speakPrepared(hello) { total ->
+            //"...pra te ajudar" / "...todinha sua": fecha a mão e aponta pra pessoa bem nessa hora
+            val lower = hello.lowercase()
+            val at = POINT_WORDS.map { lower.indexOf(it) }.filter { it >= 0 }.minOrNull()
+            if (at != null && total > 0f) {
+                val delaySec = (total * at / hello.length.coerceAtLeast(1) - 0.35f).coerceAtLeast(0f)
+                onPointAt?.invoke(delaySec)
+            }
+        }
     }
 
     /**

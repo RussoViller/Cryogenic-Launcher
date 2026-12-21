@@ -97,6 +97,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** contando nos dedos: fala "1, 2, 3" */
     @Volatile var onCount: (() -> Unit)? = null
     private var countSayAt = -1f
+    /** apontar pra pessoa durante a apresentação (segundos a partir de agora; NaN = nada pedido) */
+    private val pointRequest = java.util.concurrent.atomic.AtomicReference<Float?>(null)
+    fun pointIn(delaySec: Float) { pointRequest.set(delaySec) }
+    private var pointAt = -1f
     private var lastExtra = ""
     /** olhos fechados (gostando do carinho), a boca continua seguindo a voz */
     private var eyesShutFrom = 0f
@@ -154,13 +158,21 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     ) {
         val phase = Random.nextFloat() * 6.28f
         val tip = FloatArray(3); val prevTip = FloatArray(3); var init = false
+        /** saia: o "repouso" acompanha as coxas (sentada a saia deita nas pernas) e a ponta não entra nelas */
+        var legF = 0f
+        var legW = 0.5f
+        val legDirL = FloatArray(3); val legDirR = FloatArray(3)
+        var thighs = false
     }
+    private var legUpL = 0; private var legUpR = 0; private var legLoL = 0; private var legLoR = 0
     private val strands = ArrayList<Strand>()
     private var headEntity = 0
 
     companion object {
         /** Onde ela fica em pé (na frente do sofá), em metros. */
         private const val STAND_Z = 0.34f
+        /** raio da coxa para a saia não atravessar */
+        private const val THIGH_R = 0.06f
         /** Altura do assento e frente do encosto do sofá (metros), para as abas da roupa. */
         //poltrona da Hyoka v1.2: assento ~0.435 m, almofada de encosto na frente em z ~ -0.09
         private const val SEAT_Y = 0.47f
@@ -268,7 +280,63 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             val m = FloatArray(16); tm.getTransform(tm.getInstance(e), m)
             strands += Strand(e, len, m, hips, pull = 2.4f, damp = 3.0f, maxAngle = 1.45f, collide = true)
         }
+        //saia inteira: anel de ossos na cintura com mola, inércia (girar, pular) e colisão com as coxas e o sofá
+        legUpL = ch.getFirstEntityByName("LeftUpLeg"); legUpR = ch.getFirstEntityByName("RightUpLeg")
+        legLoL = ch.getFirstEntityByName("LeftLeg"); legLoR = ch.getFirstEntityByName("RightLeg")
+        if (hips != 0 && legUpL != 0 && legUpR != 0) {
+            val hw0 = FloatArray(16); tm.getWorldTransform(tm.getInstance(hips), hw0)
+            val lw = FloatArray(16); tm.getWorldTransform(tm.getInstance(legUpL), lw)
+            val rw = FloatArray(16); tm.getWorldTransform(tm.getInstance(legUpR), rw)
+            val hr0 = rot3(hw0); val lr0 = rot3(lw); val rr0 = rot3(rw)
+            for (k in 0 until 8) {
+                val e = ch.getFirstEntityByName("Skirt$k")
+                if (e == 0) continue
+                val m = FloatArray(16); tm.getTransform(tm.getInstance(e), m)
+                val st = Strand(e, 0.17f, m, hips, pull = 3.2f, damp = 3.2f, maxAngle = 1.2f, collide = true)
+                //direção de repouso no mundo (eixo -Y do osso) e o mesmo vetor guardado no espaço de cada coxa
+                val lx = -m[4]; val ly = -m[5]; val lz = -m[6]
+                val wx = hr0[0] * lx + hr0[3] * ly + hr0[6] * lz
+                val wy = hr0[1] * lx + hr0[4] * ly + hr0[7] * lz
+                val wz = hr0[2] * lx + hr0[5] * ly + hr0[8] * lz
+                for ((r3, out) in listOf(lr0 to st.legDirL, rr0 to st.legDirR)) {
+                    out[0] = r3[0] * wx + r3[1] * wy + r3[2] * wz
+                    out[1] = r3[3] * wx + r3[4] * wy + r3[5] * wz
+                    out[2] = r3[6] * wx + r3[7] * wy + r3[8] * wz
+                }
+                //lado: esquerda segue a coxa esquerda, direita a direita, o meio um pouco de cada
+                val px = (hw0[0] * m[12] + hw0[4] * m[13] + hw0[8] * m[14] + hw0[12]) - hw0[12]
+                val u = ((px + 0.07f) / 0.14f).coerceIn(0f, 1f)
+                st.legW = u * u * (3 - 2 * u); st.legF = 0.85f; st.thighs = true
+                strands += st
+            }
+        }
         camera.lookAt(0.0, 0.98, 4.2, 0.0, 0.80, 0.25, 0.0, 1.0, 0.0)
+    }
+
+    /** rotação 3x3 (coluna principal, sem escala) de uma matriz 4x4 */
+    private fun rot3(w: FloatArray): FloatArray {
+        val r = FloatArray(9)
+        for (c in 0..2) {
+            val l = sqrt(w[c * 4] * w[c * 4] + w[c * 4 + 1] * w[c * 4 + 1] + w[c * 4 + 2] * w[c * 4 + 2]).coerceAtLeast(1e-6f)
+            r[c * 3] = w[c * 4] / l; r[c * 3 + 1] = w[c * 4 + 1] / l; r[c * 3 + 2] = w[c * 4 + 2] / l
+        }
+        return r
+    }
+    private val legTmp = FloatArray(16)
+    private fun legRot(e: Int): FloatArray { val tm = engine.transformManager; tm.getWorldTransform(tm.getInstance(e), legTmp); return rot3(legTmp) }
+    private fun legPos(e: Int): FloatArray { val tm = engine.transformManager; tm.getWorldTransform(tm.getInstance(e), legTmp); return floatArrayOf(legTmp[12], legTmp[13], legTmp[14]) }
+
+    /** empurra a ponta pra fora da coxa (cápsula do quadril até o joelho) */
+    private fun collideThigh(p: FloatArray, a: FloatArray, b: FloatArray, r: Float) {
+        val vx = b[0] - a[0]; val vy = b[1] - a[1]; val vz = b[2] - a[2]
+        val l2 = (vx * vx + vy * vy + vz * vz).coerceAtLeast(1e-6f)
+        val u = (((p[0] - a[0]) * vx + (p[1] - a[1]) * vy + (p[2] - a[2]) * vz) / l2).coerceIn(0f, 1f)
+        val qx = a[0] + vx * u; val qy = a[1] + vy * u; val qz = a[2] + vz * u
+        var dx = p[0] - qx; var dy = p[1] - qy; var dz = p[2] - qz
+        val d = sqrt(dx * dx + dy * dy + dz * dz)
+        if (d >= r) return
+        if (d < 1e-5f) { dx = 0f; dy = 0f; dz = 1f } else { dx /= d; dy /= d; dz /= d }
+        p[0] = qx + dx * r; p[1] = qy + dy * r; p[2] = qz + dz * r
     }
 
     fun start() {
@@ -484,6 +552,17 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private fun setPhase(p: Phase, now: Float) { phase = p; phaseStart = now }
 
     private fun update(t: Float, dt: Float) {
+        pointRequest.getAndSet(null)?.let { d -> pointAt = t + d }
+        //hora de apontar: sai do aceno (ou do gesto de falar) direto pro dedinho apontando
+        if (pointAt in 0f..t) {
+            pointAt = -1f
+            if (anims.containsKey("point") && (phase == Phase.WAVE_LOOP || phase == Phase.WAVE_OUT || phase == Phase.LIVE)) {
+                val cn = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
+                if (cn != "jump" && cn != "head_pat" && cn != "head_touch") {
+                    setPhase(Phase.LIVE, t); play("point", t, 0.4f, false); nextLook = t + 8f
+                }
+            }
+        }
         val ch = character ?: return
         val tm = engine.transformManager
 
@@ -545,6 +624,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                         play("jump", t, 0.5f, false); happyFrom = t + 0.2f; happyUntil = t + dur(anims["jump"] ?: 0)
                     }
                     curName == "jump" -> if (curDone(t, 0.4f)) play(if (talking) pickTalk("") else "idle", t, 0.65f, true)
+                    curName == "point" -> if (curDone(t, 0.45f)) play(if (talking) pickTalk("") else "idle", t, 0.7f, true)
                     //contando nos dedos: a fala "1, 2, 3" é dela mesma, não troca pra animação de falar
                     curName == "count" -> if (curDone(t, 0.6f)) { play(if (talking) pickTalk("") else "idle", t, 0.9f, true); nextLook = t + 7f + Random.nextFloat() * 6f }
                     //falando: troca de gesto no fim de cada laço (nunca o mesmo duas vezes seguidas)
@@ -647,6 +727,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             //a boca só segue o som de verdade da voz: em silêncio fica fechada
             target = runCatching { mouthLevel() }.getOrDefault(0f).coerceIn(0f, 1f)
         }
+        //no sofá: quando ela vira a cabeça pra tela e "te vê", abre e fecha a boquinha uma vez
+        if (phase == Phase.LOOK) {
+            val u = ((t - phaseStart) - 1.55f) / 0.9f
+            if (u in 0f..1f) target = max(target, 0.75f * sin(u * PI.toFloat()))
+        }
         mouth += (target - mouth) * (1f - exp(-dt * 22f))
         val key = when {
             t in happyFrom..happyUntil -> "happy"
@@ -694,9 +779,26 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             var cy = hr[1] * lx + hr[4] * ly + hr[7] * lz
             var cz = hr[2] * lx + hr[5] * ly + hr[8] * lz
             val cl = sqrt(cx * cx + cy * cy + cz * cz).coerceAtLeast(1e-6f); cx /= cl; cy /= cl; cz /= cl
+            //alvo: igual ao repouso preso no pai, ou (saia) puxado pelas coxas
+            var gx = cx; var gy = cy; var gz = cz
+            if (s.legF > 0f && legUpL != 0 && legUpR != 0) {
+                val rl = legRot(legUpL); val rr = legRot(legUpR)
+                val a1 = s.legDirL; val a2 = s.legDirR
+                val lx2 = rl[0] * a1[0] + rl[3] * a1[1] + rl[6] * a1[2]
+                val ly2 = rl[1] * a1[0] + rl[4] * a1[1] + rl[7] * a1[2]
+                val lz2 = rl[2] * a1[0] + rl[5] * a1[1] + rl[8] * a1[2]
+                val rx2 = rr[0] * a2[0] + rr[3] * a2[1] + rr[6] * a2[2]
+                val ry2 = rr[1] * a2[0] + rr[4] * a2[1] + rr[7] * a2[2]
+                val rz2 = rr[2] * a2[0] + rr[5] * a2[1] + rr[8] * a2[2]
+                val f = s.legF; val w = s.legW
+                gx = (1 - f) * cx + f * (w * lx2 + (1 - w) * rx2)
+                gy = (1 - f) * cy + f * (w * ly2 + (1 - w) * ry2)
+                gz = (1 - f) * cz + f * (w * lz2 + (1 - w) * rz2)
+                val gl = sqrt(gx * gx + gy * gy + gz * gz).coerceAtLeast(1e-6f); gx /= gl; gy /= gl; gz /= gl
+            }
             val L = s.length
             if (!s.init) {
-                s.tip[0] = px + cx * L; s.tip[1] = py + cy * L; s.tip[2] = pz + cz * L
+                s.tip[0] = px + gx * L; s.tip[1] = py + gy * L; s.tip[2] = pz + gz * L
                 s.tip.copyInto(s.prevTip); s.init = true
             }
             //inércia + gravidade + leve brisa
@@ -711,23 +813,29 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             val ph = s.phase
             val sx = s.sway * (sin(t * 1.15f + ph) + 0.35f * sin(t * 2.7f + ph * 1.7f))
             val sz = s.sway * 0.6f * sin(t * 0.85f + ph * 2.3f)
-            s.tip[0] += (px + (cx + sx) * L - s.tip[0]) * pull
-            s.tip[1] += (py + cy * L - s.tip[1]) * pull
-            s.tip[2] += (pz + (cz + sz) * L - s.tip[2]) * pull
+            s.tip[0] += (px + (gx + sx) * L - s.tip[0]) * pull
+            s.tip[1] += (py + gy * L - s.tip[1]) * pull
+            s.tip[2] += (pz + (gz + sz) * L - s.tip[2]) * pull
             //assento e encosto do sofá: a aba deita em cima em vez de atravessar
             if (s.collide && onSofa) collideSofa(s.tip)
+            //saia: não entra nas coxas
+            if (s.thighs && legLoL != 0 && legLoR != 0) {
+                collideThigh(s.tip, legPos(legUpL), legPos(legLoL), THIGH_R)
+                collideThigh(s.tip, legPos(legUpR), legPos(legLoR), THIGH_R)
+            }
             //comprimento fixo
             var dx = s.tip[0] - px; var dy = s.tip[1] - py; var dz = s.tip[2] - pz
             val dl = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-6f); dx /= dl; dy /= dl; dz /= dl
-            //limite do balanço
-            var dot = (cx * dx + cy * dy + cz * dz).coerceIn(-1f, 1f)
-            var ang = acos(dot)
-            if (ang > maxAngle) {
-                val k = maxAngle / ang
-                dx = cx + (dx - cx) * k; dy = cy + (dy - cy) * k; dz = cz + (dz - cz) * k
+            //limite do balanço (em volta do alvo)
+            val gdot = (gx * dx + gy * dy + gz * dz).coerceIn(-1f, 1f)
+            val gang = acos(gdot)
+            if (gang > maxAngle) {
+                val k = maxAngle / gang
+                dx = gx + (dx - gx) * k; dy = gy + (dy - gy) * k; dz = gz + (dz - gz) * k
                 val n = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-6f); dx /= n; dy /= n; dz /= n
-                dot = (cx * dx + cy * dy + cz * dz).coerceIn(-1f, 1f); ang = acos(dot)
             }
+            val dot = (cx * dx + cy * dy + cz * dz).coerceIn(-1f, 1f)
+            val ang = acos(dot)
             s.tip[0] = px + dx * L; s.tip[1] = py + dy * L; s.tip[2] = pz + dz * L
             //rotação: eixo (presa x atual) no espaço da cabeça
             var ax = cy * dz - cz * dy; var ay = cz * dx - cx * dz; var az = cx * dy - cy * dx
@@ -789,7 +897,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** Recomeça a cena de entrada. */
     fun replay() {
         startNanos = 0L; lastNanos = 0L; greeted = false
-        phase = Phase.SIT; phaseStart = 0f; cur = -1; prev = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f; countSayAt = -1f
+        phase = Phase.SIT; phaseStart = 0f; cur = -1; prev = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f
         strands.forEach { it.init = false }
     }
 

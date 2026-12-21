@@ -207,13 +207,27 @@ class HyokaVoice(
     }
 
     /** Toca o que [prepare] gerou (ou fala normalmente se não houver nada preparado para esse texto). */
-    fun speakPrepared(text: String) {
+    fun speakPrepared(text: String, onStart: ((totalSec: Float) -> Unit)? = null) {
         val p = prepared?.takeIf { it.text == text && !it.job.isCancelled }
         prepared = null
         if (p == null) { speak(text); return }
         stop()
         job = scope.launch(Dispatchers.Default) {
-            try { playQueue(p.chunks, p.pending) } finally { p.job.cancel() }
+            try {
+                if (onStart != null && p.job.isCompleted) {
+                    //áudio todo pronto: sabe a duração exata (para gestos no tempo certo da frase)
+                    val all = mutableListOf<Pair<FloatArray, Int>>()
+                    while (true) { val c = p.chunks.tryReceive().getOrNull() ?: break; all += c }
+                    val total = all.sumOf { it.first.size.toDouble() / it.second.coerceAtLeast(1) }.toFloat()
+                    val q = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
+                    all.forEach { q.trySend(it) }; q.close()
+                    onStart(total)
+                    playQueue(q, p.pending)
+                } else {
+                    onStart?.invoke(cleanup(text).length * 0.075f)
+                    playQueue(p.chunks, p.pending)
+                }
+            } finally { p.job.cancel() }
         }
     }
 
