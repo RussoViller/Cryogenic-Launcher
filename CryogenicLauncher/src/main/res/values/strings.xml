@@ -3343,6 +3343,16 @@
     <string name="cryo_companion_cloud_voice">Realistic cloud voice</string>
     <string name="cryo_companion_cloud_voice_hint">A real character voice (much better than the device voice). Choose a service, paste your own key (free plans exist) and, if you want, the voice ID. Fish Audio has thousands of anime voices; the key stays only on this device.</string>
     <string name="cryo_companion_voice_id">Voice ID or link (e.g. %1$s)</string>
+    <string name="cryo_companion_tab_voices">Voices</string>
+    <string name="cryo_companion_tab_cloud">Cloud AI</string>
+    <string name="cryo_companion_tab_local">Local AI</string>
+    <string name="cryo_companion_key_here">Enter your key here (%1$s)</string>
+    <string name="cryo_companion_fish_tut_title">How to get your Fish Audio key</string>
+    <string name="cryo_companion_fish_tut_1">Tap \"Get key\" to open the Fish Audio site and sign in to your account.</string>
+    <string name="cryo_companion_fish_tut_2">On the API Keys page, tap \"Create API key\".</string>
+    <string name="cryo_companion_fish_tut_3">Type any name you want for the key, then tap \"Create\".</string>
+    <string name="cryo_companion_fish_tut_4">Tap \"Copy API key\" and then \"I saved my key\". The key is shown only once: never show it to anyone.</string>
+    <string name="cryo_companion_fish_tut_5">Paste the key in the marked field and tap \"Test voice\". Wait a few seconds: if Hyoka speaks with her new voice, it is working.</string>
     <string name="cryo_companion_get_key">Get key</string>
     <string name="cryo_companion_test_voice">Test voice</string>
     <string name="hude_act_special_mouse">Special mouse (virtual mouse on/off)</string>

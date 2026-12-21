@@ -241,6 +241,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                                 r.onGreeting = { AssistantBrain.greet() }
                                 r.onHeadTouch = { AssistantBrain.headTouched() }
                                 r.onHeadPat = { AssistantBrain.headPatted() }
+                                r.onCount = { AssistantBrain.counted() }
                                 r.mouthLevel = { AssistantBrain.voiceLevel() }
                                 r.attach(this)
                             }
@@ -590,7 +591,9 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
     var key by remember { mutableStateOf(AssistantBrain.cloudKey) }
     var vProvider by remember { mutableStateOf(AssistantBrain.cloudVoiceProvider) }
     var vKey by remember { mutableStateOf(AssistantBrain.cloudVoiceKey) }
-    var vId by remember { mutableStateOf(AssistantBrain.cloudVoiceId) }
+    //Fish Audio: a voz principal da Hyoka já vem preenchida
+    var vId by remember { mutableStateOf(AssistantBrain.cloudVoiceId.ifBlank { if (AssistantBrain.cloudVoiceProvider == com.russoviller.cryogenic.assistant.voice.CloudVoiceProvider.FISH) com.russoviller.cryogenic.assistant.voice.HYOKA_FISH_VOICE else "" }) }
+    var tab by remember { mutableStateOf(0) }
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     fun saveVoice() {
         AssistantBrain.cloudVoiceProvider = vProvider
@@ -609,17 +612,21 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()
                 .cryoGlass(shape = RoundedCornerShape(26.dp), cornerRadius = 26.dp, opaque = true)
-                .padding(18.dp)
-                .verticalScroll(rememberScrollState()),
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(stringResource(R.string.cryo_companion_settings), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
-            AssistantBrain.hardware?.let { hw ->
-                Section(stringResource(R.string.cryo_companion_device))
-                Text(hw.summary(), style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace), color = CryoGlassColors.Ice)
-                Text(stringResource(R.string.cryo_companion_tier, hw.tier.name), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost)
+            //categorias
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(R.string.cryo_companion_tab_voices, R.string.cryo_companion_tab_cloud, R.string.cryo_companion_tab_local).forEachIndexed { i, res ->
+                    PresetChip(stringResource(res).uppercase(), selected = tab == i) { tab = i }
+                }
             }
-
+          Column(
+              modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+              verticalArrangement = Arrangement.spacedBy(12.dp)
+          ) {
+           if (tab == 0) {
             Section(stringResource(R.string.cryo_companion_voice))
             Row(
                 modifier = Modifier
@@ -655,17 +662,26 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 com.russoviller.cryogenic.assistant.voice.CloudVoiceProvider.entries.forEach { p ->
                     PresetChip(p.label, selected = p == vProvider) {
-                        if (p != vProvider) { vProvider = p; vId = "" }
+                        if (p != vProvider) { vProvider = p; vId = if (p == com.russoviller.cryogenic.assistant.voice.CloudVoiceProvider.FISH) com.russoviller.cryogenic.assistant.voice.HYOKA_FISH_VOICE else "" }
                     }
                 }
             }
-            Field(vKey, { vKey = it }, stringResource(R.string.cryo_companion_cloud_key), secret = true)
+            Field(vKey, { vKey = it }, stringResource(R.string.cryo_companion_key_here, vProvider.label), secret = true)
             Field(vId, { vId = it }, stringResource(R.string.cryo_companion_voice_id, vProvider.defaultVoice.ifBlank { "fish.audio/m/…" }))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CryoTonalButton(modifier = Modifier.weight(1f), onClick = { runCatching { uri.openUri(vProvider.keyUrl) } }) { Text(stringResource(R.string.cryo_companion_get_key)) }
                 CryoButton(modifier = Modifier.weight(1f), enabled = vKey.isNotBlank(), onClick = { saveVoice(); AssistantBrain.testVoice() }) { Text(stringResource(R.string.cryo_companion_test_voice)) }
             }
+            //tutorial só do Fish Audio
+            if (vProvider == com.russoviller.cryogenic.assistant.voice.CloudVoiceProvider.FISH) FishKeyTutorial()
+           }
 
+           if (tab == 2) {
+            AssistantBrain.hardware?.let { hw ->
+                Section(stringResource(R.string.cryo_companion_device))
+                Text(hw.summary(), style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace), color = CryoGlassColors.Ice)
+                Text(stringResource(R.string.cryo_companion_tier, hw.tier.name), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost)
+            }
             Section(stringResource(R.string.cryo_companion_local_models))
             LocalModel.entries.forEach { m ->
                 val isInstalled = m in installed
@@ -719,6 +735,9 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                 Text(stringResource(R.string.cryo_companion_ollama_suggest, AssistantBrain.ollamaSuggested()), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost)
             }
 
+           }
+
+           if (tab == 1) {
             Section(stringResource(R.string.cryo_companion_cloud))
             Text(stringResource(R.string.cryo_companion_cloud_hint), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost)
             //serviços prontos: preenche o endereço e um modelo bom (a chave é da pessoa)
@@ -733,6 +752,8 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
             Field(base, { base = it }, "https://api.groq.com/openai/v1")
             Field(model, { model = it }, stringResource(R.string.cryo_companion_cloud_model))
             Field(key, { key = it }, stringResource(R.string.cryo_companion_cloud_key), secret = true)
+           }
+          }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CryoTonalButton(modifier = Modifier.weight(1f), onClick = { AssistantBrain.clearChat(); onDismiss() }) { Text(stringResource(R.string.cryo_companion_clear)) }
@@ -746,6 +767,46 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                     onDismiss()
                 }) { Text(stringResource(R.string.cryo_companion_save)) }
             }
+        }
+    }
+}
+
+/** Passo a passo (com imagens) para criar a chave do Fish Audio e colar no app. */
+@Composable
+private fun FishKeyTutorial() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(stringResource(R.string.cryo_companion_fish_tut_title), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleSmall)
+        listOf(
+            R.drawable.fish_tut_1 to R.string.cryo_companion_fish_tut_1,
+            R.drawable.fish_tut_2 to R.string.cryo_companion_fish_tut_2,
+            R.drawable.fish_tut_3 to R.string.cryo_companion_fish_tut_3,
+            R.drawable.fish_tut_4 to R.string.cryo_companion_fish_tut_4,
+            R.drawable.fish_tut_5 to R.string.cryo_companion_fish_tut_5
+        ).forEachIndexed { i, (img, text) ->
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape).cryoBackground(cryoGradient()),
+                    contentAlignment = Alignment.Center
+                ) { Text("${i + 1}", color = CryoGlassColors.Deep, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium) }
+                Text(stringResource(text), color = CryoGlassColors.Frost, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            }
+            androidx.compose.foundation.Image(
+                painter = painterResource(img),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 340.dp)
+                    .clip(RoundedCornerShape(14.dp))
+            )
         }
     }
 }

@@ -49,6 +49,9 @@ import kotlin.random.Random
  * look_around, jump, head_touch, head_pat e talk. Rosto: texturas trocadas na hora (olhos abertos/fechados,
  * boca fechada/meio/aberta e o rostinho feliz).
  */
+/** Movimentos aleatórios de quando ela está parada. */
+private val IDLE_EXTRAS = listOf("look_around", "idle_b", "idle_hand_l", "idle_hand_r", "count", "look_up")
+
 class CompanionRenderer(private val context: Context) : Choreographer.FrameCallback {
     private val tag = "CompanionRenderer"
     private val engine: Engine
@@ -91,6 +94,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     @Volatile var onHeadPat: (() -> Unit)? = null
     private var headSayAt = -1f
     private var patSayAt = -1f
+    /** contando nos dedos: fala "1, 2, 3" */
+    @Volatile var onCount: (() -> Unit)? = null
+    private var countSayAt = -1f
+    private var lastExtra = ""
     /** olhos fechados (gostando do carinho), a boca continua seguindo a voz */
     private var eyesShutFrom = 0f
     private var eyesShutUntil = -1f
@@ -538,22 +545,36 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                         play("jump", t, 0.5f, false); happyFrom = t + 0.2f; happyUntil = t + dur(anims["jump"] ?: 0)
                     }
                     curName == "jump" -> if (curDone(t, 0.4f)) play(if (talking) pickTalk("") else "idle", t, 0.65f, true)
+                    //contando nos dedos: a fala "1, 2, 3" é dela mesma, não troca pra animação de falar
+                    curName == "count" -> if (curDone(t, 0.6f)) { play(if (talking) pickTalk("") else "idle", t, 0.9f, true); nextLook = t + 7f + Random.nextFloat() * 6f }
                     //falando: troca de gesto no fim de cada laço (nunca o mesmo duas vezes seguidas)
                     talking -> when {
                         !curName.startsWith("talk") -> play(pickTalk(""), t, 0.7f, true)
                         loopEnd(t, 0.06f) -> play(pickTalk(curName), t, 0.9f, true)
                     }
                     curName.startsWith("talk") -> { play("idle", t, 0.8f, true); nextLook = t + 7f + Random.nextFloat() * 5f }
-                    curName == "look_around" || curName == "idle_b" -> if (curDone(t, 0.6f)) {
+                    curName in IDLE_EXTRAS -> if (curDone(t, 0.6f)) {
                         play("idle", t, 0.9f, true); nextLook = t + 8f + Random.nextFloat() * 6f
                     }
                     wantLook -> play("look_around", t, 0.7f, false)
-                    t > nextLook -> play(if (Random.nextFloat() < 0.5f) "look_around" else "idle_b", t, 0.8f, false)
+                    t > nextLook -> {
+                        //parada: de tempos em tempos faz um movimento aleatório (nunca o mesmo duas vezes seguidas)
+                        val options = IDLE_EXTRAS.filter { anims.containsKey(it) && it != lastExtra }
+                        val pick = if (options.isEmpty()) "look_around" else options[Random.nextInt(options.size)]
+                        lastExtra = pick
+                        play(pick, t, 0.8f, false)
+                        if (pick == "count") countSayAt = t + 1.3f
+                        nextLook = t + 1000f
+                    }
                     else -> play("idle", t, 0.8f, true)
                 }
             }
         }
         if (phase != Phase.LIVE) { poked.set(false); pendingTap.set(null) }
+        if (countSayAt in 0f..t) {
+            countSayAt = -1f
+            if (anims.entries.firstOrNull { it.value == cur }?.key == "count") onCount?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
+        }
         if (patSayAt in 0f..t) {
             patSayAt = -1f
             onHeadPat?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
@@ -623,16 +644,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val eyesClosed = t < blinkEnd || t in eyesShutFrom..eyesShutUntil
         var target = 0f
         if (talking) {
-            val lv = runCatching { mouthLevel() }.getOrDefault(0f)
-            if (lv > 0.05f) lastVoiceLevel = t
-            //sem nível da voz (voz do Android, ou o volume não chegou): a boca mexe sozinha enquanto ela fala
-            val synth = lv < 0f || t - lastVoiceLevel > 1.0f
-            target = if (synth) (0.5f + 0.5f * sin(t * 12.5f) * sin(t * 4.7f + 1.3f)).coerceIn(0f, 1f) else lv
-        } else lastVoiceLevel = t
-        //no sofá: quando ela inclina a cabeça pra tela, abre e fecha a boquinha uma vez
-        if (phase == Phase.LOOK) {
-            val u = ((t - phaseStart) - 1.55f) / 0.9f
-            if (u in 0f..1f) target = max(target, 0.75f * sin(u * PI.toFloat()))
+            //a boca só segue o som de verdade da voz: em silêncio fica fechada
+            target = runCatching { mouthLevel() }.getOrDefault(0f).coerceIn(0f, 1f)
         }
         mouth += (target - mouth) * (1f - exp(-dt * 22f))
         val key = when {
@@ -776,7 +789,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** Recomeça a cena de entrada. */
     fun replay() {
         startNanos = 0L; lastNanos = 0L; greeted = false
-        phase = Phase.SIT; phaseStart = 0f; cur = -1; prev = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f
+        phase = Phase.SIT; phaseStart = 0f; cur = -1; prev = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f; countSayAt = -1f
         strands.forEach { it.init = false }
     }
 

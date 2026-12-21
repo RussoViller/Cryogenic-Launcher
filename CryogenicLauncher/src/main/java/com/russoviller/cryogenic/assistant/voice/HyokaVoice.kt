@@ -195,7 +195,7 @@ class HyokaVoice(
         if (prepared?.text == text) return
         prepared?.job?.cancel(); prepared = null
         val c = cloud()?.takeIf { it.usable }
-        if (c == null && !neuralAvailable) { ensureAndroidTts(); return }
+        if (c == null && !neuralAvailable) return
         val clean = cleanup(text)
         if (clean.isBlank()) return
         val texts = Channel<String>(1).apply { trySend(spokenForm(clean)); close() }
@@ -226,7 +226,7 @@ class HyokaVoice(
     fun prepareLine(text: String) {
         if (lineCache.containsKey(text) || !lineBusy.add(text)) return
         val c = cloud()?.takeIf { it.usable }
-        if (c == null && !neuralAvailable) { lineBusy.remove(text); ensureAndroidTts(); return }
+        if (c == null && !neuralAvailable) { lineBusy.remove(text); return }
         val clean = cleanup(text)
         if (clean.isBlank()) { lineBusy.remove(text); return }
         val pt = portuguese
@@ -543,7 +543,15 @@ class HyokaVoice(
         }
     }
 
-    private fun speakAndroid(text: String) {
+    /**
+     * Voz do sistema desligada: sem a voz natural (offline) ou uma chave de voz na nuvem, a Hyoka
+     * não fala nada (e a boca fica parada, porque ninguém liga o "falando").
+     */
+    @Suppress("UNUSED_PARAMETER")
+    private fun speakAndroid(text: String) = Unit
+
+    @Suppress("unused")
+    private fun speakAndroidLegacy(text: String) {
         ensureAndroidTts()
         val t = tts ?: return
         //pedaços da mesma resposta entram na fila; uma resposta nova começa do zero

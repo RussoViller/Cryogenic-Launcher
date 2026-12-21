@@ -3315,6 +3315,16 @@
     <string name="cryo_companion_cloud_voice">Voz realista na nuvem</string>
     <string name="cryo_companion_cloud_voice_hint">Uma voz de personagem de verdade (bem melhor que a voz do aparelho). Escolha o serviço, cole a sua chave (há planos grátis) e, se quiser, o ID da voz. O Fish Audio tem milhares de vozes de anime; a chave fica só neste aparelho.</string>
     <string name="cryo_companion_voice_id">ID ou link da voz (ex.: %1$s)</string>
+    <string name="cryo_companion_tab_voices">Vozes</string>
+    <string name="cryo_companion_tab_cloud">IA nuvem</string>
+    <string name="cryo_companion_tab_local">IA local</string>
+    <string name="cryo_companion_key_here">Insira sua chave aqui (%1$s)</string>
+    <string name="cryo_companion_fish_tut_title">Como pegar a chave do Fish Audio</string>
+    <string name="cryo_companion_fish_tut_1">Toque em \"Pegar chave\" para abrir o site do Fish Audio e entre na sua conta.</string>
+    <string name="cryo_companion_fish_tut_2">Na página Chaves da API, toque em \"Criar chave de API\".</string>
+    <string name="cryo_companion_fish_tut_3">Escreva o nome que quiser para a chave e toque em \"Criar\".</string>
+    <string name="cryo_companion_fish_tut_4">Toque em \"Copiar chave de API\" e depois em \"Salvei minha chave\". A chave só aparece uma vez: não mostre ela para ninguém.</string>
+    <string name="cryo_companion_fish_tut_5">Cole a chave no campo marcado e toque em \"Testar voz\". Espere alguns segundos: se a Hyoka falar com a voz nova, está funcionando.</string>
     <string name="cryo_companion_get_key">Pegar chave</string>
     <string name="cryo_companion_test_voice">Testar voz</string>
     <string name="hude_act_special_mouse">Mouse especial (liga/desliga o mouse virtual)</string>

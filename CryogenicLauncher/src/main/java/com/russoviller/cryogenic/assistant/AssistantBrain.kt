@@ -92,7 +92,8 @@ object AssistantBrain {
         get() = prefs.getString("cv_key", "") ?: ""
         set(v) { prefs.edit().putString("cv_key", v.trim()).apply() }
     var cloudVoiceId: String
-        get() = prefs.getString("cv_voice", "") ?: ""
+        //vazio no Fish Audio = a voz oficial da Hyoka (fica salva como padrão)
+        get() = (prefs.getString("cv_voice", "") ?: "").ifBlank { if (cloudVoiceProvider == CloudVoiceProvider.FISH) com.russoviller.cryogenic.assistant.voice.HYOKA_FISH_VOICE else "" }
         set(v) { prefs.edit().putString("cv_voice", v.trim()).apply() }
     var cloudVoiceModel: String
         get() = prefs.getString("cv_model", "") ?: ""
@@ -333,6 +334,15 @@ object AssistantBrain {
     /** carinho na cabeça por trás: ela alisa o próprio cabelo */
     private fun patLine() = if (HyokaVoice.isPortuguese(app)) "Aahh... Isso é tão bom..." else "Aahh... That feels so nice..."
 
+    /** contando nos dedos quando está à toa */
+    private fun countLine() = if (HyokaVoice.isPortuguese(app)) "Um... dois... três!" else "One... two... three!"
+
+    fun counted() {
+        if (!initialized || !voiceOn || busy || speaking) return
+        voice.speakLine(countLine())
+        voice.prepareLine(countLine())
+    }
+
     fun headPatted() {
         touch()
         if (!initialized || !voiceOn || busy || speaking) return
@@ -391,6 +401,7 @@ object AssistantBrain {
         if (initialized && voiceOn) voice.prepare(greeting())
         if (initialized && voiceOn) voice.prepareLine(headLine())
         if (initialized && voiceOn) voice.prepareLine(patLine())
+        if (initialized && voiceOn) voice.prepareLine(countLine())
     }
 
     /** Ela se apresenta (só com a voz) quando levanta a mão, uma vez por visita à sala; a fala não entra no chat. */
