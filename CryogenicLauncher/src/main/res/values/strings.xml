@@ -3358,8 +3358,10 @@
     <string name="hude_act_special_mouse">Special mouse (virtual mouse on/off)</string>
     <string name="cryo_companion_ai_tip_title">The right AI for your device</string>
     <string name="cryo_companion_ai_tip_body">For %1$s to answer without internet, the best AI for your device is %2$s (%3$s). Tap Download to install it now. Use Wi-Fi if you can; nothing is downloaded without your permission.</string>
-    <string name="cryo_companion_voice_tip_title">Want an even more real voice?</string>
-    <string name="cryo_companion_voice_tip_body">You can give her a real character voice from the cloud:\n\n1. Create an account on Fish Audio (fish.audio), or on ElevenLabs, OpenAI or Pollinations, and create an API key (there are free plans).\n2. Copy the key.\n3. Optional: on Fish Audio, open the voice you like and copy its ID (the code in the voice\'s link).\n4. Here in the room, open AI settings › Realistic cloud voice, pick the service, paste the key and the ID, and tap Test voice.\n\nThe key is saved only on this device.</string>
+    <string name="cryo_companion_voice_tip_title">Want a custom voice for her?</string>
+    <string name="cryo_companion_voice_tip_body">If you want a different, custom voice for %1$s, tap her gear (AI settings), open Voices and create an API key on Fish Audio or another site to use the voice you want.
+
+On Fish Audio there is already a custom %1$s voice ready to use: it works as soon as you paste your own API key (there is a step-by-step guide there).</string>
     <string name="cryo_companion_voice_tip_key">Create a key on Fish Audio</string>
     <string name="cryo_companion_voice_tip_ok">Got it</string>
     <string name="cryo_companion_voice_tip_settings">Open settings</string>

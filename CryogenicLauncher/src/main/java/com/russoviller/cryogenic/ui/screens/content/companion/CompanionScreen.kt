@@ -104,7 +104,12 @@ private const val ROOM_VOLUME = 0f
 @Composable
 fun CompanionScreen() {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { AssistantBrain.init(context); AssistantBrain.warmUpVoice(); AssistantBrain.prepareGreeting() }
+    LaunchedEffect(Unit) {
+        AssistantBrain.init(context); AssistantBrain.warmUpVoice(); AssistantBrain.prepareGreeting()
+        //logo depois do fade: IA local recomendada → voz natural → aviso da voz personalizada
+        kotlinx.coroutines.delay(1300)
+        AssistantBrain.onRoomEntered()
+    }
 
     //entrar na sala: wallpaper mais escuro e som dele quase mudo (volta ao sair)
     LaunchedEffect(Unit) {
@@ -557,7 +562,6 @@ private fun DownloadDialog(offer: AssistantBrain.DownloadOffer) {
 /** Aviso depois da IA recomendada: como deixar a voz dela realista com uma chave da nuvem. */
 @Composable
 private fun VoiceTipDialog(onOpenSettings: () -> Unit) {
-    val uri = androidx.compose.ui.platform.LocalUriHandler.current
     Dialog(onDismissRequest = { AssistantBrain.voiceTip = false }) {
         Column(
             modifier = Modifier
@@ -568,11 +572,7 @@ private fun VoiceTipDialog(onOpenSettings: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(stringResource(R.string.cryo_companion_voice_tip_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
-            Text(stringResource(R.string.cryo_companion_voice_tip_body), style = MaterialTheme.typography.bodyMedium, color = CryoGlassColors.Frost)
-            CryoTonalButton(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { runCatching { uri.openUri(com.russoviller.cryogenic.assistant.voice.CloudVoiceProvider.FISH.keyUrl) } }
-            ) { Text(stringResource(R.string.cryo_companion_voice_tip_key)) }
+            Text(stringResource(R.string.cryo_companion_voice_tip_body, AssistantBrain.name), style = MaterialTheme.typography.bodyMedium, color = CryoGlassColors.Frost)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CryoTonalButton(modifier = Modifier.weight(1f), onClick = { AssistantBrain.voiceTip = false }) { Text(stringResource(R.string.cryo_companion_voice_tip_ok)) }
                 CryoButton(modifier = Modifier.weight(1f), onClick = { AssistantBrain.voiceTip = false; onOpenSettings() }) { Text(stringResource(R.string.cryo_companion_voice_tip_settings)) }

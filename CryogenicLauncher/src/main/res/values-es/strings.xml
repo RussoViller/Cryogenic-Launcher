@@ -3330,8 +3330,10 @@
     <string name="hude_act_special_mouse">Mouse especial (activa/desactiva el mouse virtual)</string>
     <string name="cryo_companion_ai_tip_title">La IA ideal para tu dispositivo</string>
     <string name="cryo_companion_ai_tip_body">Para que %1$s responda sin internet, la IA más adecuada para tu dispositivo es %2$s (%3$s). Toca Descargar para instalarla ahora. Usa Wi-Fi si puedes; no se descarga nada sin tu permiso.</string>
-    <string name="cryo_companion_voice_tip_title">¿Quieres una voz aún más real?</string>
-    <string name="cryo_companion_voice_tip_body">Puedes darle una voz de personaje real desde la nube:\n\n1. Crea una cuenta en Fish Audio (fish.audio), o en ElevenLabs, OpenAI o Pollinations, y crea una clave de API (hay planes gratis).\n2. Copia la clave.\n3. Opcional: en Fish Audio, abre la voz que quieras y copia su ID (el código que aparece en el enlace de la voz).\n4. Aquí en la sala, abre Ajustes de la IA › Voz realista en la nube, elige el servicio, pega la clave y el ID y toca Probar voz.\n\nLa clave se guarda solo en este dispositivo.</string>
+    <string name="cryo_companion_voice_tip_title">¿Quieres una voz personalizada para ella?</string>
+    <string name="cryo_companion_voice_tip_body">Si quieres una voz diferente y personalizada para %1$s, toca su engranaje (Ajustes de IA), entra en Voces y crea una clave de API en Fish Audio u otro sitio para usar la voz que quieras.
+
+En Fish Audio ya hay una voz personalizada de %1$s lista para usar: funciona en cuanto pegues tu propia clave de API (allí hay un paso a paso).</string>
     <string name="cryo_companion_voice_tip_key">Crear clave en Fish Audio</string>
     <string name="cryo_companion_voice_tip_ok">Entendido</string>
     <string name="cryo_companion_voice_tip_settings">Abrir ajustes</string>

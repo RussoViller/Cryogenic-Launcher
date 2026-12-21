@@ -56,6 +56,10 @@ object AssistantBrain {
     /** Aviso com o passo a passo da voz realista na nuvem (Fish Audio etc.). */
     var voiceTip by mutableStateOf(false)
     private var voiceTipAfterOffer = false
+    private var chainVoiceOffer = false
+    private var chainVoice = false
+    /** downloads um depois do outro (a IA e a voz podem ser aceitas em seguida) */
+    private val downloadLock = kotlinx.coroutines.sync.Mutex()
     private var setupTipsShown = false
     var lastError by mutableStateOf<String?>(null)
 
@@ -253,9 +257,9 @@ object AssistantBrain {
     fun acceptDownload(offer: DownloadOffer) {
         downloadOffer = null
         afterOffer(offer)
-        if (downloadProgress != null) return
-        downloadProgress = 0f
         scope.launch {
+          downloadLock.lock()
+          downloadProgress = 0f
             try {
                 when (offer) {
                     is DownloadOffer.OnDevice -> LocalModels.download(app, offer.model) { p -> scope.launch { downloadProgress = p } }
@@ -273,6 +277,7 @@ object AssistantBrain {
                 lastError = (e as? AssistantException)?.message ?: "Falha no download: ${e.message}"
             } finally {
                 downloadProgress = null
+                downloadLock.unlock()
                 refresh()
             }
         }
@@ -413,17 +418,16 @@ object AssistantBrain {
         lastActivity = System.currentTimeMillis()
         val hello = greeting()
         if (voiceOn) voice.speakPrepared(hello)
-        //depois da apresentação: 1º a IA ideal para o aparelho; depois a dica da voz da nuvem
-        if (!setupTipsShown) {
-            setupTipsShown = true
-            scope.launch {
-                delay(1500)
-                var waited = 0
-                while (speaking && waited < 200) { delay(100); waited++ }
-                delay(700)
-                showSetupTips()
-            }
-        }
+    }
+
+    /**
+     * Ao entrar na sala (depois do fade): 1º a IA local recomendada, depois a voz natural dela,
+     * depois o aviso da voz personalizada (Fish Audio com a chave da própria pessoa).
+     */
+    fun onRoomEntered() {
+        if (setupTipsShown || !initialized) return
+        setupTipsShown = true
+        scope.launch { showSetupTips() }
     }
 
     private suspend fun showSetupTips() {
@@ -431,11 +435,19 @@ object AssistantBrain {
         val hw = hardware ?: withContext(Dispatchers.IO) { DeviceHardware.detect(app) }.also { hardware = it }
         val cloudAi = mode == AiMode.CLOUD && cloudKey.isNotBlank()
         val needsModel = hw.is64Bit && !cloudAi && LocalModels.installed(app).isEmpty()
-        val needsVoice = cloudVoiceConfig() == null
+        val noCloudVoice = cloudVoiceConfig() == null
+        chainVoiceOffer = noCloudVoice && !HyokaVoice.installed(app)
+        voiceTipAfterOffer = noCloudVoice
         when {
-            needsModel -> { voiceTipAfterOffer = needsVoice; downloadOffer = DownloadOffer.OnDevice(LocalModels.recommended(hw), intro = true) }
-            needsVoice -> voiceTip = true
+            needsModel -> downloadOffer = DownloadOffer.OnDevice(LocalModels.recommended(hw), intro = true)
+            else -> nextSetupStep(fromModel = true)
         }
+    }
+
+    /** Próximo aviso da sequência de boas-vindas. */
+    private fun nextSetupStep(fromModel: Boolean) {
+        if (fromModel && chainVoiceOffer) { chainVoiceOffer = false; chainVoice = true; downloadOffer = DownloadOffer.Voice; return }
+        if (voiceTipAfterOffer) { voiceTipAfterOffer = false; voiceTip = true }
     }
 
     /** A pessoa fechou o aviso de download (cancelou). */
@@ -446,9 +458,9 @@ object AssistantBrain {
     }
 
     private fun afterOffer(offer: DownloadOffer) {
-        if (offer is DownloadOffer.OnDevice && offer.intro && voiceTipAfterOffer) {
-            voiceTipAfterOffer = false
-            voiceTip = true
+        when {
+            offer is DownloadOffer.OnDevice && offer.intro -> nextSetupStep(fromModel = true)
+            offer is DownloadOffer.Voice && chainVoice -> { chainVoice = false; nextSetupStep(fromModel = false) }
         }
     }
 
