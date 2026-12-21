@@ -50,7 +50,7 @@ import kotlin.random.Random
  * boca fechada/meio/aberta e o rostinho feliz).
  */
 /** Movimentos aleatórios de quando ela está parada. */
-private val IDLE_EXTRAS = listOf("look_around", "idle_b", "count", "look_up")
+private val IDLE_EXTRAS = listOf("look_around", "idle_b", "idle_hand_l", "idle_hand_r", "count", "look_up")
 
 class CompanionRenderer(private val context: Context) : Choreographer.FrameCallback {
     private val tag = "CompanionRenderer"
