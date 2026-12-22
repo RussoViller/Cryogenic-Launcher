@@ -39,8 +39,8 @@ import kotlin.random.Random
  * 3D da sala da Hyoka (Filament, fundo transparente sobre o wallpaper).
  *
  * Abertura: ela está sentada no sofá de pernas cruzadas, mãos no joelho, olhando para o nada →
- * olha para a pessoa → levanta e vira para a frente → uns 3 s depois o sofá some (fade) →
- * acena e se apresenta. Depois fica "viva": respira, olha para os lados quando está à toa,
+ * olha para a pessoa → se empurra e termina de levantar com um pulinho → no pouso o sofá congela e se desfaz em neve →
+ * sacode a cabeça, acena e se apresenta. Depois fica "viva": respira, olha para os lados quando está à toa,
  * gesticula enquanto fala, pisca sempre, mexe a boca com a voz e, ao tocar nela, dá pulinhos sorrindo.
  * A fluidez (molas, inércia, cabelo e roupa) fica no [CompanionMotion].
  *
@@ -66,7 +66,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private val resourceLoader: ResourceLoader
     private var character: FilamentAsset? = null
     private var sofa: FilamentAsset? = null
-    private var sofaInScene = false
+    private val snow = CompanionSnow(context)
+    /** Quando ela começou a se levantar (-1 = ainda sentada). */
+    private var standAt = -1f
     private val choreographer = Choreographer.getInstance()
     private var startNanos = 0L
     private var lastNanos = 0L
@@ -177,8 +179,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         /** Onde ela fica em pé (na frente do sofá), em metros. */
         private const val STAND_Z = 0.34f
         /** sacudida de cabeça depois do pulinho de levantar: olhos fechados nesse pedaço */
-        private const val SHAKE_FROM = 2.50f
-        private const val SHAKE_TO = 3.22f
+        private const val SHAKE_FROM = 2.32f
+        private const val SHAKE_TO = 3.04f
+        /** Depois do pouso o tecido da roupa já não encosta mais na poltrona. */
+        private const val OFF_SOFA = 1.95f
         private val FACE_KEYS = listOf("e0m0", "e0m1", "e0m2", "e1m0", "e1m1", "e1m2", "happy")
     }
 
@@ -222,7 +226,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     fun attach(textureView: TextureView) {
         uiHelper.attachTo(textureView)
-        if (character == null) { face.prepare(); load() }
+        if (character == null) { face.prepare(); snow.prepare(); load() }
         start()
     }
 
@@ -245,13 +249,12 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private fun load() {
         character = loadGlb("companion/hyoka.glb")
         sofa = loadGlb("companion/sofa.glb")
-        sofaInScene = sofa != null
+        sofa?.let { scene.removeEntities(it.entities) }
+        snow.load(engine, sofa)
         //o botão da cena de instalar: carregado mas fora da cena até ela trazer
         prop = loadGlb("companion/button.glb")
         prop?.let { scene.removeEntities(it.entities) }
         errand.button.onFlip = { propNext?.let { setPropLabel(it) }; propNext = null }
-        //o sofá é transparente só durante o fade; com depth write ele se desenha como opaco
-        sofa?.instance?.materialInstances?.forEach { runCatching { it.setDepthWrite(true) } }
         val ch = character ?: return
         ch.instance.animator.let { a ->
             for (i in 0 until a.animationCount) anims[a.getAnimationName(i)] = i
@@ -270,7 +273,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         //perto da borda da tela (quando ela sai andando)
         runCatching {
             val rm = engine.renderableManager
-            (ch.entities + (prop?.entities ?: IntArray(0))).forEach { e -> if (rm.hasComponent(e)) rm.setCulling(rm.getInstance(e), false) }
+            (ch.entities + (prop?.entities ?: IntArray(0)) + (sofa?.entities ?: IntArray(0))).forEach { e -> if (rm.hasComponent(e)) rm.setCulling(rm.getInstance(e), false) }
         }.onFailure { Logger.warning(tag, "culling setup failed", it) }
         val skinJoints = runCatching { if (ch.instance.skinCount > 0) ch.instance.getJointsAt(0) else IntArray(0) }.getOrDefault(IntArray(0))
         headEntity = ch.getFirstEntityByName("Head")
@@ -380,7 +383,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             renderer.render(view)
             renderer.endFrame()
             //ela já está desenhada: a sala pode clarear (o primeiro quadro ainda leva um tiquinho pra chegar na tela)
-            if (drawn < 4 && (face.ready || t > 1.2f) && ++drawn == 4) CompanionRoomFade.roomDrawn = true
+            if (drawn < 4 && ((face.ready && snow.ready) || t > 1.2f) && ++drawn == 4) CompanionRoomFade.roomDrawn = true
         }
     }
 
@@ -461,7 +464,6 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         return 0
     }
 
-    private fun ease(x: Float): Float { val c = x.coerceIn(0f, 1f); return c * c * (3 - 2 * c) }
     private fun dur(i: Int): Float = character?.instance?.animator?.getAnimationDuration(i) ?: 0f
 
     /** Troca de animação: a nova vale na hora e a diferença (com a velocidade) se dissolve em [fade] segundos. */
@@ -506,27 +508,22 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val tm = engine.transformManager
 
         // ---------- roteiro ----------
-        var sofaAlpha = 1f
         when (phase) {
             Phase.SIT -> {
                 play("sit_idle", t, 0f, true)
                 if (t - phaseStart > 1.6f) { setPhase(Phase.LOOK, t); play("sit_look", t, 0.45f, false) }
             }
-            Phase.LOOK -> if (curDone(t)) { setPhase(Phase.STAND, t); play("stand_up", t, 0.08f, false) }
+            Phase.LOOK -> if (curDone(t)) { setPhase(Phase.STAND, t); standAt = t; play("stand_up", t, 0.08f, false) }
             Phase.STAND -> {
-                //o sofá some enquanto ela termina de levantar
-                val d = dur(cur)
-                sofaAlpha = 1f - ease((t - phaseStart - (d - 0.75f)) / 0.7f)
+                //um pulinho termina de levantar; no pouso a poltrona congela e vira neve (CompanionSnow)
                 //o aceno começa antes do fim do levantar e os dois se misturam: sem parada no meio
                 if (curDone(t, 0.38f)) { setPhase(Phase.WAVE, t); play("wave", t, 0.45f, false); greet() }
             }
             Phase.WAVE -> {
-                sofaAlpha = 0f
                 //um movimento só: sobe, dois tchauzinhos e desce (a fala continua com a animação de falar)
                 if (curDone(t, 0.25f)) { setPhase(Phase.LIVE, t); play(afterGesture(t), t, 0.5f, true); nextLook = t + 3f + Random.nextFloat() * 2.5f }
             }
             Phase.LIVE -> if (errand.active) {
-                sofaAlpha = 0f
                 pointAt = -1f; heartAt = -1f; reaction = null; reactRequest.set(null); lookRequest.set(false); poked.set(false); pendingTap.set(null)
                 errand.step(dt, halfWidth()) { n -> anims[n]?.let { dur(it) } ?: 1f }
                 if (errand.clip != errandClip) {
@@ -537,7 +534,6 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 }
                 if (!errand.active) { errandClip = ""; play(afterGesture(t), t, 0.6f, true); nextLook = t + 3f }
             } else {
-                sofaAlpha = 0f
                 val curName = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
                 if (celebrateSoon) { celebrateSoon = false; poked.set(true) }
                 val wantLook = lookRequest.getAndSet(false)
@@ -646,12 +642,12 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         yawStep = yaw - yawBefore
         if (kotlin.math.abs(yawStep) > 180f) yawStep = 0f
         motionScene.yawX = rx; motionScene.yawZ = STAND_Z + rz
-        applyMotion(dt, sofaAlpha > 0.02f)
+        applyMotion(dt, standAt < 0f || t - standAt < OFF_SOFA)
         a.updateBoneMatrices()
         updateProp(dt)
 
         updateFace(t, dt)
-        updateSofa(sofaAlpha)
+        snow.update(engine, scene, if (standAt < 0f) -1f else t - standAt)
         updateAnger(t)
     }
 
@@ -812,22 +808,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         out[12] = -sn * z; out[14] = z - c * z; out[15] = 1f
     }
 
-    private fun updateSofa(alpha: Float) {
-        val s = sofa ?: return
-        if (alpha <= 0.001f) {
-            if (sofaInScene) { scene.removeEntities(s.entities); sofaInScene = false }
-            return
-        }
-        if (!sofaInScene) { scene.addEntities(s.entities); sofaInScene = true }
-        s.instance.materialInstances.forEach { mi ->
-            mi.setParameter("baseColorFactor", Colors.RgbaType.LINEAR, 1f, 1f, 1f, alpha)
-        }
-    }
-
     /** Recomeça a cena de entrada. */
     fun replay() {
         startNanos = 0L; lastNanos = 0L; greeted = false
-        phase = Phase.SIT; phaseStart = 0f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
+        phase = Phase.SIT; phaseStart = 0f; standAt = -1f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
         motion?.reset(); yawShown = 0f
     }
 
@@ -835,7 +819,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         pause()
         uiHelper.detach()
         character?.let { scene.removeEntities(it.entities); assetLoader.destroyAsset(it) }
-        sofa?.let { if (sofaInScene) scene.removeEntities(it.entities); assetLoader.destroyAsset(it) }
+        snow.leave(scene)
+        sofa?.let { assetLoader.destroyAsset(it) }
+        snow.destroy(engine)
         prop?.let { if (propInScene) scene.removeEntities(it.entities); assetLoader.destroyAsset(it) }
         errand.cancel()
         character = null; sofa = null; prop = null
