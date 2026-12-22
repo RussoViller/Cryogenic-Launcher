@@ -51,6 +51,10 @@ import kotlin.random.Random
 private val IDLE_EXTRAS = listOf("look_around", "idle_b", "idle_hand_l", "idle_hand_r", "count", "look_up")
 
 class CompanionRenderer(private val context: Context) : Choreographer.FrameCallback {
+    //tem que ser a primeira coisa da classe: os campos abaixo são criados antes do bloco init, e qualquer objeto do
+    //Filament entre eles precisa da biblioteca nativa já aberta (sem isso o 3D inteiro não inicia)
+    init { Filament.init(); Gltfio.init() }
+
     private val tag = "CompanionRenderer"
     private val engine: Engine
     private val renderer: Renderer
@@ -184,8 +188,6 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     }
 
     init {
-        Filament.init()
-        Gltfio.init()
         engine = Engine.create()
         renderer = engine.createRenderer()
         scene = engine.createScene()

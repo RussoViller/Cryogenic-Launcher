@@ -60,8 +60,10 @@ internal class CompanionButton(private val context: Context) {
     private var power = 0f
     private var busy = 0f
     private var clock = 0f
-    private val sampler = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE)
-        .apply { anisotropy = 4f }
+    //só depois do Filament.init(): o construtor do TextureSampler já chama código nativo
+    private val sampler by lazy {
+        TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE).apply { anisotropy = 4f }
+    }
 
     val ready: Boolean get() = bodyEntity != 0 && haloEntity != 0
 

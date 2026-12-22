@@ -63,8 +63,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
@@ -394,9 +392,6 @@ private fun CryoIdleHome(
     actions: CryoHomeActions,
     modifier: Modifier = Modifier
 ) {
-    //O botão Recarregar continua funcionando no descanso (o resto não responde ao toque)
-    var reloadRect by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
-    var layerOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     Box(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -424,8 +419,7 @@ private fun CryoIdleHome(
                         version = version,
                         versions = versions,
                         isRefreshing = isRefreshing,
-                        actions = actions,
-                        onReloadBounds = { reloadRect = it }
+                        actions = actions
                     )
                     MinecraftVersionCard(
                         modifier = Modifier
@@ -503,11 +497,10 @@ private fun CryoIdleHome(
                     .aspectRatio(9f / 16f)
             )
         }
-        // Camada que engole os toques: os cartões ficam visíveis, mas inutilizáveis (menos o Recarregar).
+        // Camada que engole os toques: os cartões ficam visíveis, mas inutilizáveis.
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .onGloballyPositioned { layerOrigin = it.positionInRoot() }
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
@@ -516,26 +509,6 @@ private fun CryoIdleHome(
                     }
                 }
         )
-        // Por cima da camada: área do botão Recarregar, que continua funcionando no descanso
-        if (reloadRect.width > 0f && reloadRect.height > 0f) {
-            val reload = rememberWallpaperReload()
-            val density = androidx.compose.ui.platform.LocalDensity.current
-            Box(
-                modifier = Modifier
-                    .offset {
-                        androidx.compose.ui.unit.IntOffset(
-                            (reloadRect.left - layerOrigin.x).toInt(),
-                            (reloadRect.top - layerOrigin.y).toInt()
-                        )
-                    }
-                    .size(
-                        width = with(density) { reloadRect.width.toDp() },
-                        height = with(density) { reloadRect.height.toDp() }
-                    )
-                    .clip(RoundedCornerShape(percent = 50))
-                    .clickable(onClick = reload)
-            )
-        }
     }
 }
 
@@ -752,9 +725,7 @@ private fun HeroCard(
     versions: List<Version>,
     isRefreshing: Boolean,
     actions: CryoHomeActions,
-    modifier: Modifier = Modifier,
-    /** Modo Descanso: posição do botão Recarregar na tela (é o único toque que passa) */
-    onReloadBounds: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null
+    modifier: Modifier = Modifier
 ) {
     val hasVersion = version != null && !isRefreshing
     var showWallpaper by remember { mutableStateOf(false) }
@@ -763,6 +734,8 @@ private fun HeroCard(
     }
     //2 toques no cartão: some com as informações (fica só o wallpaper e o botão de trocar) e volta com mais 2
     val infoHidden = com.russoviller.cryogenic.setting.AllSettings.cryoHeroInfoHidden.state
+    //no Modo Descanso o cartão é só o wallpaper, mesmo com as informações ligadas (a escolha da pessoa não muda)
+    val resting = CryoIdleMode.active
     Box(
         modifier = modifier
             .cryoGlass(shape = RoundedCornerShape(22.dp), cornerRadius = 22.dp)
@@ -773,9 +746,9 @@ private fun HeroCard(
                 })
             }
     ) {
-        HeroBackdrop(modifier = Modifier.fillMaxSize())
+        HeroBackdrop(modifier = Modifier.fillMaxSize(), shade = !resting)
         androidx.compose.animation.AnimatedVisibility(
-            visible = !infoHidden,
+            visible = !infoHidden && !resting,
             modifier = Modifier.fillMaxSize(),
             enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)),
             exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180))
@@ -826,26 +799,18 @@ private fun HeroCard(
             ) {
                 //Recarrega os 3 wallpapers (fundo, cartão principal e 9:16) quando algum trava
                 val reload = rememberWallpaperReload()
-                Box(
-                    modifier = Modifier.onGloballyPositioned { coords ->
-                        onReloadBounds?.invoke(coords.boundsInRoot())
-                    }
-                ) {
                 GlowButton(
                     text = stringResource(R.string.cryo_home_reload),
                     iconRes = R.drawable.ic_refresh,
                     onClick = reload
                 )
-                }
                 RoundIconButton(R.drawable.ic_image_filled, onClick = { showWallpaper = true })
             }
         }
         }
         }
-        //informações escondidas: o Recarregar some, então no Modo Descanso nenhum toque passa pelo cartão
-        LaunchedEffect(infoHidden) { if (infoHidden) onReloadBounds?.invoke(androidx.compose.ui.geometry.Rect.Zero) }
         //Modo Descanso: olho meio transparente no canto do cartão (no modo descanso a saída fica na barra de cima)
-        if (!com.russoviller.cryogenic.ui.components.CryoIdleMode.active) {
+        if (!resting) {
             val idleLabel = stringResource(R.string.cryo_idle_enter)
             Box(
                 modifier = Modifier
@@ -870,7 +835,7 @@ private fun HeroCard(
         }
         //informações escondidas: só o botão de trocar o wallpaper, no canto de baixo à esquerda (fora do Modo Descanso)
         androidx.compose.animation.AnimatedVisibility(
-            visible = infoHidden && !com.russoviller.cryogenic.ui.components.CryoIdleMode.active,
+            visible = infoHidden && !resting,
             modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
             enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)),
             exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180))
@@ -2184,7 +2149,11 @@ private fun rememberArtTime(duration: Int): androidx.compose.runtime.State<Float
     remember(duration) { androidx.compose.runtime.mutableFloatStateOf(0.18f) }
 
 @Composable
-private fun HeroBackdrop(modifier: Modifier = Modifier) {
+private fun HeroBackdrop(
+    modifier: Modifier = Modifier,
+    /** escurece a esquerda para o texto aparecer bem; sem texto (Modo Descanso) o wallpaper fica limpo */
+    shade: Boolean = true
+) {
     androidx.compose.runtime.LaunchedEffect(Unit) { HeroWallpaperStore.ensureLoaded() }
     val custom = HeroWallpaperStore.isValid
     val artAlpha = if (custom) {
@@ -2221,7 +2190,7 @@ private fun HeroBackdrop(modifier: Modifier = Modifier) {
                 alignment = Alignment.CenterEnd
             )
         }
-        Box(
+        if (shade) Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
