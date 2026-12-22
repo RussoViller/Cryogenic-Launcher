@@ -208,6 +208,25 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
     DisposableEffect(Unit) {
         onDispose { renderer?.destroy(); renderer = null }
     }
+    //na sala dela a tela fica na maior taxa de atualização do aparelho (mesma resolução); na saída volta ao que era
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(view) {
+        var c: android.content.Context? = view.context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        val window = (c as? android.app.Activity)?.window
+        val old = window?.attributes?.let { it.preferredDisplayModeId to it.preferredRefreshRate }
+        runCatching {
+            @Suppress("DEPRECATION") val display = view.display ?: window?.windowManager?.defaultDisplay
+            val now = display?.mode
+            val best = display?.supportedModes?.filter { it.physicalWidth == now?.physicalWidth && it.physicalHeight == now.physicalHeight }?.maxByOrNull { it.refreshRate }
+            if (window != null && best != null) window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId; preferredRefreshRate = best.refreshRate }
+        }
+        onDispose {
+            if (window != null && old != null) runCatching {
+                window.attributes = window.attributes.apply { preferredDisplayModeId = old.first; preferredRefreshRate = old.second }
+            }
+        }
+    }
     LaunchedEffect(renderer, AssistantBrain.speaking) { renderer?.talking = AssistantBrain.speaking }
     //parada esperando: de vez em quando ela olha em volta e solta uma frase (35 a 70 s sem ninguém mexer)
     LaunchedEffect(renderer) {
@@ -311,7 +330,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                 Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(12.dp), tint = CryoGlassColors.Deep)
             }
             Text(
-                text = "${AssistantBrain.name} - v1.2",
+                text = "${AssistantBrain.name} - v1.3",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 0.5.sp),
                 color = Color.White
             )

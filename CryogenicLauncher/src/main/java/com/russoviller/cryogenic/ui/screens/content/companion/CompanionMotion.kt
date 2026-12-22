@@ -1,0 +1,640 @@
+package com.russoviller.cryogenic.ui.screens.content.companion
+
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * Movimento da Hyoka por cima das animações do GLB. A cada quadro recebe a pose da animação e devolve a pose final:
+ *
+ * 1. Troca de animação por inércia: a pose nova começa valendo na hora e a diferença para a pose que estava na
+ *    tela (com a velocidade que ela tinha) se dissolve numa curva de quinto grau. Nada para nem "derrete" no meio.
+ * 2. Molas nos ossos: cabeça, braços, mãos e dedos seguem a animação com um pouco de atraso, passam do ponto e assentam.
+ * 3. Vida: microbalanços que nunca se repetem, para ela nunca ficar congelada.
+ * 4. Cadeias (cabelo, franja, fita, abas, saia): vários segmentos com mola, vento, inércia e colisão.
+ *
+ * Não depende de Android nem do Filament (matrizes 4x4 coluna-maior), então dá para testar fora do aparelho.
+ */
+class CompanionMotion(val names: Array<String>, private val parent: IntArray, rest: Array<FloatArray>, baseRest: FloatArray) {
+    val count = names.size
+    private val restT = FloatArray(count * 3)
+    private val restQ = FloatArray(count * 4)
+    private val restS = FloatArray(count * 3)
+
+    /** pose da animação neste quadro (local) */
+    private val inQ = FloatArray(count * 4)
+    private val inT = FloatArray(count * 3)
+    /** pose mostrada (depois da troca por inércia, antes das molas) */
+    private val showQ = FloatArray(count * 4)
+    private val showT = FloatArray(count * 3)
+    private val prevShowQ = FloatArray(count * 4)
+    private val prevShowT = FloatArray(count * 3)
+    /** saída: rotação local final */
+    private val outQ = FloatArray(count * 4)
+
+    // troca por inércia: x(t) = a t^5 + b t^4 + c t^3 + d t^2 + v t + x0, por componente
+    private val offX = FloatArray(count * 6)
+    private val offV = FloatArray(count * 6)
+    private var offTime = 0f
+    private var offDur = 0f
+    private var pendingFade = -1f
+    private var frames = 0
+
+    // molas dos ossos
+    private class Spring(val bone: Int, val w: Float, val z: Float, val follow: Float, val max: Float)
+    private val springs = ArrayList<Spring>()
+    private val sprQ = FloatArray(count * 4)
+    private val sprW = FloatArray(count * 3)
+    private val lastTarget = FloatArray(count * 4)
+
+    // mundo
+    private val wp = FloatArray(count * 3)
+    private val wq = FloatArray(count * 4)
+    private val wp0 = FloatArray(count * 3)
+    private val wq0 = FloatArray(count * 4)
+    private var scale = 1f
+
+    /** O que a cena informa a cada quadro. */
+    class Scene {
+        /** velocidade do giro com o dedo (graus/s): a cabeça e o tronco ficam um pouco para trás */
+        var yawVel = 0f
+        /** 1 = de pé; menor = mais quietinha (sentada) */
+        var life = 1f
+        var onSofa = false
+        var wind = 1f
+    }
+
+    // ---------------- cadeias ----------------
+    private class Kind(
+        val hz: Float, val hzTip: Float, val damping: Float, val hang: Float, val wind: Float,
+        val maxAngle: Float, val head: Boolean = false, val legs: Boolean = false, val sofa: Boolean = false, val carry: Float = 0f
+    )
+    private class Chain(val kind: Kind, val nodes: IntArray, val phase: Float) {
+        val n = nodes.size - 1
+        val x = FloatArray(n * 3); val v = FloatArray(n * 3)
+        val len = FloatArray(n)
+        /** direção de repouso de cada segmento no mundo e no espaço do osso pai */
+        val dirW = FloatArray(n * 3); val dirP = FloatArray(n * 3)
+        /** saia: a mesma direção no espaço de cada coxa */
+        val dirL = FloatArray(n * 3); val dirR = FloatArray(n * 3)
+        var side = 0.5f
+        var skirt = false
+        /** onde o repouso estava no passo anterior (o ar freia a mecha em relação a isso) */
+        val goalPrev = FloatArray(n * 3)
+        /** quanto cada colisor pode empurrar sem deformar o repouso */
+        val reach = Array(n) { FloatArray(0) }
+        var ringNext: Chain? = null
+        val ringLen = FloatArray(n)
+        val parentPrevP = FloatArray(3); val parentPrevQ = FloatArray(4)
+    }
+    private val chains = ArrayList<Chain>()
+    private var simReady = false
+
+    private class Capsule(val a: Int, val b: Int, val r: Float, val head: Boolean, val legs: Boolean, val up: Float = 0f) {
+        val pa = FloatArray(3); val pb = FloatArray(3)
+    }
+    private val capsules = ArrayList<Capsule>()
+
+    private val iHead = index("Head"); private val iHips = index("Hips")
+    private val iLegL = index("LeftUpLeg"); private val iLegR = index("RightUpLeg")
+    private val iSpine = intArrayOf(index("Spine02"), index("Spine01"), index("Spine"), index("neck"), index("Head"))
+    private val spineShare = floatArrayOf(0.16f, 0.16f, 0.16f, 0.22f, 0.30f)
+    private var time = 0f
+    private var lag = 0f
+
+    fun index(n: String) = names.indexOf(n)
+
+    private fun buildSprings() {
+        fun add(n: String, hz: Float, z: Float, follow: Float, maxDeg: Float) {
+            val i = index(n); if (i >= 0) springs += Spring(i, hz * TAU, z, follow, maxDeg * DEG)
+        }
+        for (n in listOf("Spine02", "Spine01", "Spine")) add(n, 3.6f, 0.62f, 0.72f, 6f)
+        add("neck", 3.0f, 0.52f, 0.70f, 8f); add("Head", 2.6f, 0.48f, 0.68f, 12f)
+        for (sd in listOf("Left", "Right")) {
+            add(sd + "Shoulder", 3.8f, 0.60f, 0.72f, 6f)
+            add(sd + "Arm", 3.9f, 0.62f, 0.78f, 11f)
+            add(sd + "ForeArm", 3.4f, 0.54f, 0.76f, 14f)
+            add(sd + "Hand", 2.8f, 0.46f, 0.70f, 18f)
+            for (f in listOf("Fingers", "Index")) { add(sd + f + "1", 3.0f, 0.45f, 0.62f, 20f); add(sd + f + "2", 2.5f, 0.42f, 0.58f, 24f) }
+        }
+    }
+
+    private fun kindOf(n: String) = when {
+        //cabelo solto: raiz mais firme, ponta mais mole e atrasada
+        n.startsWith("Hair") -> Kind(2.2f, 1.75f, 0.40f, 0.42f, 0.085f, 0.50f, head = true, carry = 0.56f)
+        n.startsWith("Bang") -> Kind(2.6f, 2.6f, 0.32f, 0.12f, 0.050f, 0.20f, carry = 0.50f)
+        n.startsWith("Ahoge") -> Kind(3.1f, 3.1f, 0.17f, 0.0f, 0.075f, 0.50f, carry = 0.40f)
+        n.startsWith("Ribbon") -> Kind(1.9f, 1.6f, 0.34f, 0.55f, 0.080f, 0.60f, carry = 0.40f)
+        n.startsWith("Fin") -> Kind(2.3f, 1.9f, 0.36f, 0.25f, 0.050f, 0.55f, legs = true, sofa = true, carry = 0.45f)
+        n.startsWith("Tail") -> Kind(1.6f, 1.35f, 0.33f, 0.70f, 0.085f, 1.05f, legs = true, sofa = true, carry = 0.35f)
+        n.startsWith("Skirt") -> Kind(2.5f, 2.0f, 0.36f, 0.10f, 0.045f, 0.85f, legs = true, sofa = true, carry = 0.45f)
+        else -> null
+    }
+
+    private fun buildChains() {
+        fun cap(a: String, b: String, r: Float, head: Boolean = false, legs: Boolean = false, up: Float = 0f) {
+            val ia = index(a); val ib = index(b); if (ia >= 0 && ib >= 0) capsules += Capsule(ia, ib, r, head, legs, up)
+        }
+        cap("Head", "Head", 0.088f, head = true, up = 0.075f)
+        cap("neck", "Head", 0.050f, head = true)
+        cap("LeftShoulder", "LeftArm", 0.045f, head = true); cap("RightShoulder", "RightArm", 0.045f, head = true)
+        cap("Spine", "Spine01", 0.085f, head = true)
+        cap("LeftUpLeg", "LeftLeg", 0.066f, legs = true); cap("RightUpLeg", "RightLeg", 0.066f, legs = true)
+        updateCapsules()
+
+        val roots = names.indices.filter { names[it].endsWith("_0") }
+        for (r in roots) {
+            val base = names[r].dropLast(2)
+            val kind = kindOf(base) ?: continue
+            val list = ArrayList<Int>(); var k = 0
+            while (true) { val i = index("${base}_$k"); if (i < 0) break; list += i; k++ }
+            val end = index("${base}_e"); if (end < 0) continue
+            list += end
+            val ch = Chain(kind, list.toIntArray(), (chains.size * 2.399f) % TAU)
+            ch.skirt = base.startsWith("Skirt")
+            for (s in 0 until ch.n) {
+                val a = ch.nodes[s]; val b = ch.nodes[s + 1]
+                for (c in 0..2) tmpA[c] = wp[b * 3 + c] - wp[a * 3 + c]
+                val l = max(1e-5f, len(tmpA)); ch.len[s] = l
+                for (c in 0..2) ch.dirW[s * 3 + c] = tmpA[c] / l
+                //no espaço do osso pai do segmento (o anterior da cadeia, já girado)
+                unrotate(wq, parent[a] * 4, ch.dirW, s * 3, ch.dirP, s * 3)
+                if (iLegL >= 0 && iLegR >= 0) {
+                    unrotate(wq, iLegL * 4, ch.dirW, s * 3, ch.dirL, s * 3); unrotate(wq, iLegR * 4, ch.dirW, s * 3, ch.dirR, s * 3)
+                }
+                ch.reach[s] = FloatArray(capsules.size) { ci -> min(capsules[ci].r, capDist(capsules[ci], wp, b * 3) * 0.97f) }
+            }
+            if (iHips >= 0) {
+                val u = ((wp[r * 3] - wp[iHips * 3] + 0.07f) / 0.14f).coerceIn(0f, 1f); ch.side = u * u * (3 - 2 * u)
+            }
+            chains += ch
+        }
+        //saia: cada gomo conhece o vizinho (o tecido anda junto)
+        val sk = chains.filter { names[it.nodes[0]].startsWith("Skirt") }
+        if (sk.size > 2) for (i in sk.indices) {
+            val nx = sk[(i + 1) % sk.size]; sk[i].ringNext = nx
+            for (s in 0 until min(sk[i].n, nx.n)) sk[i].ringLen[s] = dist(wp, sk[i].nodes[s + 1] * 3, wp, nx.nodes[s + 1] * 3)
+        }
+        //as fitas nascem na ponta das abas: calcula as abas primeiro
+        chains.sortBy { if (names[it.nodes[0]].startsWith("Tail")) 1 else 0 }
+        wq.copyInto(wq0); wp.copyInto(wp0)
+    }
+
+    // ---------------- entrada e saída ----------------
+    /** Pose da animação (matriz local) do osso [i]. */
+    fun setLocal(i: Int, m: FloatArray) {
+        quatFrom(m, inQ, i * 4); for (c in 0..2) inT[i * 3 + c] = m[12 + c]
+    }
+
+    /** true se o osso é de uma cadeia (não vem da animação). */
+    fun isChain(i: Int): Boolean = names[i].let { n -> n.length > 2 && n[n.length - 2] == '_' && kindOf(n) != null }
+
+    /** A próxima pose é de outra animação: dissolve a diferença em [dur] segundos. */
+    fun transition(dur: Float) { pendingFade = dur }
+
+    fun reset() { frames = 0; simReady = false; pendingFade = -1f; offDur = 0f; lag = 0f }
+
+    /** Matriz local final do osso [i]. */
+    fun getLocal(i: Int, out: FloatArray) {
+        val q = i * 4
+        val x = outQ[q]; val y = outQ[q + 1]; val z = outQ[q + 2]; val w = outQ[q + 3]
+        val sx = restS[i * 3]; val sy = restS[i * 3 + 1]; val sz = restS[i * 3 + 2]
+        out[0] = (1 - 2 * (y * y + z * z)) * sx; out[1] = 2 * (x * y + z * w) * sx; out[2] = 2 * (x * z - y * w) * sx; out[3] = 0f
+        out[4] = 2 * (x * y - z * w) * sy; out[5] = (1 - 2 * (x * x + z * z)) * sy; out[6] = 2 * (y * z + x * w) * sy; out[7] = 0f
+        out[8] = 2 * (x * z + y * w) * sz; out[9] = 2 * (y * z - x * w) * sz; out[10] = (1 - 2 * (x * x + y * y)) * sz; out[11] = 0f
+        out[12] = showT[i * 3]; out[13] = showT[i * 3 + 1]; out[14] = showT[i * 3 + 2]; out[15] = 1f
+    }
+
+    // ---------------- quadro ----------------
+    private val rv = FloatArray(3); private val rq = FloatArray(4); private val rq2 = FloatArray(4)
+    private val tmpA = FloatArray(3); private val tmpB = FloatArray(3); private val tmpC = FloatArray(3)
+
+    fun update(dtIn: Float, base: FloatArray, sc: Scene) {
+        val dt = dtIn.coerceIn(1f / 500f, 0.05f)
+        time += dt
+        inertia(dt)
+        showQ.copyInto(outQ)
+        alive(sc)
+        //giro com o dedo: cintura, pescoço e cabeça chegam um pouco depois do quadril
+        lag += ((-sc.yawVel * 0.055f).coerceIn(-24f, 24f) - lag) * (1f - exp(-dt * 9f))
+        if (abs(lag) > 0.01f) for (k in iSpine.indices) worldYaw(iSpine[k], lag * spineShare[k] * DEG, base)
+        spring(dt)
+        forward(base)
+        simulate(dt, sc)
+        frames++
+    }
+
+    private fun inertia(dt: Float) {
+        if (frames == 0) {
+            inQ.copyInto(showQ); inT.copyInto(showT); inQ.copyInto(prevShowQ); inT.copyInto(prevShowT)
+            pendingFade = -1f; offDur = 0f; return
+        }
+        if (pendingFade > 0f) {
+            //show = pose na tela no quadro passado; prevShow = um quadro antes
+            offDur = pendingFade; offTime = 0f; pendingFade = -1f
+            for (i in 0 until count) {
+                diff(showQ, i * 4, inQ, i * 4, rv)
+                diff(prevShowQ, i * 4, inQ, i * 4, tmpB)
+                for (c in 0..2) {
+                    offX[i * 6 + c] = rv[c]; offV[i * 6 + c] = ((rv[c] - tmpB[c]) / dt).coerceIn(-9f, 9f)
+                    val d1 = showT[i * 3 + c] - inT[i * 3 + c]
+                    offX[i * 6 + 3 + c] = d1; offV[i * 6 + 3 + c] = (showT[i * 3 + c] - prevShowT[i * 3 + c]) / dt
+                }
+            }
+        }
+        showQ.copyInto(prevShowQ); showT.copyInto(prevShowT)
+        offTime += dt
+        val live = offTime < offDur
+        for (i in 0 until count) {
+            if (!live) {
+                for (c in 0..3) showQ[i * 4 + c] = inQ[i * 4 + c]
+                for (c in 0..2) showT[i * 3 + c] = inT[i * 3 + c]
+                continue
+            }
+            for (c in 0..2) rv[c] = decay(offX[i * 6 + c], offV[i * 6 + c])
+            fromRotVec(rv, rq); mul(rq, 0, inQ, i * 4, showQ, i * 4)
+            for (c in 0..2) showT[i * 3 + c] = inT[i * 3 + c] + decay(offX[i * 6 + 3 + c], offV[i * 6 + 3 + c])
+        }
+    }
+
+    /** x0 com velocidade v0 até zero em offDur, chegando com velocidade e aceleração zero. */
+    private fun decay(x0In: Float, v0In: Float): Float {
+        var x0 = x0In; var v0 = v0In
+        if (x0 == 0f && v0 == 0f) return 0f
+        val s = if (x0 < 0f) -1f else 1f
+        x0 *= s; v0 *= s
+        var t1 = offDur
+        if (v0 < 0f && x0 > 1e-6f) t1 = min(t1, -5f * x0 / v0).coerceAtLeast(offDur * 0.35f)
+        val t = offTime; if (t >= t1) return 0f
+        val u = t / t1
+        //Hermite quíntico: posição, velocidade e aceleração (0) nas duas pontas
+        val u3 = u * u * u; val u4 = u3 * u; val u5 = u4 * u
+        val h0 = 1 - 10 * u3 + 15 * u4 - 6 * u5
+        val h1 = u - 6 * u3 + 8 * u4 - 3 * u5
+        return s * (x0 * h0 + v0 * t1 * h1)
+    }
+
+    /** microbalanços (somas de senos que não fecham ciclo juntas) */
+    private fun alive(sc: Scene) {
+        val a = sc.life; if (a <= 0f) return
+        val t = time
+        fun n(p: Float, f: Float) = 0.6f * sin(t * f + p) + 0.3f * sin(t * f * 1.73f + p * 2.1f) + 0.1f * sin(t * f * 3.31f + p * 3.7f)
+        fun add(i: Int, x: Float, y: Float, z: Float) {
+            if (i < 0) return
+            tmpA[0] = x * a * DEG; tmpA[1] = y * a * DEG; tmpA[2] = z * a * DEG
+            fromRotVec(tmpA, rq); mul(outQ, i * 4, rq, 0, rq2, 0); rq2.copyInto(outQ, i * 4)
+        }
+        add(iSpine[1], 0.5f * n(0.3f, 0.9f), 0.9f * n(1.9f, 0.62f), 0.6f * n(4.1f, 0.71f))
+        add(iSpine[3], 0.7f * n(2.2f, 1.02f), 1.0f * n(0.7f, 0.77f), 0.9f * n(5.3f, 0.66f))
+        add(iSpine[4], 1.0f * n(3.4f, 1.18f), 1.4f * n(2.7f, 0.83f), 1.5f * n(1.1f, 0.58f))
+        for ((k, sd) in SIDES.withIndex()) {
+            val p = k * 2.6f
+            add(armIdx[k * 5], 0.8f * n(p + .4f, 0.92f), 0f, 0.8f * n(p + 1.6f, 0.74f))
+            add(armIdx[k * 5 + 1], 1.1f * n(p + 2.4f, 0.98f), 0.8f * n(p + .9f, 0.8f), 0f)
+            add(armIdx[k * 5 + 2], 1.8f * n(p + 3.1f, 1.1f), 0f, 1.8f * n(p + .2f, 0.9f))
+            add(armIdx[k * 5 + 3], fingerAxis * 3.0f * n(p + 1.2f, 1.25f), 0f, 0f)
+            add(armIdx[k * 5 + 4], fingerAxis * 2.5f * n(p + 2.9f, 1.07f), 0f, 0f)
+        }
+    }
+    private val armIdx = IntArray(10).also { a ->
+        for ((k, sd) in SIDES.withIndex()) for ((j, n) in listOf("Arm", "ForeArm", "Hand", "Fingers1", "Index1").withIndex()) a[k * 5 + j] = index(sd + n)
+    }
+    private val fingerAxis = 1f
+
+    /** gira o osso em volta do eixo vertical do mundo (antes das molas) */
+    private fun worldYaw(i: Int, ang: Float, base: FloatArray) {
+        if (i < 0) return
+        val p = parent[i]
+        //rotação do pai no quadro anterior já basta (o ângulo é pequeno)
+        if (p >= 0) { tmpB[0] = 0f; tmpB[1] = 1f; tmpB[2] = 0f; unrotate(wq, p * 4, tmpB, 0, tmpA, 0) } else { tmpA[0] = 0f; tmpA[1] = 1f; tmpA[2] = 0f }
+        for (c in 0..2) tmpA[c] *= ang
+        fromRotVec(tmpA, rq); mul(rq, 0, outQ, i * 4, rq2, 0); rq2.copyInto(outQ, i * 4)
+    }
+
+    private fun spring(dt: Float) {
+        for (s in springs) {
+            val q = s.bone * 4; val w = s.bone * 3
+            if (frames == 0) {
+                for (c in 0..3) { sprQ[q + c] = outQ[q + c]; lastTarget[q + c] = outQ[q + c] }
+                for (c in 0..2) sprW[w + c] = 0f
+                continue
+            }
+            diff(outQ, q, lastTarget, q, tmpC)             //quanto o alvo andou
+            val n = max(1, ceil(dt * 160f).toInt()); val h = dt / n
+            for (k in 1..n) {
+                //alvo no meio do quadro
+                val f = k.toFloat() / n
+                for (c in 0..2) tmpA[c] = tmpC[c] * f
+                fromRotVec(tmpA, rq); mul(rq, 0, lastTarget, q, rq2, 0)
+                diff(rq2, 0, sprQ, q, rv)
+                for (c in 0..2) {
+                    sprW[w + c] += (s.w * s.w * rv[c] + 2 * s.z * s.w * (s.follow * tmpC[c] / dt - sprW[w + c])) * h
+                    tmpB[c] = sprW[w + c] * h
+                }
+                fromRotVec(tmpB, rq); mul(rq, 0, sprQ, q, rq2, 0); norm(rq2, 0); rq2.copyInto(sprQ, q)
+            }
+            for (c in 0..3) lastTarget[q + c] = outQ[q + c]
+            //limite: a mola nunca descola demais da animação
+            diff(sprQ, q, outQ, q, rv); val a = len(rv)
+            if (a > s.max) {
+                val k = s.max / a; for (c in 0..2) { rv[c] *= k; sprW[w + c] *= 0.9f }
+                fromRotVec(rv, rq); mul(rq, 0, outQ, q, rq2, 0); rq2.copyInto(sprQ, q)
+            }
+            for (c in 0..3) outQ[q + c] = sprQ[q + c]
+        }
+    }
+
+    /** posições e rotações no mundo de todos os ossos */
+    private fun forward(base: FloatArray) {
+        scale = colLen(base, 0)
+        quatFrom(base, rq2, 0)
+        for (i in 0 until count) {
+            val p = parent[i]
+            for (c in 0..2) tmpA[c] = showT[i * 3 + c] * scale
+            if (p < 0) {
+                rotate(rq2, 0, tmpA, 0, tmpB, 0); for (c in 0..2) wp[i * 3 + c] = base[12 + c] + tmpB[c]
+                mul(rq2, 0, outQ, i * 4, wq, i * 4)
+            } else {
+                rotate(wq, p * 4, tmpA, 0, tmpB, 0); for (c in 0..2) wp[i * 3 + c] = wp[p * 3 + c] + tmpB[c]
+                mul(wq, p * 4, outQ, i * 4, wq, i * 4)
+            }
+        }
+    }
+
+    // ---------------- simulação das cadeias ----------------
+    private fun updateCapsules() {
+        for (cp in capsules) for (c in 0..2) { cp.pa[c] = wp[cp.a * 3 + c]; cp.pb[c] = wp[cp.b * 3 + c] }
+        for (cp in capsules) if (cp.up != 0f) {
+            tmpB[0] = 0f; tmpB[1] = cp.up; tmpB[2] = -0.01f
+            //o "pra cima" da cabeça na pose de repouso, girado com ela
+            if (simReady) { unrotate(wq0, cp.a * 4, tmpB, 0, tmpC, 0); rotate(wq, cp.a * 4, tmpC, 0, tmpB, 0) }
+            for (c in 0..2) { cp.pa[c] += tmpB[c]; cp.pb[c] = cp.pa[c] }
+        }
+    }
+
+    private fun capDist(cp: Capsule, p: FloatArray, o: Int): Float {
+        closest(cp, p, o); return sqrt(sq(p[o] - tmpB[0]) + sq(p[o + 1] - tmpB[1]) + sq(p[o + 2] - tmpB[2]))
+    }
+    private fun closest(cp: Capsule, p: FloatArray, o: Int) {
+        val dx = cp.pb[0] - cp.pa[0]; val dy = cp.pb[1] - cp.pa[1]; val dz = cp.pb[2] - cp.pa[2]
+        val l2 = dx * dx + dy * dy + dz * dz
+        val u = if (l2 < 1e-8f) 0f else (((p[o] - cp.pa[0]) * dx + (p[o + 1] - cp.pa[1]) * dy + (p[o + 2] - cp.pa[2]) * dz) / l2).coerceIn(0f, 1f)
+        tmpB[0] = cp.pa[0] + dx * u; tmpB[1] = cp.pa[1] + dy * u; tmpB[2] = cp.pa[2] + dz * u
+    }
+
+    private val pq = FloatArray(4); private val pp = FloatArray(3)
+    private val goal = FloatArray(3); private val cdir = FloatArray(3); private val piv = FloatArray(3); private val cur = FloatArray(3)
+    private val legA = FloatArray(3); private val legB = FloatArray(3); private val old = FloatArray(3); private val yawQ = FloatArray(4)
+
+    private fun simulate(dt: Float, sc: Scene) {
+        if (chains.isEmpty()) return
+        val first = !simReady
+        if (first) { simReady = true }
+        updateCapsules()
+        val steps = if (first) 1 else max(1, ceil(dt * 140f).toInt())
+        val h = dt / steps
+        for (st in 1..steps) {
+            val f = st.toFloat() / steps
+            for (ch in chains) stepChain(ch, h, f, first, sc, time - dt + h * st)
+            if (!first) for (ch in chains) { val nx = ch.ringNext ?: continue; ring(ch, nx) }
+        }
+        //guarda o pai deste quadro para interpolar no próximo
+        for (ch in chains) {
+            val p = parent[ch.nodes[0]]
+            for (c in 0..2) ch.parentPrevP[c] = wp[p * 3 + c]
+            for (c in 0..3) ch.parentPrevQ[c] = wq[p * 4 + c]
+        }
+        for (ch in chains) writeChain(ch)
+    }
+
+    /** direção de repouso do segmento [s] com o pai na rotação pq: presa ao pai, puxada pela gravidade ou levada pelas coxas */
+    private fun goalDir(ch: Chain, s: Int, rootQ: FloatArray, rootO: Int) {
+        rotate(pq, 0, ch.dirP, s * 3, cdir, 0)
+        val k = ch.kind
+        if (ch.skirt && iLegL >= 0) {
+            rotate(wq, iLegL * 4, ch.dirL, s * 3, legA, 0); rotate(wq, iLegR * 4, ch.dirR, s * 3, legB, 0)
+            val w = ch.side
+            for (c in 0..2) goal[c] = cdir[c] * 0.22f + (legA[c] * w + legB[c] * (1 - w)) * 0.78f
+        } else {
+            //como ficaria com o corpo reto (só girado de lado): é para onde o peso puxa
+            rotate(yawQ, 0, ch.dirW, s * 3, legA, 0)
+            for (c in 0..2) goal[c] = cdir[c] * (1 - k.hang) + legA[c] * k.hang
+        }
+        val l = max(1e-5f, len(goal)); for (c in 0..2) goal[c] /= l
+    }
+
+    private fun bodyYaw(node: Int, qa: FloatArray, qo: Int) {
+        //giro em volta do Y do mundo desde o repouso
+        conj(wq0, node * 4, rq); mul(qa, qo, rq, 0, rq2, 0)
+        val n = sqrt(rq2[1] * rq2[1] + rq2[3] * rq2[3])
+        if (n < 1e-4f) { yawQ[0] = 0f; yawQ[1] = 0f; yawQ[2] = 0f; yawQ[3] = 1f } else { yawQ[0] = 0f; yawQ[1] = rq2[1] / n; yawQ[2] = 0f; yawQ[3] = rq2[3] / n }
+    }
+
+    private fun stepChain(ch: Chain, h: Float, f: Float, first: Boolean, sc: Scene, t: Float) {
+        val root = parent[ch.nodes[0]]; val k = ch.kind
+        if (first) { for (c in 0..2) pp[c] = wp[root * 3 + c]; for (c in 0..3) pq[c] = wq[root * 4 + c] }
+        else {
+            for (c in 0..2) pp[c] = ch.parentPrevP[c] + (wp[root * 3 + c] - ch.parentPrevP[c]) * f
+            nlerp(ch.parentPrevQ, 0, wq, root * 4, f, pq)
+        }
+        bodyYaw(root, pq, 0)
+        for (s in 0 until ch.n) {
+            val node = ch.nodes[s]; val o = s * 3; val L = ch.len[s]
+            for (c in 0..2) tmpA[c] = restT[node * 3 + c] * scale
+            rotate(pq, 0, tmpA, 0, tmpB, 0); for (c in 0..2) piv[c] = pp[c] + tmpB[c]
+            goalDir(ch, s, pq, 0)
+            if (first) { for (c in 0..2) { ch.x[o + c] = piv[c] + goal[c] * L; ch.v[o + c] = 0f; ch.goalPrev[o + c] = ch.x[o + c] } }
+            else {
+                val u = if (ch.n == 1) 0f else s.toFloat() / (ch.n - 1)
+                val w = (k.hz + (k.hzTip - k.hz) * u) * TAU; val d = 2 * k.damping * w
+                //vento: onda que desce pela mecha, com rajadas lentas
+                val ph = ch.phase - s * 0.75f
+                val gust = 0.65f + 0.35f * sin(t * 0.37f + 1.3f) + 0.25f * sin(t * 0.83f + ch.phase * 0.3f)
+                val amp = k.wind * sc.wind * w * w * L * gust * (0.7f + 0.5f * u)
+                val wx = amp * (sin(t * 1.55f + ph) + 0.40f * sin(t * 3.1f + ph * 1.7f)); val wz = amp * 0.7f * (sin(t * 1.2f + ph * 1.3f) + 0.35f * sin(t * 2.6f + ph))
+                for (c in 0..2) {
+                    old[c] = ch.x[o + c]
+                    val gp = piv[c] + goal[c] * L; val gv = (gp - ch.goalPrev[o + c]) / h; ch.goalPrev[o + c] = gp
+                    val a = w * w * (gp - old[c]) - d * (ch.v[o + c] - k.carry * gv) + (if (c == 0) wx else if (c == 2) wz else 0f)
+                    ch.v[o + c] += a * h
+                    ch.x[o + c] = old[c] + ch.v[o + c] * h
+                }
+                limitLen(ch.x, o, L)
+                //a velocidade sai daqui: as correções abaixo só empurram a posição, não viram impulso
+                for (c in 0..2) ch.v[o + c] = ((ch.x[o + c] - old[c]) / h).coerceIn(-2.6f, 2.6f)
+                if (k.head || k.legs) for (ci in capsules.indices) {
+                    val cp = capsules[ci]; if (!((cp.head && k.head) || (cp.legs && k.legs))) continue
+                    val r = ch.reach[s][ci]; closest(cp, ch.x, o)
+                    var dx = ch.x[o] - tmpB[0]; var dy = ch.x[o + 1] - tmpB[1]; var dz = ch.x[o + 2] - tmpB[2]
+                    val dd = sqrt(dx * dx + dy * dy + dz * dz)
+                    if (dd >= r) continue
+                    //sai sempre pelo lado do repouso (se fosse só pela posição, a ponta podia trocar de lado de uma vez)
+                    val ex = piv[0] + goal[0] * L - tmpB[0]; val ey = piv[1] + goal[1] * L - tmpB[1]; val ez = piv[2] + goal[2] * L - tmpB[2]
+                    val el = sqrt(ex * ex + ey * ey + ez * ez).coerceAtLeast(1e-5f)
+                    dx = dx / r + ex / el; dy = dy / r + ey / el; dz = dz / r + ez / el
+                    val nl = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-5f); val push = (r - dd) * SOFT / nl
+                    ch.x[o] += dx * push; ch.x[o + 1] += dy * push; ch.x[o + 2] += dz * push
+                    dx /= nl; dy /= nl; dz /= nl
+                    val into = ch.v[o] * dx + ch.v[o + 1] * dy + ch.v[o + 2] * dz
+                    if (into < 0f) { ch.v[o] -= dx * into; ch.v[o + 1] -= dy * into; ch.v[o + 2] -= dz * into }
+                }
+                if (k.sofa && sc.onSofa && sofa(ch.x, o)) for (c in 0..2) ch.v[o + c] *= 0.8f
+                limitLen(ch.x, o, L)
+                //limite do balanço em volta do repouso
+                for (c in 0..2) cur[c] = (ch.x[o + c] - piv[c]) / L
+                val dot = (cur[0] * goal[0] + cur[1] * goal[1] + cur[2] * goal[2]).coerceIn(-1f, 1f); val an = acos(dot)
+                if (an > k.maxAngle && !(k.sofa && sc.onSofa)) {
+                    val sn = sin(an).coerceAtLeast(1e-4f); val b = 1f + (k.maxAngle / an - 1f) * SOFT
+                    val ka = sin((1 - b) * an) / sn; val kb = sin(b * an) / sn
+                    for (c in 0..2) cur[c] = goal[c] * ka + cur[c] * kb
+                    val l = max(1e-5f, len(cur)); for (c in 0..2) ch.x[o + c] = piv[c] + cur[c] / l * L
+                    for (c in 0..2) ch.v[o + c] *= 0.93f
+                }
+            }
+            advance(ch, s)
+        }
+    }
+
+    private fun limitLen(x: FloatArray, o: Int, L: Float) {
+        for (c in 0..2) cur[c] = x[o + c] - piv[c]
+        val l = max(1e-5f, len(cur)); for (c in 0..2) x[o + c] = piv[c] + cur[c] / l * L
+    }
+
+    /** o segmento vira o pai do próximo: posição e rotação dele */
+    private fun advance(ch: Chain, s: Int) {
+        val node = ch.nodes[s]
+        rotate(pq, 0, ch.dirP, s * 3, cdir, 0)
+        for (c in 0..2) cur[c] = ch.x[s * 3 + c] - piv[c]
+        val l = max(1e-5f, len(cur)); for (c in 0..2) cur[c] /= l
+        between(cdir, cur, rq)
+        mul(pq, 0, restQ, node * 4, rq2, 0); mul(rq, 0, rq2, 0, pq, 0); norm(pq, 0)
+        for (c in 0..2) pp[c] = piv[c]
+    }
+
+    /** gomos vizinhos da saia: nem amassam nem abrem demais */
+    private fun ring(a: Chain, b: Chain) {
+        for (s in 0 until min(a.n, b.n)) {
+            val o = s * 3; val r = a.ringLen[s]; val d = dist(a.x, o, b.x, o); if (d < 1e-5f) continue
+            val want = d.coerceIn(r * 0.72f, r * 1.22f); if (want == d) continue
+            val g = (d - want) / d * 0.35f
+            for (c in 0..2) { val e = (b.x[o + c] - a.x[o + c]) * g; a.x[o + c] += e; b.x[o + c] -= e }
+        }
+    }
+
+    /** assento e encosto da poltrona: o tecido deita em cima em vez de atravessar */
+    private fun sofa(p: FloatArray, o: Int): Boolean {
+        if (abs(p[o]) > 0.26f || p[o + 2] > 0.22f) return false
+        var hit = false
+        if (p[o + 1] < 0.47f && p[o + 2] > -0.09f) { p[o + 1] += (0.47f - p[o + 1]) * 0.5f; hit = true }
+        if (p[o + 2] < -0.09f && p[o + 1] < 0.86f) { p[o + 2] += (-0.09f - p[o + 2]) * 0.5f; hit = true }
+        return hit
+    }
+
+    private fun writeChain(ch: Chain) {
+        val root = parent[ch.nodes[0]]
+        for (c in 0..2) pp[c] = wp[root * 3 + c]; for (c in 0..3) pq[c] = wq[root * 4 + c]
+        for (s in 0 until ch.n) {
+            val node = ch.nodes[s]
+            for (c in 0..2) tmpA[c] = restT[node * 3 + c] * scale
+            rotate(pq, 0, tmpA, 0, tmpB, 0); for (c in 0..2) piv[c] = pp[c] + tmpB[c]
+            conj(pq, 0, yawQ)
+            advance(ch, s)
+            mul(yawQ, 0, pq, 0, outQ, node * 4); norm(outQ, node * 4)
+            for (c in 0..2) wp[node * 3 + c] = pp[c]; for (c in 0..3) wq[node * 4 + c] = pq[c]
+        }
+    }
+
+    init {
+        for (i in 0 until count) {
+            val m = rest[i]
+            for (c in 0..2) { restT[i * 3 + c] = m[12 + c]; restS[i * 3 + c] = colLen(m, c) }
+            quatFrom(m, restQ, i * 4)
+        }
+        restQ.copyInto(inQ); restT.copyInto(inT); restQ.copyInto(outQ); restQ.copyInto(showQ); restT.copyInto(showT)
+        forward(baseRest)
+        buildSprings()
+        buildChains()
+    }
+
+    companion object {
+        private const val TAU = 6.2831855f
+        /** colisões e limites empurram aos poucos (sem tranco): fração por passo */
+        private const val SOFT = 0.28f
+        private const val DEG = 0.017453292f
+        private val SIDES = arrayOf("Left", "Right")
+
+        private fun sq(x: Float) = x * x
+        private fun len(v: FloatArray) = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+        private fun dist(a: FloatArray, i: Int, b: FloatArray, j: Int) = sqrt(sq(a[i] - b[j]) + sq(a[i + 1] - b[j + 1]) + sq(a[i + 2] - b[j + 2]))
+        private fun colLen(m: FloatArray, c: Int) = sqrt(m[c * 4] * m[c * 4] + m[c * 4 + 1] * m[c * 4 + 1] + m[c * 4 + 2] * m[c * 4 + 2]).coerceAtLeast(1e-9f)
+
+        fun mul(a: FloatArray, i: Int, b: FloatArray, j: Int, o: FloatArray, k: Int) {
+            val ax = a[i]; val ay = a[i + 1]; val az = a[i + 2]; val aw = a[i + 3]
+            val bx = b[j]; val by = b[j + 1]; val bz = b[j + 2]; val bw = b[j + 3]
+            o[k] = aw * bx + ax * bw + ay * bz - az * by
+            o[k + 1] = aw * by - ax * bz + ay * bw + az * bx
+            o[k + 2] = aw * bz + ax * by - ay * bx + az * bw
+            o[k + 3] = aw * bw - ax * bx - ay * by - az * bz
+        }
+        private fun conj(a: FloatArray, i: Int, o: FloatArray) { o[0] = -a[i]; o[1] = -a[i + 1]; o[2] = -a[i + 2]; o[3] = a[i + 3] }
+        private fun norm(q: FloatArray, i: Int) {
+            val n = sqrt(q[i] * q[i] + q[i + 1] * q[i + 1] + q[i + 2] * q[i + 2] + q[i + 3] * q[i + 3]).coerceAtLeast(1e-9f)
+            for (c in 0..3) q[i + c] /= n
+        }
+        private fun rotate(q: FloatArray, i: Int, v: FloatArray, j: Int, o: FloatArray, k: Int) = rot(q[i], q[i + 1], q[i + 2], q[i + 3], v, j, o, k)
+        private fun unrotate(q: FloatArray, i: Int, v: FloatArray, j: Int, o: FloatArray, k: Int) = rot(-q[i], -q[i + 1], -q[i + 2], q[i + 3], v, j, o, k)
+        private fun rot(x: Float, y: Float, z: Float, w: Float, v: FloatArray, j: Int, o: FloatArray, k: Int) {
+            val vx = v[j]; val vy = v[j + 1]; val vz = v[j + 2]
+            val tx = 2 * (y * vz - z * vy); val ty = 2 * (z * vx - x * vz); val tz = 2 * (x * vy - y * vx)
+            o[k] = vx + w * tx + y * tz - z * ty; o[k + 1] = vy + w * ty + z * tx - x * tz; o[k + 2] = vz + w * tz + x * ty - y * tx
+        }
+        /** vetor de rotação de a·b⁻¹ (o caminho mais curto) */
+        private fun diff(a: FloatArray, i: Int, b: FloatArray, j: Int, o: FloatArray) {
+            val bx = -b[j]; val by = -b[j + 1]; val bz = -b[j + 2]; val bw = b[j + 3]
+            val ax = a[i]; val ay = a[i + 1]; val az = a[i + 2]; val aw = a[i + 3]
+            var x = aw * bx + ax * bw + ay * bz - az * by; var y = aw * by - ax * bz + ay * bw + az * bx
+            var z = aw * bz + ax * by - ay * bx + az * bw; var w = aw * bw - ax * bx - ay * by - az * bz
+            if (w < 0f) { x = -x; y = -y; z = -z; w = -w }
+            val s = sqrt(x * x + y * y + z * z)
+            val k = if (s < 1e-6f) 2f else 2f * atan2(s, w) / s
+            o[0] = x * k; o[1] = y * k; o[2] = z * k
+        }
+        private fun fromRotVec(v: FloatArray, o: FloatArray) {
+            val a = len(v)
+            if (a < 1e-7f) { o[0] = v[0] * .5f; o[1] = v[1] * .5f; o[2] = v[2] * .5f; o[3] = 1f; return }
+            val s = sin(a * .5f) / a; o[0] = v[0] * s; o[1] = v[1] * s; o[2] = v[2] * s; o[3] = cos(a * .5f)
+        }
+        private fun nlerp(a: FloatArray, i: Int, b: FloatArray, j: Int, t: Float, o: FloatArray) {
+            val d = a[i] * b[j] + a[i + 1] * b[j + 1] + a[i + 2] * b[j + 2] + a[i + 3] * b[j + 3]; val s = if (d < 0f) -1f else 1f
+            for (c in 0..3) o[c] = a[i + c] * (1 - t) + b[j + c] * s * t
+            norm(o, 0)
+        }
+        /** menor rotação que leva a direção a até b */
+        private fun between(a: FloatArray, b: FloatArray, o: FloatArray) {
+            val d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+            if (d < -0.9999f) { o[0] = 1f; o[1] = 0f; o[2] = 0f; o[3] = 0f; return }
+            o[0] = a[1] * b[2] - a[2] * b[1]; o[1] = a[2] * b[0] - a[0] * b[2]; o[2] = a[0] * b[1] - a[1] * b[0]; o[3] = 1f + d
+            norm(o, 0)
+        }
+        /** quaternion da rotação de uma matriz coluna-maior (sem a escala) */
+        private fun quatFrom(m: FloatArray, o: FloatArray, k: Int) {
+            val a = colLen(m, 0); val b = colLen(m, 1); val c = colLen(m, 2)
+            val m00 = m[0] / a; val m10 = m[1] / a; val m20 = m[2] / a
+            val m01 = m[4] / b; val m11 = m[5] / b; val m21 = m[6] / b
+            val m02 = m[8] / c; val m12 = m[9] / c; val m22 = m[10] / c
+            val tr = m00 + m11 + m22
+            if (tr > 0f) { val r = sqrt(tr + 1f) * 2f; o[k] = (m21 - m12) / r; o[k + 1] = (m02 - m20) / r; o[k + 2] = (m10 - m01) / r; o[k + 3] = .25f * r }
+            else if (m00 > m11 && m00 > m22) { val r = sqrt(1f + m00 - m11 - m22) * 2f; o[k] = .25f * r; o[k + 1] = (m01 + m10) / r; o[k + 2] = (m02 + m20) / r; o[k + 3] = (m21 - m12) / r }
+            else if (m11 > m22) { val r = sqrt(1f + m11 - m00 - m22) * 2f; o[k] = (m01 + m10) / r; o[k + 1] = .25f * r; o[k + 2] = (m12 + m21) / r; o[k + 3] = (m02 - m20) / r }
+            else { val r = sqrt(1f + m22 - m00 - m11) * 2f; o[k] = (m02 + m20) / r; o[k + 1] = (m12 + m21) / r; o[k + 2] = .25f * r; o[k + 3] = (m10 - m01) / r }
+            norm(o, k)
+        }
+    }
+}
