@@ -33,6 +33,13 @@ class AssistantMemory(private val dir: File) {
         facts.writeText(all.toString())
     }
 
+    /** Não aconteceu, no fim das contas: tira da memória. */
+    fun drop(kind: String, what: String) {
+        val all = read(); val list = all.optJSONArray(kind) ?: return
+        all.put(kind, JSONArray((0 until list.length()).map { list.getString(it) }.filter { it != what }))
+        facts.writeText(all.toString())
+    }
+
     fun recall(kind: String): List<String> = read().optJSONArray(kind)?.let { l -> (0 until l.length()).map { l.getString(it) } }.orEmpty()
 
     fun lines(): List<Line> = if (!chat.isFile) emptyList() else chat.readLines().mapNotNull { l ->
@@ -52,6 +59,7 @@ class AssistantMemory(private val dir: File) {
         val out = ArrayList<String>()
         recall("instalou").takeIf { it.isNotEmpty() }?.let { out += if (pt) "- Você instalou nesta conversa: ${it.joinToString("; ")}. A última foi ${it.last()}." else "- You installed in this chat: ${it.joinToString("; ")}. The last one was ${it.last()}." }
         recall("abriu").lastOrNull()?.let { out += if (pt) "- Você abriu o jogo na versão $it." else "- You opened the game on $it." }
+        recall("desistiu").lastOrNull()?.let { out += if (pt) "- Você ia abrir o jogo na versão $it, mas a pessoa cancelou." else "- You were going to open the game on $it, but the person cancelled." }
         recall("pessoa").takeLast(8).forEach { out += if (pt) "- A pessoa disse: \"$it\"" else "- The person said: \"$it\"" }
         val said = recall("pessoa").toSet()
         val old = lines().dropLast(recent); val keys = keys(question)

@@ -566,7 +566,7 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
                     .clip(CircleShape)
                     .cryoBackground(cryoGradient())
                     .clickable {
-                        if (busy) AssistantBrain.stop() else if (input.isNotBlank()) { AssistantBrain.send(input); input = "" }
+                        if (busy) AssistantBrain.stopByUser() else if (input.isNotBlank()) { AssistantBrain.send(input); input = "" }
                     },
                 contentAlignment = Alignment.Center
             ) {

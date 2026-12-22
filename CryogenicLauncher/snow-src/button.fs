@@ -1,7 +1,8 @@
 // O botão que a Hyoka traz: pílula de cantos redondos. glass = 0: cheio, com o degradê do tema; glass = 1: Liquid Glass.
 // A onda do toque nasce onde o dedo encostou, distorce o texto e revela o novo.
 #define HALF vec2(0.225, 0.078)
-highp float pill(highp vec2 p) { highp vec2 q = vec2(max(abs(p.x) - (HALF.x - HALF.y), 0.0), p.y); return HALF.y - length(q); }
+// surgindo: a parte reta do meio e o raio das pontas crescem (open e seed); pronto, os dois valem 1
+highp float pill(highp vec2 p) { highp vec2 q = vec2(max(abs(p.x) - (HALF.x - HALF.y) * materialParams.open, 0.0), p.y); return HALF.y * materialParams.seed - length(q); }
 // volta pela borda, de 0 a 1 (comprimento de verdade: a luz corre sempre na mesma velocidade)
 highp float around(highp vec2 p) {
     const float a = 0.147; const float r = 0.078; const float q = 0.12252; highp float s;
@@ -20,7 +21,8 @@ void material(inout MaterialInputs material) {
     prepareMaterial(material);
     highp vec2 p = variable_obj.xy; vec3 n = normalize(variable_nrm.xyz); vec3 e = normalize(variable_eye.xyz); vec3 l = normalize(variable_lit.xyz);
     float glass = materialParams.glass; float glow = materialParams.glow; highp float time = materialParams.time;
-    float sd = pill(p); float face = smoothstep(0.60, 0.98, n.z); float up = clamp(p.y / HALF.y * 0.5 + 0.5, 0.0, 1.0);
+    float sd = pill(p); float face = smoothstep(0.60, 0.98, n.z); float up = clamp(p.y / (HALF.y * max(materialParams.seed, 0.05)) * 0.5 + 0.5, 0.0, 1.0);
+    float formed = smoothstep(0.50, 0.92, materialParams.open);
     float px = max(fwidth(p.y), 0.0004);
 
     // ---- a onda do toque ----
@@ -33,9 +35,9 @@ void material(inout MaterialInputs material) {
     highp vec2 q = p - e.xy / max(e.z, 0.35) * mix(0.0015, 0.0060, glass) - tv / max(td, 0.001) * (ring - echo) * 0.012;
     q *= 1.0 + glass * 0.05 * (1.0 - smoothstep(0.0, 0.040, sd));
     highp vec2 uv = vec2(q.x / (2.0 * HALF.x) + 0.5, 0.5 - q.y / (2.0 * HALF.y));
-    float ink = mix(texture(materialParams_labelA, uv, -0.7).a, texture(materialParams_labelB, uv, -0.7).a, seen) * face;
+    float ink = mix(texture(materialParams_labelA, uv, -0.7).a, texture(materialParams_labelB, uv, -0.7).a, seen) * face * formed;
     highp vec2 ub = uv - vec2(0.0, 0.020);
-    float soft = mix(texture(materialParams_labelA, ub, 3.0).a, texture(materialParams_labelB, ub, 3.0).a, seen) * face;
+    float soft = mix(texture(materialParams_labelA, ub, 3.0).a, texture(materialParams_labelB, ub, 3.0).a, seen) * face * formed;
 
     // ---- luz ----
     vec3 h = normalize(l + e); float spec = pow(max(dot(n, h), 0.0), 60.0); float wide = pow(max(dot(n, h), 0.0), 9.0);
@@ -88,6 +90,17 @@ void material(inout MaterialInputs material) {
         // reflexo comprido que passeia devagar
         float s = mod(time, 6.4) * 0.40 - 0.42;
         over(o, white, (bump((p.x + p.y * 0.55 - s) / 0.030) * 0.16 + bump((p.x + p.y * 0.55 - s - 0.052) / 0.008) * 0.14) * face * (1.0 - ink));
+    }
+
+    // ---- surgindo: luz pura no começo; esfria do meio pras pontas e a borda fica acesa por último ----
+    float heat = materialParams.heat;
+    if (heat > 0.0) {
+        float R = max(HALF.y * materialParams.seed, 0.004); float core = clamp(sd / R, 0.0, 1.0);
+        float cool = clamp(heat * 1.9 - 0.9 * core * (1.0 - heat), 0.0, 1.0);
+        float shine = 0.5 + 0.5 * sin(p.x * 46.0 - time * 7.0 + 3.0 * sin(p.y * 40.0 + time * 3.0));
+        vec3 lava = mix(mix(ice, white, 0.12), white, clamp(smoothstep(0.15, 0.95, core) * (0.72 + 0.28 * heat) + 0.20 * shine * (1.0 - heat), 0.0, 1.0));
+        over(o, lava, cool * cool * (3.0 - 2.0 * cool));
+        over(o, white, heat * bump((sd - 0.005) / 0.007) * 0.9);
     }
 
     // ---- o clique ----

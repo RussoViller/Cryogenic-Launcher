@@ -35,7 +35,8 @@ import kotlin.math.sqrt
  *
  * É uma pílula 3D com material próprio (assets/companion/button, compilado para o Filament 1.82): cheia, com o degradê do
  * tema e o aro branco dos botões do launcher, ou de vidro quando o Liquid Glass está ligado. No clique, uma onda sai de onde
- * o dedo encostou e revela o texto novo; instalando, uma luz corre pela borda.
+ * o dedo encostou e revela o texto novo; instalando, uma luz corre pela borda. O botão Jogar nasce como uma bolinha de luz no
+ * meio de um floco de gelo e se estica até virar botão, com as partículas do [CompanionSparks] em volta.
  */
 internal class CompanionButton(private val context: Context) {
     /** Os níveis de um texto, já prontos para a GPU. */
@@ -60,6 +61,8 @@ internal class CompanionButton(private val context: Context) {
     private var power = 0f
     private var busy = 0f
     private var clock = 0f
+    private val sparks = CompanionSparks(context)
+    private val tint = FloatArray(3)
     //só depois do Filament.init(): o construtor do TextureSampler já chama código nativo
     private val sampler by lazy {
         TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE).apply { anisotropy = 4f }
@@ -77,10 +80,11 @@ internal class CompanionButton(private val context: Context) {
             val b = bodyMaterial!!.createInstance().also { body = it }
             val h = haloMaterial!!.createInstance().also { halo = it }
             val (v, i) = pill()
-            val m = 0.160f; val x = CompanionErrand.W / 2f + m; val y = CompanionErrand.H / 2f + m; val z = -CompanionErrand.D / 2f - 0.002f
+            val m = 0.240f; val x = CompanionErrand.W / 2f + m; val y = CompanionErrand.H / 2f + m; val z = -CompanionErrand.D / 2f - 0.002f
             val quad = floatArrayOf(-x, -y, z, x, -y, z, x, y, z, -x, y, z)
             haloEntity = entity(engine, quad, 3, shortArrayOf(0, 1, 2, 0, 2, 3), h, 5)
             bodyEntity = entity(engine, v, 6, i, b, 6)
+            sparks.load(engine)
         }.onFailure { Logger.warning(TAG, "button materials unavailable", it) }
     }
 
@@ -186,8 +190,8 @@ internal class CompanionButton(private val context: Context) {
     }
 
     // ---------------- quadro ----------------
-    /** [matrix] = onde ele está (null = guardado); [installing] = a luz corre pela borda. */
-    fun update(engine: Engine, scene: Scene, prop: CompanionErrand.Prop, matrix: FloatArray?, installing: Boolean, dt: Float) {
+    /** [matrix] = onde ele está (null = guardado); [installing] = a luz corre pela borda; [hand] = pontas dos dedos da mão direita. */
+    fun update(engine: Engine, scene: Scene, prop: CompanionErrand.Prop, matrix: FloatArray?, installing: Boolean, hand: FloatArray?, dt: Float) {
         val look = body ?: return; val around = halo ?: return
         if (!ready) return
         val u = prop.wave
@@ -205,11 +209,17 @@ internal class CompanionButton(private val context: Context) {
             look.setParameter("touch", prop.touchX, prop.touchY)
             look.setParameter("wave", if (u < 0f) -1f else 0.001f + REACH * (1f - (1f - (u / CompanionErrand.WAVE_TIME).coerceIn(0f, 1f)).pow(2.2f)))
             look.setParameter("glow", prop.glow); look.setParameter("busy", busy); look.setParameter("gone", prop.gone)
-            around.setParameter("power", (power * (1f + 0.14f * sin(clock * 2.1f)) + 0.5f * prop.glow) * (1f - prop.gone))
+            look.setParameter("open", prop.open); look.setParameter("seed", prop.seed); look.setParameter("heat", prop.heat)
+            around.setParameter("open", prop.open); around.setParameter("seed", prop.seed); around.setParameter("heat", prop.heat)
+            around.setParameter("flake", prop.flake); around.setParameter("flakeTurn", prop.flakeTurn); around.setParameter("flakeGlow", prop.flakeGlow); around.setParameter("flakeSize", prop.flakeSize)
+            around.setParameter("power", (power * (1f + 0.14f * sin(clock * 2.1f)) + 0.5f * prop.glow + 0.45f * prop.heat) * (1f - prop.gone) * min(1f, prop.seed * 3f))
             //o anel de luz: no clique e quando ele surge da palma da mão
             val ring = if (u >= 0f) u else prop.born
-            around.setParameter("wave", if (ring < 0f) -1f else (ring / 0.6f).coerceIn(0.001f, 1f))
+            around.setParameter("wave", if (ring < 0f) -1f else (ring / (if (u >= 0f) 0.6f else 0.85f)).coerceIn(0.001f, 1f))
+            around.setParameter("reach", if (u >= 0f) 0.135f else 0.215f)
         }
+        val ice = CryoGlassColors.Ice; tint[0] = lin(ice.red); tint[1] = lin(ice.green); tint[2] = lin(ice.blue)
+        sparks.update(engine, scene, prop, prop.palm, hand, tint, dt)
         if (show != shown) {
             if (show) { scene.addEntity(haloEntity); scene.addEntity(bodyEntity) } else { scene.remove(haloEntity); scene.remove(bodyEntity) }
             shown = show
@@ -219,11 +229,13 @@ internal class CompanionButton(private val context: Context) {
     fun leave(scene: Scene) {
         if (shown) { scene.remove(haloEntity); scene.remove(bodyEntity) }
         shown = false
+        sparks.leave(scene)
     }
 
     fun destroy(engine: Engine) {
         for (e in intArrayOf(bodyEntity, haloEntity)) if (e != 0) { engine.destroyEntity(e); EntityManager.get().destroy(e) }
         bodyEntity = 0; haloEntity = 0
+        sparks.destroy(engine)
         body?.let { engine.destroyMaterialInstance(it) }; body = null
         halo?.let { engine.destroyMaterialInstance(it) }; halo = null
         bodyMaterial?.let { engine.destroyMaterial(it) }; bodyMaterial = null

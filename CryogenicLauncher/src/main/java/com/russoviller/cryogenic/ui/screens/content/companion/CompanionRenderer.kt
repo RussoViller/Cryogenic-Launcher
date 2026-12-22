@@ -467,7 +467,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private fun play(name: String, now: Float, fade: Float, loop: Boolean) {
         val i = anims[name] ?: return
         if (i == cur) return
-        if (cur >= 0 && fade > 0f) motion?.transition(fade.coerceIn(0.16f, 0.55f))
+        if (cur >= 0 && fade > 0f) motion?.transition(fade.coerceIn(0.16f, if (errand.active) 0.75f else 0.55f))
         cur = i; curStart = now; curLoop = loop
     }
 
@@ -642,6 +642,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         applyMotion(dt, standAt < 0f || t - standAt < OFF_SOFA)
         a.updateBoneMatrices()
         updateProp(dt)
+        frameShot(dt)
 
         updateFace(t, dt)
         snow.update(engine, scene, if (standAt < 0f) -1f else t - standAt)
@@ -695,6 +696,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             val u = ((t - phaseStart) - 1.55f) / 0.9f
             if (u in 0f..1f) { voiceMouth[0] = max(voiceMouth[0], 0.6f * sin(u * PI.toFloat())); voiceMouth[1] = 0.25f }
         }
+        //o botão se abriu na frente dela: um "ó" de encanto
+        if (errand.gasp > 0f) { voiceMouth[0] = max(voiceMouth[0], 0.42f * errand.gasp); if (!talking) voiceMouth[1] = -0.6f }
         val shut = t in eyesShutFrom..eyesShutUntil || errand.eyesClosed ||
             (phase == Phase.STAND && t - phaseStart in SHAKE_FROM..SHAKE_TO)
         val glad = t in happyFrom..happyUntil || errand.glad
@@ -770,9 +773,25 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** As mãos seguram e o dedo empurra de verdade: a posição dele sai dos ossos deste quadro. */
     private fun updateProp(dt: Float) {
         val b = errand.button
+        val pointing = errand.active && boneMatrix("RightIndex2", finger)
+        if (pointing) b.fingertip(finger, fingertip)
         val show = errand.active && b.visible && boneMatrix("LeftHand", handL) && boneMatrix("RightHand", handR) &&
-            b.update(dt, handL, handR, if (boneMatrix("RightIndex2", finger)) fingertip.also { b.fingertip(finger, it) } else null, propM)
-        prop.update(engine, scene, b, if (show) propM else null, errand.installing, dt)
+            b.update(dt, handL, handR, if (pointing) fingertip else null, propM)
+        prop.update(engine, scene, b, if (show) propM else null, errand.installing, if (pointing) fingertip else null, dt)
+    }
+
+    /** Com o botão Jogar a câmera chega mais perto, bem devagar, e volta quando ela guarda ele. */
+    private var near = 0f
+    private var nearVel = 0f
+    private fun frameShot(dt: Float) {
+        val to = if (errand.active && errand.close) 1f else 0f
+        if (to == 0f && near == 0f) return
+        //mola sem passar do ponto: sai e chega macia
+        val w = 2.3f; val e = exp(-w * dt); val d = near - to; val q = (nearVel + w * d) * dt
+        nearVel = (nearVel - w * q) * e; near = to + (d + q) * e
+        if (to == 0f && near < 0.0005f && kotlin.math.abs(nearVel) < 0.001f) { near = 0f; nearVel = 0f }
+        fun mix(a: Double, b: Double) = a + (b - a) * near
+        camera.lookAt(mix(0.0, 0.06), mix(0.98, 1.10), mix(4.2, 3.22), mix(0.0, 0.06), mix(0.80, 0.97), mix(0.25, 0.28), 0.0, 1.0, 0.0)
     }
 
     /** Giro em Y em volta do ponto (0, 0, z). */
@@ -790,7 +809,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     fun replay() {
         startNanos = 0L; lastNanos = 0L; greeted = false
         phase = Phase.SIT; phaseStart = 0f; standAt = -1f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
-        motion?.reset(); yawShown = 0f
+        motion?.reset(); yawShown = 0f; near = 0.001f; nearVel = 0f
     }
 
     fun destroy() {

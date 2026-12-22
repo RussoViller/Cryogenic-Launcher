@@ -45,7 +45,7 @@ object PlayIntent {
     private val filler = ("a o e as os um uma na no nas nos da do de das dos em com pra para pro por mim eu min me nos nois gente voce vc ce tu ela ele esse essa este esta isso aquele aquela dessa desse nessa nesse agora entao ai la aqui ja so logo sim " +
         "tambem tb tbm ta to tou te lhe ok pode ser consegue poderia quero queria que vai vou bora vamos vamo manda faz favor pfv pfvr plis please hyoka mano meu minha bem amor linda gata bb fofa cara vei veio ne hein botao tecla opcao " +
         "versao versoes edicao modpack mod pack minecraft mine java launcher jogo joguinho game cryogenic fabric forge neo neoforge quilt acabou acabaste de instalar instalou instalada baixar baixou recem ultima ultimo mesma mesmo atual selecionada " +
-        "partiu simbora deixa favorzinho rapidinho direto logo play the an of on in for with to it this that one version just installed downloaded you your can could want wanna need i my now then also and let s lets last button current pls").split(' ').toSet()
+        "partiu simbora deixa favorzinho rapidinho direto logo novo novamente outra vez again play the an of on in for with to it this that one version just installed downloaded you your can could want wanna need i my now then also and let s lets last button current pls").split(' ').toSet()
 
     private fun words(q: String) = q.split(' ').filter { it.length > 1 }.toSet()
     private fun rest(q: String): List<String> = q.split(' ').filter { w ->
@@ -181,8 +181,9 @@ object PlayFinder {
 }
 
 /**
- * A cena de abrir o jogo: ela abre a palma da mão, o botão Jogar surge em cima dela, pergunta se a pessoa tá pronta, espera uns
- * dois segundos, toca nele com o indicador e se despede. O jogo só abre depois que ela termina de falar.
+ * A cena de abrir o jogo: ela junta o frio entre as mãos e puxa dele o botão Jogar, que fica na palma; pergunta se a pessoa tá
+ * pronta, espera uns dois segundos, toca nele com o indicador e se despede. O jogo só abre depois que ela termina de falar e o
+ * tchauzinho dá pra ver. Se a pessoa cancelar, [giveUp] é o que ela fala.
  */
 internal class PlayErrand(
     private val pt: Boolean,
@@ -192,6 +193,9 @@ internal class PlayErrand(
     private val prepare: (String) -> Unit,
     private val launch: () -> Unit
 ) {
+    /** já apertou o botão: a desistência a partir daqui tem outra graça */
+    @Volatile private var pressed = false
+
     suspend fun run(scope: CoroutineScope, name: String) {
         val stage = withTimeoutOrNull(14_000) { while (actor()?.standing != true) { if (actor() == null) return@withTimeoutOrNull null; delay(120) }; actor() }
         val ready = pick(if (pt) readyPt else readyEn).replace("%", spoken(name)); val bye = pick(if (pt) byePt else byeEn)
@@ -201,18 +205,21 @@ internal class PlayErrand(
         try {
             stage?.playLabel(if (pt) "Jogar" else "Play", next = false)
             val acting = stage?.offer() == true
-            if (acting) withTimeoutOrNull(4_000) { offered.await() }
+            //a voz entra quando o botão já se abriu na mão dela
+            if (acting) withTimeoutOrNull(8_000) { offered.await() }
             speak(ready) {}
             //o tempo da pessoa se ajeitar
             delay(WAIT_MS)
             if (acting) {
                 stage.playLabel(if (pt) "Abrindo…" else "Opening…", next = true)
                 stage.tapOffer(kiss = isKiss(bye))
-                withTimeoutOrNull(4_000) { tapped.await() }
-                delay(260)
+                withTimeoutOrNull(6_000) { tapped.await() }
+                delay(420)
             }
+            pressed = true
             val line = scope.async { speak(bye) {} }
-            if (acting) { withTimeoutOrNull(4_000) { waving.await() }; delay(1_500) }
+            //o tchauzinho aparece inteiro, mesmo com uma frase curtinha
+            if (acting) { withTimeoutOrNull(4_000) { waving.await() }; delay(if (isKiss(bye)) 4_200L else 2_700L) }
             line.await()
             delay(350)
             launch()
@@ -222,6 +229,9 @@ internal class PlayErrand(
             stage?.finish()
         }
     }
+
+    /** A pessoa cancelou: o que ela fala. */
+    fun giveUp(): String = pick((if (pt) cancelPt else cancelEn) + (if (pressed) (if (pt) cancelLatePt else cancelLateEn) else (if (pt) cancelSoonPt else cancelSoonEn)))
 
     private fun spoken(name: String) = name.replace(Regex("\\s*[-+_|•]\\s*"), " ").trim()
 
@@ -290,5 +300,38 @@ internal class PlayErrand(
             "Kiss, kiss and bye-bye, sweetie!",
             "Go get them, my love! I believe in you!",
             "Bye-bye, honey! Watch out for creepers!")
+        //desistiu de abrir o jogo: em qualquer hora, antes dela apertar o botão e depois de apertar
+        val cancelPt = listOf(
+            "Ué, desistiu? Depois de todo esse meu show com o botão? Tá bom, quando quiser é só pedir.",
+            "Ué, não vai mais jogar? Tudo bem, então fica aqui comigo mais um pouquinho.",
+            "Hum, mudou de ideia, é? Tá bom, meu bem, quando der vontade é só me chamar.",
+            "Desistiu, preguiçoso? Nem jogar você quer mais? Hihi, tá bom, quando quiser eu abro.",
+            "Cancelou? Poxa, e eu caprichei tanto! Tudo bem, quando quiser é só pedir.",
+            "Ué, voltou atrás? Foi saudade de mim, né? Pode falar! Quando quiser jogar é só pedir.")
+        val cancelSoonPt = listOf(
+            "Ah, desistiu? E eu aqui, toda animada pra apertar Jogar... Tá bom, guardei o botão pra você.",
+            "Ué, logo agora que eu ia apertar? Tá bom, tá bom, guardei o botão. É só pedir de novo.",
+            "Aff, me faz tirar um botão do nada e depois desiste! Brincadeira, quando quiser eu faço outro.",
+            "Tá bom, parei! Olha, juntar esse gelo todo dá trabalho, viu? Quando quiser é só pedir.")
+        val cancelLatePt = listOf(
+            "Ué, desistiu? Eu já tinha até me despedido! Tá bom, quando quiser é só pedir.",
+            "Ué, já voltou? Eu nem terminei de sentir saudade! Quando quiser jogar é só falar, tá?",
+            "Desistiu na porta do jogo? Ai, ai... Tá bom, meu bem, quando quiser eu aperto de novo.",
+            "Hum, me fez dar tchauzinho à toa, foi? Tudo bem, eu gosto quando você fica.")
+        val cancelEn = listOf(
+            "Huh, you gave up? After my whole show with the button? Fine, just ask whenever you want.",
+            "Huh, not playing anymore? That's okay, stay here with me a little longer then.",
+            "Hmm, changed your mind? Okay sweetie, just call me whenever you feel like it.",
+            "Gave up, lazybones? You don't even want to play now? Hehe, fine, I'll open it whenever you want.",
+            "Cancelled? Aw, and I did my best! It's okay, just ask whenever you want.",
+            "Huh, you came back? You missed me, didn't you? Just ask whenever you want to play.")
+        val cancelSoonEn = listOf(
+            "Oh, you gave up? And I was so excited to press Play... Fine, I put the button away for you.",
+            "Huh, right when I was about to press it? Okay, okay, I put the button away. Just ask again.",
+            "Hmph, you make me pull a button out of thin air and then give up! Just kidding, I'll make another one whenever you want.")
+        val cancelLateEn = listOf(
+            "Huh, you gave up? I had already said goodbye! Fine, just ask whenever you want.",
+            "Huh, back already? I didn't even have time to miss you! Just tell me when you want to play, okay?",
+            "You made me wave goodbye for nothing? That's okay, I like it when you stay.")
     }
 }

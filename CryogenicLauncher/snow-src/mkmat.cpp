@@ -20,9 +20,12 @@ int main(int c,char**v){ bool desk=c>1; MB::init(); static utils::JobSystem js; 
       .variable(MB::Variable::CUSTOM0,"look").variable(MB::Variable::CUSTOM1,"tint").blending(filament::BlendingMode::TRANSPARENT).depthWrite(false).culling(MB::CullingMode::NONE).materialVertex(e.c_str()).material(f.c_str()); out(m,"snow.filamat"); }
   const auto F1=MB::UniformType::FLOAT, F2=MB::UniformType::FLOAT2, F3=MB::UniformType::FLOAT3, F4=MB::UniformType::FLOAT4; const auto HI=MB::ParameterPrecision::HIGH;
   { MB m; base(m,"cryo_button"); m.require(filament::VertexAttribute::CUSTOM0).parameter("labelA",MB::SamplerType::SAMPLER_2D).parameter("labelB",MB::SamplerType::SAMPLER_2D).parameter("grad",5,F4)
-      .parameter("ice",F3).parameter("navy",F3).parameter("ink",F3).parameter("glass",F1).parameter("time",F1,HI).parameter("phase",F1).parameter("touch",F2,HI).parameter("wave",F1,HI).parameter("glow",F1).parameter("busy",F1).parameter("gone",F1)
+      .parameter("ice",F3).parameter("navy",F3).parameter("ink",F3).parameter("glass",F1).parameter("time",F1,HI).parameter("phase",F1).parameter("touch",F2,HI).parameter("wave",F1,HI).parameter("glow",F1).parameter("busy",F1).parameter("gone",F1).parameter("open",F1,HI).parameter("seed",F1,HI).parameter("heat",F1)
       .variable(MB::Variable::CUSTOM0,"obj",HI).variable(MB::Variable::CUSTOM1,"nrm").variable(MB::Variable::CUSTOM2,"eye",HI).variable(MB::Variable::CUSTOM3,"lit")
       .blending(filament::BlendingMode::TRANSPARENT).depthWrite(true).culling(MB::CullingMode::BACK).materialVertex(g.c_str()).material(h.c_str()); out(m,"button.filamat"); }
-  { MB m; base(m,"cryo_halo"); m.parameter("color",F3).parameter("power",F1).parameter("wave",F1)
+  { MB m; base(m,"cryo_halo"); m.parameter("color",F3).parameter("power",F1).parameter("wave",F1).parameter("reach",F1).parameter("open",F1,HI).parameter("seed",F1,HI).parameter("heat",F1).parameter("flake",F1).parameter("flakeTurn",F1,HI).parameter("flakeGlow",F1).parameter("flakeSize",F1)
       .variable(MB::Variable::CUSTOM0,"obj",HI).blending(filament::BlendingMode::TRANSPARENT).depthWrite(false).culling(MB::CullingMode::NONE).materialVertex(i.c_str()).material(j.c_str()); out(m,"halo.filamat"); }
+  std::string k=rd("spark.vs"),l=rd("spark.fs");
+  { MB m; base(m,"cryo_spark"); m.require(filament::VertexAttribute::UV0).require(filament::VertexAttribute::CUSTOM0).parameter("color",F3)
+      .variable(MB::Variable::CUSTOM0,"look").blending(filament::BlendingMode::TRANSPARENT).depthWrite(false).culling(MB::CullingMode::NONE).materialVertex(k.c_str()).material(l.c_str()); out(m,"spark.filamat"); }
   fflush(stdout); _exit(0); }

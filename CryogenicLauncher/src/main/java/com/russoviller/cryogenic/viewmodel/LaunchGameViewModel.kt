@@ -21,6 +21,8 @@ package com.russoviller.cryogenic.viewmodel
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.russoviller.cryogenic.game.account.isMicrosoftAccount
+import com.russoviller.cryogenic.assistant.AssistantBrain
 import com.russoviller.cryogenic.game.account.auth_server.needsTwoFactorCode
 import com.russoviller.cryogenic.game.launch.GameLaunchFlow
 import com.russoviller.cryogenic.game.version.installed.Version
@@ -157,6 +159,18 @@ class LaunchGameViewModel : ViewModel() {
     }
 
     fun updateOperation(operation: LaunchGameOperation) {
+        val before = _launchGameOperation.value
         this._launchGameOperation.update { operation }
+        //fechou um aviso em vez de seguir em frente: desistiu de abrir o jogo (se foi a Hyoka que apertou, ela comenta)
+        if (operation == LaunchGameOperation.None && before.isQuestion()) AssistantBrain.playCancelled()
+    }
+
+    /** Avisos que esperam a pessoa decidir se abre o jogo mesmo assim. */
+    private fun LaunchGameOperation.isQuestion(): Boolean = when (this) {
+        is LaunchGameOperation.UnsupportedRenderer, is LaunchGameOperation.UnsupportedPlugins,
+        is LaunchGameOperation.ModConflicts, is LaunchGameOperation.AccountRefreshFailed -> true
+        //com a Microsoft o aviso também fecha para abrir a página de login
+        is LaunchGameOperation.AccountRelogin -> !account.isMicrosoftAccount()
+        else -> false
     }
 }

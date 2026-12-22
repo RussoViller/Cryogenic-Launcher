@@ -333,6 +333,10 @@ object AssistantBrain {
     /** Pedido de abrir o jogo: a tela manda para o Launcher, igual ao botão Jogar. */
     var playOrder by mutableStateOf<Version?>(null); private set
     fun playSent() { playOrder = null }
+    /** a cena de abrir o jogo de agora, e a versão que o Launcher está abrindo a pedido dela */
+    private var playScene: PlayErrand? = null
+    private var playName: String? = null
+    private var opening = false
     /** a última versão que ela instalou nesta conversa */
     private var installedHere: String? = null
     /** "instala e já abre pra mim" */
@@ -403,10 +407,14 @@ object AssistantBrain {
                     return
                 }
                 setPlayTopic(null)
-                PlayErrand(pt, { actor }, { line, started -> sayLine(line, started) }, { if (voiceOn) voice.prepareLine(it) }) {
+                val scene = PlayErrand(pt, { actor }, { line, started -> sayLine(line, started) }, { if (voiceOn) voice.prepareLine(it) }) {
                     remember("abriu", name)
+                    opening = true
                     playOrder = version
-                }.run(scope, name)
+                }
+                playScene = scene; playName = name; opening = false
+                //depois de abrir, a janela do Launcher ainda pode ser cancelada: a cena só é esquecida na próxima ou ao sair da sala
+                try { scene.run(scope, name) } finally { if (!opening && playScene === scene) playScene = null }
             }
         }
     }
@@ -495,7 +503,44 @@ object AssistantBrain {
 
     fun stop() { providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
 
-    fun clearChat() { stop(); messages.clear(); topic = null; lastError = null; forget() }
+    /** O botão de parar do chat. No meio da cena de abrir o jogo é desistir: ela guarda o botão e comenta. */
+    fun stopByUser() {
+        val scene = playScene.takeIf { busy && !opening }
+        if (scene == null) stop() else gaveUp(scene)
+    }
+
+    /** A pessoa cancelou a abertura do jogo que ela tinha apertado (na janela do Launcher). */
+    fun playCancelled() {
+        if (!opening) return
+        playScene?.let { gaveUp(it) }
+    }
+
+    private fun gaveUp(play: PlayErrand) {
+        val name = playName; val late = opening; val before = job
+        playScene = null; playName = null; opening = false; playOrder = null
+        stop()
+        busy = true
+        job = scope.launch {
+            try {
+                //a cena para e ela guarda o botão antes de falar
+                before?.join()
+                busy = true
+                actor?.finish()
+                if (name != null) {
+                    if (late) scope.launch(memoryLine) { runCatching { memory.drop("abriu", name) } }
+                    remember("desistiu", name)
+                    //"abre então": continua em assunto, mas um "sim" solto (ela pergunta "desistiu?") não abre
+                    setPlayTopic(PlayIntent.Topic(offered = name))
+                }
+                delay(450)
+                sayLine(play.giveUp())
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Throwable) { Logger.warning(TAG, "Cancel line failed", e) }
+            finally { busy = false; touch() }
+        }
+    }
+
+    fun clearChat() { stop(); playScene = null; opening = false; messages.clear(); topic = null; lastError = null; forget() }
 
     private suspend fun offerDownloadIfPossible() {
         val hw = hardware ?: return
@@ -782,6 +827,7 @@ object AssistantBrain {
         //próxima visita: outra apresentação
         greetingText = null
         topic = null; installOrder = null; errand = null; actor = null; playOrder = null
+        playScene = null; playName = null; opening = false
         lastActivity = 0L
         //sair da sala zera a conversa: na próxima visita o chat começa limpo
         messages.clear()

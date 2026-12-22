@@ -392,6 +392,8 @@ class MainActivity : BaseAppCompatActivity() {
                             tasks = launchTasks,
                             onCancel = {
                                 launchGameViewModel.cancel()
+                                //foi a Hyoka que apertou Jogar: ela comenta a desistência
+                                com.russoviller.cryogenic.assistant.AssistantBrain.playCancelled()
                             }
                         )
                     }
