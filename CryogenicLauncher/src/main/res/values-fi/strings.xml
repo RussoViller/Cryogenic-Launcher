@@ -3152,12 +3152,10 @@
     <string name="cryo_secondary_exited">Toissijainen versio sulkeutui (koodi %1$d). Katso sen latest_game.log.</string>
     <string name="cryo_secondary_tip">Siirrä ikkunaa vetämällä yläpalkista ja muuta kokoa vetämällä kulmasta. Piilota Vaihda HUD vetämällä se näytön reunaan.</string>
     <string name="cryo_secondary_killed">Android sulki toissijaisen version (%1$s). Lisätiedot sen latest_game.log-tiedostossa.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">Tilit</string>
     <string name="cryo_account_connected">Yhdistetty: %1$d</string>
     <string name="cryo_account_use">Käytä</string>
     <string name="cryo_account_in_use">Käytössä</string>
-    <string name="cryo_account_model">Malli</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Offline</string>
     <string name="cryo_account_kind_server">Palvelin</string>

@@ -3151,12 +3151,10 @@
     <string name="cryo_secondary_exited">セカンダリバージョンが終了しました(コード %1$d)。latest_game.log を確認してください。</string>
     <string name="cryo_secondary_tip">上部のバーをドラッグしてウィンドウを移動し、角をドラッグしてサイズを変更します。HUD切り替えを画面の端までドラッグすると隠れます。</string>
     <string name="cryo_secondary_killed">Android がセカンダリバージョンを終了しました(%1$s)。詳細はその latest_game.log にあります。</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">アカウント</string>
     <string name="cryo_account_connected">接続済み: %1$d</string>
     <string name="cryo_account_use">使う</string>
     <string name="cryo_account_in_use">使用中</string>
-    <string name="cryo_account_model">モデル</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">オフライン</string>
     <string name="cryo_account_kind_server">サーバー</string>

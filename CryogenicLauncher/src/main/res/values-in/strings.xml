@@ -3151,12 +3151,10 @@
     <string name="cryo_secondary_exited">Versi sekunder tertutup (kode %1$d). Lihat latest_game.log miliknya.</string>
     <string name="cryo_secondary_tip">Seret bilah atas untuk memindahkan jendela dan sudutnya untuk mengubah ukuran. Seret Ganti HUD ke tepi layar untuk menyembunyikannya.</string>
     <string name="cryo_secondary_killed">Android menutup versi sekunder (%1$s). Detail ada di latest_game.log miliknya.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">Akun</string>
     <string name="cryo_account_connected">Terhubung: %1$d</string>
     <string name="cryo_account_use">Pakai</string>
     <string name="cryo_account_in_use">Dipakai</string>
-    <string name="cryo_account_model">Model</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Offline</string>
     <string name="cryo_account_kind_server">Server</string>

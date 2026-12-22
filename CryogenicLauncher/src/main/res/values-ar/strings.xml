@@ -3152,12 +3152,10 @@
     <string name="cryo_secondary_exited">أُغلق الإصدار الثانوي (الرمز %1$d). راجع ملف latest_game.log الخاص به.</string>
     <string name="cryo_secondary_tip">اسحب الشريط العلوي لتحريك النافذة والزاوية لتغيير حجمها. اسحب زر تبديل الواجهة إلى حافة الشاشة لإخفائه.</string>
     <string name="cryo_secondary_killed">أغلق أندرويد الإصدار الثانوي (%1$s). التفاصيل في ملف latest_game.log الخاص به.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">الحسابات</string>
     <string name="cryo_account_connected">المتصلة: %1$d</string>
     <string name="cryo_account_use">استخدام</string>
     <string name="cryo_account_in_use">قيد الاستخدام</string>
-    <string name="cryo_account_model">النموذج</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">دون اتصال</string>
     <string name="cryo_account_kind_server">خادم</string>

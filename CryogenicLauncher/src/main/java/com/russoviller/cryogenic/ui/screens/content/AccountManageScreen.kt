@@ -260,6 +260,7 @@ private fun AccountManageContent(
                 modifier = panelModifier,
                 currentAccount = profileUiState.currentAccount,
                 dragging = drag.dragging,
+                modelPaused = operationUiState.accountSkinOp != AccountSkinOperation.None,
                 actions = actions
             )
         },
@@ -294,6 +295,7 @@ private fun ActionsLayout(
     modifier: Modifier = Modifier,
     currentAccount: Account?,
     dragging: Boolean,
+    modelPaused: Boolean,
     actions: AccountActions
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
@@ -326,6 +328,7 @@ private fun ActionsLayout(
             cape = capeBytes,
             arm = armModel,
             dragging = dragging,
+            paused = modelPaused,
             wardrobeAllowed = currentAccount?.isCryoCapeAllowed() == true,
             onAddAccount = {
                 actions.onIntent(AccountManageIntent.UpdateLoginMenuOp(LoginMenuOperation.Login))

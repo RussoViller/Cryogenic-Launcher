@@ -288,11 +288,27 @@ class HyokaVoice(
     private val lineBusy = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     /** Gera o áudio de uma fala curta em segundo plano e guarda pronto (não toca). */
-    fun prepareLine(text: String) {
+    fun prepareLine(text: String) { prepareLine(text, text) { it } }
+
+    /** "1, 2, e 3!" já no ritmo da animação ([gap] = quanto depois do 1 vêm o 2 e o 3). */
+    fun prepareCount(text: String, gap: FloatArray) {
+        //a voz do aparelho gruda os números: ela fala um de cada vez. A da nuvem recebe a frase inteira, senão confunde o idioma
+        val apart = text.replace(", ", "! ")
+        prepareLine(text, apart) { all ->
+            val p = CountPace.pace(all, gap)
+            countAt = p?.at
+            if (p == null) all else listOf(p.audio to p.rate)
+        }
+    }
+    @Volatile private var countAt: FloatArray? = null
+    /** Em que segundo do áudio cada número começa (null = a fala ainda não está pronta ou não deu para separar). */
+    fun countAt(text: String): FloatArray? = countAt?.takeIf { lineCache.containsKey(text) }
+
+    private fun prepareLine(text: String, apart: String, shape: (List<Pair<FloatArray, Int>>) -> List<Pair<FloatArray, Int>>) {
         if (lineCache.containsKey(text) || !lineBusy.add(text)) return
         val c = cloud()?.takeIf { it.usable }
         if (c == null && !neuralAvailable) { lineBusy.remove(text); return }
-        val clean = cleanup(text)
+        val clean = cleanup(if (c == null) apart else text)
         if (clean.isBlank()) { lineBusy.remove(text); return }
         val pt = portuguese
         scope.launch(synthDispatcher) {
@@ -302,7 +318,7 @@ class HyokaVoice(
                 synthesizeInto(texts, out, c, pt, StringBuilder())
                 val all = mutableListOf<Pair<FloatArray, Int>>()
                 for (ch in out) all += ch
-                if (all.isNotEmpty()) lineCache[text] = all
+                if (all.isNotEmpty()) lineCache[text] = shape(all)
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
                 Logger.warning(TAG, "Line prepare failed", t)

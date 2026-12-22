@@ -3152,12 +3152,10 @@
     <string name="cryo_secondary_exited">Aukaútgáfan lokaðist (kóði %1$d). Skoðaðu latest_game.log hennar.</string>
     <string name="cryo_secondary_tip">Dragðu efri stikuna til að færa gluggann og hornið til að breyta stærðinni. Dragðu Skipta um HUD að skjábrúninni til að fela hann.</string>
     <string name="cryo_secondary_killed">Android lokaði aukaútgáfunni (%1$s). Nánar í latest_game.log hennar.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">Aðgangar</string>
     <string name="cryo_account_connected">Tengdir: %1$d</string>
     <string name="cryo_account_use">Nota</string>
     <string name="cryo_account_in_use">Í notkun</string>
-    <string name="cryo_account_model">Gerð</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Ótengdur</string>
     <string name="cryo_account_kind_server">Þjónn</string>

@@ -3152,12 +3152,10 @@
     <string name="cryo_secondary_exited">Den sekundära versionen stängdes (kod %1$d). Se dess latest_game.log.</string>
     <string name="cryo_secondary_tip">Dra den övre listen för att flytta fönstret och hörnet för att ändra storlek. Dra Växla HUD till skärmkanten för att dölja den.</string>
     <string name="cryo_secondary_killed">Android stängde den sekundära versionen (%1$s). Detaljer i dess latest_game.log.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">Konton</string>
     <string name="cryo_account_connected">Anslutna: %1$d</string>
     <string name="cryo_account_use">Använd</string>
     <string name="cryo_account_in_use">Används</string>
-    <string name="cryo_account_model">Modell</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Offline</string>
     <string name="cryo_account_kind_server">Server</string>

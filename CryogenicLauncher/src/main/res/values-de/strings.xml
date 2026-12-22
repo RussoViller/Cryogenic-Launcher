@@ -3151,12 +3151,10 @@
     <string name="cryo_secondary_exited">Die Zweitversion wurde beendet (Code %1$d). Sieh dir ihr latest_game.log an.</string>
     <string name="cryo_secondary_tip">Ziehe die obere Leiste, um das Fenster zu verschieben, und die Ecke, um die Größe zu ändern. Ziehe HUD wechseln an den Bildschirmrand, um es auszublenden.</string>
     <string name="cryo_secondary_killed">Android hat die Zweitversion beendet (%1$s). Details in ihrem latest_game.log.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">Konten</string>
     <string name="cryo_account_connected">Verbunden: %1$d</string>
     <string name="cryo_account_use">Nutzen</string>
     <string name="cryo_account_in_use">Aktiv</string>
-    <string name="cryo_account_model">Modell</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Offline</string>
     <string name="cryo_account_kind_server">Server</string>

@@ -3152,12 +3152,10 @@
     <string name="cryo_secondary_exited">보조 버전이 종료되었습니다(코드 %1$d). 해당 latest_game.log를 확인하세요.</string>
     <string name="cryo_secondary_tip">위쪽 막대를 끌어 창을 옮기고 모서리를 끌어 크기를 바꾸세요. HUD 전환 버튼을 화면 가장자리로 끌면 숨겨집니다.</string>
     <string name="cryo_secondary_killed">Android가 보조 버전을 종료했습니다(%1$s). 자세한 내용은 해당 latest_game.log에 있습니다.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">계정</string>
     <string name="cryo_account_connected">연결됨: %1$d</string>
     <string name="cryo_account_use">사용</string>
     <string name="cryo_account_in_use">사용 중</string>
-    <string name="cryo_account_model">모델</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">오프라인</string>
     <string name="cryo_account_kind_server">서버</string>

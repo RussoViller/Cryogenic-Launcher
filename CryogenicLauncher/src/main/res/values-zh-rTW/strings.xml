@@ -3151,12 +3151,10 @@
     <string name="cryo_secondary_exited">副版本已關閉(代碼 %1$d)。請查看它的 latest_game.log。</string>
     <string name="cryo_secondary_tip">拖曳頂部橫條移動視窗,拖曳角落調整大小。把「切換 HUD」拖到螢幕邊緣即可隱藏。</string>
     <string name="cryo_secondary_killed">Android 關閉了副版本(%1$s)。詳情見它的 latest_game.log。</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">帳號</string>
     <string name="cryo_account_connected">已連接:%1$d</string>
     <string name="cryo_account_use">使用</string>
     <string name="cryo_account_in_use">使用中</string>
-    <string name="cryo_account_model">模型</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">離線</string>
     <string name="cryo_account_kind_server">伺服器</string>

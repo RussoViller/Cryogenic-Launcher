@@ -3151,12 +3151,10 @@
     <string name="cryo_secondary_exited">A versão secundária fechou (código %1$d). Veja o latest_game.log dela.</string>
     <string name="cryo_secondary_tip">Arraste a barra de cima para mover a janela e o canto para mudar o tamanho. Arraste o Alternar HUD até a borda da tela para escondê-lo.</string>
     <string name="cryo_secondary_killed">A versão secundária foi fechada pelo Android (%1$s). Detalhes no latest_game.log dela.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">Contas</string>
     <string name="cryo_account_connected">Conectadas: %1$d</string>
     <string name="cryo_account_use">Usar</string>
     <string name="cryo_account_in_use">Em uso</string>
-    <string name="cryo_account_model">Modelo</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Offline</string>
     <string name="cryo_account_kind_server">Servidor</string>

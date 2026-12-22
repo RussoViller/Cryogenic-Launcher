@@ -733,8 +733,11 @@ object AssistantBrain {
     fun counted() {
         if (!initialized || !voiceOn || busy || speaking) return
         voice.speakLine(countLine())
-        voice.prepareLine(countLine())
+        prepareCount()
     }
+    private fun prepareCount() { val b = com.russoviller.cryogenic.ui.screens.content.companion.BeatWarp.BEATS; voice.prepareCount(countLine(), floatArrayOf(b[1] - b[0], b[2] - b[0])) }
+    /** Quando a voz fala cada número (null = ela vai contar calada, ou a fala ainda não está pronta). */
+    fun countBeats(): FloatArray? = if (!initialized || !voiceOn || busy || speaking) null else voice.countAt(countLine())
 
     fun headPatted() {
         touch()
@@ -793,7 +796,7 @@ object AssistantBrain {
     fun prepareGreeting() {
         if (initialized && voiceOn) voice.prepare(greeting())
         if (initialized && voiceOn) voice.prepareLine(headLine())
-        if (initialized && voiceOn) voice.prepareLine(countLine())
+        if (initialized && voiceOn) prepareCount()
     }
 
     /** Ela se apresenta (só com a voz) quando levanta a mão, uma vez por visita à sala; a fala não entra no chat. */

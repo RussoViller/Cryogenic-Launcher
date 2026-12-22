@@ -3152,12 +3152,10 @@
     <string name="cryo_secondary_exited">Wersja dodatkowa została zamknięta (kod %1$d). Sprawdź jej latest_game.log.</string>
     <string name="cryo_secondary_tip">Przeciągnij górny pasek, aby przesunąć okno, a róg, aby zmienić rozmiar. Przeciągnij Przełącz HUD do krawędzi ekranu, aby go ukryć.</string>
     <string name="cryo_secondary_killed">Android zamknął wersję dodatkową (%1$s). Szczegóły w jej latest_game.log.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">Konta</string>
     <string name="cryo_account_connected">Połączone: %1$d</string>
     <string name="cryo_account_use">Użyj</string>
     <string name="cryo_account_in_use">W użyciu</string>
-    <string name="cryo_account_model">Model</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Offline</string>
     <string name="cryo_account_kind_server">Serwer</string>

@@ -3152,12 +3152,10 @@
     <string name="cryo_secondary_exited">सेकेंडरी वर्ज़न बंद हो गया (कोड %1$d)। उसका latest_game.log देखें।</string>
     <string name="cryo_secondary_tip">विंडो हिलाने के लिए ऊपर की पट्टी और आकार बदलने के लिए कोना खींचें। छिपाने के लिए HUD बदलें बटन को स्क्रीन के किनारे तक खींचें।</string>
     <string name="cryo_secondary_killed">Android ने सेकेंडरी वर्ज़न बंद कर दिया (%1$s)। विवरण उसके latest_game.log में है।</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">खाते</string>
     <string name="cryo_account_connected">कनेक्टेड: %1$d</string>
     <string name="cryo_account_use">इस्तेमाल करें</string>
     <string name="cryo_account_in_use">इस्तेमाल में</string>
-    <string name="cryo_account_model">मॉडल</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">ऑफ़लाइन</string>
     <string name="cryo_account_kind_server">सर्वर</string>

@@ -3151,12 +3151,10 @@
     <string name="cryo_secondary_exited">İkincil sürüm kapandı (kod %1$d). latest_game.log dosyasına bakın.</string>
     <string name="cryo_secondary_tip">Pencereyi taşımak için üst çubuğu, boyutlandırmak için köşeyi sürükleyin. Gizlemek için HUD Değiştir düğmesini ekran kenarına sürükleyin.</string>
     <string name="cryo_secondary_killed">Android ikincil sürümü kapattı (%1$s). Ayrıntılar latest_game.log dosyasında.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">Hesaplar</string>
     <string name="cryo_account_connected">Bağlı: %1$d</string>
     <string name="cryo_account_use">Kullan</string>
     <string name="cryo_account_in_use">Kullanımda</string>
-    <string name="cryo_account_model">Model</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Çevrimdışı</string>
     <string name="cryo_account_kind_server">Sunucu</string>

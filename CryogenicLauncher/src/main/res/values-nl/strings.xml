@@ -3152,12 +3152,10 @@
     <string name="cryo_secondary_exited">De tweede versie is gesloten (code %1$d). Bekijk de latest_game.log ervan.</string>
     <string name="cryo_secondary_tip">Sleep de bovenste balk om het venster te verplaatsen en de hoek om het formaat te wijzigen. Sleep HUD wisselen naar de schermrand om het te verbergen.</string>
     <string name="cryo_secondary_killed">Android heeft de tweede versie gesloten (%1$s). Details in de latest_game.log ervan.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">Accounts</string>
     <string name="cryo_account_connected">Verbonden: %1$d</string>
     <string name="cryo_account_use">Gebruiken</string>
     <string name="cryo_account_in_use">In gebruik</string>
-    <string name="cryo_account_model">Model</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Offline</string>
     <string name="cryo_account_kind_server">Server</string>

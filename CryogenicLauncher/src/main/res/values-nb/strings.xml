@@ -3152,12 +3152,10 @@
     <string name="cryo_secondary_exited">Den sekundære versjonen ble lukket (kode %1$d). Se latest_game.log for den.</string>
     <string name="cryo_secondary_tip">Dra den øverste linjen for å flytte vinduet og hjørnet for å endre størrelse. Dra Bytt HUD til skjermkanten for å skjule den.</string>
     <string name="cryo_secondary_killed">Android lukket den sekundære versjonen (%1$s). Detaljer i latest_game.log for den.</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">Kontoer</string>
     <string name="cryo_account_connected">Tilkoblet: %1$d</string>
     <string name="cryo_account_use">Bruk</string>
     <string name="cryo_account_in_use">I bruk</string>
-    <string name="cryo_account_model">Modell</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Frakoblet</string>
     <string name="cryo_account_kind_server">Server</string>

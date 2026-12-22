@@ -106,7 +106,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var patSayAt = -1f
     /** contando nos dedos: fala "1, 2, 3" */
     @Volatile var onCount: (() -> Unit)? = null
+    /** quando a voz fala cada número de "1, 2, e 3!" (segundos no áudio) */
+    @Volatile var countBeats: () -> FloatArray? = { null }
     private var countSayAt = -1f
+    private var countWarp: BeatWarp? = null
     /** reação de uma fala: "look_around", "look_back" (olha o plano de fundo) ou "angry" (bravinha) */
     private val reactRequest = java.util.concurrent.atomic.AtomicReference<String?>(null)
     private var reaction: String? = null
@@ -478,7 +481,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         return if (loop) local % d else min(local, d - 0.002f).coerceAtLeast(0f)
     }
 
-    private fun curDone(now: Float, early: Float = 0f) = cur < 0 || now - curStart >= dur(cur) - early
+    /** Há quanto tempo o movimento atual está tocando; contando nos dedos, no ritmo da voz. */
+    private fun clock(now: Float): Float { val u = now - curStart; return if (cur >= 0 && cur == anims["count"]) countWarp?.at(u) ?: u else u }
+
+    private fun curDone(now: Float, early: Float = 0f) = cur < 0 || clock(now) >= dur(cur) - early
 
     private fun setPhase(p: Phase, now: Float) { phase = p; phaseStart = now }
 
@@ -581,7 +587,13 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                         val pick = if (options.isEmpty()) "look_around" else options[Random.nextInt(options.size)]
                         lastExtra = pick
                         play(pick, t, 0.8f, false)
-                        if (pick == "count") countSayAt = t + 1.3f
+                        if (pick == "count") {
+                            val voice = runCatching { countBeats() }.getOrNull(); val w = BeatWarp.of(voice); countWarp = w
+                            //a voz sai um tiquinho antes da batida para o som do "1" cair junto com o dedo
+                            countSayAt = t + BeatWarp.BEATS[0] - (voice?.getOrNull(0) ?: 0f) - BeatWarp.SOUND
+                            val two = t + (w?.beat(1) ?: BeatWarp.BEATS[1]); val three = t + (w?.beat(2) ?: BeatWarp.BEATS[2])
+                            winkFrom = two - 0.02f; winkUntil = two + 0.46f; happyFrom = three - 0.06f; happyUntil = three + 1.05f
+                        }
                         nextLook = t + 1000f
                     }
                     else -> play("idle", t, 0.8f, true)
@@ -633,7 +645,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val a = ch.instance.animator
         if (cur >= 0) {
             //andando: o passo segue a distância que ela percorreu, então o pé não escorrega
-            a.applyAnimation(cur, animTime(cur, if (errand.active && errand.walking) errand.stepTime else t - curStart, curLoop))
+            a.applyAnimation(cur, animTime(cur, if (errand.active && errand.walking) errand.stepTime else clock(t), curLoop))
         }
         if (dt > 0f) yawShown += ((yaw - yawBefore) / dt - yawShown) * (1f - exp(-dt * 14f))
         yawStep = yaw - yawBefore

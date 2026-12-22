@@ -3151,12 +3151,10 @@
     <string name="cryo_secondary_exited">เวอร์ชันรองปิดแล้ว (รหัส %1$d) ดู latest_game.log ของเวอร์ชันนั้น</string>
     <string name="cryo_secondary_tip">ลากแถบด้านบนเพื่อย้ายหน้าต่าง และลากมุมเพื่อปรับขนาด ลากปุ่มสลับ HUD ไปที่ขอบจอเพื่อซ่อน</string>
     <string name="cryo_secondary_killed">Android ปิดเวอร์ชันรองแล้ว (%1$s) ดูรายละเอียดใน latest_game.log ของเวอร์ชันนั้น</string>
-    <string name="cryo_account_pass">CRYO PASS</string>
     <string name="cryo_account_title">บัญชี</string>
     <string name="cryo_account_connected">เชื่อมต่อแล้ว: %1$d</string>
     <string name="cryo_account_use">ใช้</string>
     <string name="cryo_account_in_use">กำลังใช้</string>
-    <string name="cryo_account_model">โมเดล</string>
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">ออฟไลน์</string>
     <string name="cryo_account_kind_server">เซิร์ฟเวอร์</string>

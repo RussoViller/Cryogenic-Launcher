@@ -132,7 +132,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             add(sd + "Arm", 3.9f, 0.62f, 0.78f, 11f)
             add(sd + "ForeArm", 3.4f, 0.54f, 0.76f, 14f)
             add(sd + "Hand", 2.8f, 0.46f, 0.70f, 18f)
-            for (f in listOf("Fingers", "Index")) { add(sd + f + "1", 3.0f, 0.45f, 0.62f, 20f); add(sd + f + "2", 2.5f, 0.42f, 0.58f, 24f) }
+            for (f in listOf("Fingers", "Index", "Ring", "Pinky", "Thumb")) { add(sd + f + "1", 3.0f, 0.45f, 0.62f, 20f); add(sd + f + "2", 2.5f, 0.42f, 0.58f, 24f) }
         }
     }
 
@@ -313,11 +313,14 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             add(armIdx[k * 5 + 2], 1.8f * n(p + 3.1f, 1.1f), 0f, 1.8f * n(p + .2f, 0.9f))
             add(armIdx[k * 5 + 3], fingerAxis * 3.0f * n(p + 1.2f, 1.25f), 0f, 0f)
             add(armIdx[k * 5 + 4], fingerAxis * 2.5f * n(p + 2.9f, 1.07f), 0f, 0f)
+            add(looseIdx[k * 2], fingerAxis * 3.2f * n(p + .5f, 1.18f), 0f, 0f)
+            add(looseIdx[k * 2 + 1], fingerAxis * 3.6f * n(p + 4.4f, 1.12f), 0f, 0f)
         }
     }
     private val armIdx = IntArray(10).also { a ->
         for ((k, sd) in SIDES.withIndex()) for ((j, n) in listOf("Arm", "ForeArm", "Hand", "Fingers1", "Index1").withIndex()) a[k * 5 + j] = index(sd + n)
     }
+    private val looseIdx = IntArray(4) { index(SIDES[it / 2] + if (it % 2 == 0) "Ring1" else "Pinky1") }
     private val fingerAxis = 1f
 
     /** gira o osso em volta do eixo vertical do mundo (antes das molas) */
