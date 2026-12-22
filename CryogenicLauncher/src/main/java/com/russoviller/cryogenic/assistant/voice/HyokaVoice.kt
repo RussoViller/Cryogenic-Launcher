@@ -187,11 +187,8 @@ class HyokaVoice(
         val clean = cleanup(text)
         if (clean.isBlank()) return
         val q = textQueue
-        if (q != null) { if (firstEnqueue == 0L) firstEnqueue = System.currentTimeMillis(); q.trySend(spokenForm(clean)) } else speakAndroid(clean)
+        if (q != null) { if (firstEnqueue == 0L) firstEnqueue = System.currentTimeMillis(); q.trySend(clean) } else speakAndroid(clean)
     }
-
-    //pronúncia: em português o espeak lê "Minecraft" errado
-    private fun spokenForm(clean: String) = if (portuguese) clean.replace(Regex("(?i)minecraft"), "Maincráft") else clean
 
     // ------------------- áudio preparado (apresentação) -------------------
     /** Duração de uma fala e onde estão as pausas dela (vírgulas), para os gestos caírem na palavra certa. */
@@ -246,7 +243,7 @@ class HyokaVoice(
         if (c == null && !neuralAvailable) return
         val clean = cleanup(text)
         if (clean.isBlank()) return
-        val texts = Channel<String>(1).apply { trySend(spokenForm(clean)); close() }
+        val texts = Channel<String>(1).apply { trySend(clean); close() }
         //sem limite: a geração adianta tudo enquanto ela ainda está sentada
         val out = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
         val pending = StringBuilder()
@@ -300,7 +297,7 @@ class HyokaVoice(
         val pt = portuguese
         scope.launch(synthDispatcher) {
             try {
-                val texts = Channel<String>(1).apply { trySend(spokenForm(clean)); close() }
+                val texts = Channel<String>(1).apply { trySend(clean); close() }
                 val out = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
                 synthesizeInto(texts, out, c, pt, StringBuilder())
                 val all = mutableListOf<Pair<FloatArray, Int>>()
@@ -469,8 +466,7 @@ class HyokaVoice(
                     var chunk: Pair<FloatArray, Int>? = null
                     if (useCloud && cloudCfg != null) {
                         chunk = try {
-                            //a nuvem recebe o texto original (as vozes de lá leem "Minecraft" certo)
-                            CloudTts.synthesize(cloudCfg, p.replace("Maincráft", "Minecraft"), pt)
+                            CloudTts.synthesize(cloudCfg, p, pt)
                         } catch (t: Throwable) {
                             if (t is kotlinx.coroutines.CancellationException) throw t
                             Logger.warning(TAG, "Cloud voice failed, using device voice", t)
@@ -486,7 +482,7 @@ class HyokaVoice(
                             synchronized(pending) { pending.append(p).append(' ') }
                             continue
                         }
-                        val audio = k.generate(text = p, sid = sid, speed = 1.0f / PITCH)
+                        val audio = k.generate(text = if (pt) SpokenPt.of(p) else p, sid = sid, speed = 1.0f / PITCH)
                         chunk = audio.samples to (audio.sampleRate * PITCH).toInt()
                     }
                     if (chunk.first.isNotEmpty()) out.send(chunk)

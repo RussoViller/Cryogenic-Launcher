@@ -10,10 +10,24 @@ import java.text.Normalizer
  * Função nova no launcher: basta acrescentar um [Topic].
  */
 object LauncherGuide {
-    /** [keys]: radicais ou expressões sem acento; os que têm espaço valem mais. */
-    class Topic(val id: String, private val keyText: String, val pt: String, val en: String) {
-        /** cada chave = começo de palavras seguidas ("apag versao" acha "apago uma versão") */
-        val keys: List<List<String>> = keyText.split(',').map { words(it) }.filter { it.isNotEmpty() }
+    /** Trecho do guia. [keyText]: radicais ou expressões sem acento; os que têm espaço valem mais. */
+    class Topic(
+        val id: String, private val keyText: String, val pt: String, val en: String,
+        /** Assunto que ela conhece só por cima: diz o que está aqui e assume que não entende o resto. */
+        val limited: Boolean = false,
+        /** Assunto que vai junto para a IA quando este aparece (ex.: a comparação de todos os renderizadores). */
+        val with: String? = null
+    ) {
+        /**
+         * cada chave = começo de palavras seguidas ("apag versao" acha "apago uma versão"); "=" no começo = palavra inteira;
+         * "+" = todas aparecem, em qualquer lugar da pergunta
+         */
+        val keys: List<Key> = keyText.split(',').map { Key(words(it), it.startsWith("="), '+' in it) }.filter { it.words.isNotEmpty() }
+    }
+    class Key(val words: List<String>, private val whole: Boolean, private val anywhere: Boolean) {
+        private fun same(word: String, k: String) = if (whole) word == k else word.startsWith(k)
+        fun hits(w: List<String>): Boolean = if (anywhere) words.all { k -> w.any { same(it, k) } }
+            else (0..w.size - words.size).any { at -> words.indices.all { same(w[at + it], words[it]) } }
     }
 
     fun plain(s: String): String = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
@@ -71,9 +85,44 @@ object LauncherGuide {
         Topic("ram", "memoria,ram,alocar,alocacao,aumentar a ram,memory,allocate",
             "A memória RAM do jogo fica em Configs, aba Jogo, \"Taxa de alocação da memória RAM\". Para mudar só em uma versão: Versões, abra a versão, aba Configuração. Não coloque tudo: deixe uma parte livre para o Android, senão o jogo fecha sozinho.",
             "Game RAM is in Settings, Game tab, \"Memory Allocation\". For a single version: Versions, open the version, Configuration tab. Don't use all of it: leave some free for Android, or the game may close by itself."),
-        Topic("renderer", "renderizador,renderer,mobileglues,mobile glues,zink,vulkanmod,opengl,trocar o render,gl4es,ltw,krypton",
-            "O renderizador fica em Configs, aba Gráficos, \"Renderizador global\". Para uma versão só: Versões, abra a versão, aba Configuração, Renderizador. Se um shader ou mod não funcionar, trocar o renderizador costuma resolver.",
-            "The renderer is in Settings, Graphics tab, \"Global Renderer\". For a single version: Versions, open the version, Configuration tab, Renderer. If a shader or mod does not work, switching the renderer usually helps."),
+        // renderizadores: a opinião é do RussoViller; os limites de versão são os que o launcher mostra em cada um
+        Topic("renderer", "renderizador,renderer,vulkanmod,opengl,troc render,mud render,=render,=renders,=rendereres",
+            "Os renderizadores que já vêm no Launcher são o MobileGlues, o LTW, o Krypton Wrapper e o GL4ES. " +
+                "O GL4ES é o melhor para FPS, mas a compatibilidade com mods é bem ruim por causa do OpenGL dele. " +
+                "O LTW é a melhor opção para ter FPS e ainda rodar os mods principais, como o Sodium. " +
+                "O Krypton Wrapper é parecido com o LTW, só que costuma rodar melhor os shaders, dependendo da placa de vídeo do celular. " +
+                "E o MobileGlues também é bom de FPS e tem uma compatibilidade muito maior com mods, mods gráficos e shaders realistas, mas o FPS pode ficar menor que nos outros. Também existem o Zink, o Mesa e o MobileGL, que são mais avançados. " +
+                "Para trocar: Configs, aba Gráficos, \"Renderizador global\". Para uma versão só: Versões, abra a versão, aba Configuração, Renderizador.",
+            "The renderers built into the Launcher are MobileGlues, LTW, Krypton Wrapper and GL4ES. " +
+                "GL4ES is the best for FPS, but its mod compatibility is quite bad because of its OpenGL. " +
+                "LTW is the best option to have FPS and still run the main mods, like Sodium. " +
+                "Krypton Wrapper is similar to LTW, but it usually runs shaders better, depending on the phone's GPU. " +
+                "And MobileGlues is also good for FPS and is far more compatible with mods, graphics mods and realistic shaders, but the FPS can be lower than on the others. There are also Zink, Mesa and MobileGL, which are more advanced. " +
+                "To switch: Settings, Graphics tab, \"Global Renderer\". For a single version: Versions, open the version, Configuration tab, Renderer."),
+        Topic("gl4es", "gl4es,gl4 es,gl 4 es,gl4",
+            "O GL4ES é o melhor renderizador para FPS, mas a compatibilidade com mods é bem ruim por causa do OpenGL dele, que é antigo. No Launcher ele vai só até o Minecraft 1.21.4. Se você usa mods como o Sodium, prefira o LTW, o Krypton Wrapper ou o MobileGlues.",
+            "GL4ES is the best renderer for FPS, but its mod compatibility is quite bad because its OpenGL is old. In the Launcher it only goes up to Minecraft 1.21.4. If you use mods like Sodium, prefer LTW, Krypton Wrapper or MobileGlues.", with = "renderer"),
+        Topic("ltw", "ltw",
+            "O LTW é a melhor das opções para juntar FPS e compatibilidade com os mods principais, como o Sodium. Ele funciona do Minecraft 1.17 para cima. Se o seu foco for shader, o Krypton Wrapper ou o MobileGlues costumam ir melhor.",
+            "LTW is the best option to combine FPS with compatibility with the main mods, like Sodium. It works from Minecraft 1.17 up. If you care most about shaders, Krypton Wrapper or MobileGlues usually do better.", with = "renderer"),
+        Topic("krypton", "krypton,kripton,cripton,crypton,ng gl4es",
+            "O Krypton Wrapper é parecido com o LTW: bom de FPS e compatível com os mods principais, como o Sodium. A diferença é que ele costuma ter uma compatibilidade melhor com shaders, dependendo da placa de vídeo do seu celular.",
+            "Krypton Wrapper is similar to LTW: good FPS and compatible with the main mods, like Sodium. The difference is that it usually has better shader compatibility, depending on your phone's GPU.", with = "renderer"),
+        Topic("mobileglues", "mobileglu,mobile glu",
+            "O MobileGlues é uma ótima opção para quem quer FPS junto de uma compatibilidade muito maior: ele roda mais mods, mods gráficos e shaders realistas do que os outros renderizadores. Em troca, o FPS pode ficar menor que no LTW, no Krypton Wrapper e no GL4ES.",
+            "MobileGlues is a great option if you want FPS with much wider compatibility: it runs more mods, graphics mods and realistic shaders than the other renderers. In exchange, FPS can be lower than on LTW, Krypton Wrapper and GL4ES.", with = "renderer"),
+        Topic("rendershader", "render+shader",
+            "Para usar shaders, o renderizador mais compatível é o MobileGlues, principalmente com shaders realistas. O Krypton Wrapper também é bom para shaders, dependendo da placa de vídeo do celular, e pode dar mais FPS.",
+            "For shaders, the most compatible renderer is MobileGlues, especially with realistic shaders. Krypton Wrapper is also good for shaders, depending on the phone's GPU, and can give more FPS.", with = "renderer"),
+        Topic("zinkmesa", "zink,mesagl,freedreno",
+            "O Zink e o Mesa são opções mais avançadas, e eu não entendo direito como eles funcionam. O que eu sei é que eles são feitos para as placas de vídeo Adreno, dos processadores Snapdragon, e que a versão certa do Zink ou do Mesa depende de qual Adreno você tem. O plugin do Mesa 25.1.1, por exemplo, só funciona nas Adreno da 750 para baixo.",
+            "Zink and Mesa are more advanced options, and I don't really understand how they work. What I know is that they are made for Adreno GPUs, from Snapdragon processors, and that the right Zink or Mesa version depends on which Adreno you have. The Mesa 25.1.1 plugin, for example, only works on Adreno 750 and below.", limited = true),
+        Topic("mobilegl", "=mobilegl,=mobile gl",
+            "O MobileGL é uma opção mais avançada, e eu ainda não entendo como ele funciona, então prefiro não te falar besteira. Dos que eu conheço, eu iria de LTW para FPS ou de MobileGlues para compatibilidade.",
+            "MobileGL is a more advanced option and I don't understand how it works yet, so I'd rather not tell you nonsense. From the ones I know, I'd go with LTW for FPS or MobileGlues for compatibility.", limited = true),
+        Topic("renderdistance", "render distance,distancia renderiza,distancia render,distancia visao,chunks visiveis",
+            "A distância de renderização muda dentro do próprio jogo: Opções, Configurações de vídeo, Distância de renderização. Quanto menor, mais FPS.",
+            "Render distance is changed inside the game itself: Options, Video Settings, Render Distance. The lower it is, the more FPS."),
         Topic("driver", "driver,turnip,driver vulkan,vulkan driver",
             "O driver Vulkan fica em Configs, aba Gráficos, \"Driver Vulkan\". Ele vale para celulares com GPU Adreno (Snapdragon); nos outros use o driver do sistema.",
             "The Vulkan driver is in Settings, Graphics tab, \"Vulkan Driver\". It is for phones with an Adreno GPU (Snapdragon); on others use the system driver."),
@@ -177,7 +226,7 @@ object LauncherGuide {
         Topic("donate", "doacao,doar,apoiar,pix,donate,support the project",
             "Para apoiar o projeto: botão Doação, no menu da esquerda. Muito obrigada de coração!",
             "To support the project: the Donate button on the left menu. Thank you so much!"),
-        Topic("update", "atualizar o launcher,atualizacao do launcher,nova versao do launcher,versao do launcher,update the launcher,launcher update,creditos,sobre",
+        Topic("update", "atualizar o launcher,atualizacao do launcher,nova versao do launcher,versao do launcher,update the launcher,launcher update,creditos,aba sobre",
             "A versão do Launcher e a procura por atualização ficam em Configs, aba Sobre, junto dos créditos.",
             "The Launcher version and update check are in Settings, About tab, next to the credits."),
         Topic("shortcuts", "atalho,atalhos,configuracoes rapidas,lapis,shortcut,quick settings",
@@ -188,19 +237,26 @@ object LauncherGuide {
             "My voice and the AI I use are set here in my room, with the gear above the chat."),
     )
 
-    private val ask = listOf("como", "onde", "aonde", "qual", "cade", "da pra", "tem como", "quero", "preciso", "ajuda", "muda", "troca", "coloca", "ativa", "desativa", "liga",
+    private val ask = listOf("explic", "fala", "sobre", "melhor", "diferenc", "existe", "serve", "presta", "funciona", "explain", "tell me", "about", "best", "better", "difference",
+        "como", "onde", "aonde", "qual", "cade", "da pra", "tem como", "quero", "preciso", "ajuda", "muda", "troca", "coloca", "ativa", "desativa", "liga",
         "how", "where", "what", "which", "can i", "change", "set", "enable", "turn", "help", "want")
+
+    /** "o Mesa", "Mesa 25.1", "renderizador Mesa" é o renderizador; "a mesa", "mesa de trabalho" e o bioma mesa, não. */
+    private val mesaRenderer = Regex("\\b(o|do|no|pelo|pro|plugin|driver|zink|render[a-z]*) mesa\\b(?! de )|\\bmesa (\\d|zink|gl\\b|3d|render|plugin|driver)")
+    private val mesaAround = Regex("\\b(zink|render(izador|izadores|er|ers)?|adreno|snapdragon|opengl|gpu|mobileglues|gl4es|ltw|krypton)\\b")
+    private fun mesa(q: String) = if (mesaRenderer.containsMatchIn(q) || (Regex("\\bmesa\\b").containsMatchIn(q) && mesaAround.containsMatchIn(q)))
+        q.replace(Regex("\\bmesa\\b"), "mesagl") else q
 
     /** Assuntos que combinam com a pergunta, do mais parecido para o menos. */
     fun find(question: String, max: Int = 3): List<Topic> {
-        val q = " " + plain(question) + " "
-        val w = words(question)
+        val text = mesa(plain(question))
+        val q = " $text "
+        val w = words(text)
         if (ask.none { (" $it") in q } && '?' !in question) return emptyList()
         val scored = topics.map { t ->
             var s = 0f
             for (k in t.keys) {
-                val hit = (0..w.size - k.size).any { at -> k.indices.all { w[at + it].startsWith(k[it]) } }
-                if (hit) s += (if (k.size > 1) 2.2f else 1f) + k.sumOf { it.length } * 0.08f
+                if (k.hits(w)) s += (if (k.words.size > 1) 2.2f else 1f) + k.words.sumOf { it.length } * 0.08f
             }
             t to s
         }.filter { it.second > 0f }.sortedByDescending { it.second }
@@ -210,8 +266,18 @@ object LauncherGuide {
 
     /** Trecho do guia que vai junto da pergunta para a IA. */
     fun context(question: String, pt: Boolean): String? {
-        val t = find(question); if (t.isEmpty()) return null
-        val body = t.joinToString("\n") { "- " + if (pt) it.pt else it.en }
+        val found = find(question); if (found.isEmpty()) return null
+        val t = (found + listOfNotNull(found.first().with?.let { id -> topics.firstOrNull { it.id == id } })).distinct()
+        val body = t.joinToString("\n") { x ->
+            "- " + (if (pt) x.pt else x.en) + if (!x.limited) "" else if (pt) " (ISSO É TUDO o que você sabe deste assunto: não explique como funciona nem dê mais detalhes; se pedirem mais, diga com sinceridade que não entende.)"
+                else " (THIS IS ALL you know about this subject: don't explain how it works or add details; if asked for more, honestly say you don't understand it.)"
+        }
+        val first = found.first()
+        if (first.id == "renderer" || first.with != null || first.limited) return if (pt)
+            "O QUE VOCÊ SABE SOBRE ISSO (o primeiro item é o mais parecido com a pergunta):\n$body\n" +
+                "Responda com as suas palavras e só o que foi perguntado, sem inventar números nem recursos. Se falar de botões, use exatamente esses nomes."
+            else "WHAT YOU KNOW ABOUT THIS (the first item is the closest to the question):\n$body\n" +
+                "Answer in your own words and only what was asked, without making up numbers or features. If you mention buttons, use exactly these names."
         return if (pt) "CAMINHO CERTO NO LAUNCHER PARA ESTA PERGUNTA (o primeiro item é o mais parecido):\n$body\n" +
             "Explique com as suas palavras, passo a passo e na ordem, como quem está falando com um amigo. Use exatamente esses nomes de botão e não invente outros."
         else "THE RIGHT PATH IN THE LAUNCHER FOR THIS QUESTION (the first item is the closest):\n$body\n" +
@@ -220,9 +286,18 @@ object LauncherGuide {
 
     /** Resposta pronta (sem IA): abre de um jeito diferente a cada vez. */
     fun answer(question: String, pt: Boolean): String? {
-        val t = find(question, 1).firstOrNull() ?: return null
-        val open = if (pt) listOf("Ahh, essa é fácil! ", "Deixa comigo, eu te explico. ", "Claro, meu bem! ", "Olha só, é assim. ")
+        val found = find(question); val t = found.firstOrNull() ?: return null
+        val renderers = found.filter { it.with == "renderer" }
+        val open = if (t.limited) { if (pt) listOf("Ih, aí você me pegou! ", "Hum, essa é difícil, viu? ", "Ai, ai, essa é complicada... ") else listOf("Oh, you got me there! ", "Hmm, that's a hard one! ", "Oh my, that one is tricky... ") }
+            else if (pt) listOf("Ahh, essa é fácil! ", "Deixa comigo, eu te explico. ", "Claro, meu bem! ", "Olha só, é assim. ")
             else listOf("Ooh, that's easy! ", "Leave it to me. ", "Sure thing! ", "Look, it goes like this. ")
-        return open.random() + if (pt) t.pt else t.en
+        fun text(x: Topic) = if (pt) x.pt else x.en
+        return open.random() + when {
+            //"Zink ou LTW?": o que ela sabe de cada um
+            t.limited && renderers.isNotEmpty() -> text(t) + " " + text(renderers.first())
+            //"LTW ou Krypton?": a comparação inteira
+            renderers.size > 1 -> text(topics.first { it.id == "renderer" })
+            else -> text(t)
+        }
     }
 }
