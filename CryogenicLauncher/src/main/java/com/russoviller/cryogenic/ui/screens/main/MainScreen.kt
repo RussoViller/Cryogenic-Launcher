@@ -228,7 +228,7 @@ fun MainScreen(
     val toCompanionScreen: () -> Unit = {
         if (!inCompanionScreen) {
             //entra na sala da Hyoka pelo preto (fade in/out, ~1,2 s no total)
-            com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.run {
+            com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.run(entering = true) {
                 screenBackStackModel.mainScreen.removeAndNavigateTo(
                     removes = screenBackStackModel.clearBeforeNavKeys,
                     screenKey = NormalNavKey.Assistant
@@ -241,19 +241,32 @@ fun MainScreen(
     val roomScope = rememberCoroutineScope()
     DisposableEffect(Unit) {
         var busy = false
-        com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.runner = { action ->
+        com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.runner = { entering, action ->
             if (!busy) {
                 busy = true
                 roomScope.launch {
                     try {
                         roomFade.animateTo(1f, androidx.compose.animation.core.tween(600, easing = androidx.compose.animation.core.LinearEasing))
-                        action()
-                        //espera a tela nova aparecer antes de clarear
+                        val room = com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade
+                        if (entering) {
+                            room.hideRoom.value = false; room.roomDrawn = false
+                            action()
+                            //só clareia com ela já desenhada (carregar o 3D leva um instante); se o 3D falhar, abre assim mesmo
+                            kotlinx.coroutines.withTimeoutOrNull(4000) { while (!room.roomDrawn) androidx.compose.runtime.withFrameNanos { } }
+                        } else {
+                            //some com a sala no preto e espera a troca de tela terminar de verdade
+                            room.hideRoom.value = true
+                            androidx.compose.runtime.withFrameNanos { }
+                            androidx.compose.runtime.withFrameNanos { }
+                            action()
+                            kotlinx.coroutines.withTimeoutOrNull(2500) { while (room.roomAlive) androidx.compose.runtime.withFrameNanos { } }
+                        }
                         androidx.compose.runtime.withFrameNanos { }
                         androidx.compose.runtime.withFrameNanos { }
                         roomFade.animateTo(0f, androidx.compose.animation.core.tween(600, easing = androidx.compose.animation.core.LinearEasing))
                     } finally {
-                        roomFade.snapTo(0f)
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { roomFade.snapTo(0f) }
+                        com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.hideRoom.value = false
                         busy = false
                     }
                 }

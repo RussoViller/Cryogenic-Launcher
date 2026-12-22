@@ -324,20 +324,20 @@ object AssistantBrain {
         if (!initialized || !voiceOn || busy || speaking) return
         val pt = HyokaVoice.isPortuguese(app)
         val lines = if (pt) listOf(
-            Remark("Humm, eu gostei do seu plano de fundo, ele é bem bonito.", 30, "look_back"),
-            Remark("Você vai perguntar algo ou vai ficar no mundo da lua?", 30, null),
-            Remark("Vai perguntar ou vai ficar me admirando?", 30, null),
-            Remark("Pergunta algo logo seu besta!", 10, "angry"),
-            Remark("Meu bem, você sabia que o Cryogenic é o melhor Launcher de Minecraft Java para celular?", 30, null),
-            //a mais rara de todas
-            Remark("Humm, querido, sabia que eu odeio quem tenta copiar o nosso Launcher?", 2, null)
+            Remark("Humm, eu gostei do seu plano de fundo, ele é bem bonito.", 300, "look_back"),
+            Remark("Você vai perguntar algo ou vai ficar no mundo da lua?", 300, null),
+            Remark("Vai perguntar ou vai ficar me admirando?", 300, null),
+            Remark("Pergunta algo logo seu besta!", 103, "angry"),
+            Remark("Meu bem, você sabia que o Cryogenic é o melhor Launcher de Minecraft Java para celular?", 300, null),
+            //a mais rara de todas (1 a cada 42 falas; a bravinha é 1 a cada 11)
+            Remark("Humm, querido, sabia que eu odeio quem tenta copiar o nosso Launcher?", 25, null)
         ) else listOf(
-            Remark("Hmm, I like your wallpaper, it's really pretty.", 30, "look_back"),
-            Remark("Are you going to ask something or keep daydreaming?", 30, null),
-            Remark("Gonna ask or just keep admiring me?", 30, null),
-            Remark("Just ask something already, silly!", 10, "angry"),
-            Remark("Sweetie, did you know Cryogenic is the best Minecraft Java launcher for phones?", 30, null),
-            Remark("Hmm, sweetie, did you know I hate people who try to copy our Launcher?", 2, null)
+            Remark("Hmm, I like your wallpaper, it's really pretty.", 300, "look_back"),
+            Remark("Are you going to ask something or keep daydreaming?", 300, null),
+            Remark("Gonna ask or just keep admiring me?", 300, null),
+            Remark("Just ask something already, silly!", 103, "angry"),
+            Remark("Sweetie, did you know Cryogenic is the best Minecraft Java launcher for phones?", 300, null),
+            Remark("Hmm, sweetie, did you know I hate people who try to copy our Launcher?", 25, null)
         )
         val pool = lines.filter { it.text != lastRemark }
         var r = Random.nextInt(pool.sumOf { it.weight })

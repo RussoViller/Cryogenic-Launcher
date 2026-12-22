@@ -144,6 +144,13 @@ fun CompanionScreen() {
         }
     }
 
+    DisposableEffect(Unit) {
+        CompanionRoomFade.roomAlive = true
+        onDispose { CompanionRoomFade.roomAlive = false }
+    }
+    //saindo e já no preto: nada dela continua na tela durante a troca
+    if (CompanionRoomFade.hideRoom.value) return
+
     var showSettings by remember { mutableStateOf(false) }
     //sair da sala: pelo preto (o botão de voltar e o voltar do Android fazem igual)
     val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
@@ -151,7 +158,7 @@ fun CompanionScreen() {
     val leave: () -> Unit = {
         if (!leaving) {
             leaving = true
-            CompanionRoomFade.run { backDispatcher?.onBackPressed() }
+            CompanionRoomFade.run(entering = false) { backDispatcher?.onBackPressed() }
         }
     }
     androidx.activity.compose.BackHandler(enabled = !leaving) { leave() }
@@ -176,8 +183,14 @@ fun CompanionScreen() {
 
 /** Fade preto ao entrar e sair da sala (quem anima é a tela principal, que continua viva na saída). */
 object CompanionRoomFade {
-    internal var runner: ((() -> Unit) -> Unit)? = null
-    fun run(action: () -> Unit) { runner?.invoke(action) ?: action() }
+    internal var runner: ((entering: Boolean, action: () -> Unit) -> Unit)? = null
+    /** ela já apareceu desenhada na tela (entrando) */
+    @Volatile var roomDrawn = false
+    /** a sala ainda existe na tela (saindo: a troca de tela do launcher demora um pouco para tirá-la) */
+    @Volatile var roomAlive = false
+    /** saindo, já no preto: a sala some na hora, antes da troca de tela */
+    val hideRoom = mutableStateOf(false)
+    fun run(entering: Boolean, action: () -> Unit) { runner?.invoke(entering, action) ?: action() }
 }
 
 /** Símbolo de raiva de anime (quatro "veias" curvas em cruz), centrado em [c], raio [r] px. */
@@ -228,9 +241,9 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
         }
     }
     LaunchedEffect(renderer, AssistantBrain.speaking) { renderer?.talking = AssistantBrain.speaking }
-    //parada esperando: de vez em quando ela olha em volta e solta uma frase (35 a 70 s sem ninguém mexer)
+    //parada esperando: de vez em quando ela olha em volta e solta uma frase (14 a 26 s sem ninguém mexer)
     LaunchedEffect(renderer) {
-        var gap = 35_000L + kotlin.random.Random.nextLong(35_000L)
+        var gap = 14_000L + kotlin.random.Random.nextLong(12_000L)
         while (true) {
             kotlinx.coroutines.delay(1000)
             val last = AssistantBrain.lastActivity
@@ -238,7 +251,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
             if (System.currentTimeMillis() - last < gap) continue
             AssistantBrain.idleRemark()
             AssistantBrain.lastActivity = System.currentTimeMillis()
-            gap = 35_000L + kotlin.random.Random.nextLong(35_000L)
+            gap = 14_000L + kotlin.random.Random.nextLong(12_000L)
         }
     }
     //app em segundo plano: o 3D para de desenhar
@@ -289,7 +302,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                             }
                         } catch (t: Throwable) {
                             Logger.error("CompanionScreen", "3D failed", t)
-                            failed = true
+                            failed = true; CompanionRoomFade.roomDrawn = true
                         }
                     }
                 }

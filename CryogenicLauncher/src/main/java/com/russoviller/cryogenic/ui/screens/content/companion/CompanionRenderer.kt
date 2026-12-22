@@ -71,6 +71,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var startNanos = 0L
     private var lastNanos = 0L
     private var running = false
+    private var drawn = 0
 
     /** Chamado uma vez quando ela vai acenar (hora do "oi"). */
     @Volatile var onGreeting: (() -> Unit)? = null
@@ -83,6 +84,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var yawVel = 0f
     /** velocidade do giro que está aparecendo (suavizada), para a cabeça e o tronco atrasarem */
     private var yawShown = 0f
+    private var yawStep = 0f
     private val pendingDrag = java.util.concurrent.atomic.AtomicReference(0f)
     @Volatile var dragging = false
     fun dragBy(dx: Float) { pendingDrag.getAndUpdate { it + dx } }
@@ -120,9 +122,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     // ---------------- animações ----------------
     private val anims = HashMap<String, Int>()
-    private enum class Phase { SIT, LOOK, STAND, WAVE_IN, WAVE_LOOP, WAVE_OUT, LIVE }
-    private var speechSeen = false
-    private var waveOutPending = false
+    private enum class Phase { SIT, LOOK, STAND, WAVE, LIVE }
     private var phase = Phase.SIT
     private var phaseStart = 0f
     private var cur = -1
@@ -278,6 +278,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         for (i in bones.indices) if (!mo.isChain(i)) { tm.getTransform(tm.getInstance(bones[i]), bm); mo.setLocal(i, bm) }
         tm.getWorldTransform(tm.getInstance(bonesParent), baseM)
         motionScene.yawVel = if (phase == Phase.LIVE) yawShown else 0f
+        motionScene.yawStep = yawStep; motionScene.yawZ = STAND_Z
         motionScene.onSofa = onSofa
         motionScene.life = if (phase == Phase.SIT || phase == Phase.LOOK) 0.35f else 1f
         mo.update(dt, baseM, motionScene)
@@ -331,6 +332,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         if (renderer.beginFrame(sc, frameTimeNanos)) {
             renderer.render(view)
             renderer.endFrame()
+            //ela já está desenhada: a sala pode clarear (o primeiro quadro ainda leva um tiquinho pra chegar na tela)
+            if (drawn < 4 && ++drawn == 4) CompanionRoomFade.roomDrawn = true
         }
     }
 
@@ -438,7 +441,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         //hora de apontar: sai do aceno (ou do gesto de falar) direto pro dedinho apontando
         if (pointAt in 0f..t) {
             pointAt = -1f
-            if (anims.containsKey("point") && (phase == Phase.WAVE_LOOP || phase == Phase.WAVE_OUT || phase == Phase.LIVE)) {
+            if (anims.containsKey("point") && ((phase == Phase.WAVE && t - phaseStart > 1.2f) || phase == Phase.LIVE)) {
                 val cn = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
                 if (cn != "jump" && cn != "head_pat" && cn != "head_touch") {
                     setPhase(Phase.LIVE, t); play("point", t, 0.4f, false); nextLook = t + 8f
@@ -461,26 +464,12 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 val d = dur(cur)
                 sofaAlpha = 1f - ease((t - phaseStart - (d - 0.75f)) / 0.7f)
                 //o aceno começa antes do fim do levantar e os dois se misturam: sem parada no meio
-                if (curDone(t, 0.38f)) { setPhase(Phase.WAVE_IN, t); play("wave_in", t, 0.55f, false); greet() }
+                if (curDone(t, 0.38f)) { setPhase(Phase.WAVE, t); play("wave", t, 0.45f, false); greet() }
             }
-            Phase.WAVE_IN -> {
+            Phase.WAVE -> {
                 sofaAlpha = 0f
-                if (curDone(t)) { setPhase(Phase.WAVE_LOOP, t); play("wave_loop", t, 0.12f, true); speechSeen = false; waveOutPending = false }
-            }
-            Phase.WAVE_LOOP -> {
-                sofaAlpha = 0f
-                //dois tchauzinhos com o braço todo e abaixa (a fala continua com a animação de falar)
-                if (talking) speechSeen = true
-                val inLoop = t - phaseStart
-                if (!waveOutPending && inLoop > dur(cur) - 0.15f) waveOutPending = true
-                //o laço tem dois vai-e-volta: pode sair no fim de qualquer um
-                val period = max(0.01f, dur(cur) / 2f)
-                val local = (t - curStart) % period
-                if (waveOutPending && (local < 0.06f || local > period - 0.04f)) { setPhase(Phase.WAVE_OUT, t); play("wave_out", t, 0.12f, false) }
-            }
-            Phase.WAVE_OUT -> {
-                sofaAlpha = 0f
-                if (curDone(t, 0.25f)) { setPhase(Phase.LIVE, t); play(if (talking) pickTalk("") else "idle", t, 0.6f, true); nextLook = t + 6f + Random.nextFloat() * 5f }
+                //um movimento só: sobe, dois tchauzinhos e desce (a fala continua com a animação de falar)
+                if (curDone(t, 0.25f)) { setPhase(Phase.LIVE, t); play(if (talking) pickTalk("") else "idle", t, 0.5f, true); nextLook = t + 3f + Random.nextFloat() * 2.5f }
             }
             Phase.LIVE -> {
                 sofaAlpha = 0f
@@ -510,15 +499,15 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                     curName == "jump" -> if (curDone(t, 0.4f)) play(if (talking) pickTalk("") else "idle", t, 0.65f, true)
                     curName == "point" -> if (curDone(t, 0.45f)) play(if (talking) pickTalk("") else "idle", t, 0.7f, true)
                     //contando nos dedos: a fala "1, 2, 3" é dela mesma, não troca pra animação de falar
-                    curName == "count" -> if (curDone(t, 0.6f)) { play(if (talking) pickTalk("") else "idle", t, 0.9f, true); nextLook = t + 7f + Random.nextFloat() * 6f }
+                    curName == "count" -> if (curDone(t, 0.6f)) { play(if (talking) pickTalk("") else "idle", t, 0.9f, true); nextLook = t + 3.5f + Random.nextFloat() * 3f }
                     //falando: troca de gesto no fim de cada laço (nunca o mesmo duas vezes seguidas)
                     talking -> when {
                         !curName.startsWith("talk") -> play(pickTalk(""), t, 0.7f, true)
                         loopEnd(t, 0.06f) -> play(pickTalk(curName), t, 0.9f, true)
                     }
-                    curName.startsWith("talk") -> { play("idle", t, 0.8f, true); nextLook = t + 7f + Random.nextFloat() * 5f }
+                    curName.startsWith("talk") -> { play("idle", t, 0.8f, true); nextLook = t + 3.5f + Random.nextFloat() * 2.5f }
                     curName in IDLE_EXTRAS -> if (curDone(t, 0.6f)) {
-                        play("idle", t, 0.9f, true); nextLook = t + 8f + Random.nextFloat() * 6f
+                        play("idle", t, 0.9f, true); nextLook = t + 3f + Random.nextFloat() * 3f
                     }
                     wantLook -> play("look_around", t, 0.7f, false)
                     t > nextLook -> {
@@ -577,6 +566,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             a.applyAnimation(cur, animTime(cur, t - curStart, curLoop))
         }
         if (dt > 0f) yawShown += ((yaw - yawBefore) / dt - yawShown) * (1f - exp(-dt * 14f))
+        yawStep = yaw - yawBefore
+        if (kotlin.math.abs(yawStep) > 180f) yawStep = 0f
         applyMotion(dt, sofaAlpha > 0.02f)
         a.updateBoneMatrices()
 

@@ -65,6 +65,9 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     class Scene {
         /** velocidade do giro com o dedo (graus/s): a cabeça e o tronco ficam um pouco para trás */
         var yawVel = 0f
+        /** quanto o corpo girou neste quadro (graus) e o eixo do giro (x = 0) */
+        var yawStep = 0f
+        var yawZ = 0f
         /** 1 = de pé; menor = mais quietinha (sentada) */
         var life = 1f
         var onSofa = false
@@ -74,7 +77,9 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     // ---------------- cadeias ----------------
     private class Kind(
         val hz: Float, val hzTip: Float, val damping: Float, val hang: Float, val wind: Float,
-        val maxAngle: Float, val head: Boolean = false, val legs: Boolean = false, val sofa: Boolean = false, val carry: Float = 0f
+        val maxAngle: Float, val head: Boolean = false, val legs: Boolean = false, val sofa: Boolean = false, val carry: Float = 0f,
+        /** quanto da virada do corpo (girar com o dedo) a peça acompanha junto: 1 = gira colada, 0 = inércia toda */
+        val spin: Float = 0f
     )
     private class Chain(val kind: Kind, val nodes: IntArray, val phase: Float) {
         val n = nodes.size - 1
@@ -86,8 +91,12 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         val dirL = FloatArray(n * 3); val dirR = FloatArray(n * 3)
         var side = 0.5f
         var skirt = false
+        /** abas e fitas laterais: encostam na mão desse lado */
+        var hand = false; var right = false; var handDepth = 0.03f
         /** onde o repouso estava no passo anterior (o ar freia a mecha em relação a isso) */
         val goalPrev = FloatArray(n * 3)
+        /** quanto a mão está empurrando cada segmento para dentro (suavizado) */
+        val press = FloatArray(n)
         /** quanto cada colisor pode empurrar sem deformar o repouso */
         val reach = Array(n) { FloatArray(0) }
         var ringNext: Chain? = null
@@ -132,9 +141,9 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         n.startsWith("Bang") -> Kind(2.6f, 2.6f, 0.32f, 0.12f, 0.050f, 0.20f, carry = 0.50f)
         n.startsWith("Ahoge") -> Kind(3.1f, 3.1f, 0.17f, 0.0f, 0.075f, 0.50f, carry = 0.40f)
         n.startsWith("Ribbon") -> Kind(1.9f, 1.6f, 0.34f, 0.55f, 0.080f, 0.60f, carry = 0.40f)
-        n.startsWith("Fin") -> Kind(2.3f, 1.9f, 0.36f, 0.25f, 0.050f, 0.55f, legs = true, sofa = true, carry = 0.45f)
-        n.startsWith("Tail") -> Kind(1.6f, 1.35f, 0.33f, 0.70f, 0.085f, 1.05f, legs = true, sofa = true, carry = 0.35f)
-        n.startsWith("Skirt") -> Kind(2.5f, 2.0f, 0.36f, 0.10f, 0.045f, 0.85f, legs = true, sofa = true, carry = 0.45f)
+        n.startsWith("Fin") -> Kind(2.3f, 1.9f, 0.36f, 0.25f, 0.050f, 0.55f, legs = true, sofa = true, carry = 0.45f, spin = 0.84f)
+        n.startsWith("Tail") -> Kind(1.6f, 1.35f, 0.33f, 0.70f, 0.085f, 1.05f, legs = true, sofa = true, carry = 0.35f, spin = 0.72f)
+        n.startsWith("Skirt") -> Kind(2.5f, 2.0f, 0.36f, 0.10f, 0.045f, 0.85f, legs = true, sofa = true, carry = 0.45f, spin = 0.93f)
         else -> null
     }
 
@@ -159,6 +168,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             list += end
             val ch = Chain(kind, list.toIntArray(), (chains.size * 2.399f) % TAU)
             ch.skirt = base.startsWith("Skirt")
+            ch.hand = base.startsWith("Fin") || base.startsWith("Tail"); ch.right = base.endsWith("R")
+            ch.handDepth = if (base.startsWith("Fin")) 0.09f else 0.04f
             for (s in 0 until ch.n) {
                 val a = ch.nodes[s]; val b = ch.nodes[s + 1]
                 for (c in 0..2) tmpA[c] = wp[b * 3 + c] - wp[a * 3 + c]
@@ -398,6 +409,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         val first = !simReady
         if (first) { simReady = true }
         updateCapsules()
+        if (!first && sc.yawStep != 0f) for (ch in chains) if (ch.kind.spin > 0f) turn(ch, sc.yawStep * DEG * ch.kind.spin, sc.yawZ)
+        updateHands()
         val steps = if (first) 1 else max(1, ceil(dt * 140f).toInt())
         val h = dt / steps
         for (st in 1..steps) {
@@ -412,6 +425,75 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             for (c in 0..3) ch.parentPrevQ[c] = wq[p * 4 + c]
         }
         for (ch in chains) writeChain(ch)
+    }
+
+    /** leva a cadeia junto com o giro do corpo (só o que sobra vira inércia) */
+    private fun turn(ch: Chain, a: Float, z0: Float) {
+        val c = cos(a); val s = sin(a)
+        fun pt(p: FloatArray, o: Int) { val x = p[o]; val z = p[o + 2] - z0; p[o] = c * x + s * z; p[o + 2] = -s * x + c * z + z0 }
+        fun vec(p: FloatArray, o: Int) { val x = p[o]; val z = p[o + 2]; p[o] = c * x + s * z; p[o + 2] = -s * x + c * z }
+        for (k in 0 until ch.n) { pt(ch.x, k * 3); pt(ch.goalPrev, k * 3); vec(ch.v, k * 3) }
+        pt(ch.parentPrevP, 0)
+        rq[0] = 0f; rq[1] = sin(a * .5f); rq[2] = 0f; rq[3] = cos(a * .5f)
+        mul(rq, 0, ch.parentPrevQ, 0, rq2, 0); rq2.copyInto(ch.parentPrevQ)
+    }
+
+    // mãos: pulso, nós dos dedos, meio e pontas (as fitas laterais encostam nelas em vez de atravessar)
+    private val handBones = Array(2) { k -> intArrayOf(index(SIDES[k] + "Hand"), index(SIDES[k] + "Fingers1"), index(SIDES[k] + "Fingers2"), index(SIDES[k] + "Index1"), index(SIDES[k] + "Index2")) }
+    private val hands = Array(2) { FloatArray(7 * 3) }
+    private val lateral = FloatArray(3); private val depth = FloatArray(3)
+    private fun updateHands() {
+        if (iHips < 0) return
+        bodyYaw(iHips, wq, iHips * 4)
+        tmpA[0] = 1f; tmpA[1] = 0f; tmpA[2] = 0f; rotate(yawQ, 0, tmpA, 0, lateral, 0)
+        tmpA[0] = 0f; tmpA[2] = 1f; rotate(yawQ, 0, tmpA, 0, depth, 0)
+        for (k in 0..1) {
+            val b = handBones[k]; val h = hands[k]; if (b.any { it < 0 }) continue
+            for (j in 0..4) for (c in 0..2) h[j * 3 + c] = wp[b[j] * 3 + c]
+            //pontas: seguem a última falange
+            for (c in 0..2) { h[15 + c] = h[6 + c] + (h[6 + c] - h[3 + c]) * 1.5f; h[18 + c] = h[12 + c] + (h[12 + c] - h[9 + c]) * 1.5f }
+        }
+    }
+
+    /** quanto o ponto [p] da fita passou do lado de dentro da mão (0 = não encosta) */
+    private fun handOver(ch: Chain, px: Float, py: Float, pz: Float): Float {
+        val k = if (ch.right) 1 else 0; val h = hands[k]; val sg = if (ch.right) -1f else 1f
+        if (handBones[k].any { it < 0 }) return 0f
+        val hx = wp[iHips * 3]; val hz = wp[iHips * 3 + 2]
+        fun lat(x: Float, z: Float) = sg * ((x - hx) * lateral[0] + (z - hz) * lateral[2])
+        fun dep(x: Float, z: Float) = (x - hx) * depth[0] + (z - hz) * depth[2]
+        val span = piv[1] - py; if (span < 0.004f) return 0f
+        val lp = lat(piv[0], piv[2]); val lx = lat(px, pz); val dz = dep(px, pz)
+        var need = 0f
+        for (j in 0..6) {
+            val u = (piv[1] - h[j * 3 + 1]) / span
+            //perto das bordas a mão entra e sai aos poucos
+            val wy = ((u + 0.45f) / 0.35f).coerceIn(0f, 1f) * ((1.7f - u) / 0.4f).coerceIn(0f, 1f); if (wy <= 0f) continue
+            val lh = lat(h[j * 3], h[j * 3 + 2]); if (lh < 0.07f) continue
+            val wz = 1f - ((abs(dep(h[j * 3], h[j * 3 + 2]) - dz) - ch.handDepth) / 0.05f).coerceIn(0f, 1f); if (wz <= 0f) continue
+            val over = lp + (lx - lp) * u.coerceIn(0f, 1.2f) - (lh - HAND_GAP)
+            if (over > 0f) need = max(need, over / u.coerceIn(0.45f, 1f) * wy * wz)
+        }
+        return min(need, 0.12f)
+    }
+
+    /** a fita (superfície que se estende para a frente e para trás) fica do lado de dentro da mão: o repouso dela cede macio */
+    private fun handPress(ch: Chain, s: Int, L: Float, h: Float) {
+        val need = handOver(ch, piv[0] + goal[0] * L, piv[1] + goal[1] * L, piv[2] + goal[2] * L)
+        ch.press[s] += (need - ch.press[s]) * (1f - exp(-h * (if (need > ch.press[s]) 26f else 9f)))
+        if (ch.press[s] < 1e-4f) return
+        val m = ch.press[s] / L * (if (ch.right) -1f else 1f)
+        goal[0] -= lateral[0] * m; goal[2] -= lateral[2] * m
+        val l = max(1e-5f, len(goal)); for (c in 0..2) goal[c] /= l
+    }
+
+    /** o que sobrar (a fita ainda vindo com embalo) sai pela posição, sem virar impulso */
+    private fun handPush(ch: Chain, o: Int) {
+        val need = handOver(ch, ch.x[o], ch.x[o + 1], ch.x[o + 2]); if (need <= 0f) return
+        val sg = if (ch.right) -1f else 1f; val m = need * 0.16f * sg
+        ch.x[o] -= lateral[0] * m; ch.x[o + 2] -= lateral[2] * m
+        val out = (ch.v[o] * lateral[0] + ch.v[o + 2] * lateral[2]) * sg
+        if (out > 0f) { ch.v[o] -= lateral[0] * out * sg * 0.3f; ch.v[o + 2] -= lateral[2] * out * sg * 0.3f }
     }
 
     /** direção de repouso do segmento [s] com o pai na rotação pq: presa ao pai, puxada pela gravidade ou levada pelas coxas */
@@ -450,6 +532,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             for (c in 0..2) tmpA[c] = restT[node * 3 + c] * scale
             rotate(pq, 0, tmpA, 0, tmpB, 0); for (c in 0..2) piv[c] = pp[c] + tmpB[c]
             goalDir(ch, s, pq, 0)
+            if (ch.hand && !sc.onSofa) handPress(ch, s, L, h)
             if (first) { for (c in 0..2) { ch.x[o + c] = piv[c] + goal[c] * L; ch.v[o + c] = 0f; ch.goalPrev[o + c] = ch.x[o + c] } }
             else {
                 val u = if (ch.n == 1) 0f else s.toFloat() / (ch.n - 1)
@@ -485,6 +568,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
                     val into = ch.v[o] * dx + ch.v[o + 1] * dy + ch.v[o + 2] * dz
                     if (into < 0f) { ch.v[o] -= dx * into; ch.v[o + 1] -= dy * into; ch.v[o + 2] -= dz * into }
                 }
+                if (ch.hand && !sc.onSofa) handPush(ch, o)
                 if (k.sofa && sc.onSofa && sofa(ch.x, o)) for (c in 0..2) ch.v[o + c] *= 0.8f
                 limitLen(ch.x, o, L)
                 //limite do balanço em volta do repouso
@@ -567,6 +651,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         private const val TAU = 6.2831855f
         /** colisões e limites empurram aos poucos (sem tranco): fração por passo */
         private const val SOFT = 0.28f
+        /** folga entre o centro da mão e a fita (meia mão + meia fita) */
+        private const val HAND_GAP = 0.043f
         private const val DEG = 0.017453292f
         private val SIDES = arrayOf("Left", "Right")
 
