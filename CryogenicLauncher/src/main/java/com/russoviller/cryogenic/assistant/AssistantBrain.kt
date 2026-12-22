@@ -260,12 +260,13 @@ object AssistantBrain {
     var installOrder by mutableStateOf<InstallOrder?>(null); private set
     private var errand: ZalithErrand? = null
     private var askedZalith = false
+    private var askedExtras: Set<String> = emptySet()
 
     /** Ela perguntou "em qual versão?" e a pessoa respondeu. */
     private fun zalithAnswer(msg: String): AssistantIntent.InstallZalith? {
         if (!askedZalith) return null
         val v = AssistantIntent.version(msg); val latest = AssistantIntent.wantsLatest(msg)
-        return if (v != null || latest) AssistantIntent.InstallZalith(v, latest) else null
+        return if (v != null || latest) AssistantIntent.InstallZalith(v, latest, askedExtras + AssistantIntent.extras(msg)) else null
     }
 
     private fun runZalith(order: AssistantIntent.InstallZalith) {
@@ -276,7 +277,7 @@ object AssistantBrain {
                 if (order.version == null && !order.latest) {
                     //não disse a versão: mostra as que existem e espera a resposta
                     val games = kotlinx.coroutines.withTimeoutOrNull(9_000) { runCatching { ZalithFinder.games() }.getOrNull() }.orEmpty()
-                    askedZalith = true
+                    askedZalith = true; askedExtras = order.extras
                     val list = games.take(5).joinToString(", ")
                     sayLine(if (pt) "Claro que eu instalo! Mas em qual versão do Minecraft?" + (if (list.isEmpty()) "" else " Tem na $list.") + " Se quiser, é só falar: a mais nova."
                         else "Of course I'll install it! But on which Minecraft version?" + (if (list.isEmpty()) "" else " There's $list.") + " Or just say: the latest.")

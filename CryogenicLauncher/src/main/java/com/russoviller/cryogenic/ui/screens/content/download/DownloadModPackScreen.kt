@@ -399,18 +399,18 @@ fun DownloadModPackScreen(
  * [onResult]: "done", "failed" ou "cancelled".
  */
 @Composable
-internal fun CompanionModpackInstall(version: PlatformVersion, onResult: (String) -> Unit) {
+internal fun CompanionModpackInstall(version: PlatformVersion, icon: String?, onResult: (String) -> Unit) {
     val viewModel: ModPackViewModel = viewModel(key = "hyoka-modpack") { ModPackViewModel() }
     val context = LocalContext.current
     val view = androidx.compose.ui.platform.LocalView.current
     var started by remember(version) { mutableStateOf(false) }
-    val install: (PlatformVersion, String?) -> Unit = { v, icon ->
+    val install: (PlatformVersion, String?) -> Unit = { v, iconUrl ->
         started = true
-        viewModel.install(context, v, icon, onStart = { view.keepScreenOn = true }, onStop = { view.keepScreenOn = false })
+        viewModel.install(context, v, iconUrl, onStart = { view.keepScreenOn = true }, onStop = { view.keepScreenOn = false })
     }
     LaunchedEffect(version) {
-        if (NotificationManager.checkNotificationEnabled(context)) install(version, null)
-        else viewModel.installOperation = ModPackInstallOperation.WarningForNotification(version, null)
+        if (NotificationManager.checkNotificationEnabled(context)) install(version, icon)
+        else viewModel.installOperation = ModPackInstallOperation.WarningForNotification(version, icon)
     }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { view.keepScreenOn = false } }
 
@@ -434,7 +434,7 @@ internal fun CompanionModpackInstall(version: PlatformVersion, onResult: (String
             }
         },
         installer = viewModel.installer,
-        onInstall = { v, icon -> install(v, icon) },
+        onInstall = { v, iconUrl -> install(v, iconUrl) },
         onCancel = { viewModel.cancel(); view.keepScreenOn = false }
     )
     //cancelado por dentro (ex.: não quis usar dados móveis): o instalador volta para "nada" sozinho

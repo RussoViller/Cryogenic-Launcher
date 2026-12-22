@@ -183,6 +183,7 @@ fun CompanionScreen() {
     AssistantBrain.installOrder?.let { order ->
         com.russoviller.cryogenic.ui.screens.content.download.CompanionModpackInstall(
             version = order.version,
+            icon = order.icon,
             onResult = { AssistantBrain.installFinished(it) }
         )
     }

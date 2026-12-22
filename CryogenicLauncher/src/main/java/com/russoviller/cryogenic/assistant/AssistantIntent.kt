@@ -3,7 +3,7 @@ package com.russoviller.cryogenic.assistant
 /** Pedidos que a Hyoka cumpre com as próprias mãos (em vez de só explicar o caminho). */
 object AssistantIntent {
     /** Instalar o ZALITH OPTIMIZED; [version] = versão do Minecraft pedida (null = não disse), [latest] = "a mais nova". */
-    data class InstallZalith(val version: String?, val latest: Boolean)
+    data class InstallZalith(val version: String?, val latest: Boolean, val extras: Set<String> = emptySet())
 
     private val pack = Regex("\\b(zal+[iy]?[a-z]{0,4}|zal[a-z]*th)\\b")
     private val packWords = Regex("\\bmod ?pack\\b.*\\b(otimiza|optimiz|fps|desempenho)|\\b(otimiza|optimiz)[a-z]*\\b.*\\bmod ?pack\\b")
@@ -21,6 +21,16 @@ object AssistantIntent {
 
     fun wantsLatest(text: String): Boolean = newest.containsMatchIn(LauncherGuide.plain(text))
 
+    /** O que ela pediu além do modpack normal, com os nomes usados nas publicações do CurseForge. */
+    fun extras(text: String): Set<String> {
+        val q = LauncherGuide.plain(text); val out = LinkedHashSet<String>()
+        if (Regex("\\bshaders?\\b").containsMatchIn(q)) out += "SHADER"
+        if (Regex("\\bpvp\\b").containsMatchIn(q)) out += "PVP"
+        if (Regex("\\b(dh|distant horizons?)\\b").containsMatchIn(q)) out += "DH"
+        if (Regex("\\bneo ?forge\\b").containsMatchIn(q)) out += "NEO"
+        return out
+    }
+
     fun installZalith(text: String): InstallZalith? {
         val q = LauncherGuide.plain(text)
         if (!pack.containsMatchIn(q) && !packWords.containsMatchIn(q)) return null
@@ -29,6 +39,6 @@ object AssistantIntent {
         //"como eu instalo?" é pergunta: ela explica; "instala pra mim?" é pedido: ela faz
         if (howTo.containsMatchIn(q) && !mine) return null
         if (!mine && !order.containsMatchIn(q) && !wish.containsMatchIn(q)) return null
-        return InstallZalith(version(text), wantsLatest(text))
+        return InstallZalith(version(text), wantsLatest(text), extras(text))
     }
 }
