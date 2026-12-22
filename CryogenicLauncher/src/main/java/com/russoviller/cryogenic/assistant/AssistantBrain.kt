@@ -304,6 +304,10 @@ object AssistantBrain {
     private val POINT_WORDS = listOf("pra te ajudar", "te ajudar", "todinha sua", "help you", "to help", "all yours")
     /** A tela liga isso ao 3D: aponta daqui a N segundos. */
     @Volatile var onPointAt: ((Float) -> Unit)? = null
+    /** Trechos da apresentação em que ela põe as duas mãos no peito. */
+    private val HEART_WORDS = listOf("sou sua assistente", "i'm your personal assistant")
+    /** A tela liga isso ao 3D: mãos no peito daqui a N segundos. */
+    @Volatile var onHeartAt: ((Float) -> Unit)? = null
     private var greetingText: String? = null
     private fun greeting(): String {
         greetingText?.let { return it }
@@ -445,9 +449,15 @@ object AssistantBrain {
     fun greet() {
         lastActivity = System.currentTimeMillis()
         val hello = greeting()
-        if (voiceOn) voice.speakPrepared(hello) { total ->
-            //"...pra te ajudar" / "...todinha sua": fecha a mão e aponta pra pessoa bem nessa hora
+        if (voiceOn) voice.speakPrepared(hello) { timing ->
+            val total = timing.total
             val lower = hello.lowercase()
+            //"...sou sua assistente pessoal": as duas mãos vão pro peito, logo depois da pausa da vírgula
+            val heart = HEART_WORDS.map { lower.indexOf(it) }.filter { it >= 0 }.minOrNull()
+            if (heart != null && total > 0f) {
+                onHeartAt?.invoke((timing.afterPause(total * heart / hello.length) - 0.35f).coerceAtLeast(0f))
+            }
+            //"...pra te ajudar" / "...todinha sua": fecha a mão e aponta pra pessoa bem nessa hora
             val at = POINT_WORDS.map { lower.indexOf(it) }.filter { it >= 0 }.minOrNull()
             if (at != null && total > 0f) {
                 val delaySec = (total * at / hello.length.coerceAtLeast(1) - 0.35f).coerceAtLeast(0f)

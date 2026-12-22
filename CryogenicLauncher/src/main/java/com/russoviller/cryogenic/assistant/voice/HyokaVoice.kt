@@ -187,6 +187,47 @@ class HyokaVoice(
     private fun spokenForm(clean: String) = if (portuguese) clean.replace(Regex("(?i)minecraft"), "Maincráft") else clean
 
     // ------------------- áudio preparado (apresentação) -------------------
+    /** Duração de uma fala e onde estão as pausas dela (vírgulas), para os gestos caírem na palavra certa. */
+    class SpeechTiming(val total: Float, private val pauses: List<Pair<Float, Float>>) {
+        /** A palavra que vem depois de uma vírgula começa no fim da pausa mais marcada perto de [sec]. */
+        fun afterPause(sec: Float, window: Float = 0.7f): Float = pauses
+            .filter { kotlin.math.abs(it.second - sec) < window }
+            .maxByOrNull { (it.second - it.first) * (1f - kotlin.math.abs(it.second - sec) / window) }?.second ?: sec
+
+        companion object {
+            private const val MIN_PAUSE = 0.09f
+
+            fun of(chunks: List<Pair<FloatArray, Int>>): SpeechTiming {
+                val step = 0.01f
+                val level = ArrayList<Float>()
+                for ((x, rate) in chunks) {
+                    val hop = (rate * step).toInt().coerceAtLeast(1)
+                    var i = 0
+                    while (i < x.size) {
+                        val e = minOf(x.size, i + hop)
+                        var sum = 0f
+                        for (k in i until e) sum += x[k] * x[k]
+                        level += kotlin.math.sqrt(sum / (e - i))
+                        i = e
+                    }
+                }
+                val quiet = (level.maxOrNull() ?: 0f) * 0.06f
+                val pauses = ArrayList<Pair<Float, Float>>()
+                var from = -1
+                for (i in level.indices) {
+                    if (level[i] < quiet) { if (from < 0) from = i }
+                    else {
+                        //pausa no meio da fala (o silêncio do começo não conta)
+                        if (from > 0 && (i - from) * step >= MIN_PAUSE) pauses += from * step to i * step
+                        from = -1
+                    }
+                }
+                val total = chunks.sumOf { it.first.size.toDouble() / it.second.coerceAtLeast(1) }.toFloat()
+                return SpeechTiming(total, pauses)
+            }
+        }
+    }
+
     private class Prepared(val text: String, val chunks: Channel<Pair<FloatArray, Int>>, val pending: StringBuilder, val job: Job)
     private var prepared: Prepared? = null
 
@@ -213,7 +254,7 @@ class HyokaVoice(
     fun isPrepared(text: String): Boolean = prepared?.let { it.text == text && it.job.isCompleted && !it.job.isCancelled } == true
 
     /** Toca o que [prepare] gerou (ou fala normalmente se não houver nada preparado para esse texto). */
-    fun speakPrepared(text: String, onStart: ((totalSec: Float) -> Unit)? = null) {
+    fun speakPrepared(text: String, onStart: ((SpeechTiming) -> Unit)? = null) {
         val p = prepared?.takeIf { it.text == text && !it.job.isCancelled }
         prepared = null
         if (p == null) { speak(text); return }
@@ -224,13 +265,13 @@ class HyokaVoice(
                     //áudio todo pronto: sabe a duração exata (para gestos no tempo certo da frase)
                     val all = mutableListOf<Pair<FloatArray, Int>>()
                     while (true) { val c = p.chunks.tryReceive().getOrNull() ?: break; all += c }
-                    val total = all.sumOf { it.first.size.toDouble() / it.second.coerceAtLeast(1) }.toFloat()
+                    val timing = SpeechTiming.of(all)
                     val q = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
                     all.forEach { q.trySend(it) }; q.close()
-                    onStart(total)
+                    onStart(timing)
                     playQueue(q, p.pending)
                 } else {
-                    onStart?.invoke(cleanup(text).length * 0.075f)
+                    onStart?.invoke(SpeechTiming(cleanup(text).length * 0.075f, emptyList()))
                     playQueue(p.chunks, p.pending)
                 }
             } finally { p.job.cancel() }

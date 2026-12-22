@@ -48,6 +48,8 @@ import kotlin.random.Random
  * look_around, jump, head_touch, head_pat e talk. Rosto: texturas trocadas na hora (olhos abertos/fechados,
  * boca fechada/meio/aberta e o rostinho feliz).
  */
+/** Quanto do começo do "apontar" (o braço subindo) é pulado quando as mãos já estão no peito. */
+private const val POINT_SKIP = 0.22f
 /** Movimentos aleatórios de quando ela está parada. */
 private val IDLE_EXTRAS = listOf("look_around", "idle_b", "idle_hand_l", "idle_hand_r", "count", "look_up")
 
@@ -112,6 +114,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private val pointRequest = java.util.concurrent.atomic.AtomicReference<Float?>(null)
     fun pointIn(delaySec: Float) { pointRequest.set(delaySec) }
     private var pointAt = -1f
+    /** duas mãos no peito durante a apresentação ("sou sua assistente pessoal") */
+    private val heartRequest = java.util.concurrent.atomic.AtomicReference<Float?>(null)
+    fun heartIn(delaySec: Float) { heartRequest.set(delaySec) }
+    private var heartAt = -1f
     private var lastExtra = ""
     /** olhos fechados (gostando do carinho), a boca continua seguindo a voz */
     private var eyesShutFrom = 0f
@@ -418,11 +424,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private fun dur(i: Int): Float = character?.instance?.animator?.getAnimationDuration(i) ?: 0f
 
     /** Troca de animação: a nova vale na hora e a diferença (com a velocidade) se dissolve em [fade] segundos. */
-    private fun play(name: String, now: Float, fade: Float, loop: Boolean) {
+    private fun play(name: String, now: Float, fade: Float, loop: Boolean, skip: Float = 0f) {
         val i = anims[name] ?: return
         if (i == cur) return
         if (cur >= 0 && fade > 0f) motion?.transition(fade.coerceIn(0.16f, 0.55f))
-        cur = i; curStart = now; curLoop = loop
+        cur = i; curStart = now - skip; curLoop = loop
     }
 
     private fun animTime(i: Int, local: Float, loop: Boolean): Float {
@@ -438,14 +444,23 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     private fun update(t: Float, dt: Float) {
         pointRequest.getAndSet(null)?.let { d -> pointAt = t + d }
-        //hora de apontar: sai do aceno (ou do gesto de falar) direto pro dedinho apontando
-        if (pointAt in 0f..t) {
+        heartRequest.getAndSet(null)?.let { d -> heartAt = t + d }
+        val now = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
+        val busyBody = now == "jump" || now == "head_pat" || now == "head_touch"
+        //mãos no peito: sai do alto do aceno (que já deu pelo menos um tchauzinho) direto pro gesto
+        if (heartAt in 0f..t && (phase != Phase.WAVE || t - phaseStart > 1.25f)) {
+            heartAt = -1f
+            if (anims.containsKey("heart") && (phase == Phase.WAVE || phase == Phase.LIVE) && !busyBody && (pointAt < 0f || pointAt - t > 0.8f)) {
+                setPhase(Phase.LIVE, t); play("heart", t, 0.5f, false); nextLook = t + 8f
+            }
+        }
+        //hora de apontar: sai do aceno (ou do gesto de falar) direto pro dedinho apontando.
+        //com as mãos no peito o braço já está em cima: pula o comecinho (subir a mão) e estica dali mesmo, no mesmo tempo
+        val skip = if (now == "heart") POINT_SKIP else 0f
+        if (pointAt >= 0f && t >= pointAt + skip) {
             pointAt = -1f
-            if (anims.containsKey("point") && ((phase == Phase.WAVE && t - phaseStart > 1.2f) || phase == Phase.LIVE)) {
-                val cn = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
-                if (cn != "jump" && cn != "head_pat" && cn != "head_touch") {
-                    setPhase(Phase.LIVE, t); play("point", t, 0.4f, false); nextLook = t + 8f
-                }
+            if (anims.containsKey("point") && ((phase == Phase.WAVE && t - phaseStart > 1.2f) || phase == Phase.LIVE) && !busyBody) {
+                setPhase(Phase.LIVE, t); play("point", t, 0.4f, false, skip); nextLook = t + 8f
             }
         }
         val ch = character ?: return
@@ -497,6 +512,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                         play("jump", t, 0.5f, false); happyFrom = t + 0.2f; happyUntil = t + dur(anims["jump"] ?: 0)
                     }
                     curName == "jump" -> if (curDone(t, 0.4f)) play(if (talking) pickTalk("") else "idle", t, 0.65f, true)
+                    curName == "heart" -> if (curDone(t, 0.45f)) play(if (talking) pickTalk("") else "idle", t, 0.7f, true)
                     curName == "point" -> if (curDone(t, 0.45f)) play(if (talking) pickTalk("") else "idle", t, 0.7f, true)
                     //contando nos dedos: a fala "1, 2, 3" é dela mesma, não troca pra animação de falar
                     curName == "count" -> if (curDone(t, 0.6f)) { play(if (talking) pickTalk("") else "idle", t, 0.9f, true); nextLook = t + 3.5f + Random.nextFloat() * 3f }
@@ -671,7 +687,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** Recomeça a cena de entrada. */
     fun replay() {
         startNanos = 0L; lastNanos = 0L; greeted = false
-        phase = Phase.SIT; phaseStart = 0f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f; angerUntil = -1f; reaction = null; angerMark.value = null
+        phase = Phase.SIT; phaseStart = 0f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; angerUntil = -1f; reaction = null; angerMark.value = null
         motion?.reset(); yawShown = 0f
     }
 

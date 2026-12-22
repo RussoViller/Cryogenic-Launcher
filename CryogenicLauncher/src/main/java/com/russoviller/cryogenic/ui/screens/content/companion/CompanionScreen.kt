@@ -296,6 +296,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                                 r.onHeadTouch = { AssistantBrain.headTouched() }
                                 r.onCount = { AssistantBrain.counted() }
                                 AssistantBrain.onPointAt = { d -> r.pointIn(d) }
+                                AssistantBrain.onHeartAt = { d -> r.heartIn(d) }
                                 AssistantBrain.onReaction = { n -> r.react(n) }
                                 r.mouthLevel = { AssistantBrain.voiceLevel() }
                                 r.attach(this)
