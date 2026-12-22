@@ -233,7 +233,8 @@ object AssistantBrain {
         //pedido que ela cumpre com as próprias mãos: instalar o ZALITH OPTIMIZED
         val before = zalithTopic()
         //"aperta também", "entra na versão que você acabou de instalar", "abre a 26.4"
-        val play = PlayIntent.understand(msg, playTopic(), VersionsManager.versions.value.map { it.getVersionName() })
+        val names = VersionsManager.versions.value.map { it.getVersionName() }
+        val play = PlayIntent.understand(msg, playTopic(), names, asked)
         if (play != null) { runPlay(play); return }
         val order = AssistantIntent.understand(msg, before)
         if (order != null) { setTopic(null); openAfterInstall = PlayIntent.wantsOpenAfter(msg); runZalith(order); return }
@@ -269,16 +270,25 @@ object AssistantBrain {
                 //a memória da conversa: o que já aconteceu e os trechos antigos que têm a ver com a pergunta
                 val recent = if (provider === onDevice) 12 else 24
                 val notes = withContext(memoryLine) { runCatching { memory.notesFor(msg, recent, if (provider === onDevice) 1_100 else 2_600, pt) }.getOrDefault("") }
-                val history = listOf(AiMessage(AiMessage.Role.SYSTEM, if (notes.isEmpty()) system else "$system\n\n$notes")) + messages.takeLast(recent)
+                //falando de versões: a IA precisa saber os nomes certos para não inventar um
+                val owned = if (names.isEmpty() || !PlayIntent.aboutVersions(msg, playTopic())) "" else (if (pt) "\n\nVersões instaladas no Launcher: " else "\n\nVersions installed in the launcher: ") + names.take(12).joinToString("; ") + "."
+                val history = listOf(AiMessage(AiMessage.Role.SYSTEM, (if (notes.isEmpty()) system else "$system\n\n$notes") + owned)) + forModel(messages.takeLast(recent))
                 //voz acompanhando o texto: começa a falar assim que a 1ª frase (ou ~2 s de texto) fica pronta
                 val talk = if (voiceOn) VoiceFeeder().also { voice.startStream() } else null
                 val answer = provider.reply(history) { partial -> scope.launch { streaming = partial; talk?.feed(partial, false) } }
                     .ifBlank { if (HyokaVoice.isPortuguese(app)) "Hmm, não consegui pensar em nada agora." else "Hmm, I couldn't think of anything right now." }
                 //o nome vem do modelo que está aberto de verdade, não do que foi pedido
                 post(AiMessage(AiMessage.Role.ASSISTANT, answer, by = if (provider === onDevice) onDevice.loaded?.shortLabel ?: activeModel else activeModel))
+                //a IA disse que está abrindo o jogo, mas só falou: ela cumpre de verdade
+                val promised = PlayIntent.promised(answer, msg, playTopic(), names, asked)
                 AssistantIntent.topicOfReply(answer, zalithTopic())?.let { setTopic(it) }
-                PlayIntent.topicOfReply(answer, installedHere ?: VersionsManager.currentVersion.value?.getVersionName())?.let { setPlayTopic(it) }
+                if (promised == null) PlayIntent.topicOfReply(answer, installedHere ?: VersionsManager.currentVersion.value?.getVersionName())?.let { setPlayTopic(it) }
                 talk?.feed(answer, true)
+                if (promised != null) {
+                    streaming = null
+                    if (talk != null) speechOver(answer)
+                    openGame(this, promised, playTopic()?.choices.orEmpty(), pt)
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -323,9 +333,20 @@ object AssistantBrain {
         scope.launch(memoryLine) { runCatching { memory.add(m.role == AiMessage.Role.ASSISTANT, m.text) }.onFailure { Logger.warning(TAG, "Memory write failed", it) } }
     }
     private fun remember(kind: String, what: String) { scope.launch(memoryLine) { runCatching { memory.remember(kind, what) } } }
+    /** O histórico para a IA: as falas de cena viram uma nota curta (ou somem) e quem falou duas vezes seguidas fala uma só. */
+    private fun forModel(list: List<AiMessage>): List<AiMessage> {
+        val out = ArrayList<AiMessage>()
+        for (m in list) {
+            val t = m.note ?: m.text; if (t.isBlank()) continue
+            val last = out.lastOrNull()
+            if (last != null && last.role == m.role) out[out.size - 1] = last.copy(text = last.text + "\n" + t) else out += AiMessage(m.role, t)
+        }
+        return out
+    }
     /** Limpou o chat, saiu da sala ou abriu o app de novo: a pasta inteira some. */
     private fun forget() {
         installedHere = null; playTopic = null; openAfterInstall = false
+        asked.clear(); installs.clear()
         scope.launch(memoryLine) { runCatching { memory.wipe() } }
     }
 
@@ -339,6 +360,14 @@ object AssistantBrain {
     private var opening = false
     /** a última versão que ela instalou nesta conversa */
     private var installedHere: String? = null
+    /** tudo que ela instalou e tudo que a pessoa pediu para abrir nesta conversa, na ordem ("a primeira que eu pedi") */
+    private val installs = ArrayList<String>()
+    private val asked = ArrayList<Asked>()
+    private fun keepAsked() {
+        val pt = HyokaVoice.isPortuguese(app)
+        val list = asked.map { if (it.cancelled) it.name + (if (pt) " (a pessoa cancelou)" else " (the person cancelled)") else it.name }
+        scope.launch(memoryLine) { runCatching { memory.set("pediu", list) } }
+    }
     /** "instala e já abre pra mim" */
     private var openAfterInstall = false
     private var playTopic: PlayIntent.Topic? = null
@@ -385,30 +414,50 @@ object AssistantBrain {
             sayLine(if (pt) "Ih, meu bem, você ainda não tem nenhuma versão instalada. Quer que eu instale o Zalith Optimized pra você?" else "Oh sweetie, you don't have any version installed yet. Want me to install Zalith Optimized for you?")
             return
         }
-        when (val found = PlayFinder.choose(list, play, last, VersionsManager.currentVersion.value?.getVersionName(), choices)) {
+        when (val found = PlayFinder.choose(list, play, last, VersionsManager.currentVersion.value?.getVersionName(), choices, asked, installs)) {
+            is PlayFinder.Pick.Ask -> {
+                setPlayTopic(PlayIntent.Topic(offered = found.games.singleOrNull()?.name, asked = true, choices = found.games.take(5).map { it.name }, opening = true))
+                sayLine(PlayFinder.askLine(found, names(found.games), pt))
+            }
             is PlayFinder.Pick.Many -> {
-                setPlayTopic(PlayIntent.Topic(asked = true, choices = found.games.map { it.name }))
+                setPlayTopic(PlayIntent.Topic(asked = true, choices = found.games.map { it.name }, opening = true))
                 sayLine(if (pt) "Você tem mais de uma assim: ${names(found.games)}. Qual delas eu abro?" else "You have more than one like that: ${names(found.games)}. Which one should I open?")
             }
             is PlayFinder.Pick.None -> {
-                setPlayTopic(PlayIntent.Topic(asked = true, choices = list.take(5).map { it.name }))
+                setPlayTopic(PlayIntent.Topic(asked = true, choices = list.take(5).map { it.name }, opening = true))
                 sayLine(if (pt) "Poxa, não achei a ${found.asked} nas suas versões. Você tem ${names(list)}. Qual eu abro?" else "Aw, I couldn't find ${found.asked} in your versions. You have ${names(list)}. Which one should I open?")
             }
             is PlayFinder.Pick.One -> {
                 val name = found.game.name; val version = games.first { it.first.name == name }.second
+                if (play.tell) {
+                    //"qual foi a primeira que eu pedi?"
+                    setPlayTopic(PlayIntent.Topic(offered = name, asked = true, opening = true))
+                    sayLine(PlayFinder.tellLine(play.recall, name, pt))
+                    return
+                }
                 if (play.again) {
-                    setPlayTopic(PlayIntent.Topic(offered = name, asked = true))
+                    setPlayTopic(PlayIntent.Topic(offered = name, asked = true, opening = true))
                     sayLine(if (pt) "Mas essa eu já instalei, meu bem! A $name tá prontinha aqui. Quer que eu abra ela pra você?" else "But I already installed that one, sweetie! $name is ready right here. Want me to open it for you?")
                     return
                 }
                 if (AccountsManager.currentAccountFlow.value == null) {
-                    setPlayTopic(PlayIntent.Topic(offered = name))
+                    setPlayTopic(PlayIntent.Topic(offered = name, opening = true))
                     sayLine(if (pt) "Quase! Pra eu abrir o jogo você precisa entrar numa conta primeiro. Vai em Contas, no menu da esquerda, e depois me chama de novo, tá?" else "Almost! I need you to sign in to an account before I open the game. Go to Accounts on the left menu and call me again, okay?")
                     return
                 }
                 setPlayTopic(null)
-                val scene = PlayErrand(pt, { actor }, { line, started -> sayLine(line, started) }, { if (voiceOn) voice.prepareLine(it) }) {
-                    remember("abriu", name)
+                //cancelou e voltou atrás: ela brinca com isso
+                val gaveUpOnIt = asked.filter { it.name == name }.takeLastWhile { it.cancelled }.size
+                val mood = when {
+                    gaveUpOnIt > 1 -> PlayErrand.Mood.BACK_AGAIN
+                    gaveUpOnIt == 1 -> PlayErrand.Mood.BACK
+                    asked.lastOrNull()?.cancelled == true -> PlayErrand.Mood.SWITCHED
+                    else -> PlayErrand.Mood.FIRST
+                }
+                asked += Asked(name); keepAsked()
+                //para a IA a cena vira só o que aconteceu: repetindo as falas daqui ela prometia abrir e não abria nada
+                var lines = 0
+                val scene = PlayErrand(pt, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else if (pt) "Pronto, abri a versão $name." else "Done, I opened $name.", started) }, { if (voiceOn) voice.prepareLine(it) }, mood) {
                     opening = true
                     playOrder = version
                 }
@@ -434,7 +483,7 @@ object AssistantBrain {
                         else "Of course I'll install it$kind! But on which Minecraft version?" + (if (list.isEmpty()) "" else " There's $list.") + " Or just say: the latest.")
                     return@launch
                 }
-                val e = ZalithErrand(pt, { actor }, { line, started -> sayLine(line, started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { setTopic(it) }).also { errand = it }
+                val e = ZalithErrand(pt, { actor }, { line, started -> sayLine(line, onStart = started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { setTopic(it) }).also { errand = it }
                 e.run(this, order)
                 //"agora instala a 26.3 também": o modpack continua em assunto depois de instalar
                 if (zalithTopic() == null) setTopic(AssistantIntent.Topic(installing = true))
@@ -451,8 +500,8 @@ object AssistantBrain {
     }
 
     /** Escreve no chat, fala e só volta quando a fala termina (sem voz, espera o tempo de ler). */
-    private suspend fun sayLine(text: String, onStart: () -> Unit = {}) {
-        post(AiMessage(AiMessage.Role.ASSISTANT, text))
+    private suspend fun sayLine(text: String, note: String? = null, onStart: () -> Unit = {}) {
+        post(AiMessage(AiMessage.Role.ASSISTANT, text, note = note))
         lastActivity = System.currentTimeMillis()
         if (!voiceOn || !voice.hasVoice()) { onStart(); delay(700L + text.length * 45L); return }
         //a voz desta linha pode ainda estar sendo gerada: espera ficar pronta em vez de gerar de novo
@@ -462,9 +511,18 @@ object AssistantBrain {
         w = 0L
         while (!speaking && w < 6_000L) { delay(40); w += 40 }
         onStart()
-        val limit = 3_000L + text.length * 130L
-        w = 0L
-        while (speaking && w < limit) { delay(40); w += 40 }
+        speechOver(text, begun = true)
+    }
+
+    /** Espera ela terminar de falar [text] (com um limite, para nunca ficar presa). */
+    private suspend fun speechOver(text: String, begun: Boolean = false) {
+        if (voiceOn && voice.hasVoice()) {
+            var w = 0L
+            while (!begun && !speaking && w < 2_500L) { delay(40); w += 40 }
+            val limit = 3_000L + text.length * 130L
+            w = 0L
+            while (speaking && w < limit) { delay(40); w += 40 }
+        }
         lastActivity = System.currentTimeMillis()
     }
 
@@ -475,7 +533,7 @@ object AssistantBrain {
         errand = null
         val r = when (result) { "done" -> ZalithErrand.Result.DONE; "failed" -> ZalithErrand.Result.FAILED; else -> ZalithErrand.Result.CANCELLED }
         val name = installed?.takeIf { r == ZalithErrand.Result.DONE }
-        if (name != null) { installedHere = name; remember("instalou", name) }
+        if (name != null) { installedHere = name; installs += name; remember("instalou", name) }
         val open = openAfterInstall && name != null; openAfterInstall = false
         job = scope.launch {
             busy = true
@@ -490,6 +548,7 @@ object AssistantBrain {
                     val line = e.ending(r)
                     //daqui pra frente "aperta também", "abre ela" ou "sim" (se ela perguntou) abre a que acabou de instalar
                     if (name != null) setPlayTopic(PlayIntent.Topic(offered = name, asked = '?' in line))
+                    //(sem "opening": aqui "a 26.3" sozinha ainda é instalar outra)
                     sayLine(line)
                 }
             } catch (t: kotlinx.coroutines.CancellationException) {
@@ -516,7 +575,7 @@ object AssistantBrain {
     }
 
     private fun gaveUp(play: PlayErrand) {
-        val name = playName; val late = opening; val before = job
+        val name = playName; val before = job
         playScene = null; playName = null; opening = false; playOrder = null
         stop()
         busy = true
@@ -527,13 +586,12 @@ object AssistantBrain {
                 busy = true
                 actor?.finish()
                 if (name != null) {
-                    if (late) scope.launch(memoryLine) { runCatching { memory.drop("abriu", name) } }
-                    remember("desistiu", name)
+                    asked.indexOfLast { it.name == name }.takeIf { it >= 0 }?.let { asked[it] = asked[it].copy(cancelled = true); keepAsked() }
                     //"abre então": continua em assunto, mas um "sim" solto (ela pergunta "desistiu?") não abre
-                    setPlayTopic(PlayIntent.Topic(offered = name))
+                    setPlayTopic(PlayIntent.Topic(offered = name, opening = true))
                 }
                 delay(450)
-                sayLine(play.giveUp())
+                sayLine(play.giveUp(), if (name == null) null else if (HyokaVoice.isPortuguese(app)) "Tudo bem, você cancelou a versão $name." else "That's okay, you cancelled $name.")
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: Throwable) { Logger.warning(TAG, "Cancel line failed", e) }
             finally { busy = false; touch() }

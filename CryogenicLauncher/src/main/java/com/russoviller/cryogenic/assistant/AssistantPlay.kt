@@ -9,23 +9,38 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Uma versão instalada, só com o que interessa para achar qual abrir. [time] = quando foi instalada (ms). */
 data class InstalledGame(val name: String, val minecraft: String?, val loader: String?, val time: Long = 0L)
 
+/** Uma versão que a pessoa pediu para abrir nesta conversa; a lista fica na ordem dos pedidos. */
+data class Asked(val name: String, val cancelled: Boolean = false)
+
 /** "Aperta Jogar pra mim", "entra na versão que você acabou de instalar", "abre a 26.4": o pedido de abrir o jogo. */
 object PlayIntent {
     /**
      * [version] = versão do Minecraft citada; [just] = a que ela acabou de instalar; [words] = as palavras do pedido, para achar
      * a versão pelo nome; [pick] = escolheu pela posição na lista que ela falou (-1 = a última); [again] = pediu para instalar de
-     * novo o que ela acabou de instalar.
+     * novo o que ela acabou de instalar; [recall] = uma versão lembrada ("a primeira que eu pedi"); [tell] = só quer saber qual foi,
+     * não é para abrir; [which] = quer abrir uma versão, mas não deu pra saber qual: ela pergunta.
      */
     data class Play(
         val version: String? = null, val loader: String? = null, val just: Boolean = false, val words: Set<String> = emptySet(),
-        val pick: Int? = null, val name: String? = null, val again: Boolean = false
+        val pick: Int? = null, val name: String? = null, val again: Boolean = false,
+        val recall: Recall? = null, val tell: Boolean = false, val which: Boolean = false
     )
 
     /**
-     * Abrir o jogo está em assunto. [offered] = a versão que um "sim" (ou um "aperta também") abre; [asked] = ela fez mesmo a
-     * pergunta, então um "sim" solto vale; [choices] = as versões que ela acabou de listar.
+     * Uma versão apontada pela memória: [pos] 0 = a primeira, 1 = a segunda..., [LAST] = a última, [BEFORE] = a de antes dela,
+     * [OTHER] = "a outra". [said] = a pessoa falou do pedido ("que eu pedi", "que você abriu"), não só "a primeira".
      */
-    data class Topic(val offered: String? = null, val asked: Boolean = false, val choices: List<String> = emptyList())
+    data class Recall(val from: From, val pos: Int, val said: Boolean) { enum class From { ASKED, CANCELLED, INSTALLED } }
+    const val LAST = -1
+    const val BEFORE = -2
+    const val OTHER = -3
+
+    /**
+     * Abrir o jogo está em assunto. [offered] = a versão que um "sim" (ou um "aperta também") abre; [asked] = ela fez mesmo a
+     * pergunta, então um "sim" solto vale; [choices] = as versões que ela acabou de listar; [opening] = o assunto é qual versão
+     * abrir, então só o nome ("a de Survival Técnico") já é o pedido.
+     */
+    data class Topic(val offered: String? = null, val asked: Boolean = false, val choices: List<String> = emptyList(), val opening: Boolean = false)
 
     private val open = Regex("\\b(abr[aei]|abrir|abri|inici[ae]|iniciar|inicializ[ae]|comec[ae]|rod[ae]|rodar|entr[ae]|entrar|execut[ae]|executar|ligu?[ae]|ligar|open|launch|start|run|enter|boot)\\b")
     private val press = Regex("\\b(apert[ae]|apertar|clica|clique|clicar|toc[ao]|toque|tocar|da play|de play|dar play|press|tap|click|hit)\\b")
@@ -47,6 +62,46 @@ object PlayIntent {
         "versao versoes edicao modpack mod pack minecraft mine java launcher jogo joguinho game cryogenic fabric forge neo neoforge quilt acabou acabaste de instalar instalou instalada baixar baixou recem ultima ultimo mesma mesmo atual selecionada " +
         "partiu simbora deixa favorzinho rapidinho direto logo novo novamente outra vez again play the an of on in for with to it this that one version just installed downloaded you your can could want wanna need i my now then also and let s lets last button current pls").split(' ').toSet()
 
+    // ---------------- "a primeira que eu pedi" ----------------
+    private const val WHO = "(eu |a gente |nos |voce |vc |ce |tu |ela |i |you |we )?"
+    private const val WHICH = "(qual|which|what) (versao|version|delas|one|modpack|jogo|game)? ?(did )?"
+    private const val JUST = "(ja |te |lhe |tinha |havia |acabei de |acabou de |acabo de |had |just |first |last |already )*"
+    private const val DID = "(pedi|pedir|pediu|pedido|falei|mandei|disse|citei|escolhi|mencionei|comentei|queria|abri|abrir|abriu|abrimos|iniciei|iniciar|iniciou|entrei|entrar|entrou|joguei|jogar|jogamos|rodei|rodou|asked|requested|said|mentioned|wanted|opened|launched|started|played)"
+    private const val GAVE_UP = "(cancelei|cancelar|cancelou|desisti|desistir|fechei|fechar|cancelled|canceled|closed)"
+    private const val PUT = "(instalei|instalou|baixou|baixei|installed|downloaded)"
+    private const val TAIL = "( (pra|para|de|to|for)( (voce|vc|ce|tu|mim|eu|you|me))?( (abrir|iniciar|entrar|rodar|jogar|open|launch|start|play))?)?( (la )?(no|at the|in the) (comeco|inicio|start|beginning))?( (primeiro|antes|first|before))?"
+    private val iAsked = Regex("\\b(que|q|that|which) $WHO$JUST$DID$TAIL\\b|\\b(i|you|we) $JUST(asked|requested|said|mentioned|opened|launched|started|played)$TAIL\\b|\\b(pedida|pedido|aberta|citada|requested|opened) (primeiro|antes|por mim|first|before)\\b|\\b$WHICH$WHO$JUST$DID$TAIL\\b")
+    private val iGaveUp = Regex("\\b(que|q|that|which) $WHO$JUST$GAVE_UP\\b|\\b(i|you) $JUST(cancelled|canceled|closed)\\b|\\b(cancelada|cancelled) ?(antes|before)?\\b|\\b$WHICH$WHO$JUST$GAVE_UP\\b")
+    private val iPut = Regex("\\b(que|q|that|which) $WHO$JUST$PUT\\b|\\b(i|you) $JUST(installed|downloaded)\\b")
+    private val again = Regex("\\b(de novo|denovo|dnv|novamente|outra vez|mais uma vez|again|once more)\\b")
+    private val places = listOf(
+        LAST to Regex("\\b(a|o|essa|esse|na|no|da|nessa|nesse|the) (mesm[ao]|same)( one)?( de antes| as before)?\\b"),
+        BEFORE to Regex("\\b(penultim[ao]|anterior|de antes|antes d[aeo]ss?[ae]?|antes|previous|before)\\b"),
+        0 to Regex("\\b(primeir[ao]|1a|1o|1|first|(do|no|la do|la no) (comeco|inicio)|(the )?(start|beginning))\\b"),
+        1 to Regex("\\b(segund[ao]|2a|2o|second)\\b"), 2 to Regex("\\b(terceir[ao]|3a|3o|third)\\b"),
+        3 to Regex("\\b(quart[ao]|4a|4o|fourth)\\b"), 4 to Regex("\\b(quint[ao]|5a|5o|fifth)\\b"),
+        LAST to Regex("\\b(ultim[ao]|last)\\b"),
+        OTHER to Regex("\\b(outr[ao]|other( one)?)\\b(?! coisa| vez)")
+    )
+
+    /** Para qual versão da memória a frase aponta (null = nenhuma). */
+    private fun recallOf(q: String): Recall? {
+        //"a primeira vez que joguei" não é uma versão
+        if (Regex("\\bvez(es)?\\b|\\btimes?\\b").containsMatchIn(q.replace(again, " "))) return null
+        val c = iGaveUp.containsMatchIn(q); val i = !c && iPut.containsMatchIn(q); val a = !c && !i && iAsked.containsMatchIn(q)
+        val said = a || c || i
+        //a ordem ("primeira") pode estar dentro da própria frase do pedido: "a que eu pedi primeiro"
+        val pos = places.firstOrNull { (_, r) -> r.containsMatchIn(q.replace(again, " ")) }?.first
+        if (!said && pos == null) return null
+        return Recall(if (c) Recall.From.CANCELLED else if (i) Recall.From.INSTALLED else Recall.From.ASKED, pos ?: LAST, said)
+    }
+    /** A frase sem a parte que aponta para a memória. */
+    private fun bare(q: String): String = places.fold(q.replace(iGaveUp, " ").replace(iAsked, " ").replace(iPut, " ").replace(again, " ")) { s, (_, r) -> s.replace(r, " ") }.replace(Regex("\\s+"), " ").trim()
+
+    /** "você não abriu", "não aconteceu nada": o pedido de antes não saiu. */
+    private val failed = Regex("\\b(nao|n) (abriu|iniciou|entrou|apertou|clicou|rodou|foi|aconteceu( nada)?|fez nada)\\b|\\b(didn t|did not) (open|launch|start|press|work)\\b|\\bnothing happened\\b")
+    private val fix = Regex("(?i)^\\s*(n[aã]o|nn?|nop|nope|no|nah|errou|errado|wrong)\\b\\s*(?:(?:[eéÉ]|era|foi|quero|that s|it s|not)\\s+(?:n[aã]o\\s+)?(?:ess[ae]|est[ae]|iss?o|a[ií]|that|this)(?:\\s+(?:a[ií]|n[aã]o|one|vers[aã]o))*)?\\s*[,.;:!…-]*\\s*(?:(?:[eéÉ]|era|eu quero|quero|eu falei|falei|i want|i meant)\\s+)?")
+
     private fun words(q: String) = q.split(' ').filter { it.length > 1 }.toSet()
     private fun rest(q: String): List<String> = q.split(' ').filter { w ->
         w.isNotEmpty() && w !in filler && !open.matches(w) && !press.matches(w) && !gameplay.matches(w) && w.none(Char::isDigit) }
@@ -58,10 +113,25 @@ object PlayIntent {
             Regex("\\b(e|depois|entao|and|then) (ja |tambem |depois |me |then )?(abr[ae]|abrir|inici[ae]|iniciar|entr[ae]|entrar|rod[ae]|apert[ae]|clica|clique|jog[ae]|open|launch|start|run|play|press)\\b").containsMatchIn(q)
     }
 
-    /** null = não é um pedido para abrir o jogo. [names] = os nomes das versões instaladas. */
-    fun understand(text: String, topic: Topic?, names: List<String>): Play? {
-        val q = AssistantIntent.plain(text)
-        if (q.isEmpty() || no.containsMatchIn(q)) return null
+    /**
+     * null = não é um pedido para abrir o jogo. [names] = os nomes das versões instaladas; [asked] = o que já foi pedido para abrir
+     * nesta conversa, em ordem ("a primeira que eu pedi", "a outra", "a que eu cancelei").
+     */
+    fun understand(text: String, topic: Topic?, names: List<String>, asked: List<Asked> = emptyList()): Play? {
+        val q = AssistantIntent.plain(text.replace('ª', 'a').replace('º', 'o'))
+        if (q.isEmpty()) return null
+        val near = topic != null || asked.isNotEmpty()
+        //"você não abriu!": tenta de novo a que estava em assunto
+        if (near && failed.containsMatchIn(q) && !howTo.containsMatchIn(q) && !other.containsMatchIn(q)) {
+            val hit = match(names, words(q))
+            if (hit.size == 1) return Play(words = words(q), name = hit[0])
+            if (topic?.offered != null || asked.isNotEmpty()) return Play(name = topic?.offered, recall = Recall(Recall.From.ASKED, LAST, true))
+        }
+        //"não, a de Survival Técnico": corrige qual é
+        if (near) fix.find(text)?.takeIf { it.value.isNotBlank() && it.range.last + 1 < text.length }?.let { f ->
+            pointer(AssistantIntent.plain(text.substring(f.range.last + 1)), topic, names, asked)?.let { return it }
+        }
+        if (no.containsMatchIn(q)) return null
         val just = justNow.containsMatchIn(q)
         val body = if (just) q.replace(justNow, " ") else q
         val version = AssistantIntent.version(text); val loader = AssistantIntent.loader(text)
@@ -71,13 +141,26 @@ object PlayIntent {
         //"instale a versão que você acabou de instalar": já está instalada, então ela avisa e oferece abrir
         if (installing.containsMatchIn(body)) return if (just && !howTo.containsMatchIn(q)) play().copy(again = true) else null
 
-        val opens = open.containsMatchIn(body); val presses = press.containsMatchIn(body); val plays = gameplay.containsMatchIn(body)
+        //o nome inteiro (ou quase) vale sozinho; uma palavra só do nome vale se não for outra coisa ("abre o site do russo")
+        val hits = match(names, all); val strong = names.any { score(it, all) >= 0.5f }
+        val named = strong || (hits.isNotEmpty() && !other.containsMatchIn(body))
+        //"a primeira que você instalou" não é a que ela acabou de instalar
+        val recall = (if (named || version != null) null else recallOf(q))?.takeIf { !just || (it.pos != LAST && it.from == Recall.From.INSTALLED) }
+        //os verbos da lembrança ("que eu pedi pra abrir") não são o pedido
+        val told = if (recall?.said == true) bare(body) else body
+        val opens = open.containsMatchIn(told) || (recall?.said == true && open.containsMatchIn(body) && !howTo.containsMatchIn(q)); val presses = press.containsMatchIn(told); val plays = gameplay.containsMatchIn(told)
         val asking = howTo.containsMatchIn(body) && !polite.containsMatchIn(q)
-        if (asking) return null
+        if (asking) {
+            //"qual foi a primeira versão que eu pedi?": ela lembra
+            val versions = Regex("\\b(versao|version|jogo|game|modpack|abr[a-z]+|open[a-z]*)\\b").containsMatchIn(q)
+            return if (recall?.said == true && recall.from != Recall.From.INSTALLED && versions && asked.isNotEmpty() && Regex("\\b(qual|which|what)\\b").containsMatchIn(q) && !Regex("\\bpor ?que|\\bwhy").containsMatchIn(q)) Play(recall = recall, tell = true) else null
+        }
         //"você joga Minecraft?" é conversa, não pedido
         if (Regex("\\b(voce|vc|ce|tu|you) (ja |tambem |ever )?(jog[a-z]*|gosta|play|like)\\b").containsMatchIn(q)) return null
 
-        val named = names.any { score(it, all) >= 0.5f }
+        //"a primeira versão que eu pedi", "abre a que eu cancelei"
+        if (recall?.said == true && (opens || presses || plays || near) && rest(bare(q)).none { it !in vague }) return Play(loader = loader, words = all, recall = recall)
+
         //ela listou versões ou perguntou se pode abrir: a resposta pode ser curta
         if (topic != null) {
             if (never.containsMatchIn(q) && version == null && !named) return null
@@ -86,21 +169,77 @@ object PlayIntent {
                 position(q)?.let { return play(pick = it) }
                 if (version != null || loader != null || named) return play()
             }
-            if (topic.offered != null && extra == 0 && version == null) {
+            if (topic.offered != null && extra == 0 && version == null && recall == null && !just) {
                 if (presses || opens || (plays && !named)) return play(name = topic.offered)
                 if (topic.asked && yes.containsMatchIn(q)) return play(name = topic.offered)
             }
             if (topic.asked && yes.containsMatchIn(q) && topic.choices.isEmpty() && topic.offered != null && extra <= 1 && !named) return play(name = topic.offered)
+            //"a de Survival Técnico", "agora a outra": só apontou qual
+            if (topic.opening) pointer(q, topic, names, asked)?.let { return it }
+        }
+        //"abre a outra", "abre a mesma de antes", "abre de novo"
+        if (near && opens && !named && version == null && !other.containsMatchIn(body)) {
+            if (recall != null && rest(bare(q)).none { it !in vague }) return Play(loader = loader, words = all, recall = recall)
+            if (again.containsMatchIn(q) && rest(bare(q)).none { it !in vague }) return Play(loader = loader, words = all, name = topic?.offered, recall = Recall(Recall.From.ASKED, LAST, false))
         }
         //"aperta em Jogar", "clica no botão de jogar"
         if (presses && plays) return play()
         val precise = just || version != null || named
-        if (opens && precise && !(other.containsMatchIn(body) && !just && !named)) return play()
-        if (opens && !other.containsMatchIn(body) && (game.containsMatchIn(body) || mine.containsMatchIn(body)) && rest(q).isEmpty()) return play()
+        if (opens && precise && !(other.containsMatchIn(body) && !just && !strong)) return play()
+        if (opens && !other.containsMatchIn(body) && recall == null && (game.containsMatchIn(body) || mine.containsMatchIn(body)) && rest(q).isEmpty()) return play()
         //"quero jogar a 26.3", "bora jogar na que você instalou", "joga na 26.4 pra mim"
         if (plays && precise && !other.containsMatchIn(body) && (want.containsMatchIn(q) || polite.containsMatchIn(q) || rest(q).size <= 1)) return play()
         if (plays && want.containsMatchIn(q) && !other.containsMatchIn(body) && rest(q).isEmpty()) return play()
+        //quer abrir uma versão, mas não deu pra saber qual: ela pergunta, em vez de deixar a IA prometer
+        if (opens && !other.containsMatchIn(body) && Regex("\\b(versao|version|modpack|instancia|instance)\\b").containsMatchIn(body)) return play().copy(which = true)
         return null
+    }
+
+    /** Palavras que cercam o pedido sem dizer nada: "é a primeira versão, tá?" */
+    private val vague = setOf("nao", "eh", "era", "foi", "sim", "mas", "mano", "moca", "aquela", "aquele", "coisa", "is", "was", "oxe", "ue", "po", "to", "com", "preguica", "essas", "dessas", "todas", "lista", "volta", "volte", "voltar", "pedi", "falei", "disse", "queria", "back", "go", "asked", "meant", "said")
+
+    /** Só apontou uma versão, sem verbo: pelo nome, pelo número ou pela memória. Qualquer palavra a mais e já é outra conversa. */
+    private fun pointer(q: String, topic: Topic?, names: List<String>, asked: List<Asked>): Play? {
+        if (q.isEmpty() || (howTo.containsMatchIn(q) && !polite.containsMatchIn(q)) || no.containsMatchIn(q)) return null
+        val all = words(q); val hits = match(names, all); val v = AssistantIntent.version(q); val l = AssistantIntent.loader(q)
+        val left = rest(bare(q)).filter { it !in vague }
+        if (hits.isNotEmpty() && left.all { w -> hits.any { h -> own(h).any { alike(it, w) } } }) return Play(v, l, words = all)
+        if (left.isNotEmpty()) return null
+        if (v != null || l != null) return if (topic?.opening == true) Play(v, l, words = all) else null
+        if (topic?.choices?.isNotEmpty() == true) position(q)?.takeIf { recallOf(q)?.said != true }?.let { return Play(words = all, pick = it) }
+        if (topic?.opening == true && again.containsMatchIn(q) && recallOf(q) == null) return Play(words = all, name = topic.offered, recall = Recall(Recall.From.ASKED, LAST, false))
+        return recallOf(q)?.takeIf { it.said || asked.isNotEmpty() }?.let { Play(words = all, recall = it) }
+    }
+
+    /** A conversa é sobre as versões instaladas? */
+    fun aboutVersions(text: String, topic: Topic?): Boolean = topic?.opening == true ||
+        Regex("\\b(vers(ao|oes)|versions?|modpacks?|instanc(e|es|ia|ias)|abr[a-z]+|open[a-z]*|launch|jogar|play)\\b").containsMatchIn(AssistantIntent.plain(text))
+
+    // ---------------- o que a IA falou ----------------
+    private val promise = Regex(
+        "(?<!nao )\\b(vou|irei|to|tou|estou|deixa (que )?eu|pode deixar que eu)\\b[^.?!]{0,28}\\b(abr(ir|indo|o)|inici(ar|ando|o)|apert(ar|ando|o)|clic(ar|ando|o)|rod(ar|ando|o)|coloc(ar|ando))\\b" +
+        "|\\b(abrindo|iniciando) (a|o|ela|ele|aqui|agora|sua|seu|pra|para)\\b|\\bta pronto\\b|\\bta na mao\\b|(?<!nao )\\b(abri|apertei|iniciei) (a|o|ela|ele|jogar|aqui|pra|para)\\b|\\bseparei (a|o)\\b" +
+        "|\\b(i ll|i will|i m going to|i am going to|let me|i m)\\b[^.?!]{0,24}\\b(open(ing)?|launch(ing)?|start(ing)?|press(ing)?)\\b|\\b(opening|launching) (it|the|your)\\b|\\bare you ready\\b")
+
+    /**
+     * A IA disse que está abrindo o jogo, mas falar não abre nada. Se a pessoa queria mesmo abrir uma versão, devolve o pedido de
+     * verdade, para ela cumprir o que disse (ou perguntar qual); null = não prometeu nada.
+     */
+    fun promised(answer: String, text: String, topic: Topic?, names: List<String>, asked: List<Asked>): Play? {
+        if (!promise.containsMatchIn(AssistantIntent.plain(answer))) return null
+        val q = AssistantIntent.plain(text)
+        if (howTo.containsMatchIn(q) && !polite.containsMatchIn(q)) return null
+        val hits = match(names, words(q)); val recall = if (asked.isEmpty()) null else recallOf(q)
+        val a = words(AssistantIntent.plain(answer)); val told = match(names, a)
+        //disse o nome da versão que ia abrir e a pessoa falou em jogar: também cumpre
+        val byName = told.size == 1 && score(told[0], a) >= 0.5f && (open.containsMatchIn(q) || gameplay.containsMatchIn(q))
+        val clear = rest(bare(q)).none { it !in vague } || Regex("\\b(versao|version|modpack|vontade|quero|queria|bora|want|wanna)\\b").containsMatchIn(q)
+        val wanted = byName || ((open.containsMatchIn(q) || press.containsMatchIn(q) || gameplay.containsMatchIn(q)) && !other.containsMatchIn(q) && clear)
+        if (!wanted && !(topic?.opening == true && (hits.isNotEmpty() || recall != null || AssistantIntent.version(text) != null)) && recall?.said != true) return null
+        val v = AssistantIntent.version(text)
+        if (hits.isNotEmpty() || v != null) return Play(v, AssistantIntent.loader(text), words = words(q))
+        if (recall != null) return Play(words = words(q), recall = recall)
+        return if (told.size == 1) Play(name = told[0]) else Play(which = true)
     }
 
     /** "a primeira", "a segunda", "a última": a posição na lista que ela falou. */
@@ -117,18 +256,40 @@ object PlayIntent {
     private val common = setOf("fabric", "forge", "neoforge", "quilt", "optifine", "versao", "version", "minecraft", "java", "mod", "mods", "modpack", "pack", "com", "de", "do", "da", "para", "pra", "the", "and", "jogo", "game", "loader", "release", "client")
     private fun own(name: String): List<String> = AssistantIntent.plain(name).split(' ').filter { it.length > 2 && it.any(Char::isLetter) && it !in common && !Regex("v[\\d.]+").matches(it) }.distinct()
 
+    /** O mesmo nome dito de outro jeito: "sobrevivência" é o Survival. */
+    private val synonyms = mapOf("sobrevivencia" to "survival", "criativo" to "creative", "criativa" to "creative", "aventura" to "adventure", "otimizado" to "optimized", "otimizada" to "optimized", "magia" to "magic", "tecnica" to "tecnico", "technical" to "tecnico")
+    /** A mesma palavra, com um errinho de digitação ou outra terminação ("survivel", "técnica"). */
+    private fun alike(a: String, b: String): Boolean {
+        val x = synonyms[a] ?: a; val y = synonyms[b] ?: b
+        if (x == y) return true
+        if (x.length < 5 || y.length < 5 || kotlin.math.abs(x.length - y.length) > 1) return false
+        var i = 0; while (i < x.length && i < y.length && x[i] == y[i]) i++
+        var j = 0; while (j < x.length - i && j < y.length - i && x[x.length - 1 - j] == y[y.length - 1 - j]) j++
+        if (maxOf(x.length, y.length) - i - j <= 1) return true
+        //duas letras trocadas de lugar
+        return x.length == y.length && x.length - i - j == 2 && x[i] == y[i + 1] && x[i + 1] == y[i]
+    }
     /** Quanto do nome da versão apareceu no pedido (0 a 1). */
     internal fun score(name: String, words: Set<String>): Float {
         val own = own(name); if (own.isEmpty()) return 0f
-        return own.count { it in words } / own.size.toFloat()
+        return own.count { o -> words.any { alike(o, it) } } / own.size.toFloat()
+    }
+    /** As versões que combinam com o que foi dito; uma palavra só basta quando ela existe no nome de uma única versão ("a do técnico"). */
+    internal fun match(names: List<String>, words: Set<String>): List<String> {
+        val scores = names.associateWith { score(it, words) }; val best = scores.values.maxOrNull() ?: 0f
+        if (best <= 0f) return emptyList()
+        val top = scores.filterValues { it >= best - 0.001f }.keys.toList()
+        return if (best >= 0.34f || top.size == 1) top else emptyList()
     }
 
     /** O assunto depois de uma resposta da IA: se ela perguntou "quer que eu abra o jogo?", um "sim" abre [current]. */
     fun topicOfReply(answer: String, current: String?): Topic? {
         val question = answer.split('\n', '!').flatMap { it.split(Regex("(?<=\\?)|(?<!\\d)\\.|\\.(?!\\d)")) }.lastOrNull { it.trim().endsWith('?') }?.let { AssistantIntent.plain(it) } ?: return null
+        //"qual versão você quer que eu abra?": o nome dela é a resposta; um "sim" não diz qual
+        if (Regex("\\b(qual|which|what)\\b.*\\b(abr[a-z]*|inici[a-z]*|jog[a-z]*|open|launch|start|play)\\b").containsMatchIn(AssistantIntent.plain(answer)) && !other.containsMatchIn(question) && Regex("\\b(versao|version|delas|which one|modpack)\\b").containsMatchIn(AssistantIntent.plain(answer))) return Topic(opening = true)
         val offers = Regex("\\b(quer|quiser|posso|devo|bora|want|should|shall|can i)\\b.*\\b(abr[aei]|abrir|inici[ae]|iniciar|apert[ae]|apertar|entr[ae]|open|launch|start|press)\\b").containsMatchIn(question)
         if (!offers || other.containsMatchIn(question) || !(game.containsMatchIn(question) || gameplay.containsMatchIn(question) || mine.containsMatchIn(question) || "versao" in question)) return null
-        return current?.let { Topic(offered = it, asked = true) }
+        return current?.let { Topic(offered = it, asked = true, opening = true) }
     }
 }
 
@@ -140,22 +301,77 @@ object PlayFinder {
         data class Many(val games: List<InstalledGame>) : Pick
         /** Nenhuma serve ([asked] = o que foi pedido); [games] = as que existem. */
         data class None(val asked: String?, val games: List<InstalledGame>) : Pick
+        /** Não deu pra saber qual: ela pergunta. [recall] = a lembrança que não existe; [games] = as que ela oferece. */
+        data class Ask(val recall: PlayIntent.Recall?, val games: List<InstalledGame>, val known: Boolean = false) : Pick
     }
 
-    /** [last] = a que ela instalou nesta conversa; [current] = a selecionada na tela inicial; [choices] = as que ela acabou de listar. */
-    fun choose(list: List<InstalledGame>, play: PlayIntent.Play, last: String?, current: String?, choices: List<String> = emptyList()): Pick {
+    /** Não deu pra saber qual: o que ela pergunta. [names] = as versões, já por extenso. */
+    fun askLine(ask: Pick.Ask, names: String, pt: Boolean): String {
+        val r = ask.recall ?: return if (pt) "Claro! Mas qual delas eu abro? Você tem $names." else "Sure! But which one should I open? You have $names."
+        val one = ask.games.size == 1
+        return when (r.from) {
+            PlayIntent.Recall.From.INSTALLED -> if (pt) "Hum, eu ainda não instalei nenhuma nesta conversa. Você tem $names. Qual eu abro?" else "Hmm, I haven't installed any in this chat yet. You have $names. Which one should I open?"
+            PlayIntent.Recall.From.CANCELLED -> if (pt) "Hum, você não cancelou nenhuma ainda. Você tem $names. Qual eu abro?" else "Hmm, you haven't cancelled any yet. You have $names. Which one should I open?"
+            PlayIntent.Recall.From.ASKED -> when {
+                !ask.known -> if (pt) "Hum, você ainda não me pediu pra abrir nenhuma nesta conversa. Você tem $names. Qual eu abro?" else "Hmm, you haven't asked me to open any in this chat yet. You have $names. Which one should I open?"
+                one -> if (pt) "Até agora você só me pediu a $names. Quer que eu abra ela?" else "So far you only asked me for $names. Want me to open it?"
+                else -> if (pt) "Até agora você me pediu $names. Qual delas eu abro?" else "So far you asked me for $names. Which one should I open?"
+            }
+        }
+    }
+
+    /** "Qual foi a primeira que eu pedi?": a resposta dela. */
+    fun tellLine(r: PlayIntent.Recall?, name: String, pt: Boolean): String {
+        val n = r?.pos ?: PlayIntent.LAST; val gone = r?.from == PlayIntent.Recall.From.CANCELLED
+        val which = when (n) {
+            0 -> if (pt) "A primeira" else "The first one"; 1 -> if (pt) "A segunda" else "The second one"; 2 -> if (pt) "A terceira" else "The third one"
+            3 -> if (pt) "A quarta" else "The fourth one"; 4 -> if (pt) "A quinta" else "The fifth one"
+            PlayIntent.BEFORE -> if (pt) "A de antes" else "The one before"; PlayIntent.OTHER -> if (pt) "A outra" else "The other one"
+            else -> if (pt) "A última" else "The last one"
+        }
+        return if (pt) "$which que você ${if (gone) "cancelou" else "me pediu"} foi a $name. Quer que eu abra ela?" else "$which you ${if (gone) "cancelled" else "asked me for"} was $name. Want me to open it?"
+    }
+
+    /** A versão lembrada: [asked] e [installs] na ordem em que aconteceram. */
+    private fun recall(list: List<InstalledGame>, r: PlayIntent.Recall, asked: List<Asked>, installs: List<String>): Pick {
+        val pool = when (r.from) {
+            PlayIntent.Recall.From.ASKED -> asked.map { it.name }
+            PlayIntent.Recall.From.CANCELLED -> asked.filter { it.cancelled }.map { it.name }
+            PlayIntent.Recall.From.INSTALLED -> installs
+        }.filter { n -> list.any { it.name == n } }
+        //"a primeira" conta cada versão uma vez, na ordem em que apareceu; "a última" é o pedido mais recente
+        val order = pool.distinct(); val recent = pool.asReversed().distinct()
+        val name = when (r.pos) {
+            PlayIntent.LAST -> recent.firstOrNull()
+            PlayIntent.BEFORE -> recent.getOrNull(1) ?: recent.firstOrNull()
+            PlayIntent.OTHER -> recent.getOrNull(1) ?: list.filter { it.name != recent.firstOrNull() }.singleOrNull()?.name
+            else -> order.getOrNull(r.pos)
+        }
+        list.firstOrNull { it.name == name }?.let { return Pick.One(it) }
+        val known = order.mapNotNull { n -> list.firstOrNull { it.name == n } }
+        return Pick.Ask(r, known.ifEmpty { list }, known.isNotEmpty())
+    }
+
+    /**
+     * [last] = a que ela instalou nesta conversa; [current] = a selecionada na tela inicial; [choices] = as que ela acabou de listar;
+     * [asked] = os pedidos de abrir desta conversa; [installs] = o que ela instalou nesta conversa, em ordem.
+     */
+    fun choose(list: List<InstalledGame>, play: PlayIntent.Play, last: String?, current: String?, choices: List<String> = emptyList(),
+               asked: List<Asked> = emptyList(), installs: List<String> = emptyList()): Pick {
         if (list.isEmpty()) return Pick.None(play.version, list)
         fun named(n: String?) = n?.let { x -> list.firstOrNull { it.name == x } }
         play.pick?.let { p -> named(choices.getOrNull(if (p < 0) choices.size - 1 else p))?.let { return Pick.One(it) } }
         named(play.name)?.let { return Pick.One(it) }
+        play.recall?.let { return recall(list, it, asked, installs) }
+        if (play.which) return Pick.Ask(null, list)
         val just = if (play.just) named(last) ?: list.maxByOrNull { it.time }?.takeIf { it.time > 0L } else null
         if (just != null && play.version == null && play.loader == null) return Pick.One(just)
 
         var left = list.filter { it.name in choices }.ifEmpty { list }
         var filtered = false
         //pelo nome
-        val best = left.maxOf { PlayIntent.score(it.name, play.words) }
-        if (best >= 0.34f) { left = left.filter { PlayIntent.score(it.name, play.words) >= best - 0.001f }; filtered = true }
+        val hits = PlayIntent.match(left.map { it.name }, play.words); val best = left.maxOf { PlayIntent.score(it.name, play.words) }
+        if (hits.isNotEmpty()) { left = left.filter { it.name in hits }; filtered = true }
         //pela versão do Minecraft: "26.1" também acha a 26.1.2 se não houver a 26.1 pura
         play.version?.let { v ->
             val exact = left.filter { it.minecraft == v }
@@ -191,14 +407,19 @@ internal class PlayErrand(
     /** fala (e escreve no chat) uma linha e volta quando ela terminou; o segundo parâmetro é chamado quando a voz começa */
     private val speak: suspend (String, () -> Unit) -> Unit,
     private val prepare: (String) -> Unit,
+    private val mood: Mood = Mood.FIRST,
     private val launch: () -> Unit
 ) {
+    /** O que veio antes: nada, a pessoa cancelou esta mesma versão (uma vez ou várias) ou cancelou outra e trocou. */
+    enum class Mood { FIRST, BACK, BACK_AGAIN, SWITCHED }
+
+
     /** já apertou o botão: a desistência a partir daqui tem outra graça */
     @Volatile private var pressed = false
 
     suspend fun run(scope: CoroutineScope, name: String) {
         val stage = withTimeoutOrNull(14_000) { while (actor()?.standing != true) { if (actor() == null) return@withTimeoutOrNull null; delay(120) }; actor() }
-        val ready = pick(if (pt) readyPt else readyEn).replace("%", spoken(name)); val bye = pick(if (pt) byePt else byeEn)
+        val ready = pick(opening()).replace("%", spoken(name)); val bye = pick(if (pt) byePt else byeEn)
         prepare(ready); prepare(bye)
         val offered = CompletableDeferred<Unit>(); val tapped = CompletableDeferred<Unit>(); val waving = CompletableDeferred<Unit>()
         stage?.onCue = { when (it) { "offer" -> offered.complete(Unit); "tap" -> tapped.complete(Unit); "bye" -> waving.complete(Unit) } }
@@ -219,7 +440,7 @@ internal class PlayErrand(
             pressed = true
             val line = scope.async { speak(bye) {} }
             //o tchauzinho aparece inteiro, mesmo com uma frase curtinha
-            if (acting) { withTimeoutOrNull(4_000) { waving.await() }; delay(if (isKiss(bye)) 4_200L else 2_700L) }
+            if (acting) { withTimeoutOrNull(4_000) { waving.await() }; delay(if (isKiss(bye)) 4_900L else 3_400L) }
             line.await()
             delay(350)
             launch()
@@ -228,6 +449,14 @@ internal class PlayErrand(
         } finally {
             stage?.finish()
         }
+    }
+
+    /** O que ela fala com o botão na mão; se a pessoa tinha cancelado, ela brinca com isso. */
+    private fun opening(): List<String> = when (mood) {
+        Mood.FIRST -> if (pt) readyPt else readyEn
+        Mood.BACK -> if (pt) backPt else backEn
+        Mood.BACK_AGAIN -> if (pt) backAgainPt else backAgainEn
+        Mood.SWITCHED -> if (pt) switchedPt else switchedEn
     }
 
     /** A pessoa cancelou: o que ela fala. */
@@ -262,6 +491,47 @@ internal class PlayErrand(
             "Right away! I picked % for you. Are you ready?",
             "Here it is, % is right here in my hand. Are you ready?",
             "Hehe, I love this part! Are you ready?")
+        //a pessoa tinha cancelado e pediu a mesma versão de novo
+        val backPt = listOf(
+            "Humm, voltou atrás, é? Tá bom, vamos de novo!",
+            "Ué, não tinha desistido? Hihi, tá bom, vamos de novo! Tá pronto?",
+            "Eu sabia que você ia voltar atrás! Vamos lá, tá pronto?",
+            "Ah, agora você quer, né? Tá bom, meu bem, lá vamos nós de novo!",
+            "Se arrependeu, foi? Hihi, ainda bem que eu guardei o botão! Tá pronto?",
+            "Olha só quem mudou de ideia! Tá bom, fiz outro botão pra você.",
+            "Hum, bateu a vontade de jogar, é? Então vamos de novo, meu bem!",
+            "De novo? Tá bom, mas só porque é você! Tá pronto agora?",
+            "Tá, mas dessa vez é pra valer, hein? Tá pronto?")
+        val backEn = listOf(
+            "Hmm, changed your mind again, huh? Okay, let's go again!",
+            "Huh, didn't you give up? Hehe, okay, let's go again! Are you ready?",
+            "I knew you'd come back! Come on, are you ready?",
+            "Oh, now you want it, huh? Okay sweetie, here we go again!",
+            "Regretted it? Hehe, good thing I kept the button! Are you ready?",
+            "Again? Fine, but only because it's you! Ready this time?",
+            "Okay, but this time for real, alright? Are you ready?")
+        //cancelou a mesma versão duas vezes ou mais
+        val backAgainPt = listOf(
+            "Outra vez? Assim eu vou ficar sem gelo, hein! Tá bom, vamos lá.",
+            "Vai e volta, vai e volta... Você tá brincando comigo, né? Tá bom, tá pronto?",
+            "Humm, de novo voltou atrás? Se desistir mais uma vez eu faço biquinho, hein! Vamos lá.",
+            "Você gosta mesmo é de me ver fazendo o botão, né? Hihi, pode falar! Tá pronto?",
+            "Lá vamos nós, mais uma vez! Agora vai, né, meu bem?")
+        val backAgainEn = listOf(
+            "Again? I'm going to run out of ice at this rate! Okay, let's go.",
+            "Back and forth, back and forth... You're teasing me, aren't you? Okay, are you ready?",
+            "Changed your mind again? If you give up one more time I'll pout, okay? Let's go.",
+            "You just like watching me make the button, don't you? Hehe! Are you ready?")
+        //cancelou uma e agora quer outra
+        val switchedPt = listOf(
+            "Ah, então agora é a %? Tá bom, vamos nessa! Tá pronto?",
+            "Trocou de versão, é? Tudo bem, essa também é boa! Tá pronto?",
+            "Hum, tá difícil escolher hoje, hein? Hihi, vamos de % então! Tá pronto?",
+            "Mudou de ideia? Sem problema, meu bem, tá aqui a %. Tá pronto?")
+        val switchedEn = listOf(
+            "Oh, so now it's %? Okay, let's do it! Are you ready?",
+            "Switched versions, huh? That's fine, this one is great too! Are you ready?",
+            "Hmm, hard to choose today, huh? Hehe, % it is! Are you ready?")
         val byePt = listOf(
             "Tchauzinho, meu bem!",
             "Até logo, meu anjo!",

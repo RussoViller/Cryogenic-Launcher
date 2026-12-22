@@ -27,13 +27,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -80,6 +85,37 @@ fun VideoPlayer(
      */
     syncFile: java.io.File? = null
 ) {
+    //o vigia pode trocar o player inteiro por um novo; os erros seguidos continuam contados
+    var generation by remember { mutableIntStateOf(0) }
+    val failures = remember { IntArray(2) }
+    androidx.compose.runtime.key(generation) {
+        VideoLayer(
+            videoUri, modifier, autoPlay, loop, muted, volume, resizeMode, refreshTrigger, useSurfaceView, resumeKey, syncFile,
+            fresh = generation > 0, failures = failures, onRebuild = { generation++ }
+        )
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun VideoLayer(
+    videoUri: Uri,
+    modifier: Modifier,
+    autoPlay: Boolean,
+    loop: Boolean,
+    muted: Boolean,
+    volume: Float,
+    resizeMode: Int,
+    refreshTrigger: Any?,
+    useSurfaceView: Boolean,
+    resumeKey: String?,
+    syncFile: java.io.File?,
+    /** player que entrou no lugar de um travado: começa o vídeo do início (o ponto onde parou pode ser o problema) */
+    fresh: Boolean,
+    /** seguidos, até o vídeo andar de novo: [0] = erros, [1] = players novos */
+    failures: IntArray,
+    onRebuild: () -> Unit
+) {
     val context = LocalContext.current
     val player = remember {
         val renderersFactory = DefaultRenderersFactory(context)
@@ -90,7 +126,9 @@ fun VideoPlayer(
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(1_500, 4_000, 500, 1_000)
             .setTargetBufferBytes(6 * 1024 * 1024)
-            .setPrioritizeTimeOverSizeThresholds(false)
+            //com o limite de tamanho mandando, um vídeo pesado enchia os 6 MB com menos de meio segundo e
+            //parava de carregar para sempre; o mínimo de tempo vem primeiro e o limite vale depois dele
+            .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
         ExoPlayer.Builder(context, renderersFactory)
@@ -122,7 +160,7 @@ fun VideoPlayer(
 
     LaunchedEffect(videoUri, refreshTrigger) {
         val mediaItem = MediaItem.fromUri(videoUri)
-        val start = syncFile?.let { VideoSync.read(it, videoUri, 0L) }
+        val start = if (fresh) null else syncFile?.let { VideoSync.read(it, videoUri, 0L) }
             ?: resumeKey?.let { VideoResume.startPosition(it, player) }
         if (start != null) player.setMediaItem(mediaItem, start) else player.setMediaItem(mediaItem)
         player.prepare()
@@ -169,32 +207,67 @@ fun VideoPlayer(
     //Agora ele tenta preparar de novo sozinho.
     DisposableEffect(player) {
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        var retries = 0
         val retry = Runnable {
             if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0 &&
                 lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             ) {
-                player.prepare()
-                player.playWhenReady = currentAutoPlayState.value
+                //cinco erros seguidos: tenta com um player novo
+                if (failures[0] > 0 && failures[0] % 5 == 0) onRebuild()
+                else { player.prepare(); player.playWhenReady = currentAutoPlayState.value }
             }
         }
         val listener = object : Player.Listener {
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                if (retries < 6) {
-                    handler.removeCallbacks(retry)
-                    handler.postDelayed(retry, 600L * (retries + 1))
-                    retries++
-                }
+                //antes ele desistia depois de 6 erros e o fundo ficava parado até reabrir o Launcher
+                if (failures[0] < 3 || failures[0] % 10 == 0) videoLog("error ${error.errorCodeName} (${failures[0] + 1}): ${error.cause ?: error}")
+                handler.removeCallbacks(retry)
+                handler.postDelayed(retry, VideoWatch.retryDelay(failures[0]))
+                failures[0]++
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_READY) retries = 0
+                if (playbackState == Player.STATE_READY) failures[0] = 0
             }
         }
         player.addListener(listener)
         onDispose {
             handler.removeCallbacks(retry)
             player.removeListener(listener)
+        }
+    }
+
+    //Vigia: o vídeo pode parar sem dar erro nenhum (decodificador travado, quadro preso na fila da tela)
+    val redraw = remember { mutableIntStateOf(0) }
+    LaunchedEffect(player, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val watch = VideoWatch(failures[1])
+            while (true) {
+                kotlinx.coroutines.delay(VideoWatch.EVERY_MS)
+                val should = currentAutoPlayState.value && player.mediaItemCount > 0 &&
+                    //parado por erro: quem cuida é a nova tentativa acima
+                    player.playerError == null && player.playbackState != Player.STATE_ENDED &&
+                    player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
+                if (!should) { watch.rest(); continue }
+                val frames = player.videoDecoderCounters?.let { c ->
+                    c.ensureUpdated()
+                    c.renderedOutputBufferCount.toLong() + c.skippedOutputBufferCount + c.droppedBufferCount
+                } ?: -1L
+                when (val action = watch.step(android.os.SystemClock.elapsedRealtime(), frames, player.currentPosition)) {
+                    VideoWatch.Action.NONE -> if (watch.moved) failures[1] = 0
+                    VideoWatch.Action.REDRAW -> {
+                        player.playWhenReady = true
+                        redraw.intValue++
+                        playerView.videoSurfaceView?.invalidate()
+                    }
+                    else -> {
+                        videoLog("stuck: ${action.name}, state ${player.playbackState}, at ${player.currentPosition} ms, $frames frames, ${player.videoFormat?.let { "${it.width}x${it.height} ${it.sampleMimeType}" }}")
+                        if (action == VideoWatch.Action.REBUILD) { failures[1]++; onRebuild(); break }
+                        player.stop()
+                        player.prepare()
+                        player.playWhenReady = true
+                    }
+                }
+            }
         }
     }
 
@@ -241,18 +314,18 @@ fun VideoPlayer(
             player.playWhenReady = false
             player.stop()
             val handler = android.os.Handler(android.os.Looper.getMainLooper())
-            handler.postDelayed({
-                android.os.Looper.myQueue().addIdleHandler {
-                    runCatching { player.release() }
-                    false
-                }
-            }, 900L)
+            var released = false
+            val release = Runnable { if (!released) { released = true; runCatching { player.release() } } }
+            handler.postDelayed({ android.os.Looper.myQueue().addIdleHandler { release.run(); false } }, 900L)
+            //com a interface sempre desenhando pode não sobrar folga nenhuma: solta de qualquer jeito
+            handler.postDelayed(release, 6_000L)
         }
     }
 
     AndroidView(
         factory = { playerView },
-        modifier = modifier.fillMaxSize()
+        //ler "redraw" aqui faz a tela pedir o vídeo de novo quando o vigia manda
+        modifier = modifier.fillMaxSize().drawWithContent { redraw.intValue; drawContent() }
     )
 
     //declarado por último: no descarte roda antes do stop() acima, com a posição ainda válida
@@ -261,6 +334,10 @@ fun VideoPlayer(
             onDispose { syncState.lastWrite = VideoSync.write(syncFile, videoUri, player) }
         }
     }
+}
+
+private fun videoLog(text: String) {
+    runCatching { com.russoviller.cryogenic.utils.logging.Logger.warning("VideoPlayer", "Wallpaper $text") }
 }
 
 /**

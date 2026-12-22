@@ -131,9 +131,10 @@ internal class CompanionFace(private val context: Context) {
     /**
      * [voiceOpen]/[voiceForm]: boca vinda da voz. [happyFace]: carinha feliz. [eyesShut]: olhos fechados de propósito.
      * [winkNow]: piscadela com o olho esquerdo dela. [smile]: sorrisinho com a boca fechada (0..1).
+     * [grin]: quanto a carinha feliz abre a boca quando ela está calada; falando, a boca é sempre da voz.
      */
     fun update(engine: Engine, t: Float, dt: Float, voiceOpen: Float, voiceForm: Float, happyFace: Boolean, eyesShut: Boolean,
-               winkNow: Boolean, smile: Float) {
+               winkNow: Boolean, smile: Float, grin: Float = 0.62f, speaking: Boolean = false) {
         val d = data ?: return
         if (texture == null) return
         // ----- pálpebras -----
@@ -163,8 +164,10 @@ internal class CompanionFace(private val context: Context) {
             if (frame != shown[k]) { send(engine, d.eyes[k], frame); shown[k] = frame }
         }
         // ----- boca -----
-        val o = open.to(max(voiceOpen, if (happyFace) 0.62f else 0f), dt).coerceIn(0f, 1f)
-        val f = form.to(if (happyFace) 1f else if (voiceOpen > 0.02f) voiceForm else smile, dt).coerceIn(-1f, 1f)
+        val o = open.to(max(voiceOpen, if (happyFace && !speaking) grin else 0f), dt).coerceIn(0f, 1f)
+        //falando feliz: o formato continua sendo o da vogal, só que puxado pro sorriso
+        val f = form.to(if (voiceOpen > 0.02f && (speaking || !happyFace)) (if (happyFace) voiceForm * 0.65f + 0.35f else voiceForm)
+            else if (happyFace) 1f else smile, dt).coerceIn(-1f, 1f)
         val io = (o * (d.mouthOpen - 1)).roundToInt()
         val jf = ((f + 1f) * 0.5f * (d.mouthForms - 1)).roundToInt()
         val m = jf * d.mouthOpen + io

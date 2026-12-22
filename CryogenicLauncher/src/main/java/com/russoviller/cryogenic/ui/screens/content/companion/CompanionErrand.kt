@@ -65,7 +65,7 @@ internal class CompanionErrand {
     /** mirando com um olho fechado */
     val aiming: Boolean get() = (stage == Stage.BYE && kiss && t - at in 1.14f..2.03f) || style == 2 && ((stage == Stage.PRESS && t - at in 0.34f..1.16f) || (stage == Stage.CONFIRM && t - at in 0.02f..0.64f))
     /** carinha feliz (o pulinho de alegria, as mãos na cintura) */
-    val glad: Boolean get() = (stage == Stage.BYE && clip == "bye" && t - at > (if (kiss) 2.95f else 0.10f)) || (stage == Stage.OFFER && t - at in 3.35f..4.15f) || stage == Stage.CONFIRM && ((style == 1 && t - at in 1.30f..2.15f) || (style == 0 && t - at in 1.25f..2.05f))
+    val glad: Boolean get() = (stage == Stage.BYE && clip != "bye_kiss" && t - at > (if (kiss) 2.70f else 0.55f)) || (stage == Stage.OFFER && t - at in 3.35f..4.15f) || stage == Stage.CONFIRM && ((style == 1 && t - at in 1.30f..2.15f) || (style == 0 && t - at in 1.25f..2.05f))
 
     /** olhos fechados: mandando o beijinho, ou concentrada juntando o frio entre as mãos */
     val eyesClosed: Boolean get() = (stage == Stage.BYE && kiss && t - at in 0.44f..1.07f) || (stage == Stage.OFFER && t - at in 1.12f..2.02f)
@@ -74,6 +74,7 @@ internal class CompanionErrand {
     /** ela está com o botão Jogar (ou fazendo ele surgir): a câmera chega mais perto; no tchau volta, pra caber a mão lá em cima */
     val close: Boolean get() = stage in Stage.OFFER..Stage.TAP
     private var kiss = false
+    private var raised = 0f
     private var born = false
     private var charged = false
     private var bloomed = false
@@ -199,11 +200,15 @@ internal class CompanionErrand {
                 val turned = u < TAPJ + 0.30f
                 yawTo = if (turned) TAP_YAW else BYE_YAW; button.faceYaw = if (turned) TAP_FACE else -OFFER_YAW
                 if (!tapped && u > TAPJ - 0.22f) { button.armed = true; if (button.touched || u > TAPJ + 0.14f) tap(false) }
-                if (u > dur("offer_tap") - 0.45f) { if (!tapped) tap(false); go(Stage.BYE); play(if (kiss) "bye_kiss" else "bye", 0.60f, !kiss); onBye?.invoke() }
+                //a despedida pega a mão ainda andando e sobe numa curva só: esperar o fim do toque fazia ela parar do lado do
+                //rosto e dar um pulo pro aceno
+                if (u > TAPJ + (if (kiss) LEAVE_KISS else LEAVE)) { if (!tapped) tap(false); go(Stage.BYE); play(if (kiss) "bye_kiss" else "bye_in", if (kiss) 0.60f else 0.40f, false); onBye?.invoke() }
             }
             Stage.BYE -> {
                 yawTo = BYE_YAW; button.faceYaw = -OFFER_YAW
-                if (clip == "bye_kiss" && u > dur("bye_kiss") - 0.45f) play("bye", 0.60f, true)
+                if (clip == "bye_kiss" && u > KISS_LEAVE) { play("kiss_in", 0.40f, false); raised = u }
+                //o fim da subida é igual ao começo do laço, com a mesma velocidade: troca sem emenda
+                else if ((clip == "bye_in" && u > dur("bye_in")) || (clip == "kiss_in" && u - raised > dur("kiss_in"))) play("bye", 0.10f, true)
             }
             Stage.CLOSE -> {
                 yawTo = if (u < 0.95f) OFFER_YAW else 0f; button.faceYaw = -OFFER_YAW
@@ -495,12 +500,16 @@ internal class CompanionErrand {
         private const val TAP2 = 0.46f
         private val SUFFIX = arrayOf("", "_b", "_c")
         /** cena de abrir o jogo: quando o botão surge, quando o dedo toca, e pra onde ela e o botão viram */
-        val PLAY_CLIPS = listOf("offer", "offer_hold", "offer_tap", "bye", "bye_kiss", "offer_off")
+        val PLAY_CLIPS = listOf("offer", "offer_hold", "offer_tap", "bye", "bye_kiss", "bye_in", "kiss_in", "offer_off")
         /** quando a luz começa a se juntar entre as mãos, quando ela se abre em botão e quando já dá pra falar */
         private const val CHARGE = 0.85f
         private const val BLOOM = 2.45f
         private const val BORN = 3.20f
         private const val TAPJ = 1.46f
+        /** quanto depois do toque a mão sai pro tchauzinho (ou pros lábios) e quando o beijinho vira tchauzinho (BIN0/KIN0 dos clips) */
+        private const val LEAVE = 0.34f
+        private const val LEAVE_KISS = 0.44f
+        private const val KISS_LEAVE = 2.02f
         /** guardando: quando os dedos fecham e quanto o botão leva pra virar neve */
         private const val SHUT = 0.16f
         private const val MELT = 0.72f

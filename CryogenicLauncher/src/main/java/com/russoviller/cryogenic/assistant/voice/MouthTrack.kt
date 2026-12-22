@@ -63,7 +63,8 @@ class MouthTrack {
             val bright = (brightDb[i] - brightMid) / 9f
             val dark = (bodyMid - bodyDb[i]) / 8f
             val shape = if (bright > 0.12f) bright - 0.12f else -(dark + 0.15f).coerceAtLeast(0f) * smooth(0.6f - bright)
-            o[i] = body * (0.25f + 0.75f * dip) * (0.64f + 0.36f * vowelA)
+            //com som ela nunca fica de boca fechada: o "i" e o "u" são mais fracos, mas também abrem
+            o[i] = maxOf(body * (0.38f + 0.62f * dip) * (0.70f + 0.30f * vowelA), 0.30f * smooth((a[i] - 0.08f) / 0.17f))
             f[i] = shape.coerceIn(-1f, 1f) * (1f - 0.5f * vowelA) * smooth(a[i] / 0.25f)
         }
         val os = gauss(o, 2.0f); val fs = gauss(f, 3.5f)

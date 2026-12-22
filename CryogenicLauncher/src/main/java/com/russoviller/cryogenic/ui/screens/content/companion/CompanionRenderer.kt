@@ -714,7 +714,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         }
         if (faceLive) {
             val smile = if (errand.aiming || (winkUntil >= 0f && t in winkFrom - 0.2f..winkUntil + 0.8f)) 0.9f else if (phase == Phase.LIVE) 0.45f else 0.2f
-            face.update(engine, t, dt, voiceMouth[0], voiceMouth[1], glad, shut, t in winkFrom..winkUntil || errand.aiming, smile)
+            face.update(engine, t, dt, voiceMouth[0], voiceMouth[1], glad, shut, t in winkFrom..winkUntil || errand.aiming, smile,
+                //no tchauzinho, calada, é só um sorriso aberto: a boca parada bem aberta parecia fala sem som
+                if (errand.glad) 0.34f else 0.62f, talking)
             return
         }
         // ---------- reserva: uma malha por expressão ----------
@@ -724,7 +726,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         }
         mouth += (voiceMouth[0] - mouth) * (1f - exp(-dt * 22f))
         val key = when {
-            glad -> "happy"
+            glad && !talking -> "happy"
             else -> "e${if (t < blinkEnd || shut) 1 else 0}m${when { mouth < 0.16f -> 0; mouth < 0.48f -> 1; else -> 2 }}"
         }
         if (key != faceKey) {
