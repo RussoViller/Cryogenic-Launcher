@@ -25,7 +25,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
-import kotlin.math.sqrt
 
 /**
  * Voz da Hyoka.
@@ -76,7 +75,6 @@ class HyokaVoice(
          * gera mais devagar e toca mais rápido, então a velocidade da fala continua a mesma.
          */
         private const val PITCH = 1.32f
-        /** Um "quadro" do envelope da boca: 1/30 s a 24 kHz. */
 
         fun isPortuguese(context: Context): Boolean =
             context.resources.configuration.locales[0].language.equals("pt", ignoreCase = true)
@@ -131,9 +129,11 @@ class HyokaVoice(
     private var textQueue: Channel<String>? = null
     private var androidStream = false
     @Volatile private var track: AudioTrack? = null
-    /** Envelope (0..1) do áudio que está tocando, por quadro de 1/30 s. */
-    @Volatile private var envelope = FloatArray(0)
-    @Volatile private var envLen = 0
+    /** abertura e formato da boca, calculados do áudio que está tocando */
+    private val mouthTrack = MouthTrack()
+    @Volatile private var trackRate = 24000
+    /** fila de áudio que está tocando (para saber se ainda vem mais fala) */
+    @Volatile private var playing: ReceiveChannel<Pair<FloatArray, Int>>? = null
     @Volatile private var neuralPlaying = false
 
     // ------------------- reserva: voz do Android -------------------
@@ -144,19 +144,26 @@ class HyokaVoice(
     private val pendingAndroid = java.util.concurrent.atomic.AtomicInteger(0)
 
     val neuralAvailable get() = !kokoroFailed && installed(app)
-    @Volatile private var envHop = 800
 
-    /**
-     * Abertura da boca agora (0..1). -1 = não dá para saber (voz do Android): a boca é animada sozinha.
-     */
-    fun level(): Float {
-        if (androidSpeaking) return -1f
-        val t = track ?: return 0f
-        if (!neuralPlaying) return 0f
-        val head = runCatching { t.playbackHeadPosition }.getOrDefault(0)
-        val i = head / envHop
-        val env = envelope
-        return if (i in 0 until envLen.coerceAtMost(env.size)) env[i] else 0f
+    /** Segundo da fala que está saindo agora; -1 = nada tocando. */
+    private fun playhead(): Float {
+        val t = track ?: return -1f
+        if (!neuralPlaying) return -1f
+        return runCatching { t.playbackHeadPosition }.getOrDefault(0) / trackRate.toFloat()
+    }
+
+    /** Boca agora: [out] = abertura (0..1) e formato (-1 "u/o" .. 0 "a" .. 1 "i/e"). Sem som, fica fechada. */
+    fun mouth(out: FloatArray) {
+        val at = playhead()
+        if (at < 0f) { out[0] = 0f; out[1] = 0f } else mouthTrack.at(at, out)
+    }
+
+    /** Quantos segundos de fala ainda faltam (grande quando ainda vem mais texto; 0 = não está falando). */
+    fun speechLeft(): Float {
+        val at = playhead()
+        if (at < 0f) return 0f
+        val more = playing?.isClosedForReceive == false
+        return (mouthTrack.seconds - at).coerceAtLeast(0f) + if (more) 10f else 0f
     }
 
     /** Fala um texto inteiro de uma vez (ex.: a apresentação). */
@@ -306,6 +313,9 @@ class HyokaVoice(
         }
     }
 
+    fun isLineReady(text: String): Boolean = lineCache.containsKey(text)
+    fun isLineBusy(text: String): Boolean = lineBusy.contains(text)
+
     /** Toca uma fala curta já pronta, sem espera; se ainda não estiver pronta, fala do jeito normal. */
     fun speakLine(text: String) {
         val chunks = lineCache[text]
@@ -330,7 +340,7 @@ class HyokaVoice(
         track?.let { t -> runCatching { t.pause(); t.flush(); t.stop() }; runCatching { t.release() } }
         track = null
         neuralPlaying = false
-        envLen = 0
+        mouthTrack.clear()
         tts?.stop()
         pendingAndroid.set(0)
         androidSpeaking = false
@@ -498,8 +508,9 @@ class HyokaVoice(
                     rate = r
                     t = newTrack(rate)
                     track = t
-                    envHop = (rate / 30).coerceAtLeast(1)
-                    envelope = FloatArray(0); envLen = 0
+                    trackRate = rate
+                    mouthTrack.clear()
+                    playing = queue
                     t.play()
                     neuralPlaying = true
                     onSpeaking(true)
@@ -511,7 +522,7 @@ class HyokaVoice(
                     }
                 }
                 val chunk = if (r == rate) samples else resample(samples, r, rate)
-                appendEnvelope(chunk)
+                mouthTrack.append(chunk, rate)
                 var off = 0
                 while (off < chunk.size && isActive) {
                     val n = t.write(chunk, off, chunk.size - off, AudioTrack.WRITE_BLOCKING)
@@ -525,6 +536,7 @@ class HyokaVoice(
             if (isActive && rest.isNotEmpty()) scope.launch(Dispatchers.Main) { speakAndroid(rest) }
         } finally {
             neuralPlaying = false
+            if (playing === queue) playing = null
             if (track === t) track = null
             t?.let { runCatching { it.stop() }; runCatching { it.release() } }
             onSpeaking(false)
@@ -551,23 +563,6 @@ class HyokaVoice(
             .setBufferSizeInBytes(maxOf(min, rate / 5 * 4))
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
-    }
-
-    private fun appendEnvelope(samples: FloatArray) {
-        val hop = envHop
-        val frames = (samples.size + hop - 1) / hop
-        var env = envelope
-        if (env.size < envLen + frames) env = env.copyOf((envLen + frames) * 2)
-        for (f in 0 until frames) {
-            var sum = 0.0
-            val a = f * hop; val b = minOf(samples.size, a + hop)
-            for (i in a until b) sum += samples[i] * samples[i]
-            val rms = sqrt(sum / maxOf(1, b - a)).toFloat()
-            //boca mais sensível: abre bem nas sílabas e fecha nas pausas
-            env[envLen + f] = ((rms - 0.010f) * 10f).coerceIn(0f, 1f)
-        }
-        envelope = env
-        envLen += frames
     }
 
     // ------------------- voz do Android -------------------

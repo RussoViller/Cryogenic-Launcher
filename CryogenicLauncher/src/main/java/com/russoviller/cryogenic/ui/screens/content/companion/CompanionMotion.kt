@@ -65,9 +65,10 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     class Scene {
         /** velocidade do giro com o dedo (graus/s): a cabeça e o tronco ficam um pouco para trás */
         var yawVel = 0f
-        /** quanto o corpo girou neste quadro (graus) e o eixo do giro (x = 0) */
+        /** quanto o corpo girou neste quadro (graus) e o eixo do giro */
         var yawStep = 0f
         var yawZ = 0f
+        var yawX = 0f
         /** 1 = de pé; menor = mais quietinha (sentada) */
         var life = 1f
         var onSofa = false
@@ -409,7 +410,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         val first = !simReady
         if (first) { simReady = true }
         updateCapsules()
-        if (!first && sc.yawStep != 0f) for (ch in chains) if (ch.kind.spin > 0f) turn(ch, sc.yawStep * DEG * ch.kind.spin, sc.yawZ)
+        if (!first && sc.yawStep != 0f) for (ch in chains) if (ch.kind.spin > 0f) turn(ch, sc.yawStep * DEG * ch.kind.spin, sc.yawX, sc.yawZ)
         updateHands()
         val steps = if (first) 1 else max(1, ceil(dt * 140f).toInt())
         val h = dt / steps
@@ -428,9 +429,9 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     }
 
     /** leva a cadeia junto com o giro do corpo (só o que sobra vira inércia) */
-    private fun turn(ch: Chain, a: Float, z0: Float) {
+    private fun turn(ch: Chain, a: Float, x0: Float, z0: Float) {
         val c = cos(a); val s = sin(a)
-        fun pt(p: FloatArray, o: Int) { val x = p[o]; val z = p[o + 2] - z0; p[o] = c * x + s * z; p[o + 2] = -s * x + c * z + z0 }
+        fun pt(p: FloatArray, o: Int) { val x = p[o] - x0; val z = p[o + 2] - z0; p[o] = c * x + s * z + x0; p[o + 2] = -s * x + c * z + z0 }
         fun vec(p: FloatArray, o: Int) { val x = p[o]; val z = p[o + 2]; p[o] = c * x + s * z; p[o + 2] = -s * x + c * z }
         for (k in 0 until ch.n) { pt(ch.x, k * 3); pt(ch.goalPrev, k * 3); vec(ch.v, k * 3) }
         pt(ch.parentPrevP, 0)
@@ -472,7 +473,9 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             val lh = lat(h[j * 3], h[j * 3 + 2]); if (lh < 0.07f) continue
             val wz = 1f - ((abs(dep(h[j * 3], h[j * 3 + 2]) - dz) - ch.handDepth) / 0.05f).coerceIn(0f, 1f); if (wz <= 0f) continue
             val over = lp + (lx - lp) * u.coerceIn(0f, 1.2f) - (lh - HAND_GAP)
-            if (over > 0f) need = max(need, over / u.coerceIn(0.45f, 1f) * wy * wz)
+            //mão bem pra dentro (na cintura, por exemplo): a fita passa por fora dela, não é puxada pro corpo
+            val deep = 1f - ((over - 0.055f) / 0.045f).coerceIn(0f, 1f)
+            if (over > 0f) need = max(need, over / u.coerceIn(0.45f, 1f) * wy * wz * deep)
         }
         return min(need, 0.12f)
     }
@@ -488,9 +491,9 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     }
 
     /** o que sobrar (a fita ainda vindo com embalo) sai pela posição, sem virar impulso */
-    private fun handPush(ch: Chain, o: Int) {
+    private fun handPush(ch: Chain, o: Int, h: Float) {
         val need = handOver(ch, ch.x[o], ch.x[o + 1], ch.x[o + 2]); if (need <= 0f) return
-        val sg = if (ch.right) -1f else 1f; val m = need * 0.16f * sg
+        val sg = if (ch.right) -1f else 1f; val m = min(need * 0.16f, h * 0.55f) * sg
         ch.x[o] -= lateral[0] * m; ch.x[o + 2] -= lateral[2] * m
         val out = (ch.v[o] * lateral[0] + ch.v[o + 2] * lateral[2]) * sg
         if (out > 0f) { ch.v[o] -= lateral[0] * out * sg * 0.3f; ch.v[o + 2] -= lateral[2] * out * sg * 0.3f }
@@ -568,7 +571,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
                     val into = ch.v[o] * dx + ch.v[o + 1] * dy + ch.v[o + 2] * dz
                     if (into < 0f) { ch.v[o] -= dx * into; ch.v[o + 1] -= dy * into; ch.v[o + 2] -= dz * into }
                 }
-                if (ch.hand && !sc.onSofa) handPush(ch, o)
+                if (ch.hand && !sc.onSofa) handPush(ch, o, h)
                 if (k.sofa && sc.onSofa && sofa(ch.x, o)) for (c in 0..2) ch.v[o + c] *= 0.8f
                 limitLen(ch.x, o, L)
                 //limite do balanço em volta do repouso

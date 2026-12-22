@@ -179,6 +179,63 @@ fun CompanionScreen() {
     AssistantBrain.downloadOffer?.let { offer -> DownloadDialog(offer) }
     if (AssistantBrain.voiceTip && AssistantBrain.downloadOffer == null) VoiceTipDialog(onOpenSettings = { showSettings = true })
     if (showSettings) AiSettingsDialog(onDismiss = { showSettings = false })
+    //ela confirmou: a instalação padrão de modpack do Launcher, com a mesma janela de progresso
+    AssistantBrain.installOrder?.let { order ->
+        com.russoviller.cryogenic.ui.screens.content.download.CompanionModpackInstall(
+            version = order.version,
+            onResult = { AssistantBrain.installFinished(it) }
+        )
+    }
+}
+
+/** Liga as ordens do assistente à cena 3D e desenha o botão que ela traz. */
+private class CompanionActor(private val context: android.content.Context, private val r: CompanionRenderer) : com.russoviller.cryogenic.assistant.StageActor {
+    override var onCue: ((String) -> Unit)? = null
+    init {
+        r.errand.onAway = { onCue?.invoke("away") }
+        r.errand.onReady = { onCue?.invoke("ready") }
+        r.errand.onTap = { confirm -> onCue?.invoke(if (confirm) "confirm" else "tap") }
+        r.errand.onRest = { onCue?.invoke("rest") }
+        r.errand.onEnd = { onCue?.invoke("end") }
+    }
+    override val standing: Boolean get() = r.standing
+    override fun begin() = r.startErrand()
+    override fun comeBack(withButton: Boolean) = r.errand.comeBack(withButton)
+    override fun press() = r.errand.press()
+    override fun confirm() = r.errand.confirm()
+    override fun finish() = r.errand.finish()
+    override fun celebrate() = r.celebrate()
+    override fun label(small: String?, big: String, next: Boolean) = r.propLabel(buttonLabel(small, big), next)
+
+    /** O rosto do botão: o degradê do tema, o raio da aba Otimização e o texto. */
+    private fun buttonLabel(small: String?, big: String): android.graphics.Bitmap {
+        val w = 736; val h = 256
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val light = lerp(CryoGlassColors.Ice, Color.White, 0.45f).toArgb(); val dark = CryoGlassColors.Ice.toArgb(); val ink = CryoGlassColors.Deep.toArgb()
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.shader = android.graphics.LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), light, dark, android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+        //brilho de vidro na metade de cima
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h * 0.55f, 0x66FFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP)
+        c.drawRoundRect(26f, 16f, w - 26f, h * 0.55f, 62f, 62f, p)
+        p.shader = null
+        val icon = 92
+        androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_bolt)?.mutate()?.let { d ->
+            d.setTint(ink); d.setBounds(66, (h - icon) / 2, 66 + icon, (h + icon) / 2); d.draw(c)
+        }
+        fun text(s: String, y: Float, size: Float, face: android.graphics.Typeface) {
+            p.color = ink; p.typeface = face; p.textAlign = android.graphics.Paint.Align.CENTER; p.textSize = size
+            val room = w - 66f - icon - 26f - 66f
+            val real = p.measureText(s); if (real > room) p.textSize = size * room / real
+            val m = p.fontMetrics
+            c.drawText(s, 66f + icon + 14f + room / 2f, y - (m.ascent + m.descent) / 2f, p)
+        }
+        val bold = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+        if (small == null) text(big, h / 2f, 88f, bold)
+        else { text(small, h * 0.33f, 42f, bold); text(big, h * 0.63f, 82f, bold) }
+        return bmp
+    }
 }
 
 /** Fade preto ao entrar e sair da sala (quem anima é a tela principal, que continua viva na saída). */
@@ -247,7 +304,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
         while (true) {
             kotlinx.coroutines.delay(1000)
             val last = AssistantBrain.lastActivity
-            if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip) continue
+            if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip || AssistantBrain.installOrder != null) continue
             if (System.currentTimeMillis() - last < gap) continue
             AssistantBrain.idleRemark()
             AssistantBrain.lastActivity = System.currentTimeMillis()
@@ -298,7 +355,9 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                                 AssistantBrain.onPointAt = { d -> r.pointIn(d) }
                                 AssistantBrain.onHeartAt = { d -> r.heartIn(d) }
                                 AssistantBrain.onReaction = { n -> r.react(n) }
-                                r.mouthLevel = { AssistantBrain.voiceLevel() }
+                                r.mouthShape = { AssistantBrain.voiceMouth(it) }
+                                r.speechLeft = { AssistantBrain.speechLeft() }
+                                AssistantBrain.actor = CompanionActor(ctx, r)
                                 r.attach(this)
                             }
                         } catch (t: Throwable) {

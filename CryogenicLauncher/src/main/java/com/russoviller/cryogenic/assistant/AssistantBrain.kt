@@ -201,12 +201,24 @@ object AssistantBrain {
         lastError = null
         touch()
         messages += AiMessage(AiMessage.Role.USER, msg)
+        //pedido que ela cumpre com as próprias mãos: instalar o ZALITH OPTIMIZED
+        val order = AssistantIntent.installZalith(msg) ?: zalithAnswer(msg)
+        askedZalith = false
+        if (order != null) { runZalith(order); return }
         busy = true
         streaming = ""
         job = scope.launch {
             try {
+                val guide = LauncherGuide.context(msg, HyokaVoice.isPortuguese(app))
                 val provider = choose()
                 if (provider == null) {
+                    //sem IA, mas é sobre o launcher: ela sabe de cor
+                    LauncherGuide.answer(msg, HyokaVoice.isPortuguese(app))?.let { known ->
+                        streaming = null
+                        messages += AiMessage(AiMessage.Role.ASSISTANT, known)
+                        if (voiceOn) voice.speak(known)
+                        return@launch
+                    }
                     offerDownloadIfPossible()
                     val reply = if (HyokaVoice.isPortuguese(app)) "Ainda não tenho uma IA pronta para responder. ${status}."
                         else "I don't have an AI ready to answer yet. ${status}."
@@ -215,8 +227,8 @@ object AssistantBrain {
                 }
                 val pt = HyokaVoice.isPortuguese(app)
                 //pergunta de jogo: busca rapidinho na Minecraft Wiki para não inventar
-                val wiki = if (AssistantKnowledge.wantsWiki(msg)) AssistantKnowledge.wikiContext(msg, pt) else null
-                val system = AssistantPersona.systemPrompt(name, pt) + (wiki?.let {
+                val wiki = if (guide == null && AssistantKnowledge.wantsWiki(msg)) AssistantKnowledge.wikiContext(msg, pt) else null
+                val system = AssistantPersona.systemPrompt(name, pt) + (guide?.let { "\n\n$it" } ?: "") + (wiki?.let {
                     if (pt) "\n\nTRECHO DA MINECRAFT WIKI SOBRE A PERGUNTA (fonte confiável, use se for relevante):\n$it"
                     else "\n\nMINECRAFT WIKI EXCERPT ABOUT THE QUESTION (reliable, use it if relevant):\n$it"
                 } ?: "")
@@ -238,6 +250,84 @@ object AssistantBrain {
                 //resposta acabou (ou deu erro): a voz fala o que já recebeu e termina
                 if (voiceOn) voice.finishStream()
             }
+        }
+    }
+
+    // ------------------- "instala pra mim" -------------------
+    /** O palco 3D da sala (a tela liga); null = sem 3D, ela só fala e instala. */
+    @Volatile var actor: StageActor? = null
+    /** Instalação confirmada por ela: a tela abre a instalação padrão de modpack do Launcher. */
+    var installOrder by mutableStateOf<InstallOrder?>(null); private set
+    private var errand: ZalithErrand? = null
+    private var askedZalith = false
+
+    /** Ela perguntou "em qual versão?" e a pessoa respondeu. */
+    private fun zalithAnswer(msg: String): AssistantIntent.InstallZalith? {
+        if (!askedZalith) return null
+        val v = AssistantIntent.version(msg); val latest = AssistantIntent.wantsLatest(msg)
+        return if (v != null || latest) AssistantIntent.InstallZalith(v, latest) else null
+    }
+
+    private fun runZalith(order: AssistantIntent.InstallZalith) {
+        val pt = HyokaVoice.isPortuguese(app)
+        busy = true
+        job = scope.launch {
+            try {
+                if (order.version == null && !order.latest) {
+                    //não disse a versão: mostra as que existem e espera a resposta
+                    val games = kotlinx.coroutines.withTimeoutOrNull(9_000) { runCatching { ZalithFinder.games() }.getOrNull() }.orEmpty()
+                    askedZalith = true
+                    val list = games.take(5).joinToString(", ")
+                    sayLine(if (pt) "Claro que eu instalo! Mas em qual versão do Minecraft?" + (if (list.isEmpty()) "" else " Tem na $list.") + " Se quiser, é só falar: a mais nova."
+                        else "Of course I'll install it! But on which Minecraft version?" + (if (list.isEmpty()) "" else " There's $list.") + " Or just say: the latest.")
+                    return@launch
+                }
+                val e = ZalithErrand(pt, { actor }, { line, started -> sayLine(line, started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }).also { errand = it }
+                e.run(this, order)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Logger.warning(TAG, "Errand failed", e)
+                lastError = e.message ?: e.javaClass.simpleName
+            } finally {
+                busy = false
+                touch()
+            }
+        }
+    }
+
+    /** Escreve no chat, fala e só volta quando a fala termina (sem voz, espera o tempo de ler). */
+    private suspend fun sayLine(text: String, onStart: () -> Unit = {}) {
+        messages += AiMessage(AiMessage.Role.ASSISTANT, text)
+        lastActivity = System.currentTimeMillis()
+        if (!voiceOn || !voice.hasVoice()) { onStart(); delay(700L + text.length * 45L); return }
+        //a voz desta linha pode ainda estar sendo gerada: espera ficar pronta em vez de gerar de novo
+        var w = 0L
+        while (!voice.isLineReady(text) && voice.isLineBusy(text) && w < 9_000L) { delay(60); w += 60 }
+        voice.speakLine(text)
+        w = 0L
+        while (!speaking && w < 6_000L) { delay(40); w += 40 }
+        onStart()
+        val limit = 3_000L + text.length * 130L
+        w = 0L
+        while (speaking && w < limit) { delay(40); w += 40 }
+        lastActivity = System.currentTimeMillis()
+    }
+
+    /** A tela avisa como a instalação terminou. */
+    fun installFinished(result: String) {
+        installOrder = null
+        val e = errand ?: return
+        errand = null
+        val r = when (result) { "done" -> ZalithErrand.Result.DONE; "failed" -> ZalithErrand.Result.FAILED; else -> ZalithErrand.Result.CANCELLED }
+        job = scope.launch {
+            busy = true
+            try {
+                actor?.finish()
+                delay(500)
+                if (r == ZalithErrand.Result.DONE) actor?.celebrate()
+                sayLine(e.ending(r))
+            } finally { busy = false }
         }
     }
 
@@ -460,7 +550,7 @@ object AssistantBrain {
             //"...pra te ajudar" / "...todinha sua": fecha a mão e aponta pra pessoa bem nessa hora
             val at = POINT_WORDS.map { lower.indexOf(it) }.filter { it >= 0 }.minOrNull()
             if (at != null && total > 0f) {
-                val delaySec = (total * at / hello.length.coerceAtLeast(1) - 0.35f).coerceAtLeast(0f)
+                val delaySec = (total * at / hello.length.coerceAtLeast(1) - 0.55f).coerceAtLeast(0f)
                 onPointAt?.invoke(delaySec)
             }
         }
@@ -512,8 +602,10 @@ object AssistantBrain {
 
     fun warmUpVoice() { if (initialized && voiceOn) voice.warmUp() }
 
-    /** Abertura da boca da voz que está tocando (0..1); -1 = desconhecida (voz do Android). */
-    fun voiceLevel(): Float = if (initialized) voice.level() else 0f
+    /** Boca da voz que está tocando: abertura (0..1) e formato (-1 "u/o" .. 1 "i/e"). */
+    fun voiceMouth(out: FloatArray) { if (initialized) voice.mouth(out) else out.fill(0f) }
+    /** Segundos de fala que ainda faltam: ela só começa um gesto novo se der tempo de terminar. */
+    fun speechLeft(): Float = if (initialized) voice.speechLeft() else 0f
 
     fun deleteVoice() { voice.release(); HyokaVoice.delete(app); voiceInstalled = false }
 
@@ -527,6 +619,7 @@ object AssistantBrain {
         stop()
         //próxima visita: outra apresentação
         greetingText = null
+        askedZalith = false; installOrder = null; errand = null; actor = null
         lastActivity = 0L
         //sair da sala zera a conversa: na próxima visita o chat começa limpo
         messages.clear()

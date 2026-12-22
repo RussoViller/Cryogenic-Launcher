@@ -392,6 +392,75 @@ fun DownloadModPackScreen(
     }
 }
 
+/**
+ * Instalação de modpack pedida para a Hyoka: a mesma janela de progresso, os mesmos avisos e o mesmo instalador da tela
+ * de ModPack. Ela já confirmou por quem pediu, então só aparecem as perguntas que são mesmo da pessoa: usar dados
+ * móveis, permitir notificações e, se já existir uma versão com o mesmo nome, escolher outro.
+ * [onResult]: "done", "failed" ou "cancelled".
+ */
+@Composable
+internal fun CompanionModpackInstall(version: PlatformVersion, onResult: (String) -> Unit) {
+    val viewModel: ModPackViewModel = viewModel(key = "hyoka-modpack") { ModPackViewModel() }
+    val context = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    var started by remember(version) { mutableStateOf(false) }
+    val install: (PlatformVersion, String?) -> Unit = { v, icon ->
+        started = true
+        viewModel.install(context, v, icon, onStart = { view.keepScreenOn = true }, onStop = { view.keepScreenOn = false })
+    }
+    LaunchedEffect(version) {
+        if (NotificationManager.checkNotificationEnabled(context)) install(version, null)
+        else viewModel.installOperation = ModPackInstallOperation.WarningForNotification(version, null)
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { view.keepScreenOn = false } }
+
+    var ended by remember(version) { mutableStateOf<String?>(null) }
+    ModPackInstallOperation(
+        operation = viewModel.installOperation,
+        updateOperation = { next ->
+            when (next) {
+                //depois da permissão de notificação ela instala direto
+                is ModPackInstallOperation.Warning -> install(next.version, next.iconUrl)
+                is ModPackInstallOperation.None -> {
+                    val was = viewModel.installOperation
+                    viewModel.installOperation = next
+                    ended = when (was) {
+                        is ModPackInstallOperation.Success -> "done"
+                        is ModPackInstallOperation.Error -> "failed"
+                        else -> "cancelled"
+                    }
+                }
+                else -> viewModel.installOperation = next
+            }
+        },
+        installer = viewModel.installer,
+        onInstall = { v, icon -> install(v, icon) },
+        onCancel = { viewModel.cancel(); view.keepScreenOn = false }
+    )
+    //cancelado por dentro (ex.: não quis usar dados móveis): o instalador volta para "nada" sozinho
+    LaunchedEffect(viewModel.installOperation) {
+        if (started && viewModel.installOperation is ModPackInstallOperation.None && ended == null) ended = "cancelled"
+    }
+    LaunchedEffect(ended) { ended?.let(onResult) }
+
+    //nome da versão: o próprio nome do modpack; se já existir, a pessoa escolhe
+    val waiting = viewModel.versionNameOperation
+    if (waiting is VersionNameOperation.Waiting) {
+        val name = waiting.info.name
+        val free = isVersionNameInvalid(name) == null && !VersionsManager.isVersionExists(name, true)
+        if (free) LaunchedEffect(waiting) { viewModel.confirmVersionName(name) }
+        else VersionNameOperation(
+            operation = waiting,
+            onConfirmVersionName = { viewModel.confirmVersionName(it) },
+            onCancel = { viewModel.cancel() }
+        )
+    }
+    ModpackConfirmUseMobileDataOperation(
+        operation = viewModel.confirmMobileDataOperation,
+        onConfirmUse = { viewModel.confirmUseMobileData(it) }
+    )
+}
+
 @Composable
 private fun ModPackInstallOperation(
     operation: ModPackInstallOperation,
