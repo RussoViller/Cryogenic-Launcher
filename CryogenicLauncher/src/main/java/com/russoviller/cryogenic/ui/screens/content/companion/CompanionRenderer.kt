@@ -695,7 +695,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             val u = ((t - phaseStart) - 1.55f) / 0.9f
             if (u in 0f..1f) { voiceMouth[0] = max(voiceMouth[0], 0.6f * sin(u * PI.toFloat())); voiceMouth[1] = 0.25f }
         }
-        val shut = t in eyesShutFrom..eyesShutUntil ||
+        val shut = t in eyesShutFrom..eyesShutUntil || errand.eyesClosed ||
             (phase == Phase.STAND && t - phaseStart in SHAKE_FROM..SHAKE_TO)
         val glad = t in happyFrom..happyUntil || errand.glad
         if (!faceTried && face.ready) {
@@ -744,6 +744,13 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         if (phase != Phase.LIVE || errand.active || !prop.ready || !CompanionErrand.CLIPS.all { anims.containsKey(it) }) return false
         yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f
         errandClip = ""; errand.start(yaw)
+        return true
+    }
+    /** Abre a palma da mão com o botão Jogar (só se ela já estiver de pé e à toa). */
+    fun startOffer(): Boolean {
+        if (phase != Phase.LIVE || errand.active || !prop.ready || !CompanionErrand.PLAY_CLIPS.all { anims.containsKey(it) }) return false
+        yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f
+        errandClip = ""; errand.offer(yaw)
         return true
     }
     val standing: Boolean get() = phase == Phase.LIVE && !errand.active

@@ -66,9 +66,7 @@ import com.russoviller.cryogenic.game.download.modpack.install.ModPackInfo
 import com.russoviller.cryogenic.game.download.modpack.install.ModPackInstaller
 import com.russoviller.cryogenic.game.version.download.DownloadFailedException
 import com.russoviller.cryogenic.game.version.installed.VersionsManager
-import com.russoviller.cryogenic.notification.NotificationManager
 import com.russoviller.cryogenic.ui.components.MarqueeText
-import com.russoviller.cryogenic.ui.components.NotificationCheck
 import com.russoviller.cryogenic.ui.components.SimpleAlertDialog
 import com.russoviller.cryogenic.ui.components.SimpleEditDialog
 import com.russoviller.cryogenic.ui.components.fadeEdge
@@ -108,8 +106,6 @@ private sealed interface ModPackInstallOperation {
     data class Warning(val version: PlatformVersion, val iconUrl: String?) : ModPackInstallOperation
     /** 开始安装 */
     data object Install : ModPackInstallOperation
-    /** 警告通知权限，可以无视，并直接开始安装 */
-    data class WarningForNotification(val version: PlatformVersion, val iconUrl: String?) : ModPackInstallOperation
     /** 整合包安装出现异常 */
     data class Error(val th: Throwable) : ModPackInstallOperation
     /** 整合包已成功安装 */
@@ -171,6 +167,8 @@ private class ModPackViewModel: ViewModel() {
      * 整合包安装器
      */
     var installer by mutableStateOf<ModPackInstaller?>(null)
+    /** nome da última versão que terminou de instalar */
+    @Volatile var installedName: String? = null
 
     fun install(
         context: Context,
@@ -191,6 +189,7 @@ private class ModPackViewModel: ViewModel() {
             it.installModPack(
                 onInstalled = { version ->
                     installer = null
+                    installedName = version
                     VersionsManager.refresh("[Modpack] ModPackInstaller.onInstalled", version)
                     installOperation = ModPackInstallOperation.Success
                     onStop()
@@ -344,12 +343,7 @@ fun DownloadModPackScreen(
                                 //不是待安装状态，拒绝此次安装
                                 return@DownloadAssetsScreen
                             }
-                            viewModel.installOperation = if (!NotificationManager.checkNotificationEnabled(context)) {
-                                //警告通知权限
-                                ModPackInstallOperation.WarningForNotification(version, iconUrl)
-                            } else {
-                                ModPackInstallOperation.Warning(version, iconUrl)
-                            }
+                            viewModel.installOperation = ModPackInstallOperation.Warning(version, iconUrl)
                         }
                     )
                 }
@@ -395,11 +389,11 @@ fun DownloadModPackScreen(
 /**
  * Instalação de modpack pedida para a Hyoka: a mesma janela de progresso, os mesmos avisos e o mesmo instalador da tela
  * de ModPack. Ela já confirmou por quem pediu, então só aparecem as perguntas que são mesmo da pessoa: usar dados
- * móveis, permitir notificações e, se já existir uma versão com o mesmo nome, escolher outro.
- * [onResult]: "done", "failed" ou "cancelled".
+ * móveis e, se já existir uma versão com o mesmo nome, escolher outro.
+ * [onResult]: "done", "failed" ou "cancelled", e o nome da versão instalada.
  */
 @Composable
-internal fun CompanionModpackInstall(version: PlatformVersion, icon: String?, onResult: (String) -> Unit) {
+internal fun CompanionModpackInstall(version: PlatformVersion, icon: String?, onResult: (String, String?) -> Unit) {
     val viewModel: ModPackViewModel = viewModel(key = "hyoka-modpack") { ModPackViewModel() }
     val context = LocalContext.current
     val view = androidx.compose.ui.platform.LocalView.current
@@ -408,10 +402,7 @@ internal fun CompanionModpackInstall(version: PlatformVersion, icon: String?, on
         started = true
         viewModel.install(context, v, iconUrl)
     }
-    LaunchedEffect(version) {
-        if (NotificationManager.checkNotificationEnabled(context)) install(version, icon)
-        else viewModel.installOperation = ModPackInstallOperation.WarningForNotification(version, icon)
-    }
+    LaunchedEffect(version) { install(version, icon) }
     //tela ligada enquanto instala. Tem que ser por aqui: o instalador avisa o fim de uma thread de segundo plano, e mexer
     //na View de fora da thread principal derruba o app
     val installing = viewModel.installOperation is ModPackInstallOperation.Install
@@ -425,8 +416,6 @@ internal fun CompanionModpackInstall(version: PlatformVersion, icon: String?, on
         operation = viewModel.installOperation,
         updateOperation = { next ->
             when (next) {
-                //depois da permissão de notificação ela instala direto
-                is ModPackInstallOperation.Warning -> install(next.version, next.iconUrl)
                 is ModPackInstallOperation.None -> {
                     val was = viewModel.installOperation
                     viewModel.installOperation = next
@@ -447,7 +436,7 @@ internal fun CompanionModpackInstall(version: PlatformVersion, icon: String?, on
     LaunchedEffect(viewModel.installOperation) {
         if (started && viewModel.installOperation is ModPackInstallOperation.None && ended == null) ended = "cancelled"
     }
-    LaunchedEffect(ended) { ended?.let(onResult) }
+    LaunchedEffect(ended) { ended?.let { onResult(it, viewModel.installedName) } }
 
     //nome da versão: o próprio nome do modpack; se já existir, a pessoa escolhe
     val waiting = viewModel.versionNameOperation
@@ -477,22 +466,6 @@ private fun ModPackInstallOperation(
 ) {
     when (operation) {
         is ModPackInstallOperation.None -> {}
-        is ModPackInstallOperation.WarningForNotification -> {
-            NotificationCheck(
-                text = stringResource(R.string.notification_data_jvm_service_message),
-                onGranted = {
-                    //权限被授予，开始安装
-                    updateOperation(ModPackInstallOperation.Warning(operation.version, operation.iconUrl))
-                },
-                onIgnore = {
-                    //用户不想授权，但是支持继续进行安装
-                    updateOperation(ModPackInstallOperation.Warning(operation.version, operation.iconUrl))
-                },
-                onDismiss = {
-                    updateOperation(ModPackInstallOperation.None)
-                }
-            )
-        }
         is ModPackInstallOperation.Warning -> {
             //警告整合包的兼容性（免责声明）
             SimpleAlertDialog(

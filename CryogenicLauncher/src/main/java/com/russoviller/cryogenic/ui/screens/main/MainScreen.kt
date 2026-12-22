@@ -1183,7 +1183,9 @@ private fun NavigationUI(
                     )
                 }
                 entry<NormalNavKey.Assistant> {
-                    com.russoviller.cryogenic.ui.screens.content.companion.CompanionScreen()
+                    com.russoviller.cryogenic.ui.screens.content.companion.CompanionScreen(
+                        onPlay = { version -> eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(version)) }
+                    )
                 }
                 entry<NormalNavKey.Multiplayer> {
                     com.russoviller.cryogenic.ui.screens.content.MultiplayerScreen(

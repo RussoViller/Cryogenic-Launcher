@@ -206,7 +206,9 @@ internal class CompanionButton(private val context: Context) {
             look.setParameter("wave", if (u < 0f) -1f else 0.001f + REACH * (1f - (1f - (u / CompanionErrand.WAVE_TIME).coerceIn(0f, 1f)).pow(2.2f)))
             look.setParameter("glow", prop.glow); look.setParameter("busy", busy); look.setParameter("gone", prop.gone)
             around.setParameter("power", (power * (1f + 0.14f * sin(clock * 2.1f)) + 0.5f * prop.glow) * (1f - prop.gone))
-            around.setParameter("wave", if (u < 0f) -1f else (u / 0.6f).coerceIn(0.001f, 1f))
+            //o anel de luz: no clique e quando ele surge da palma da mão
+            val ring = if (u >= 0f) u else prop.born
+            around.setParameter("wave", if (ring < 0f) -1f else (ring / 0.6f).coerceIn(0.001f, 1f))
         }
         if (show != shown) {
             if (show) { scene.addEntity(haloEntity); scene.addEntity(bodyEntity) } else { scene.remove(haloEntity); scene.remove(bodyEntity) }

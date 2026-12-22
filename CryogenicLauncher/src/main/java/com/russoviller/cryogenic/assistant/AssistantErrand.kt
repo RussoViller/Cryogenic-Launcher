@@ -28,7 +28,13 @@ interface StageActor {
     fun celebrate()
     /** Texto do botão; [next] = troca no próximo clique, quando ele dá a volta. */
     fun label(small: String?, big: String, next: Boolean)
-    /** Avisos da cena: "away", "ready", "tap", "confirm", "rest", "end". */
+    /** Abre a palma da mão, com o botão Jogar surgindo dela. */
+    fun offer(): Boolean
+    /** Toca no botão da palma e se despede ([kiss] = com um beijinho antes do tchau). */
+    fun tapOffer(kiss: Boolean)
+    /** Texto do botão Jogar. */
+    fun playLabel(text: String, next: Boolean)
+    /** Avisos da cena: "away", "ready", "tap", "confirm", "rest", "offer", "bye", "end". */
     var onCue: ((String) -> Unit)?
 }
 

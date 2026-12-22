@@ -101,7 +101,10 @@ private const val ROOM_VOLUME = 0f
  * Sala da Hyoka: a personagem em 3D (à esquerda) e o chat com a IA (à direita).
  */
 @Composable
-fun CompanionScreen() {
+fun CompanionScreen(
+    /** abre o jogo, igual ao botão Jogar da tela inicial */
+    onPlay: (com.russoviller.cryogenic.game.version.installed.Version) -> Unit
+) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         AssistantBrain.init(context); AssistantBrain.warmUpVoice(); AssistantBrain.prepareGreeting()
@@ -178,12 +181,14 @@ fun CompanionScreen() {
     AssistantBrain.downloadOffer?.let { offer -> DownloadDialog(offer) }
     if (AssistantBrain.voiceTip && AssistantBrain.downloadOffer == null) VoiceTipDialog(onOpenSettings = { showSettings = true })
     if (showSettings) AiSettingsDialog(onDismiss = { showSettings = false })
+    //ela apertou Jogar (e já se despediu)
+    AssistantBrain.playOrder?.let { version -> LaunchedEffect(version) { onPlay(version); AssistantBrain.playSent() } }
     //ela confirmou: a instalação padrão de modpack do Launcher, com a mesma janela de progresso
     AssistantBrain.installOrder?.let { order ->
         com.russoviller.cryogenic.ui.screens.content.download.CompanionModpackInstall(
             version = order.version,
             icon = order.icon,
-            onResult = { AssistantBrain.installFinished(it) }
+            onResult = { result, name -> AssistantBrain.installFinished(result, name) }
         )
     }
 }
@@ -197,6 +202,8 @@ private class CompanionActor(private val context: android.content.Context, priva
         r.errand.onTap = { confirm -> onCue?.invoke(if (confirm) "confirm" else "tap") }
         r.errand.onRest = { onCue?.invoke("rest") }
         r.errand.onEnd = { onCue?.invoke("end") }
+        r.errand.onOffer = { onCue?.invoke("offer") }
+        r.errand.onBye = { onCue?.invoke("bye") }
     }
     override val standing: Boolean get() = r.standing
     override fun begin() = r.startErrand()
@@ -206,10 +213,13 @@ private class CompanionActor(private val context: android.content.Context, priva
     override fun finish() = r.errand.finish()
     override fun celebrate() = r.celebrate()
     override fun label(small: String?, big: String, next: Boolean) = r.propLabel(buttonLabel(small, big), next)
+    override fun offer() = r.startOffer()
+    override fun tapOffer(kiss: Boolean) = r.errand.tapOffer(kiss)
+    override fun playLabel(text: String, next: Boolean) = r.propLabel(buttonLabel(null, text, R.drawable.ic_play_arrow_filled, 124f), next)
 
     /** O texto do botão: só a tinta (o raio da aba Otimização e as letras); quem dá cor e brilho é o [CompanionButton]. */
-    private fun buttonLabel(small: String?, big: String): android.graphics.Bitmap {
-        val w = 736; val h = 256; val side = 62f; val icon = 84; val gap = 16f
+    private fun buttonLabel(small: String?, big: String, glyph: Int = R.drawable.ic_bolt, alone: Float = 88f): android.graphics.Bitmap {
+        val w = 736; val h = 256; val side = 62f; val icon = if (alone > 100f) 128 else 84; val gap = if (alone > 100f) 8f else 16f
         val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
         val c = android.graphics.Canvas(bmp)
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.SUBPIXEL_TEXT_FLAG)
@@ -227,9 +237,9 @@ private class CompanionActor(private val context: android.content.Context, priva
         }
         p.color = white; p.textAlign = android.graphics.Paint.Align.CENTER
         //o raio e o texto ficam centralizados juntos
-        val wide = maxOf(fit(big, if (small == null) 88f else 82f), if (small != null) fit(small, 42f) else 0f)
+        val wide = maxOf(fit(big, if (small == null) alone else 82f), if (small != null) fit(small, 42f) else 0f)
         val from = (w - (icon + gap + wide)) / 2f
-        androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_bolt)?.mutate()?.let { d ->
+        androidx.core.content.ContextCompat.getDrawable(context, glyph)?.mutate()?.let { d ->
             d.setTint(white); d.setBounds(from.toInt(), (h - icon) / 2, from.toInt() + icon, (h + icon) / 2); d.draw(c)
         }
         fun text(s: String, y: Float, size: Float) {
@@ -237,7 +247,7 @@ private class CompanionActor(private val context: android.content.Context, priva
             val m = p.fontMetrics
             c.drawText(s, from + icon + gap + wide / 2f, y - (m.ascent + m.descent) / 2f, p)
         }
-        if (small == null) text(big, h / 2f, 88f)
+        if (small == null) text(big, h / 2f, alone)
         else { text(small, h * 0.33f, 42f); text(big, h * 0.63f, 82f) }
         return bmp
     }

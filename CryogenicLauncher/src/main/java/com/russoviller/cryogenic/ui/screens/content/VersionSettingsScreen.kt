@@ -59,7 +59,6 @@ import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.game.download.assets.platform.PlatformClasses
 import com.russoviller.cryogenic.game.version.installed.Version
 import com.russoviller.cryogenic.game.version.installed.VersionsManager
-import com.russoviller.cryogenic.notification.NotificationManager
 import com.russoviller.cryogenic.ui.base.BaseScreen
 import com.russoviller.cryogenic.ui.base.VersionViewModelStoreScope
 import com.russoviller.cryogenic.ui.components.AnimatedDirection
@@ -151,12 +150,7 @@ fun VersionSettingsScreen(
                             //不是待修改状态，拒绝此次修改
                             return@NavigationUI
                         }
-                        if (!NotificationManager.checkNotificationEnabled(context)) {
-                            //警告通知权限
-                            modifyViewModel.installOperation = ModifyOperation.WarningForNotification(payload)
-                        } else {
-                            modifyViewModel.installOperation = ModifyOperation.Confirm(payload)
-                        }
+                        modifyViewModel.installOperation = ModifyOperation.Confirm(payload)
                     },
                     eventViewModel = eventViewModel,
                     submitError = submitError
