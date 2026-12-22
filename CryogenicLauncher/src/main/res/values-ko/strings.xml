@@ -3280,4 +3280,14 @@
     <string name="cryo_logs_error">이 파일을 열 수 없습니다</string>
     <string name="cryo_logs_view_hint">보기를 눌러 여기서 로그를 읽으세요</string>
     <string name="cryo_logs_lines">%1$d줄</string>
+    <string name="cryo_auth_wrong_credentials">이메일/사용자 이름 또는 비밀번호가 올바르지 않습니다.</string>
+    <string name="cryo_auth_ely_wrong_credentials">이메일/사용자 이름 또는 비밀번호가 올바르지 않습니다. Ely.by 사이트와 같은 정보로 로그인하세요. 새 계정이라면 먼저 Ely.by가 보낸 이메일로 확인하세요.</string>
+    <string name="cryo_auth_two_factor_message">이 계정은 2단계 인증을 사용합니다. 인증 앱의 6자리 코드를 입력하세요.</string>
+    <string name="cryo_auth_two_factor_code">6자리 코드</string>
+    <string name="cryo_auth_two_factor_wrong">코드가 승인되지 않았습니다. 코드는 30초마다 바뀝니다. 새 코드를 기다리고 휴대폰 시간이 자동 설정인지 확인하세요.</string>
+    <string name="cryo_auth_suspended">이 계정은 인증 서버에서 정지되었습니다.</string>
+    <string name="cryo_auth_session_expired">세션이 만료되었습니다. 다시 로그인하세요.</string>
+    <string name="cryo_auth_too_many">시도 횟수가 너무 많습니다. 몇 분 후 다시 시도하세요.</string>
+    <string name="cryo_auth_no_profile">이 계정에는 아직 인증 서버 프로필이 없습니다. 해당 사이트에서 닉네임을 만든 뒤 다시 시도하세요.</string>
+    <string name="cryo_auth_tls_failed">보안 연결을 열 수 없습니다. 휴대폰의 날짜와 시간을 확인하거나 다른 네트워크를 사용해 보세요.</string>
 </resources>

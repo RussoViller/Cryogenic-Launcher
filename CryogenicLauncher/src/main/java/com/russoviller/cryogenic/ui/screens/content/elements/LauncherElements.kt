@@ -444,13 +444,14 @@ fun LaunchGameOperation(
                     onDismissRequest = {
                         launchGameViewModel.updateOperation(LaunchGameOperation.None)
                     },
-                    onConfirm = { password ->
+                    onConfirm = { password, code ->
                         launchGameViewModel.updateOperation(operation.copy(logging = true, error = null))
                         AuthServerHelper(
                             baseUrl = operation.account.otherBaseUrl!!,
                             serverName = operation.account.accountType!!,
                             email = operation.account.otherAccount!!,
                             password = password,
+                            twoFactorCode = code,
                             onSuccess = { acc, _ ->
                                 AccountsManager.markSessionValidated(acc)
                                 AccountsManager.suspendSaveAccount(acc)

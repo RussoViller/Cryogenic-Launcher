@@ -3279,4 +3279,14 @@
     <string name="cryo_logs_error">ไม่สามารถเปิดไฟล์นี้ได้</string>
     <string name="cryo_logs_view_hint">แตะ ดู เพื่ออ่านบันทึกที่นี่</string>
     <string name="cryo_logs_lines">%1$d บรรทัด</string>
+    <string name="cryo_auth_wrong_credentials">อีเมล/ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</string>
+    <string name="cryo_auth_ely_wrong_credentials">อีเมล/ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง ใช้ข้อมูลเดียวกับเว็บไซต์ Ely.by หากเป็นบัญชีใหม่ ให้ยืนยันผ่านอีเมลที่ Ely.by ส่งให้ก่อน</string>
+    <string name="cryo_auth_two_factor_message">บัญชีนี้ใช้การยืนยันตัวตนสองขั้นตอน ป้อนรหัส 6 หลักจากแอปยืนยันตัวตนของคุณ</string>
+    <string name="cryo_auth_two_factor_code">รหัส 6 หลัก</string>
+    <string name="cryo_auth_two_factor_wrong">รหัสไม่ได้รับการยอมรับ รหัสเปลี่ยนทุก 30 วินาที รอรหัสใหม่และตรวจสอบว่านาฬิกาโทรศัพท์ตั้งเป็นอัตโนมัติ</string>
+    <string name="cryo_auth_suspended">บัญชีนี้ถูกเซิร์ฟเวอร์ยืนยันตัวตนระงับ</string>
+    <string name="cryo_auth_session_expired">เซสชันหมดอายุแล้ว โปรดเข้าสู่ระบบอีกครั้ง</string>
+    <string name="cryo_auth_too_many">พยายามหลายครั้งเกินไป รอสักครู่แล้วลองใหม่</string>
+    <string name="cryo_auth_no_profile">บัญชีนี้ยังไม่มีโปรไฟล์บนเซิร์ฟเวอร์ยืนยันตัวตน สร้างชื่อเล่นบนเว็บไซต์แล้วลองใหม่</string>
+    <string name="cryo_auth_tls_failed">ไม่สามารถเปิดการเชื่อมต่อที่ปลอดภัยได้ ตรวจสอบวันที่และเวลาของโทรศัพท์หรือลองใช้เครือข่ายอื่น</string>
 </resources>

@@ -3280,4 +3280,14 @@
     <string name="cryo_logs_error">Ekki tókst að opna skrána</string>
     <string name="cryo_logs_view_hint">Ýttu á Skoða til að lesa logið hér</string>
     <string name="cryo_logs_lines">%1$d línur</string>
+    <string name="cryo_auth_wrong_credentials">Rangt netfang/notandanafn eða lykilorð.</string>
+    <string name="cryo_auth_ely_wrong_credentials">Rangt netfang/notandanafn eða lykilorð. Notaðu sömu innskráningu og á vef Ely.by. Ef aðgangurinn er nýr skaltu fyrst staðfesta hann með tölvupóstinum frá Ely.by.</string>
+    <string name="cryo_auth_two_factor_message">Þessi aðgangur notar tveggja þrepa auðkenningu. Sláðu inn 6 stafa kóðann úr auðkenningarforritinu.</string>
+    <string name="cryo_auth_two_factor_code">6 stafa kóði</string>
+    <string name="cryo_auth_two_factor_wrong">Kóðinn var ekki samþykktur. Hann breytist á 30 sekúndna fresti: bíddu eftir nýjum og athugaðu að klukka símans sé stillt sjálfkrafa.</string>
+    <string name="cryo_auth_suspended">Þessum aðgangi hefur verið lokað af auðkenningarþjóninum.</string>
+    <string name="cryo_auth_session_expired">Lotan er útrunnin. Skráðu þig inn aftur.</string>
+    <string name="cryo_auth_too_many">Of margar tilraunir. Bíddu í nokkrar mínútur og reyndu aftur.</string>
+    <string name="cryo_auth_no_profile">Þessi aðgangur er ekki enn með prófíl á auðkenningarþjóninum. Búðu til gælunafn á vefnum og reyndu aftur.</string>
+    <string name="cryo_auth_tls_failed">Ekki tókst að opna örugga tengingu. Athugaðu dagsetningu og tíma símans eða prófaðu annað net.</string>
 </resources>

@@ -3280,4 +3280,14 @@
     <string name="cryo_logs_error">यह फ़ाइल नहीं खुल सकी</string>
     <string name="cryo_logs_view_hint">लॉग यहाँ पढ़ने के लिए देखें दबाएँ</string>
     <string name="cryo_logs_lines">%1$d पंक्तियाँ</string>
+    <string name="cryo_auth_wrong_credentials">ईमेल/यूज़रनेम या पासवर्ड गलत है।</string>
+    <string name="cryo_auth_ely_wrong_credentials">ईमेल/यूज़रनेम या पासवर्ड गलत है। वही लॉगिन इस्तेमाल करें जो Ely.by वेबसाइट पर है। अगर खाता नया है, तो पहले Ely.by के भेजे ईमेल से उसकी पुष्टि करें।</string>
+    <string name="cryo_auth_two_factor_message">इस खाते में दो-चरणीय सत्यापन चालू है। अपने ऑथेंटिकेटर ऐप का 6 अंकों का कोड डालें।</string>
+    <string name="cryo_auth_two_factor_code">6 अंकों का कोड</string>
+    <string name="cryo_auth_two_factor_wrong">कोड स्वीकार नहीं हुआ। यह हर 30 सेकंड में बदलता है: नए कोड का इंतज़ार करें और देखें कि फ़ोन का समय ऑटोमैटिक पर है।</string>
+    <string name="cryo_auth_suspended">इस खाते को प्रमाणीकरण सर्वर ने निलंबित कर दिया है।</string>
+    <string name="cryo_auth_session_expired">सत्र समाप्त हो गया है। फिर से साइन इन करें।</string>
+    <string name="cryo_auth_too_many">बहुत ज़्यादा प्रयास। कुछ मिनट रुककर फिर कोशिश करें।</string>
+    <string name="cryo_auth_no_profile">इस खाते की प्रमाणीकरण सर्वर पर अभी कोई प्रोफ़ाइल नहीं है। उसकी वेबसाइट पर उपनाम बनाएँ और फिर कोशिश करें।</string>
+    <string name="cryo_auth_tls_failed">सुरक्षित कनेक्शन नहीं खुल सका। फ़ोन की तारीख और समय जाँचें या दूसरा नेटवर्क आज़माएँ।</string>
 </resources>

@@ -3280,4 +3280,14 @@
     <string name="cryo_logs_error">Kon dit bestand niet openen</string>
     <string name="cryo_logs_view_hint">Tik op Bekijken om de log hier te lezen</string>
     <string name="cryo_logs_lines">%1$d regels</string>
+    <string name="cryo_auth_wrong_credentials">Onjuist e-mailadres/gebruikersnaam of wachtwoord.</string>
+    <string name="cryo_auth_ely_wrong_credentials">Onjuist e-mailadres/gebruikersnaam of wachtwoord. Gebruik dezelfde gegevens als op de website van Ely.by. Is het account nieuw, bevestig het dan eerst via de e-mail van Ely.by.</string>
+    <string name="cryo_auth_two_factor_message">Dit account gebruikt tweestapsverificatie. Voer de 6-cijferige code uit je authenticator-app in.</string>
+    <string name="cryo_auth_two_factor_code">6-cijferige code</string>
+    <string name="cryo_auth_two_factor_wrong">De code is niet geaccepteerd. Deze verandert elke 30 seconden: wacht op een nieuwe en controleer of de klok van je telefoon automatisch is ingesteld.</string>
+    <string name="cryo_auth_suspended">Dit account is geschorst door de authenticatieserver.</string>
+    <string name="cryo_auth_session_expired">De sessie is verlopen. Log opnieuw in.</string>
+    <string name="cryo_auth_too_many">Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.</string>
+    <string name="cryo_auth_no_profile">Dit account heeft nog geen profiel op de authenticatieserver. Maak een bijnaam aan op de website en probeer het opnieuw.</string>
+    <string name="cryo_auth_tls_failed">Kan geen beveiligde verbinding maken. Controleer de datum en tijd van je telefoon of probeer een ander netwerk.</string>
 </resources>

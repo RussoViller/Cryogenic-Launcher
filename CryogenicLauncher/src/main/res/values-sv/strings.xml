@@ -3280,4 +3280,14 @@
     <string name="cryo_logs_error">Kunde inte öppna filen</string>
     <string name="cryo_logs_view_hint">Tryck på Visa för att läsa loggen här</string>
     <string name="cryo_logs_lines">%1$d rader</string>
+    <string name="cryo_auth_wrong_credentials">Fel e-post/användarnamn eller lösenord.</string>
+    <string name="cryo_auth_ely_wrong_credentials">Fel e-post/användarnamn eller lösenord. Använd samma uppgifter som på Ely.by:s webbplats. Om kontot är nytt, bekräfta det först via mejlet från Ely.by.</string>
+    <string name="cryo_auth_two_factor_message">Kontot använder tvåstegsverifiering. Ange den 6-siffriga koden från din autentiseringsapp.</string>
+    <string name="cryo_auth_two_factor_code">6-siffrig kod</string>
+    <string name="cryo_auth_two_factor_wrong">Koden godkändes inte. Den byts var 30:e sekund: vänta på en ny och kontrollera att telefonens klocka ställs in automatiskt.</string>
+    <string name="cryo_auth_suspended">Kontot har stängts av av autentiseringsservern.</string>
+    <string name="cryo_auth_session_expired">Sessionen har gått ut. Logga in igen.</string>
+    <string name="cryo_auth_too_many">För många försök. Vänta några minuter och försök igen.</string>
+    <string name="cryo_auth_no_profile">Kontot har ännu ingen profil på autentiseringsservern. Skapa ett smeknamn på dess webbplats och försök igen.</string>
+    <string name="cryo_auth_tls_failed">Det gick inte att öppna en säker anslutning. Kontrollera telefonens datum och tid eller prova ett annat nätverk.</string>
 </resources>

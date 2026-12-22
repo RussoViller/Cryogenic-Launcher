@@ -3280,4 +3280,14 @@
     <string name="cryo_logs_error">تعذّر فتح هذا الملف</string>
     <string name="cryo_logs_view_hint">اضغط عرض لقراءة السجل هنا</string>
     <string name="cryo_logs_lines">%1$d سطر</string>
+    <string name="cryo_auth_wrong_credentials">البريد الإلكتروني/اسم المستخدم أو كلمة المرور غير صحيحة.</string>
+    <string name="cryo_auth_ely_wrong_credentials">البريد الإلكتروني/اسم المستخدم أو كلمة المرور غير صحيحة. استخدم نفس بيانات موقع Ely.by. إذا كان الحساب جديدًا فأكّده أولًا عبر الرسالة التي أرسلها Ely.by.</string>
+    <string name="cryo_auth_two_factor_message">يستخدم هذا الحساب التحقق بخطوتين. أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة.</string>
+    <string name="cryo_auth_two_factor_code">رمز من 6 أرقام</string>
+    <string name="cryo_auth_two_factor_wrong">لم يُقبل الرمز. يتغير كل 30 ثانية: انتظر رمزًا جديدًا وتأكد من ضبط ساعة الهاتف تلقائيًا.</string>
+    <string name="cryo_auth_suspended">تم تعليق هذا الحساب من خادم المصادقة.</string>
+    <string name="cryo_auth_session_expired">انتهت صلاحية الجلسة. سجّل الدخول مجددًا.</string>
+    <string name="cryo_auth_too_many">محاولات كثيرة جدًا. انتظر بضع دقائق ثم حاول مجددًا.</string>
+    <string name="cryo_auth_no_profile">لا يملك هذا الحساب ملفًا شخصيًا على خادم المصادقة بعد. أنشئ اسمًا مستعارًا على موقعه ثم حاول مجددًا.</string>
+    <string name="cryo_auth_tls_failed">تعذّر فتح اتصال آمن. تحقق من تاريخ ووقت الهاتف أو جرّب شبكة أخرى.</string>
 </resources>

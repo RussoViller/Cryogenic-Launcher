@@ -3279,4 +3279,14 @@
     <string name="cryo_logs_error">无法打开此文件</string>
     <string name="cryo_logs_view_hint">点击“查看”在这里阅读日志</string>
     <string name="cryo_logs_lines">%1$d 行</string>
+    <string name="cryo_auth_wrong_credentials">邮箱/用户名或密码错误。</string>
+    <string name="cryo_auth_ely_wrong_credentials">邮箱/用户名或密码错误。请使用与 Ely.by 网站相同的登录信息。如果是新账号，请先通过 Ely.by 发送的邮件完成确认。</string>
+    <string name="cryo_auth_two_factor_message">该账号启用了两步验证。请输入验证器应用中的 6 位验证码。</string>
+    <string name="cryo_auth_two_factor_code">6 位验证码</string>
+    <string name="cryo_auth_two_factor_wrong">验证码未被接受。验证码每 30 秒更换一次：请等待新的验证码，并确认手机时间为自动设置。</string>
+    <string name="cryo_auth_suspended">该账号已被认证服务器封禁。</string>
+    <string name="cryo_auth_session_expired">会话已过期，请重新登录。</string>
+    <string name="cryo_auth_too_many">尝试次数过多，请等待几分钟后再试。</string>
+    <string name="cryo_auth_no_profile">该账号在认证服务器上还没有角色。请先在其网站创建昵称后再试。</string>
+    <string name="cryo_auth_tls_failed">无法建立安全连接。请检查手机的日期和时间，或尝试其他网络。</string>
 </resources>

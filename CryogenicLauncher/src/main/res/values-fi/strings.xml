@@ -3280,4 +3280,14 @@
     <string name="cryo_logs_error">Tiedostoa ei voitu avata</string>
     <string name="cryo_logs_view_hint">Napauta Näytä lukeaksesi lokin tässä</string>
     <string name="cryo_logs_lines">%1$d riviä</string>
+    <string name="cryo_auth_wrong_credentials">Väärä sähköposti/käyttäjänimi tai salasana.</string>
+    <string name="cryo_auth_ely_wrong_credentials">Väärä sähköposti/käyttäjänimi tai salasana. Käytä samoja tietoja kuin Ely.by-sivustolla. Jos tili on uusi, vahvista se ensin Ely.by:n lähettämän sähköpostin kautta.</string>
+    <string name="cryo_auth_two_factor_message">Tili käyttää kaksivaiheista tunnistautumista. Anna todennussovelluksen 6-numeroinen koodi.</string>
+    <string name="cryo_auth_two_factor_code">6-numeroinen koodi</string>
+    <string name="cryo_auth_two_factor_wrong">Koodia ei hyväksytty. Se vaihtuu 30 sekunnin välein: odota uutta ja tarkista, että puhelimen kello on automaattinen.</string>
+    <string name="cryo_auth_suspended">Todennuspalvelin on jäädyttänyt tämän tilin.</string>
+    <string name="cryo_auth_session_expired">Istunto on vanhentunut. Kirjaudu uudelleen.</string>
+    <string name="cryo_auth_too_many">Liian monta yritystä. Odota muutama minuutti ja yritä uudelleen.</string>
+    <string name="cryo_auth_no_profile">Tilillä ei ole vielä profiilia todennuspalvelimella. Luo nimimerkki sen sivustolla ja yritä uudelleen.</string>
+    <string name="cryo_auth_tls_failed">Suojattua yhteyttä ei voitu avata. Tarkista puhelimen päivämäärä ja aika tai kokeile toista verkkoa.</string>
 </resources>

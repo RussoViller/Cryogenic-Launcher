@@ -3279,4 +3279,14 @@
     <string name="cryo_logs_error">Bu dosya açılamadı</string>
     <string name="cryo_logs_view_hint">Logu burada okumak için Görüntüle\'ye dokunun</string>
     <string name="cryo_logs_lines">%1$d satır</string>
+    <string name="cryo_auth_wrong_credentials">E-posta/kullanıcı adı veya şifre yanlış.</string>
+    <string name="cryo_auth_ely_wrong_credentials">E-posta/kullanıcı adı veya şifre yanlış. Ely.by sitesindeki bilgilerin aynısını kullan. Hesap yeniyse önce Ely.by\'ın gönderdiği e-postayla onayla.</string>
+    <string name="cryo_auth_two_factor_message">Bu hesap iki adımlı doğrulama kullanıyor. Doğrulama uygulamandaki 6 haneli kodu gir.</string>
+    <string name="cryo_auth_two_factor_code">6 haneli kod</string>
+    <string name="cryo_auth_two_factor_wrong">Kod kabul edilmedi. Kod 30 saniyede bir değişir: yenisini bekle ve telefon saatinin otomatik olduğunu kontrol et.</string>
+    <string name="cryo_auth_suspended">Bu hesap kimlik doğrulama sunucusu tarafından askıya alındı.</string>
+    <string name="cryo_auth_session_expired">Oturumun süresi doldu. Tekrar giriş yap.</string>
+    <string name="cryo_auth_too_many">Çok fazla deneme. Birkaç dakika bekleyip tekrar dene.</string>
+    <string name="cryo_auth_no_profile">Bu hesabın kimlik doğrulama sunucusunda henüz bir profili yok. Sitesinde bir takma ad oluşturup tekrar dene.</string>
+    <string name="cryo_auth_tls_failed">Güvenli bağlantı kurulamadı. Telefonun tarih ve saatini kontrol et veya başka bir ağ dene.</string>
 </resources>

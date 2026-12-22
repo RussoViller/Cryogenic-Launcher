@@ -59,8 +59,9 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** 账号凭据已被服务端拒绝 */
 private class LaunchReloginRequired(
-    val account: Account
-) : RuntimeException()
+    val account: Account,
+    cause: Throwable
+) : RuntimeException(cause)
 
 /** 账号校验或刷新失败时抛出 */
 private class LaunchCheckFailed(
@@ -92,7 +93,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
         version: Version,
         skipAccountRefresh: Boolean = false,
         exitActivity: () -> Unit,
-        onReloginRequired: (Account) -> Unit = {},
+        onReloginRequired: (Account, Throwable?) -> Unit = { _, _ -> },
         onRefreshFailed: (Account, Throwable) -> Unit = { _, _ -> },
         isRunning: () -> Unit = {},
         onComplete: () -> Unit,
@@ -131,7 +132,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
             onComplete = onComplete,
             onError = { th ->
                 when (th) {
-                    is LaunchReloginRequired -> onReloginRequired(th.account)
+                    is LaunchReloginRequired -> onReloginRequired(th.account, th.cause)
                     is LaunchCheckFailed -> onRefreshFailed(th.account, th.cause ?: th)
                     else -> handleError(
                         ErrorViewModel.ThrowableMessage(
@@ -187,7 +188,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Throwable) {
-                        if (e.isReloginRequired()) throw LaunchReloginRequired(account)
+                        if (e.isReloginRequired()) throw LaunchReloginRequired(account, e)
                         throw LaunchCheckFailed(account, e)
                     }
                 }

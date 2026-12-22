@@ -3279,4 +3279,14 @@
     <string name="cryo_logs_error">Tidak dapat membuka file ini</string>
     <string name="cryo_logs_view_hint">Ketuk Lihat untuk membaca log di sini</string>
     <string name="cryo_logs_lines">%1$d baris</string>
+    <string name="cryo_auth_wrong_credentials">Email/nama pengguna atau kata sandi salah.</string>
+    <string name="cryo_auth_ely_wrong_credentials">Email/nama pengguna atau kata sandi salah. Gunakan data yang sama seperti di situs Ely.by. Jika akun baru, konfirmasikan dulu lewat email dari Ely.by.</string>
+    <string name="cryo_auth_two_factor_message">Akun ini memakai verifikasi dua langkah. Masukkan kode 6 digit dari aplikasi autentikator.</string>
+    <string name="cryo_auth_two_factor_code">Kode 6 digit</string>
+    <string name="cryo_auth_two_factor_wrong">Kode tidak diterima. Kode berganti tiap 30 detik: tunggu yang baru dan pastikan jam ponsel diatur otomatis.</string>
+    <string name="cryo_auth_suspended">Akun ini ditangguhkan oleh server autentikasi.</string>
+    <string name="cryo_auth_session_expired">Sesi telah berakhir. Masuk lagi.</string>
+    <string name="cryo_auth_too_many">Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.</string>
+    <string name="cryo_auth_no_profile">Akun ini belum punya profil di server autentikasi. Buat nama panggilan di situsnya lalu coba lagi.</string>
+    <string name="cryo_auth_tls_failed">Tidak dapat membuka koneksi aman. Periksa tanggal dan jam ponsel atau coba jaringan lain.</string>
 </resources>

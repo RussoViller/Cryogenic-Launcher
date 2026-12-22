@@ -481,7 +481,7 @@
     <string name="account_logging_not_purchased_minecraft">Propriedade do Minecraft não verificada. Compre no site oficial do Minecraft.</string>
     <string name="account_relogin_title">Login necessário</string>
     <string name="account_relogin_microsoft_message">O Launcher não conseguiu atualizar as credenciais de entrada desta conta Microsoft. A senha pode ter sido alterada ou a autorização revogada; portanto, você precisa entrar na conta Microsoft novamente.</string>
-    <string name="account_relogin_password_message">O servidor de autenticação rejeitou o login atual, possivelmente porque a senha foi alterada. Digite a senha %s novamente.</string>
+    <string name="account_relogin_password_message">O servidor de autenticação rejeitou o login atual, possivelmente porque a senha foi alterada. Digite a senha de %s novamente.</string>
     <string name="account_relogin">Entrar novamente</string>
     <string name="account_refresh_failed_title">Falha na atualização da conta</string>
     <string name="account_refresh_failed_skip_message">Não foi possível acessar o servidor de autenticação. Você pode ignorar a atualização e iniciar com as credenciais atuais, mas servidores que exigem autenticação online podem rejeitar o login.</string>
@@ -3349,4 +3349,14 @@ No Fish Audio já tem uma voz personalizada da %1$s pronta para usar: ela funcio
     <string name="cryo_mouse_saved_hold">Segure um tipo para ver as setas salvas</string>
     <string name="cryo_logs_clear">Limpar tudo</string>
     <string name="cryo_logs_clear_message">Apagar todas as logs do Launcher e de crash? O log que está sendo gravado agora fica.</string>
+    <string name="cryo_auth_wrong_credentials">E-mail/nome de usuário ou senha incorretos.</string>
+    <string name="cryo_auth_ely_wrong_credentials">E-mail/nome de usuário ou senha incorretos. Use o mesmo login do site do Ely.by. Se a conta é nova, confirme-a primeiro pelo e-mail que o Ely.by enviou.</string>
+    <string name="cryo_auth_two_factor_message">Esta conta usa verificação em duas etapas. Digite o código de 6 dígitos do seu aplicativo autenticador.</string>
+    <string name="cryo_auth_two_factor_code">Código de 6 dígitos</string>
+    <string name="cryo_auth_two_factor_wrong">O código não foi aceito. Ele muda a cada 30 segundos: espere um novo e confira se o relógio do celular está no automático.</string>
+    <string name="cryo_auth_suspended">Esta conta foi suspensa pelo servidor de autenticação.</string>
+    <string name="cryo_auth_session_expired">A sessão venceu. Entre novamente.</string>
+    <string name="cryo_auth_too_many">Tentativas demais. Espere alguns minutos e tente de novo.</string>
+    <string name="cryo_auth_no_profile">Esta conta ainda não tem um perfil no servidor de autenticação. Crie um apelido no site dele e tente de novo.</string>
+    <string name="cryo_auth_tls_failed">Não foi possível abrir uma conexão segura. Confira a data e a hora do celular ou tente outra rede.</string>
 </resources>

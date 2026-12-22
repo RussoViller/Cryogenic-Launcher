@@ -3280,4 +3280,14 @@
     <string name="cryo_logs_error">Impossible d\'ouvrir ce fichier</string>
     <string name="cryo_logs_view_hint">Touchez Afficher pour lire le log ici</string>
     <string name="cryo_logs_lines">%1$d lignes</string>
+    <string name="cryo_auth_wrong_credentials">E-mail/nom d\'utilisateur ou mot de passe incorrect.</string>
+    <string name="cryo_auth_ely_wrong_credentials">E-mail/nom d\'utilisateur ou mot de passe incorrect. Utilisez les mêmes identifiants que sur le site d\'Ely.by. Si le compte est nouveau, confirmez-le d\'abord avec l\'e-mail envoyé par Ely.by.</string>
+    <string name="cryo_auth_two_factor_message">Ce compte utilise la validation en deux étapes. Saisissez le code à 6 chiffres de votre application d\'authentification.</string>
+    <string name="cryo_auth_two_factor_code">Code à 6 chiffres</string>
+    <string name="cryo_auth_two_factor_wrong">Le code n\'a pas été accepté. Il change toutes les 30 secondes : attendez-en un nouveau et vérifiez que l\'heure du téléphone est automatique.</string>
+    <string name="cryo_auth_suspended">Ce compte a été suspendu par le serveur d\'authentification.</string>
+    <string name="cryo_auth_session_expired">La session a expiré. Reconnectez-vous.</string>
+    <string name="cryo_auth_too_many">Trop de tentatives. Attendez quelques minutes et réessayez.</string>
+    <string name="cryo_auth_no_profile">Ce compte n\'a pas encore de profil sur le serveur d\'authentification. Créez un pseudo sur son site et réessayez.</string>
+    <string name="cryo_auth_tls_failed">Impossible d\'établir une connexion sécurisée. Vérifiez la date et l\'heure du téléphone ou essayez un autre réseau.</string>
 </resources>

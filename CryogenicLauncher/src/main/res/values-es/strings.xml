@@ -3343,4 +3343,14 @@ En Fish Audio ya hay una voz personalizada de %1$s lista para usar: funciona en 
     <string name="cryo_companion_voice_tip_key">Crear clave en Fish Audio</string>
     <string name="cryo_companion_voice_tip_ok">Entendido</string>
     <string name="cryo_companion_voice_tip_settings">Abrir ajustes</string>
+    <string name="cryo_auth_wrong_credentials">Correo/nombre de usuario o contraseña incorrectos.</string>
+    <string name="cryo_auth_ely_wrong_credentials">Correo/nombre de usuario o contraseña incorrectos. Usa los mismos datos que en el sitio de Ely.by. Si la cuenta es nueva, confírmala primero con el correo que te envió Ely.by.</string>
+    <string name="cryo_auth_two_factor_message">Esta cuenta usa verificación en dos pasos. Introduce el código de 6 dígitos de tu aplicación de autenticación.</string>
+    <string name="cryo_auth_two_factor_code">Código de 6 dígitos</string>
+    <string name="cryo_auth_two_factor_wrong">El código no fue aceptado. Cambia cada 30 segundos: espera uno nuevo y comprueba que el reloj del teléfono esté en automático.</string>
+    <string name="cryo_auth_suspended">Esta cuenta fue suspendida por el servidor de autenticación.</string>
+    <string name="cryo_auth_session_expired">La sesión caducó. Inicia sesión de nuevo.</string>
+    <string name="cryo_auth_too_many">Demasiados intentos. Espera unos minutos e inténtalo de nuevo.</string>
+    <string name="cryo_auth_no_profile">Esta cuenta aún no tiene un perfil en el servidor de autenticación. Crea un apodo en su sitio e inténtalo de nuevo.</string>
+    <string name="cryo_auth_tls_failed">No se pudo abrir una conexión segura. Comprueba la fecha y la hora del teléfono o prueba otra red.</string>
 </resources>

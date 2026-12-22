@@ -550,24 +550,22 @@ private fun OtherLoginOperation(
         is OtherLoginOperation.OnLogin -> {
             OtherServerLoginDialog(
                 server = operation.server,
+                logging = operation.logging,
+                error = operation.error,
                 onRegisterClick = { url ->
                     actions.openLink(url)
                     actions.onIntent(AccountManageIntent.UpdateOtherLoginOp(OtherLoginOperation.None))
                 },
                 onDismissRequest = {
-                    actions.onIntent(
-                        AccountManageIntent.UpdateOtherLoginOp(
-                            OtherLoginOperation.None
-                        )
-                    )
+                    actions.onIntent(AccountManageIntent.CancelOtherLogin)
                 },
-                onConfirm = { email, password ->
-                    actions.onIntent(AccountManageIntent.UpdateOtherLoginOp(OtherLoginOperation.None))
+                onConfirm = { email, password, code ->
                     actions.onIntent(
                         AccountManageIntent.LoginWithOtherServer(
                             operation.server,
                             email,
-                            password
+                            password,
+                            code
                         )
                     )
                 }
@@ -848,7 +846,7 @@ private fun AccountOperation(
                     onDismissRequest = {
                         actions.onIntent(AccountManageIntent.UpdateAccountOp(AccountOperation.None))
                     },
-                    onConfirm = { password ->
+                    onConfirm = { password, code ->
                         actions.onIntent(
                             AccountManageIntent.UpdateAccountOp(
                                 AccountOperation.OnRelogin(operation.account, logging = true)
@@ -857,7 +855,8 @@ private fun AccountOperation(
                         actions.onIntent(
                             AccountManageIntent.ReloginOtherAccount(
                                 account = operation.account,
-                                password = password
+                                password = password,
+                                code = code
                             )
                         )
                     }

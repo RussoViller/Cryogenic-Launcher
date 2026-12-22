@@ -3377,4 +3377,14 @@ On Fish Audio there is already a custom %1$s voice ready to use: it works as soo
     <string name="cryo_mouse_saved_hold">Hold a type to see its saved arrows</string>
     <string name="cryo_logs_clear">Clear all</string>
     <string name="cryo_logs_clear_message">Delete all launcher and crash logs? The log being written right now is kept.</string>
+    <string name="cryo_auth_wrong_credentials">Wrong email/username or password.</string>
+    <string name="cryo_auth_ely_wrong_credentials">Wrong email/username or password. Use the same login as on the Ely.by website. If the account is new, first confirm it with the email Ely.by sent you.</string>
+    <string name="cryo_auth_two_factor_message">This account uses two-factor authentication. Enter the 6-digit code from your authenticator app.</string>
+    <string name="cryo_auth_two_factor_code">6-digit code</string>
+    <string name="cryo_auth_two_factor_wrong">The code was not accepted. Codes change every 30 seconds: wait for a new one and check that your phone\'s clock is set automatically.</string>
+    <string name="cryo_auth_suspended">This account has been suspended by the auth server.</string>
+    <string name="cryo_auth_session_expired">The session has expired. Sign in again.</string>
+    <string name="cryo_auth_too_many">Too many attempts. Wait a few minutes and try again.</string>
+    <string name="cryo_auth_no_profile">This account has no profile on the auth server yet. Create a nickname on its website and try again.</string>
+    <string name="cryo_auth_tls_failed">Could not open a secure connection. Check the date and time of your phone, or try another network.</string>
 </resources>

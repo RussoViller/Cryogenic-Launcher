@@ -3279,4 +3279,14 @@
     <string name="cryo_logs_error">このファイルを開けませんでした</string>
     <string name="cryo_logs_view_hint">「表示」をタップするとここでログを読めます</string>
     <string name="cryo_logs_lines">%1$d 行</string>
+    <string name="cryo_auth_wrong_credentials">メールアドレス/ユーザー名またはパスワードが違います。</string>
+    <string name="cryo_auth_ely_wrong_credentials">メールアドレス/ユーザー名またはパスワードが違います。Ely.by のサイトと同じ情報でログインしてください。新しいアカウントの場合は、先に Ely.by から届いたメールで確認してください。</string>
+    <string name="cryo_auth_two_factor_message">このアカウントは二段階認証を使用しています。認証アプリの6桁のコードを入力してください。</string>
+    <string name="cryo_auth_two_factor_code">6桁のコード</string>
+    <string name="cryo_auth_two_factor_wrong">コードが受け付けられませんでした。コードは30秒ごとに変わります。新しいコードを待ち、端末の時刻が自動設定か確認してください。</string>
+    <string name="cryo_auth_suspended">このアカウントは認証サーバーによって停止されています。</string>
+    <string name="cryo_auth_session_expired">セッションの有効期限が切れました。もう一度ログインしてください。</string>
+    <string name="cryo_auth_too_many">試行回数が多すぎます。数分待ってからもう一度お試しください。</string>
+    <string name="cryo_auth_no_profile">このアカウントには認証サーバー上のプロフィールがまだありません。サイトでニックネームを作成してからお試しください。</string>
+    <string name="cryo_auth_tls_failed">安全な接続を開けませんでした。端末の日付と時刻を確認するか、別のネットワークをお試しください。</string>
 </resources>

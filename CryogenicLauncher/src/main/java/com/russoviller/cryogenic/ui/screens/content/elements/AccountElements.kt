@@ -18,6 +18,10 @@
 
 package com.russoviller.cryogenic.ui.screens.content.elements
 
+import androidx.compose.runtime.MutableState
+import com.russoviller.cryogenic.game.account.auth_server.needsTwoFactorCode
+import com.russoviller.cryogenic.game.account.auth_server.ResponseException
+import com.russoviller.cryogenic.game.account.auth_server.AuthRejection
 import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.ui.components.cryoBackground
 
@@ -278,7 +282,11 @@ sealed interface OtherLoginOperation {
     data object None : OtherLoginOperation
 
     /** 账号登陆（输入账号密码Dialog）流程 */
-    data class OnLogin(val server: AuthServer) : OtherLoginOperation
+    data class OnLogin(
+        val server: AuthServer,
+        val logging: Boolean = false,
+        val error: Throwable? = null
+    ) : OtherLoginOperation
 
     /** 登陆失败流程 */
     data class OnFailed(val th: Throwable) : OtherLoginOperation
@@ -1114,24 +1122,105 @@ fun LocalLoginDialog(
     }
 }
 
+/** O Ely.by só aceita códigos de 6 dígitos */
+private const val TWO_FACTOR_CODE_LENGTH = 6
+
+/**
+ * Passo atual do login: false = senha, true = código da verificação em duas etapas.
+ * Só vai para o código depois que o servidor aceita a senha, e volta se ele disser que a senha está errada.
+ */
+@Composable
+private fun rememberTwoFactorStep(
+    error: Throwable?,
+    onNewCode: () -> Unit
+): MutableState<Boolean> {
+    val step = rememberSaveable { mutableStateOf(error.needsTwoFactorCode()) }
+    LaunchedEffect(error) {
+        val rejection = (error as? ResponseException)?.rejection ?: return@LaunchedEffect
+        when (rejection) {
+            AuthRejection.TWO_FACTOR, AuthRejection.WRONG_CODE -> {
+                onNewCode()
+                step.value = true
+            }
+            AuthRejection.WRONG_CREDENTIALS -> step.value = false
+            else -> {}
+        }
+    }
+    return step
+}
+
+@Composable
+private fun TwoFactorCodeField(
+    code: String,
+    onCodeChange: (String) -> Unit,
+    enabled: Boolean,
+    onDone: () -> Unit
+) {
+    Text(
+        modifier = Modifier.fillMaxWidth(),
+        text = stringResource(R.string.cryo_auth_two_factor_message),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    Spacer(modifier = Modifier.size(12.dp))
+    OwnOutlinedTextField(
+        modifier = Modifier.fillMaxWidth(),
+        value = code,
+        onValueChange = { text ->
+            //aceita o código colado com espaço ("123 456")
+            onCodeChange(text.filter { it in '0'..'9' }.take(TWO_FACTOR_CODE_LENGTH))
+        },
+        enabled = enabled,
+        label = { Text(text = stringResource(R.string.cryo_auth_two_factor_code)) },
+        keyboardOptions = KeyboardOptions.Default.copy(
+            imeAction = ImeAction.Done,
+            keyboardType = KeyboardType.Number
+        ),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        singleLine = true,
+        shape = MaterialTheme.shapes.large
+    )
+}
+
+/** Motivo da falha dentro da própria tela de login */
+@Composable
+private fun AccountErrorLine(error: Throwable?, codeStep: Boolean) {
+    //o pedido do código já é o texto do passo, não um erro
+    if (error == null || (codeStep && (error as? ResponseException)?.rejection == AuthRejection.TWO_FACTOR)) return
+    Spacer(modifier = Modifier.size(8.dp))
+    AndroidStringText(
+        modifier = Modifier.fillMaxWidth(),
+        text = accountErrorText(error),
+        style = MaterialTheme.typography.bodySmall.copy(
+            color = MaterialTheme.colorScheme.error
+        )
+    )
+}
+
 @Composable
 fun OtherServerLoginDialog(
     server: AuthServer,
+    logging: Boolean = false,
+    error: Throwable? = null,
     onRegisterClick: (url: String) -> Unit = {},
     onDismissRequest: () -> Unit = {},
-    onConfirm: (email: String, password: String) -> Unit = { _, _ -> }
+    onConfirm: (email: String, password: String, code: String?) -> Unit = { _, _, _ -> }
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var code by rememberSaveable { mutableStateOf("") }
+    val codeStep by rememberTwoFactorStep(error, onNewCode = { code = "" })
 
+    val canConfirm = !logging && if (codeStep) {
+        code.length == TWO_FACTOR_CODE_LENGTH
+    } else {
+        email.isNotBlank() && password.isNotEmpty()
+    }
     val confirmAction = { //确认操作
-        if (email.isNotEmpty() && password.isNotEmpty()) {
-            onConfirm(email, password)
-        }
+        if (canConfirm) onConfirm(email.trim(), password, code.takeIf { codeStep })
     }
 
     Dialog(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = { if (!logging) onDismissRequest() },
         properties = DialogProperties(decorFitsSystemWindows = false)
     ) {
         ImePanContainer(
@@ -1172,112 +1261,128 @@ fun OtherServerLoginDialog(
                         val passwordFocus = remember { FocusRequester() }
                         val focusManager = LocalFocusManager.current
 
-                        SingleLineTextCheck(
-                            text = email,
-                            onSingleLined = { email = it }
-                        )
-
-                        OwnOutlinedTextField(
-                            modifier = Modifier.fillMaxWidth(),
-                            value = email,
-                            onValueChange = {
-                                email = it
-                            },
-                            isError = email.isEmpty(),
-                            label = { Text(text = stringResource(R.string.account_label_email)) },
-                            supportingText = {
-                                if (email.isEmpty()) {
-                                    Text(text = stringResource(R.string.account_supporting_email_invalid_empty))
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions.Default.copy(
-                                imeAction = ImeAction.Next
-                            ),
-                            keyboardActions = KeyboardActions(
-                                onNext = {
-                                    //自动跳到密码输入框，无缝衔接
-                                    passwordFocus.requestFocus()
-                                }
-                            ),
-                            singleLine = true,
-                            shape = MaterialTheme.shapes.large
-                        )
-
-                        Spacer(modifier = Modifier.size(8.dp))
-                        /** 是否显示密码 */
-                        var showPassword by rememberSaveable { mutableStateOf(false) }
-
-                        SingleLineTextCheck(
-                            text = password,
-                            onSingleLined = { password = it }
-                        )
-
-                        OwnOutlinedTextField(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(passwordFocus),
-                            value = password,
-                            onValueChange = {
-                                password = it
-                            },
-                            isError = password.isEmpty(),
-                            label = { Text(text = stringResource(R.string.account_label_password)) },
-                            visualTransformation = if (showPassword) {
-                                VisualTransformation.None
-                            } else {
-                                PasswordVisualTransformation()
-                            },
-                            colors = TextFieldDefaults.colors(
-                                unfocusedContainerColor = Transparent,
-                            ),
-                            trailingIcon = {
-                                IconButton(onClick = { showPassword = !showPassword }) {
-                                    Icon(
-                                        painter = painterResource(
-                                            if (showPassword) {
-                                                R.drawable.ic_visibility_outlined
-                                            } else {
-                                                R.drawable.ic_visibility_off_outlined
-                                            }
-                                        ),
-                                        contentDescription = stringResource(R.string.account_label_password)
-                                    )
-                                }
-                            },
-                            supportingText = {
-                                if (password.isEmpty()) {
-                                    Text(text = stringResource(R.string.account_supporting_password_invalid_empty))
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions.Default.copy(
-                                imeAction = ImeAction.Done,
-                                keyboardType = KeyboardType.Password
-                            ),
-                            keyboardActions = KeyboardActions(
+                        if (codeStep) {
+                            TwoFactorCodeField(
+                                code = code,
+                                onCodeChange = { code = it },
+                                enabled = !logging,
                                 onDone = {
-                                    //用户按下返回，甚至可以在这里直接进行登陆
                                     focusManager.clearFocus(true)
                                     confirmAction()
                                 }
-                            ),
-                            singleLine = true,
-                            shape = MaterialTheme.shapes.large
-                        )
-                        if (!server.register.isNullOrEmpty()) {
-                            Column(
+                            )
+                        } else {
+                            SingleLineTextCheck(
+                                text = email,
+                                onSingleLined = { email = it }
+                            )
+
+                            OwnOutlinedTextField(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.Start
-                            ) {
-                                IconTextButton(
-                                    onClick = {
-                                        onRegisterClick(server.register!!)
-                                    },
-                                    painter = painterResource(R.drawable.ic_link),
-                                    contentDescription = null,
-                                    text = stringResource(R.string.account_other_login_register)
-                                )
+                                value = email,
+                                onValueChange = {
+                                    email = it
+                                },
+                                enabled = !logging,
+                                isError = email.isEmpty(),
+                                label = { Text(text = stringResource(R.string.account_label_email)) },
+                                supportingText = {
+                                    if (email.isEmpty()) {
+                                        Text(text = stringResource(R.string.account_supporting_email_invalid_empty))
+                                    }
+                                },
+                                keyboardOptions = KeyboardOptions.Default.copy(
+                                    imeAction = ImeAction.Next
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onNext = {
+                                        //自动跳到密码输入框，无缝衔接
+                                        passwordFocus.requestFocus()
+                                    }
+                                ),
+                                singleLine = true,
+                                shape = MaterialTheme.shapes.large
+                            )
+
+                            Spacer(modifier = Modifier.size(8.dp))
+                            /** 是否显示密码 */
+                            var showPassword by rememberSaveable { mutableStateOf(false) }
+
+                            SingleLineTextCheck(
+                                text = password,
+                                onSingleLined = { password = it }
+                            )
+
+                            OwnOutlinedTextField(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(passwordFocus),
+                                value = password,
+                                onValueChange = {
+                                    password = it
+                                },
+                                enabled = !logging,
+                                isError = password.isEmpty(),
+                                label = { Text(text = stringResource(R.string.account_label_password)) },
+                                visualTransformation = if (showPassword) {
+                                    VisualTransformation.None
+                                } else {
+                                    PasswordVisualTransformation()
+                                },
+                                colors = TextFieldDefaults.colors(
+                                    unfocusedContainerColor = Transparent,
+                                ),
+                                trailingIcon = {
+                                    IconButton(onClick = { showPassword = !showPassword }) {
+                                        Icon(
+                                            painter = painterResource(
+                                                if (showPassword) {
+                                                    R.drawable.ic_visibility_outlined
+                                                } else {
+                                                    R.drawable.ic_visibility_off_outlined
+                                                }
+                                            ),
+                                            contentDescription = stringResource(R.string.account_label_password)
+                                        )
+                                    }
+                                },
+                                supportingText = {
+                                    if (password.isEmpty()) {
+                                        Text(text = stringResource(R.string.account_supporting_password_invalid_empty))
+                                    }
+                                },
+                                keyboardOptions = KeyboardOptions.Default.copy(
+                                    imeAction = ImeAction.Done,
+                                    keyboardType = KeyboardType.Password
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onDone = {
+                                        //用户按下返回，甚至可以在这里直接进行登陆
+                                        focusManager.clearFocus(true)
+                                        confirmAction()
+                                    }
+                                ),
+                                singleLine = true,
+                                shape = MaterialTheme.shapes.large
+                            )
+                            if (!server.register.isNullOrEmpty()) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.Start
+                                ) {
+                                    IconTextButton(
+                                        onClick = {
+                                            onRegisterClick(server.register!!)
+                                        },
+                                        painter = painterResource(R.drawable.ic_link),
+                                        contentDescription = null,
+                                        text = stringResource(R.string.account_other_login_register)
+                                    )
+                                }
                             }
                         }
+
+                        AccountErrorLine(error = error, codeStep = codeStep)
                     }
                     Spacer(modifier = Modifier.size(16.dp))
 
@@ -1293,9 +1398,17 @@ fun OtherServerLoginDialog(
                         }
                         CryoButton(
                             modifier = Modifier.weight(1f),
+                            enabled = canConfirm,
                             onClick = confirmAction
                         ) {
-                            MarqueeText(text = stringResource(R.string.generic_confirm))
+                            if (logging) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                MarqueeText(text = stringResource(R.string.generic_confirm))
+                            }
                         }
                     }
                 }
@@ -1327,9 +1440,23 @@ fun OtherAccountReloginDialog(
     logging: Boolean,
     error: Throwable?,
     onDismissRequest: () -> Unit,
-    onConfirm: (password: String) -> Unit
+    onConfirm: (password: String, code: String?) -> Unit
 ) {
     var password by rememberSaveable { mutableStateOf("") }
+    var code by rememberSaveable { mutableStateOf("") }
+    val codeStep by rememberTwoFactorStep(error, onNewCode = { code = "" })
+
+    val canConfirm = !logging && if (codeStep) {
+        code.length == TWO_FACTOR_CODE_LENGTH
+    } else {
+        password.isNotEmpty()
+    }
+    val confirmAction = {
+        if (canConfirm) {
+            //No passo do código sem senha digitada, o servidor já aceitou a senha guardada
+            onConfirm(password.ifEmpty { account.otherPassword.orEmpty() }, code.takeIf { codeStep })
+        }
+    }
     var showPassword by rememberSaveable { mutableStateOf(false) }
 
     Dialog(
@@ -1362,63 +1489,64 @@ fun OtherAccountReloginDialog(
                     )
                     Spacer(modifier = Modifier.size(16.dp))
 
-                    Text(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = stringResource(R.string.account_relogin_password_message, account.username),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.size(12.dp))
+                    if (codeStep) {
+                        TwoFactorCodeField(
+                            code = code,
+                            onCodeChange = { code = it },
+                            enabled = !logging,
+                            onDone = confirmAction
+                        )
+                    } else {
+                        Text(
+                            modifier = Modifier.fillMaxWidth(),
+                            text = stringResource(R.string.account_relogin_password_message, account.username),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(modifier = Modifier.size(12.dp))
 
-                    OwnOutlinedTextField(
-                        modifier = Modifier.fillMaxWidth(),
-                        value = password,
-                        onValueChange = { password = it },
-                        enabled = !logging,
-                        label = { Text(text = stringResource(R.string.account_label_password)) },
-                        visualTransformation = if (showPassword) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        colors = TextFieldDefaults.colors(
-                            unfocusedContainerColor = Transparent,
-                        ),
-                        trailingIcon = {
-                            IconButton(onClick = { showPassword = !showPassword }) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (showPassword) {
-                                            R.drawable.ic_visibility_outlined
-                                        } else {
-                                            R.drawable.ic_visibility_off_outlined
-                                        }
-                                    ),
-                                    contentDescription = stringResource(R.string.account_label_password)
-                                )
-                            }
-                        },
-                        keyboardOptions = KeyboardOptions.Default.copy(
-                            imeAction = ImeAction.Done,
-                            keyboardType = KeyboardType.Password
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onDone = {
-                                if (password.isNotEmpty() && !logging) onConfirm(password)
-                            }
-                        ),
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.large
-                    )
-
-                    error?.let { th ->
-                        Spacer(modifier = Modifier.size(8.dp))
-                        AndroidStringText(
-                            text = accountErrorText(th),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.error
-                            )
+                        OwnOutlinedTextField(
+                            modifier = Modifier.fillMaxWidth(),
+                            value = password,
+                            onValueChange = { password = it },
+                            enabled = !logging,
+                            label = { Text(text = stringResource(R.string.account_label_password)) },
+                            visualTransformation = if (showPassword) {
+                                VisualTransformation.None
+                            } else {
+                                PasswordVisualTransformation()
+                            },
+                            colors = TextFieldDefaults.colors(
+                                unfocusedContainerColor = Transparent,
+                            ),
+                            trailingIcon = {
+                                IconButton(onClick = { showPassword = !showPassword }) {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (showPassword) {
+                                                R.drawable.ic_visibility_outlined
+                                            } else {
+                                                R.drawable.ic_visibility_off_outlined
+                                            }
+                                        ),
+                                        contentDescription = stringResource(R.string.account_label_password)
+                                    )
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions.Default.copy(
+                                imeAction = ImeAction.Done,
+                                keyboardType = KeyboardType.Password
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = {
+                                    confirmAction()
+                                }
+                            ),
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.large
                         )
                     }
+
+                    AccountErrorLine(error = error, codeStep = codeStep)
 
                     Spacer(modifier = Modifier.size(16.dp))
 
@@ -1435,8 +1563,8 @@ fun OtherAccountReloginDialog(
                         }
                         CryoButton(
                             modifier = Modifier.weight(1f),
-                            enabled = !logging && password.isNotEmpty(),
-                            onClick = { onConfirm(password) }
+                            enabled = canConfirm,
+                            onClick = confirmAction
                         ) {
                             MarqueeText(text = stringResource(R.string.account_relogin))
                         }

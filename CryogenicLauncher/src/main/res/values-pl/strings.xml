@@ -3280,4 +3280,14 @@
     <string name="cryo_logs_error">Nie można otworzyć pliku</string>
     <string name="cryo_logs_view_hint">Stuknij Podgląd, aby przeczytać log tutaj</string>
     <string name="cryo_logs_lines">Linie: %1$d</string>
+    <string name="cryo_auth_wrong_credentials">Nieprawidłowy e-mail/nazwa użytkownika lub hasło.</string>
+    <string name="cryo_auth_ely_wrong_credentials">Nieprawidłowy e-mail/nazwa użytkownika lub hasło. Użyj tych samych danych co na stronie Ely.by. Jeśli konto jest nowe, najpierw potwierdź je przez e-mail od Ely.by.</string>
+    <string name="cryo_auth_two_factor_message">To konto używa weryfikacji dwuetapowej. Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej.</string>
+    <string name="cryo_auth_two_factor_code">6-cyfrowy kod</string>
+    <string name="cryo_auth_two_factor_wrong">Kod nie został przyjęty. Zmienia się co 30 sekund: poczekaj na nowy i sprawdź, czy zegar telefonu ustawia się automatycznie.</string>
+    <string name="cryo_auth_suspended">To konto zostało zawieszone przez serwer uwierzytelniania.</string>
+    <string name="cryo_auth_session_expired">Sesja wygasła. Zaloguj się ponownie.</string>
+    <string name="cryo_auth_too_many">Zbyt wiele prób. Odczekaj kilka minut i spróbuj ponownie.</string>
+    <string name="cryo_auth_no_profile">To konto nie ma jeszcze profilu na serwerze uwierzytelniania. Utwórz nick na jego stronie i spróbuj ponownie.</string>
+    <string name="cryo_auth_tls_failed">Nie udało się nawiązać bezpiecznego połączenia. Sprawdź datę i godzinę w telefonie lub spróbuj innej sieci.</string>
 </resources>

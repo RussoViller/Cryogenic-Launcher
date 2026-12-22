@@ -21,6 +21,7 @@ package com.russoviller.cryogenic.viewmodel
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.russoviller.cryogenic.game.account.auth_server.needsTwoFactorCode
 import com.russoviller.cryogenic.game.launch.GameLaunchFlow
 import com.russoviller.cryogenic.game.version.installed.Version
 import com.russoviller.cryogenic.game.version.installed.VersionsManager
@@ -61,10 +62,14 @@ class LaunchGameViewModel : ViewModel() {
                         submitError(message)
                         cancel()
                     },
-                    onReloginRequired = { account ->
+                    onReloginRequired = { account, th ->
                         activity.runOnUiThread {
                             updateOperation(
-                                LaunchGameOperation.AccountRelogin(account, version, quickPlay)
+                                LaunchGameOperation.AccountRelogin(
+                                    account, version, quickPlay,
+                                    //com duas etapas a senha guardada foi aceita: a tela já abre pedindo o código
+                                    error = th?.takeIf { it.needsTwoFactorCode() }
+                                )
                             )
                         }
                         cancel()

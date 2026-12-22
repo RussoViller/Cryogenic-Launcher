@@ -3280,4 +3280,14 @@
     <string name="cryo_logs_error">Kunne ikke åpne filen</string>
     <string name="cryo_logs_view_hint">Trykk Vis for å lese loggen her</string>
     <string name="cryo_logs_lines">%1$d linjer</string>
+    <string name="cryo_auth_wrong_credentials">Feil e-post/brukernavn eller passord.</string>
+    <string name="cryo_auth_ely_wrong_credentials">Feil e-post/brukernavn eller passord. Bruk samme innlogging som på nettsiden til Ely.by. Er kontoen ny, må du først bekrefte den via e-posten fra Ely.by.</string>
+    <string name="cryo_auth_two_factor_message">Denne kontoen bruker totrinnsbekreftelse. Skriv inn den 6-sifrede koden fra autentiseringsappen.</string>
+    <string name="cryo_auth_two_factor_code">6-sifret kode</string>
+    <string name="cryo_auth_two_factor_wrong">Koden ble ikke godtatt. Den endres hvert 30. sekund: vent på en ny og sjekk at klokken på telefonen stilles automatisk.</string>
+    <string name="cryo_auth_suspended">Denne kontoen er utestengt av autentiseringsserveren.</string>
+    <string name="cryo_auth_session_expired">Økten har utløpt. Logg inn på nytt.</string>
+    <string name="cryo_auth_too_many">For mange forsøk. Vent noen minutter og prøv igjen.</string>
+    <string name="cryo_auth_no_profile">Denne kontoen har ennå ingen profil på autentiseringsserveren. Lag et kallenavn på nettsiden og prøv igjen.</string>
+    <string name="cryo_auth_tls_failed">Kunne ikke åpne en sikker tilkobling. Sjekk dato og klokkeslett på telefonen, eller prøv et annet nettverk.</string>
 </resources>

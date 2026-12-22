@@ -3279,4 +3279,14 @@
     <string name="cryo_logs_error">Не удалось открыть файл</string>
     <string name="cryo_logs_view_hint">Нажмите «Просмотр», чтобы прочитать лог здесь</string>
     <string name="cryo_logs_lines">Строк: %1$d</string>
+    <string name="cryo_auth_wrong_credentials">Неверный e-mail/ник или пароль.</string>
+    <string name="cryo_auth_ely_wrong_credentials">Неверный e-mail/ник или пароль. Используйте те же данные, что и на сайте Ely.by. Если аккаунт новый, сначала подтвердите его через письмо от Ely.by.</string>
+    <string name="cryo_auth_two_factor_message">У этого аккаунта включена двухфакторная аутентификация. Введите 6-значный код из приложения-аутентификатора.</string>
+    <string name="cryo_auth_two_factor_code">6-значный код</string>
+    <string name="cryo_auth_two_factor_wrong">Код не принят. Он меняется каждые 30 секунд: дождитесь нового и проверьте, что время на телефоне устанавливается автоматически.</string>
+    <string name="cryo_auth_suspended">Этот аккаунт заблокирован сервером авторизации.</string>
+    <string name="cryo_auth_session_expired">Сессия истекла. Войдите снова.</string>
+    <string name="cryo_auth_too_many">Слишком много попыток. Подождите несколько минут и попробуйте снова.</string>
+    <string name="cryo_auth_no_profile">У этого аккаунта ещё нет профиля на сервере авторизации. Создайте ник на его сайте и попробуйте снова.</string>
+    <string name="cryo_auth_tls_failed">Не удалось установить защищённое соединение. Проверьте дату и время на телефоне или попробуйте другую сеть.</string>
 </resources>

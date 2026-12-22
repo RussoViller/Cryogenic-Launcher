@@ -3279,4 +3279,14 @@
     <string name="cryo_logs_error">Không thể mở tệp này</string>
     <string name="cryo_logs_view_hint">Nhấn Xem để đọc nhật ký tại đây</string>
     <string name="cryo_logs_lines">%1$d dòng</string>
+    <string name="cryo_auth_wrong_credentials">Sai email/tên người dùng hoặc mật khẩu.</string>
+    <string name="cryo_auth_ely_wrong_credentials">Sai email/tên người dùng hoặc mật khẩu. Hãy dùng đúng thông tin đăng nhập trên trang Ely.by. Nếu là tài khoản mới, hãy xác nhận qua email Ely.by đã gửi trước.</string>
+    <string name="cryo_auth_two_factor_message">Tài khoản này dùng xác thực hai bước. Nhập mã 6 chữ số từ ứng dụng xác thực của bạn.</string>
+    <string name="cryo_auth_two_factor_code">Mã 6 chữ số</string>
+    <string name="cryo_auth_two_factor_wrong">Mã không được chấp nhận. Mã đổi sau mỗi 30 giây: hãy chờ mã mới và kiểm tra giờ điện thoại đang ở chế độ tự động.</string>
+    <string name="cryo_auth_suspended">Tài khoản này đã bị máy chủ xác thực đình chỉ.</string>
+    <string name="cryo_auth_session_expired">Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.</string>
+    <string name="cryo_auth_too_many">Quá nhiều lần thử. Hãy đợi vài phút rồi thử lại.</string>
+    <string name="cryo_auth_no_profile">Tài khoản này chưa có hồ sơ trên máy chủ xác thực. Hãy tạo biệt danh trên trang của họ rồi thử lại.</string>
+    <string name="cryo_auth_tls_failed">Không thể mở kết nối an toàn. Hãy kiểm tra ngày giờ của điện thoại hoặc thử mạng khác.</string>
 </resources>

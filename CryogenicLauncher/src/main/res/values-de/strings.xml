@@ -3279,4 +3279,14 @@
     <string name="cryo_logs_error">Datei konnte nicht geöffnet werden</string>
     <string name="cryo_logs_view_hint">Tippe auf Ansehen, um das Log hier zu lesen</string>
     <string name="cryo_logs_lines">%1$d Zeilen</string>
+    <string name="cryo_auth_wrong_credentials">E-Mail/Benutzername oder Passwort falsch.</string>
+    <string name="cryo_auth_ely_wrong_credentials">E-Mail/Benutzername oder Passwort falsch. Verwende dieselben Daten wie auf der Ely.by-Website. Ist das Konto neu, bestätige es zuerst über die E-Mail von Ely.by.</string>
+    <string name="cryo_auth_two_factor_message">Dieses Konto nutzt die Zwei-Faktor-Authentifizierung. Gib den 6-stelligen Code aus deiner Authenticator-App ein.</string>
+    <string name="cryo_auth_two_factor_code">6-stelliger Code</string>
+    <string name="cryo_auth_two_factor_wrong">Der Code wurde nicht akzeptiert. Er wechselt alle 30 Sekunden: Warte auf einen neuen und prüfe, ob die Uhr deines Telefons automatisch eingestellt wird.</string>
+    <string name="cryo_auth_suspended">Dieses Konto wurde vom Authentifizierungsserver gesperrt.</string>
+    <string name="cryo_auth_session_expired">Die Sitzung ist abgelaufen. Melde dich erneut an.</string>
+    <string name="cryo_auth_too_many">Zu viele Versuche. Warte ein paar Minuten und versuche es erneut.</string>
+    <string name="cryo_auth_no_profile">Dieses Konto hat noch kein Profil auf dem Authentifizierungsserver. Erstelle auf dessen Website einen Spitznamen und versuche es erneut.</string>
+    <string name="cryo_auth_tls_failed">Es konnte keine sichere Verbindung hergestellt werden. Prüfe Datum und Uhrzeit deines Telefons oder versuche ein anderes Netzwerk.</string>
 </resources>
