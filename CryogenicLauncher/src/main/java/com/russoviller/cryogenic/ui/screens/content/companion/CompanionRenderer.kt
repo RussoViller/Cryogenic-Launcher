@@ -6,7 +6,6 @@ import android.view.Surface
 import android.view.TextureView
 import com.google.android.filament.Camera
 import com.google.android.filament.ColorGrading
-import com.google.android.filament.Colors
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
 import com.google.android.filament.Filament
@@ -163,13 +162,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     // ---------------- cena do botão (buscar, trazer, clicar) ----------------
     internal val errand = CompanionErrand()
-    private var prop: FilamentAsset? = null
-    private var propInScene = false
-    private var propTexture: com.google.android.filament.Texture? = null
-    /** próximo texto do botão: aparece no meio da volta que ele dá quando é clicado */
-    @Volatile private var propNext: android.graphics.Bitmap? = null
-    private val handL = FloatArray(3)
-    private val handR = FloatArray(3)
+    private val prop = CompanionButton(context)
+    private val handL = FloatArray(16)
+    private val handR = FloatArray(16)
+    private val finger = FloatArray(16)
+    private val fingertip = FloatArray(3)
     private val propM = FloatArray(16)
     private var errandClip = ""
 
@@ -252,9 +249,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         sofa?.let { scene.removeEntities(it.entities) }
         snow.load(engine, sofa)
         //o botão da cena de instalar: carregado mas fora da cena até ela trazer
-        prop = loadGlb("companion/button.glb")
-        prop?.let { scene.removeEntities(it.entities) }
-        errand.button.onFlip = { propNext?.let { setPropLabel(it) }; propNext = null }
+        prop.load(engine)
         val ch = character ?: return
         ch.instance.animator.let { a ->
             for (i in 0 until a.animationCount) anims[a.getAnimationName(i)] = i
@@ -266,14 +261,14 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         faceKey = "e0m0"
         Logger.info(tag, "Face expressions: ${faceEntities.keys}")
         for (n in listOf("Head", "headfront", "neck", "Hips", "Spine02", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm",
-                "LeftHand", "RightHand", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")) {
+                "LeftHand", "RightHand", "RightIndex2", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")) {
             ch.getFirstEntityByName(n).takeIf { it != 0 }?.let { hitBones[n] = it }
         }
         //o tamanho que o motor calcula para a malha com ossos não acompanha a pose: sem isso o corpo podia sumir
         //perto da borda da tela (quando ela sai andando)
         runCatching {
             val rm = engine.renderableManager
-            (ch.entities + (prop?.entities ?: IntArray(0)) + (sofa?.entities ?: IntArray(0))).forEach { e -> if (rm.hasComponent(e)) rm.setCulling(rm.getInstance(e), false) }
+            (ch.entities + (sofa?.entities ?: IntArray(0))).forEach { e -> if (rm.hasComponent(e)) rm.setCulling(rm.getInstance(e), false) }
         }.onFailure { Logger.warning(tag, "culling setup failed", it) }
         val skinJoints = runCatching { if (ch.instance.skinCount > 0) ch.instance.getJointsAt(0) else IntArray(0) }.getOrDefault(IntArray(0))
         headEntity = ch.getFirstEntityByName("Head")
@@ -700,7 +695,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         }
         val shut = t in eyesShutFrom..eyesShutUntil ||
             (phase == Phase.STAND && t - phaseStart in SHAKE_FROM..SHAKE_TO)
-        val glad = t in happyFrom..happyUntil
+        val glad = t in happyFrom..happyUntil || errand.glad
         if (!faceTried && face.ready) {
             faceTried = true
             faceLive = runCatching {
@@ -713,8 +708,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             }
         }
         if (faceLive) {
-            val smile = if (winkUntil >= 0f && t in winkFrom - 0.2f..winkUntil + 0.8f) 0.9f else if (phase == Phase.LIVE) 0.45f else 0.2f
-            face.update(engine, t, dt, voiceMouth[0], voiceMouth[1], glad, shut, t in winkFrom..winkUntil, smile)
+            val smile = if (errand.aiming || (winkUntil >= 0f && t in winkFrom - 0.2f..winkUntil + 0.8f)) 0.9f else if (phase == Phase.LIVE) 0.45f else 0.2f
+            face.update(engine, t, dt, voiceMouth[0], voiceMouth[1], glad, shut, t in winkFrom..winkUntil || errand.aiming, smile)
             return
         }
         // ---------- reserva: uma malha por expressão ----------
@@ -744,7 +739,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     /** Começa a cena (só se ela já estiver de pé e à toa). */
     fun startErrand(): Boolean {
-        if (phase != Phase.LIVE || errand.active || !anims.containsKey("walk") || prop == null) return false
+        if (phase != Phase.LIVE || errand.active || !prop.ready || !CompanionErrand.CLIPS.all { anims.containsKey(it) }) return false
         yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f
         errandClip = ""; errand.start(yaw)
         return true
@@ -754,47 +749,21 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     fun celebrate() { celebrateSoon = true }
     @Volatile private var celebrateSoon = false
 
-    /** Texto do botão agora ([next] = só depois do próximo clique, no meio da volta). */
-    fun propLabel(bitmap: android.graphics.Bitmap, next: Boolean) { if (next) propNext = bitmap else setPropLabel(bitmap) }
+    /** Texto do botão agora ([next] = só no próximo clique, com a onda que sai do dedo). */
+    fun propLabel(ink: android.graphics.Bitmap, next: Boolean) = prop.label(ink, next)
 
-    private fun setPropLabel(b: android.graphics.Bitmap) {
-        val mi = prop?.instance?.materialInstances?.firstOrNull() ?: return
-        runCatching {
-            if (!mi.material.hasParameter("baseColorMap")) return
-            val levels = 5
-            val tex = com.google.android.filament.Texture.Builder().width(b.width).height(b.height).levels(levels)
-                .sampler(com.google.android.filament.Texture.Sampler.SAMPLER_2D)
-                .format(com.google.android.filament.Texture.InternalFormat.SRGB8_A8).build(engine)
-            for (l in 0 until levels) {
-                val s = if (l == 0) b else android.graphics.Bitmap.createScaledBitmap(b, b.width shr l, b.height shr l, true)
-                val buf = ByteBuffer.allocateDirect(s.byteCount).order(ByteOrder.nativeOrder())
-                s.copyPixelsToBuffer(buf); buf.rewind()
-                tex.setImage(engine, l, com.google.android.filament.Texture.PixelBufferDescriptor(
-                    buf, com.google.android.filament.Texture.Format.RGBA, com.google.android.filament.Texture.Type.UBYTE))
-            }
-            mi.setParameter("baseColorMap", tex, com.google.android.filament.TextureSampler(
-                com.google.android.filament.TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR,
-                com.google.android.filament.TextureSampler.MagFilter.LINEAR,
-                com.google.android.filament.TextureSampler.WrapMode.CLAMP_TO_EDGE).apply { anisotropy = 4f })
-            propTexture?.let { engine.destroyTexture(it) }
-            propTexture = tex
-        }.onFailure { Logger.warning(tag, "button label failed", it) }
+    private fun boneMatrix(name: String, out: FloatArray): Boolean {
+        val tm = engine.transformManager
+        tm.getWorldTransform(tm.getInstance(hitBones[name] ?: return false), out)
+        return true
     }
 
+    /** As mãos seguram e o dedo empurra de verdade: a posição dele sai dos ossos deste quadro. */
     private fun updateProp(dt: Float) {
-        val p = prop ?: return
-        val show = errand.active && errand.button.visible && run {
-            boneWorld("LeftHand")?.let { for (c in 0..2) handL[c] = it[c].toFloat() }
-            boneWorld("RightHand")?.let { for (c in 0..2) handR[c] = it[c].toFloat() }
-            errand.button.update(dt, handL, handR, propM)
-        }
-        if (!show) { if (propInScene) { scene.removeEntities(p.entities); propInScene = false }; return }
-        val tm = engine.transformManager
-        tm.setTransform(tm.getInstance(p.root), propM)
-        //clarão do clique: a cor passa um pouquinho do normal e volta
-        val g = 1f + 0.35f * errand.button.glow
-        p.instance.materialInstances.forEach { it.setParameter("baseColorFactor", Colors.RgbaType.LINEAR, g, g, g, 1f) }
-        if (!propInScene) { scene.addEntities(p.entities); propInScene = true }
+        val b = errand.button
+        val show = errand.active && b.visible && boneMatrix("LeftHand", handL) && boneMatrix("RightHand", handR) &&
+            b.update(dt, handL, handR, if (boneMatrix("RightIndex2", finger)) fingertip.also { b.fingertip(finger, it) } else null, propM)
+        prop.update(engine, scene, b, if (show) propM else null, errand.installing, dt)
     }
 
     /** Giro em Y em volta do ponto (0, 0, z). */
@@ -822,11 +791,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         snow.leave(scene)
         sofa?.let { assetLoader.destroyAsset(it) }
         snow.destroy(engine)
-        prop?.let { if (propInScene) scene.removeEntities(it.entities); assetLoader.destroyAsset(it) }
+        prop.leave(scene)
+        prop.destroy(engine)
         errand.cancel()
-        character = null; sofa = null; prop = null
+        character = null; sofa = null
         face.destroy(engine)
-        propTexture?.let { engine.destroyTexture(it) }; propTexture = null
         faceEntities.clear()
         resourceLoader.destroy()
         assetLoader.destroy()

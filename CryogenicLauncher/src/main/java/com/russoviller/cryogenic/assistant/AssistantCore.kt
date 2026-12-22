@@ -6,7 +6,8 @@ package com.russoviller.cryogenic.assistant
  * Para adicionar um provedor novo basta implementar a interface e registrar no AssistantBrain.
  */
 
-data class AiMessage(val role: Role, val text: String) {
+/** [by] = qual modelo escreveu a resposta (null = fala pronta dela ou mensagem da pessoa). */
+data class AiMessage(val role: Role, val text: String, val by: String? = null) {
     enum class Role { SYSTEM, USER, ASSISTANT }
 }
 

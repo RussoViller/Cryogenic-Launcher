@@ -38,7 +38,7 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
 
     private val lock = Mutex()
     private var engine: Engine? = null
-    private var loadedModel: LocalModel? = null
+    @Volatile private var loadedModel: LocalModel? = null
     @Volatile private var conversation: Conversation? = null
     /** o Engine atual já respondeu alguma conversa (ver LocalModel.freshEngine) */
     private var engineUsed = false
@@ -49,9 +49,13 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
     private val hw by lazy { DeviceHardware.detect(context) }
 
     /** Modelo escolhido à mão (null = automático). */
-    var preferred: LocalModel? = null
+    @Volatile var preferred: LocalModel? = null
 
-    fun modelToUse(): LocalModel? = preferred?.takeIf { it.isInstalled(context) } ?: LocalModels.bestInstalled(context, hw)
+    /** O escolhido à mão, se ainda estiver instalado. */
+    fun chosen(): LocalModel? = preferred?.takeIf { it.isInstalled(context) }
+    fun modelToUse(): LocalModel? = chosen() ?: LocalModels.bestInstalled(context, hw)
+    /** O modelo que está mesmo aberto no motor (o que escreveu a última resposta). */
+    val loaded: LocalModel? get() = loadedModel
 
     private val supported: Boolean by lazy {
         //o LiteRT-LM só tem biblioteca nativa para arm64
@@ -61,7 +65,7 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
     override suspend fun state(): ProviderState = withContext(Dispatchers.IO) {
         if (!supported) return@withContext ProviderState.Unavailable("A IA no aparelho precisa de um celular arm64 (64 bits).")
         val model = modelToUse()
-        if (model != null) ProviderState.Ready(model.label)
+        if (model != null) ProviderState.Ready(model.shortLabel)
         else LocalModels.recommended(hw).let { ProviderState.NeedsModel(it.label, it.sizeBytes) }
     }
 

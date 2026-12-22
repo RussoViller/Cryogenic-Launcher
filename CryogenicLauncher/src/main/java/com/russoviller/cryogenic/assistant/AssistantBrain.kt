@@ -47,6 +47,12 @@ object AssistantBrain {
     var mode by mutableStateOf(AiMode.AUTO); private set
     var status by mutableStateOf("…"); private set
     var activeProvider by mutableStateOf<String?>(null); private set
+    /** Nome do modelo que vai responder agora (null = nenhum pronto). */
+    var activeModel by mutableStateOf<String?>(null); private set
+    /** O modelo do aparelho que está em uso (null = quem responde é a nuvem, o Ollama ou ninguém). */
+    var localInUse by mutableStateOf<LocalModel?>(null); private set
+    /** O modelo do aparelho escolhido à mão (null = automático). Fica salvo para as próximas vezes. */
+    var localChoice by mutableStateOf<LocalModel?>(null); private set
     var hardware by mutableStateOf<DeviceHardware?>(null); private set
     var voiceOn by mutableStateOf(true); private set
     var speaking by mutableStateOf(false); private set
@@ -128,6 +134,8 @@ object AssistantBrain {
         mode = runCatching { AiMode.valueOf(prefs.getString("mode", AiMode.AUTO.name)!!) }.getOrDefault(AiMode.AUTO)
         voiceOn = prefs.getBoolean("voice", true)
         onDevice = OnDeviceProvider(app)
+        localChoice = prefs.getString("local_model", null)?.let { n -> LocalModel.entries.firstOrNull { it.name == n } }?.takeIf { it.isInstalled(app) }
+        onDevice.preferred = localChoice
         ollama = OllamaProvider({ ollamaEndpoint }, { hardware ?: DeviceHardware.detect(app) })
         cloud = CloudProvider({ cloudBaseUrl }, { cloudKey }, { cloudModel })
         voice = HyokaVoice(
@@ -157,11 +165,13 @@ object AssistantBrain {
     /** Escolhe o provedor conforme o modo; null = nenhum pronto (status explica o porquê). */
     private suspend fun choose(): AiProvider? {
         val hw = hardware ?: withContext(Dispatchers.IO) { DeviceHardware.detect(app) }.also { hardware = it }
+        //modelo do aparelho escolhido à mão: é ele que responde, antes do Ollama e da nuvem
+        val picked = withContext(Dispatchers.IO) { onDevice.chosen() } != null
         val order: List<AiProvider> = when (mode) {
-            AiMode.LOCAL -> listOf(ollama, onDevice)
+            AiMode.LOCAL -> if (picked) listOf(onDevice, ollama) else listOf(ollama, onDevice)
             AiMode.CLOUD -> listOf(cloud)
             //automático: local primeiro quando o aparelho tem desempenho; aparelho fraco vai para a nuvem antes
-            AiMode.AUTO -> if (hw.localIsFast) listOf(ollama, onDevice, cloud) else listOf(ollama, cloud, onDevice)
+            AiMode.AUTO -> if (picked) listOf(onDevice, ollama, cloud) else if (hw.localIsFast) listOf(ollama, onDevice, cloud) else listOf(ollama, cloud, onDevice)
         }
         var firstNeed: ProviderState.NeedsModel? = null
         var needFrom: AiProvider? = null
@@ -170,19 +180,27 @@ object AssistantBrain {
             when (val st = p.state()) {
                 is ProviderState.Ready -> {
                     activeProvider = p.id
-                    status = "${p.displayName} · ${st.model}"
+                    activeModel = st.model
+                    localInUse = if (p === onDevice) onDevice.modelToUse() else null
+                    status = "${st.model} · ${where(p)}"
                     return p
                 }
                 is ProviderState.NeedsModel -> if (firstNeed == null) { firstNeed = st; needFrom = p }
                 is ProviderState.Unavailable -> if (firstReason == null) firstReason = st.reason
             }
         }
-        activeProvider = null
+        activeProvider = null; activeModel = null; localInUse = null
+        val pt = HyokaVoice.isPortuguese(app)
         status = when {
-            firstNeed != null -> "${needFrom?.displayName}: baixe o modelo ${firstNeed.suggested}"
-            else -> firstReason ?: "Nenhuma IA disponível"
+            firstNeed != null -> if (pt) "${needFrom?.displayName}: baixe o modelo ${firstNeed.suggested}" else "Download the ${firstNeed.suggested} model"
+            else -> firstReason ?: if (pt) "Nenhuma IA disponível" else "No AI available"
         }
         return null
+    }
+
+    private fun where(p: AiProvider): String {
+        val pt = HyokaVoice.isPortuguese(app)
+        return when (p) { onDevice -> if (pt) "no aparelho" else "on device"; cloud -> if (pt) "nuvem" else "cloud"; else -> p.displayName }
     }
 
     suspend fun refresh() { runCatching { choose() }.onFailure { status = it.message ?: "Erro" } }
@@ -190,8 +208,14 @@ object AssistantBrain {
     /** Modelo local recomendado para este aparelho (para o diálogo de modelos). */
     fun recommendedLocal(): LocalModel? = hardware?.let { LocalModels.recommended(it) }
     fun installedLocal(): List<LocalModel> = if (initialized) LocalModels.installed(app) else emptyList()
-    fun selectLocal(model: LocalModel?) { onDevice.preferred = model; scope.launch { refresh() } }
-    fun deleteLocal(model: LocalModel) { scope.launch { onDevice.releaseSafely(); withContext(Dispatchers.IO) { LocalModels.delete(app, model) }; refresh() } }
+    /** Passa a usar este modelo do aparelho (null = volta para o automático). A escolha fica salva. */
+    fun selectLocal(model: LocalModel?) {
+        onDevice.preferred = model; localChoice = model
+        prefs.edit().apply { if (model == null) remove("local_model") else putString("local_model", model.name) }.apply()
+        //no modo Nuvem ele nunca responderia: escolher um modelo do aparelho é pedir para usar ele
+        if (model != null && mode == AiMode.CLOUD) changeMode(AiMode.LOCAL) else scope.launch { refresh() }
+    }
+    fun deleteLocal(model: LocalModel) { if (localChoice == model) selectLocal(null); scope.launch { onDevice.releaseSafely(); withContext(Dispatchers.IO) { LocalModels.delete(app, model) }; refresh() } }
     suspend fun ollamaModels() = ollama.installedModels()
     fun ollamaSuggested() = ollama.suggested()
 
@@ -202,9 +226,11 @@ object AssistantBrain {
         touch()
         messages += AiMessage(AiMessage.Role.USER, msg)
         //pedido que ela cumpre com as próprias mãos: instalar o ZALITH OPTIMIZED
-        val order = AssistantIntent.installZalith(msg) ?: zalithAnswer(msg)
-        askedZalith = false
-        if (order != null) { runZalith(order); return }
+        val before = zalithTopic()
+        val order = AssistantIntent.understand(msg, before)
+        if (order != null) { setTopic(null); runZalith(order); return }
+        //falou do modpack sem pedir pra instalar: fica em assunto ("instala então" na mensagem seguinte já basta)
+        AssistantIntent.topicOf(msg, before)?.let { setTopic(it) } ?: before?.takeIf { it.asked }?.let { setTopic(it.copy(asked = false, offer = null)) }
         busy = true
         streaming = ""
         job = scope.launch {
@@ -237,7 +263,9 @@ object AssistantBrain {
                 val talk = if (voiceOn) VoiceFeeder().also { voice.startStream() } else null
                 val answer = provider.reply(history) { partial -> scope.launch { streaming = partial; talk?.feed(partial, false) } }
                     .ifBlank { if (HyokaVoice.isPortuguese(app)) "Hmm, não consegui pensar em nada agora." else "Hmm, I couldn't think of anything right now." }
-                messages += AiMessage(AiMessage.Role.ASSISTANT, answer)
+                //o nome vem do modelo que está aberto de verdade, não do que foi pedido
+                messages += AiMessage(AiMessage.Role.ASSISTANT, answer, by = if (provider === onDevice) onDevice.loaded?.shortLabel ?: activeModel else activeModel)
+                AssistantIntent.topicOfReply(answer, zalithTopic())?.let { setTopic(it) }
                 talk?.feed(answer, true)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -259,14 +287,13 @@ object AssistantBrain {
     /** Instalação confirmada por ela: a tela abre a instalação padrão de modpack do Launcher. */
     var installOrder by mutableStateOf<InstallOrder?>(null); private set
     private var errand: ZalithErrand? = null
-    private var askedZalith = false
-    private var askedExtras: Set<String> = emptySet()
-
-    /** Ela perguntou "em qual versão?" e a pessoa respondeu. */
-    private fun zalithAnswer(msg: String): AssistantIntent.InstallZalith? {
-        if (!askedZalith) return null
-        val v = AssistantIntent.version(msg); val latest = AssistantIntent.wantsLatest(msg)
-        return if (v != null || latest) AssistantIntent.InstallZalith(v, latest, askedExtras + AssistantIntent.extras(msg)) else null
+    /** O modpack está em assunto? Vale por alguns minutos e algumas mensagens. */
+    private var topic: AssistantIntent.Topic? = null
+    private var topicAt = 0L
+    private var topicMessages = 0
+    private fun setTopic(t: AssistantIntent.Topic?) { topic = t; topicAt = System.currentTimeMillis(); topicMessages = messages.count { it.role == AiMessage.Role.USER } }
+    private fun zalithTopic(): AssistantIntent.Topic? = topic?.takeIf {
+        System.currentTimeMillis() - topicAt < 10 * 60_000L && messages.count { m -> m.role == AiMessage.Role.USER } - topicMessages <= 4
     }
 
     private fun runZalith(order: AssistantIntent.InstallZalith) {
@@ -276,15 +303,18 @@ object AssistantBrain {
             try {
                 if (order.version == null && !order.latest) {
                     //não disse a versão: mostra as que existem e espera a resposta
-                    val games = kotlinx.coroutines.withTimeoutOrNull(9_000) { runCatching { ZalithFinder.games() }.getOrNull() }.orEmpty()
-                    askedZalith = true; askedExtras = order.extras
-                    val list = games.take(5).joinToString(", ")
-                    sayLine(if (pt) "Claro que eu instalo! Mas em qual versão do Minecraft?" + (if (list.isEmpty()) "" else " Tem na $list.") + " Se quiser, é só falar: a mais nova."
-                        else "Of course I'll install it! But on which Minecraft version?" + (if (list.isEmpty()) "" else " There's $list.") + " Or just say: the latest.")
+                    val games = kotlinx.coroutines.withTimeoutOrNull(9_000) { runCatching { ZalithFinder.games(order.loader) }.getOrNull() }.orEmpty()
+                    setTopic(AssistantIntent.Topic(extras = order.extras, loader = order.loader, words = order.words, asked = true))
+                    val list = games.take(6).joinToString(", ")
+                    val kind = order.loader?.takeIf { it != AssistantIntent.FABRIC }?.let { if (pt) " (a $it)" else " (the $it one)" }.orEmpty()
+                    sayLine(if (pt) "Claro que eu instalo$kind! Mas em qual versão do Minecraft?" + (if (list.isEmpty()) "" else " Tem na $list.") + " Se quiser, é só falar: a mais nova."
+                        else "Of course I'll install it$kind! But on which Minecraft version?" + (if (list.isEmpty()) "" else " There's $list.") + " Or just say: the latest.")
                     return@launch
                 }
-                val e = ZalithErrand(pt, { actor }, { line, started -> sayLine(line, started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }).also { errand = it }
+                val e = ZalithErrand(pt, { actor }, { line, started -> sayLine(line, started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { setTopic(it) }).also { errand = it }
                 e.run(this, order)
+                //"agora instala a 26.3 também": o modpack continua em assunto depois de instalar
+                if (zalithTopic() == null) setTopic(AssistantIntent.Topic(installing = true))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -334,7 +364,7 @@ object AssistantBrain {
 
     fun stop() { providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
 
-    fun clearChat() { stop(); messages.clear(); lastError = null }
+    fun clearChat() { stop(); messages.clear(); topic = null; lastError = null }
 
     private suspend fun offerDownloadIfPossible() {
         val hw = hardware ?: return
@@ -620,7 +650,7 @@ object AssistantBrain {
         stop()
         //próxima visita: outra apresentação
         greetingText = null
-        askedZalith = false; installOrder = null; errand = null; actor = null
+        topic = null; installOrder = null; errand = null; actor = null
         lastActivity = 0L
         //sair da sala zera a conversa: na próxima visita o chat começa limpo
         messages.clear()

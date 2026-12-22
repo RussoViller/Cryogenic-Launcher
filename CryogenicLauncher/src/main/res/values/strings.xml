@@ -3324,6 +3324,12 @@
     <string name="cryo_companion_local_models">AI on this device</string>
     <string name="cryo_companion_recommended">recommended</string>
     <string name="cryo_companion_use">Use</string>
+    <string name="cryo_companion_in_use">In use</string>
+    <string name="cryo_companion_selected">Selected</string>
+    <string name="cryo_companion_auto_model">Automatic</string>
+    <string name="cryo_companion_auto_model_hint">Uses the best model installed on this device</string>
+    <string name="cryo_companion_now_using">Answering now:</string>
+    <string name="cryo_companion_by_you">your choice</string>
     <string name="cryo_companion_delete">Delete</string>
     <string name="cryo_companion_ollama_hint">Ollama runs natively on PC. On Android it works with Ollama in Termux or a PC on the same network (enter its address).</string>
     <string name="cryo_companion_ollama_none">Ollama not found at this address.</string>

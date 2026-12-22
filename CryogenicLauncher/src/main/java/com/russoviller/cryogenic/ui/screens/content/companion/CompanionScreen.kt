@@ -60,7 +60,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
@@ -208,33 +207,38 @@ private class CompanionActor(private val context: android.content.Context, priva
     override fun celebrate() = r.celebrate()
     override fun label(small: String?, big: String, next: Boolean) = r.propLabel(buttonLabel(small, big), next)
 
-    /** O rosto do botão: o degradê do tema, o raio da aba Otimização e o texto. */
+    /** O texto do botão: só a tinta (o raio da aba Otimização e as letras); quem dá cor e brilho é o [CompanionButton]. */
     private fun buttonLabel(small: String?, big: String): android.graphics.Bitmap {
-        val w = 736; val h = 256
+        val w = 736; val h = 256; val side = 62f; val icon = 84; val gap = 16f
         val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
         val c = android.graphics.Canvas(bmp)
-        val light = lerp(CryoGlassColors.Ice, Color.White, 0.45f).toArgb(); val dark = CryoGlassColors.Ice.toArgb(); val ink = CryoGlassColors.Deep.toArgb()
-        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        p.shader = android.graphics.LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), light, dark, android.graphics.Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
-        //brilho de vidro na metade de cima
-        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h * 0.55f, 0x66FFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP)
-        c.drawRoundRect(26f, 16f, w - 26f, h * 0.55f, 62f, 62f, p)
-        p.shader = null
-        val icon = 92
-        androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_bolt)?.mutate()?.let { d ->
-            d.setTint(ink); d.setBounds(66, (h - icon) / 2, 66 + icon, (h + icon) / 2); d.draw(c)
-        }
-        fun text(s: String, y: Float, size: Float, face: android.graphics.Typeface) {
-            p.color = ink; p.typeface = face; p.textAlign = android.graphics.Paint.Align.CENTER; p.textSize = size
-            val room = w - 66f - icon - 26f - 66f
-            val real = p.measureText(s); if (real > room) p.textSize = size * room / real
-            val m = p.fontMetrics
-            c.drawText(s, 66f + icon + 14f + room / 2f, y - (m.ascent + m.descent) / 2f, p)
-        }
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.SUBPIXEL_TEXT_FLAG)
+        val white = android.graphics.Color.WHITE
+        val room = w - side - icon - gap - side
         val bold = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-        if (small == null) text(big, h / 2f, 88f, bold)
-        else { text(small, h * 0.33f, 42f, bold); text(big, h * 0.63f, 82f, bold) }
+        val narrow = android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD)
+        /** tamanho que cabe: primeiro a letra normal, depois a estreita, e só então diminui */
+        fun fit(s: String, size: Float): Float {
+            p.typeface = bold; p.textSize = size
+            if (p.measureText(s) <= room) return p.measureText(s)
+            p.typeface = narrow
+            val real = p.measureText(s); if (real > room) p.textSize = size * room / real
+            return p.measureText(s)
+        }
+        p.color = white; p.textAlign = android.graphics.Paint.Align.CENTER
+        //o raio e o texto ficam centralizados juntos
+        val wide = maxOf(fit(big, if (small == null) 88f else 82f), if (small != null) fit(small, 42f) else 0f)
+        val from = (w - (icon + gap + wide)) / 2f
+        androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_bolt)?.mutate()?.let { d ->
+            d.setTint(white); d.setBounds(from.toInt(), (h - icon) / 2, from.toInt() + icon, (h + icon) / 2); d.draw(c)
+        }
+        fun text(s: String, y: Float, size: Float) {
+            fit(s, size)
+            val m = p.fontMetrics
+            c.drawText(s, from + icon + gap + wide / 2f, y - (m.ascent + m.descent) / 2f, p)
+        }
+        if (small == null) text(big, h / 2f, 88f)
+        else { text(small, h * 0.33f, 42f); text(big, h * 0.63f, 82f) }
         return bmp
     }
 }
@@ -501,7 +505,7 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(vertical = 4.dp)
         ) {
-            items(msgs) { m -> Bubble(text = m.text, mine = m.role == AiMessage.Role.USER) }
+            items(msgs) { m -> Bubble(text = m.text, mine = m.role == AiMessage.Role.USER, by = m.by) }
             if (streaming != null) item { Bubble(text = streaming.ifEmpty { "…" }, mine = false, live = true) }
         }
 
@@ -614,8 +618,12 @@ private fun ModeSelector() {
 }
 
 @Composable
-private fun Bubble(text: String, mine: Boolean, live: Boolean = false) {
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
+private fun Bubble(text: String, mine: Boolean, live: Boolean = false, by: String? = null) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
         val shape = RoundedCornerShape(18.dp)
         Text(
             modifier = Modifier
@@ -629,6 +637,15 @@ private fun Bubble(text: String, mine: Boolean, live: Boolean = false) {
             text = text,
             style = MaterialTheme.typography.bodyMedium,
             color = if (mine) CryoGlassColors.Deep else Color.White
+        )
+        //qual modelo escreveu esta resposta
+        if (by != null) Text(
+            modifier = Modifier.padding(start = 14.dp),
+            text = by,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            color = CryoGlassColors.Frost.copy(alpha = 0.55f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -738,6 +755,8 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                     PresetChip(stringResource(res).uppercase(), selected = tab == i) { tab = i }
                 }
             }
+            //quem está respondendo de verdade agora, sempre à vista
+            if (tab != 0) NowUsing()
           Column(
               modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
               verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -799,18 +818,21 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                 Text(stringResource(R.string.cryo_companion_tier, hw.tier.name), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost)
             }
             Section(stringResource(R.string.cryo_companion_local_models))
+            val choice = AssistantBrain.localChoice
+            val inUse = AssistantBrain.localInUse
+            //automático: o melhor modelo instalado
+            if (installed.isNotEmpty()) ModelRow(selected = choice == null) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.cryo_companion_auto_model), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.cryo_companion_auto_model_hint), color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+                }
+                if (choice == null) UsingTag(stringResource(R.string.cryo_companion_selected), strong = false)
+                else CryoTonalButton(onClick = { AssistantBrain.selectLocal(null) }) { Text(stringResource(R.string.cryo_companion_use)) }
+            }
             LocalModel.entries.forEach { m ->
                 val isInstalled = m in installed
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
-                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (m == recommended) 0.7f else 0.2f), RoundedCornerShape(16.dp))
-                        .padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                val using = isInstalled && m == inUse
+                ModelRow(selected = using, soft = m == recommended) {
                     Column(Modifier.weight(1f)) {
                         Text(m.label, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                         Text(
@@ -825,7 +847,13 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                         }
                     }
                     if (isInstalled) {
-                        CryoTonalButton(onClick = { AssistantBrain.selectLocal(m) }) { Text(stringResource(R.string.cryo_companion_use)) }
+                        when {
+                            using -> UsingTag(stringResource(R.string.cryo_companion_in_use), strong = true)
+                            //escolhido, mas o modo Nuvem está ligado: ele não responde agora
+                            m == choice && AssistantBrain.mode == AiMode.CLOUD -> CryoTonalButton(onClick = { AssistantBrain.selectLocal(m) }) { Text(stringResource(R.string.cryo_companion_use)) }
+                            m == choice -> UsingTag(stringResource(R.string.cryo_companion_selected), strong = false)
+                            else -> CryoTonalButton(onClick = { AssistantBrain.selectLocal(m) }) { Text(stringResource(R.string.cryo_companion_use)) }
+                        }
                         CryoTonalButton(onClick = { AssistantBrain.deleteLocal(m); installed = installed - m }) { Text(stringResource(R.string.cryo_companion_delete)) }
                     } else {
                         //sem RAM suficiente o modelo nem abre (e pode fechar o app): não deixa baixar
@@ -884,6 +912,74 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                 }) { Text(stringResource(R.string.cryo_companion_save)) }
             }
         }
+    }
+}
+
+/** Faixa "Respondendo agora": o modelo que está mesmo em uso e se foi escolhido ou é o automático. */
+@Composable
+private fun NowUsing() {
+    val model = AssistantBrain.activeModel
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(CryoGlassColors.Ice.copy(alpha = if (model != null) 0.16f else 0.06f))
+            .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (model != null) 0.65f else 0.25f), shape)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(Modifier.size(9.dp).clip(CircleShape).background(if (model != null) Color(0xFF7CF5B0) else Color(0xFFFFC46B)))
+        Text(stringResource(R.string.cryo_companion_now_using), color = CryoGlassColors.Frost, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        Text(
+            modifier = Modifier.weight(1f),
+            text = AssistantBrain.status,
+            color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge,
+            maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        if (AssistantBrain.localInUse != null) Text(
+            stringResource(if (AssistantBrain.localChoice != null) R.string.cryo_companion_by_you else R.string.cryo_companion_mode_auto),
+            color = lerp(CryoGlassColors.Ice, Color.White, 0.4f), style = MaterialTheme.typography.labelSmall, maxLines = 1
+        )
+    }
+}
+
+/** Linha de um modelo; o que está em uso fica aceso. */
+@Composable
+private fun ModelRow(selected: Boolean, soft: Boolean = false, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) CryoGlassColors.Ice.copy(alpha = 0.17f) else Color.White.copy(alpha = 0.05f))
+            .border(if (selected) 2.dp else 1.dp, CryoGlassColors.Ice.copy(alpha = if (selected) 1f else if (soft) 0.55f else 0.2f), shape)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        content = content
+    )
+}
+
+/** Etiqueta "Em uso" (acesa) ou "Selecionado" (discreta). */
+@Composable
+private fun UsingTag(text: String, strong: Boolean) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = Modifier
+            .padding(5.dp)
+            .heightIn(min = 40.dp)
+            .clip(shape)
+            .then(if (strong) Modifier.cryoBackground(cryoGradient()) else Modifier.background(CryoGlassColors.Ice.copy(alpha = 0.14f)))
+            .border(1.dp, if (strong) Color.White.copy(alpha = 0.65f) else CryoGlassColors.Ice.copy(alpha = 0.6f), shape)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        val ink = if (strong) CryoGlassColors.Deep else Color.White
+        Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = ink)
+        Text(text, color = ink, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 

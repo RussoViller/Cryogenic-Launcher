@@ -2,6 +2,7 @@ package com.russoviller.cryogenic.ui.screens.content.companion
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
@@ -12,7 +13,8 @@ import kotlin.math.sqrt
 
 /**
  * "Deixa que eu pego pra você": a cena em que a Hyoka sai andando da tela, volta trazendo um botão, põe ele do lado,
- * vira, inclina o corpo e clica (uma vez pra abrir, outra pra confirmar).
+ * vira, inclina o corpo e clica (uma vez pra abrir, outra pra confirmar). O clique tem três jeitos: com a perninha pra trás,
+ * na ponta dos pés e mirando com o braço apoiado; enquanto fala ela não congela: fica viva na pose, esperando.
  *
  * Só decide onde ela está, pra onde olha, qual animação toca e onde fica o botão. Quem manda avançar é o assistente
  * (no ritmo da voz); quem desenha é o [CompanionRenderer]. Não depende do Android.
@@ -50,6 +52,16 @@ internal class CompanionErrand {
     private var tapped = false
     private var out = 1.6f
     private var goHome = false
+    /** jeito de clicar desta vez: 0 = perninha pra trás, 1 = na ponta dos pés, 2 = mirando */
+    private var style = -1
+    private val suffix: String get() = SUFFIX[style.coerceIn(0, 2)]
+    /** mirando com um olho fechado */
+    val aiming: Boolean get() = style == 2 && ((stage == Stage.PRESS && t - at in 0.34f..1.16f) || (stage == Stage.CONFIRM && t - at in 0.02f..0.64f))
+    /** carinha feliz (o pulinho de alegria, as mãos na cintura) */
+    val glad: Boolean get() = stage == Stage.CONFIRM && ((style == 1 && t - at in 1.30f..2.15f) || (style == 0 && t - at in 1.25f..2.05f))
+
+    /** já clicou pra instalar: a borda do botão mostra que está trabalhando */
+    val installing: Boolean get() = (stage == Stage.CONFIRM && tapped) || stage == Stage.REST
 
     private fun go(s: Stage) { stage = s; at = t; tapped = false }
     private fun play(name: String, f: Float, l: Boolean) { clip = name; fade = f; loop = l }
@@ -58,6 +70,8 @@ internal class CompanionErrand {
     fun start(yawNow: Float) {
         yaw = yawNow; yawVel = 0f; yawTo = 0f; x = 0f; z = 0f; speed = 0f; stepTime = 0f
         withButton = false; goHome = false; button.reset()
+        //nunca o mesmo jeito duas vezes seguidas
+        style = if (style < 0) (Math.random() * 3).toInt().coerceIn(0, 2) else (style + 1 + (Math.random() * 2).toInt().coerceIn(0, 1)) % 3
         go(Stage.SCOLD); play("talk_d", 0.45f, false)
     }
     /** Volta pra tela; [button] = trazendo o botão. Só vale depois de sair. */
@@ -70,8 +84,8 @@ internal class CompanionErrand {
         go(Stage.ENTER); play(if (button) "carry" else "walk", 0f, true)
         if (button) this.button.hold()
     }
-    fun press() { if (stage == Stage.READY) { go(Stage.PRESS); play("press", 0.45f, false) } }
-    fun confirm() { if (stage == Stage.HOVER || stage == Stage.PRESS) { go(Stage.CONFIRM); play("press2", 0.25f, false) } }
+    fun press() { if (stage == Stage.READY) { go(Stage.PRESS); play("press$suffix", 0.45f, false) } }
+    fun confirm() { if (stage == Stage.HOVER || stage == Stage.PRESS) { go(Stage.CONFIRM); play("press2$suffix", 0.30f, false) } }
     /** Terminou (ou desistiu): volta pro lugar dela. */
     fun finish() {
         if (stage == Stage.OFF || stage == Stage.BACK) return
@@ -112,17 +126,18 @@ internal class CompanionErrand {
                 if (u > RELEASE && button.held) button.release()
                 if (u > dur("place") - 0.35f) { go(Stage.READY); play("idle", 0.5f, true); onReady?.invoke() }
             }
-            Stage.READY -> yawTo = PLACE_YAW
+            Stage.READY -> { yawTo = PLACE_YAW; button.faceYaw = BUTTON_REST }
             Stage.PRESS -> {
-                yawTo = PRESS_YAW
-                if (!tapped && u > TAP1) { tapped = true; button.tap(); onTap?.invoke(false) }
-                if (u > dur("press") - 0.05f) { go(Stage.HOVER); tapped = true }
+                yawTo = PRESS_YAW; button.faceYaw = BUTTON_PRESS
+                //o clique vale quando o dedo encosta de verdade; o tempo é só garantia
+                if (!tapped && u > TAP1 - 0.25f) { button.armed = true; if (button.touched || u > TAP1 + 0.16f) tap(false) }
+                if (u > dur(clip) - 0.30f) { if (!tapped) tap(false); go(Stage.HOVER); tapped = true; play("hover$suffix", 0.45f, true) }
             }
-            Stage.HOVER -> yawTo = PRESS_YAW
+            Stage.HOVER -> { yawTo = PRESS_YAW; button.faceYaw = BUTTON_HOVER }
             Stage.CONFIRM -> {
-                yawTo = if (u < 0.78f) PRESS_YAW else 0f
-                if (!tapped && u > TAP2) { tapped = true; button.tap(); onTap?.invoke(true) }
-                if (u > dur("press2") - 0.40f) { go(Stage.REST); play("idle", 0.55f, true); onRest?.invoke() }
+                yawTo = if (u < 0.82f) PRESS_YAW else 0f; button.faceYaw = if (u < 0.75f) BUTTON_PRESS else BUTTON_REST
+                if (!tapped && u > TAP2 - 0.22f) { button.armed = true; if (button.touched || u > TAP2 + 0.16f) tap(true) }
+                if (u > dur(clip) - 0.40f) { go(Stage.REST); play("idle", 0.55f, true); onRest?.invoke() }
             }
             Stage.REST -> yawTo = 0f
             Stage.BACK -> {
@@ -148,90 +163,169 @@ internal class CompanionErrand {
         }
     }
 
+    private fun tap(confirm: Boolean) {
+        tapped = true
+        if (!button.touched) button.poke(TOUCH_X, 0f)
+        button.armed = false; button.touched = false
+        onTap?.invoke(confirm)
+    }
+
     // ---------------- o botão ----------------
     val button = Prop()
 
-    /** Objeto que ela traz: acompanha as mãos, é solto com um empurrãozinho, flutua, afunda quando clicada e some. */
+    /**
+     * O botão que ela traz. Nas mãos dela, ele fica exatamente onde a pegada manda (apoiado nas duas palmas); solto, flutua
+     * preso por molas. O dedo empurra de verdade: a face nunca passa pela ponta do dedo, afunda junto com ela, balança se o
+     * toque for fora do meio e volta quicando. No toque nasce uma onda que troca o texto.
+     */
     class Prop {
         var visible = false; private set
         var held = false; private set
-        /** troca o que está escrito quando ele está de costas/de lado, no meio da volta */
-        var onFlip: (() -> Unit)? = null
-        private val pos = FloatArray(3); private val vel = FloatArray(3)
-        private var yaw = 0f; private var yawVel = 0f
-        private var tilt = 0f; private var tiltVel = 0f
-        private var press = 0f; private var pressVel = 0f
-        private var spin = -1f; private var flipped = true
-        private var leave = -1f
-        private var grow = 0f
-        private var age = 0f
-        /** clarão do clique (0..1) */
+        /** para onde a frente dele aponta quando está solto (graus) */
+        var faceYaw = BUTTON_REST
+        /** o próximo toque conta como clique */
+        var armed = false
+        var touched = false
+        /** o toque: onde foi (metros, a partir do meio) e há quanto tempo (a onda corre a partir daí); -1 = nenhuma onda */
+        var touchX = 0f; private set
+        var touchY = 0f; private set
+        var wave = -1f; private set
+        /** clarão do clique (0..1), quanto está afundado (metros) e quanto já sumiu (0..1) */
         var glow = 0f; private set
+        val depth: Float get() = -press
+        var gone = 0f; private set
 
-        fun reset() { visible = false; held = false; leave = -1f; spin = -1f; press = 0f; pressVel = 0f; glow = 0f; grow = 0f }
-        fun hold() { reset(); visible = true; held = true; grow = 1f }
+        private val pos = FloatArray(3); private val vel = FloatArray(3); private val last = FloatArray(3)
+        private var yaw = 0f; private var yawVel = 0f
+        private var pitch = 0f; private var pitchVel = 0f
+        private var roll = 0f; private var rollVel = 0f
+        private var press = 0f; private var pressVel = 0f
+        private var wobY = 0f; private var wobYVel = 0f; private var wobP = 0f; private var wobPVel = 0f
+        private var leave = -1f
+        private var age = 0f
+        private var fresh = true
+
+        fun reset() {
+            visible = false; held = false; leave = -1f; press = 0f; pressVel = 0f; glow = 0f; wave = -1f; gone = 0f; armed = false; touched = false
+            wobY = 0f; wobYVel = 0f; wobP = 0f; wobPVel = 0f; faceYaw = BUTTON_REST; vel.fill(0f); yawVel = 0f; pitchVel = 0f; rollVel = 0f
+        }
+        fun hold() { reset(); visible = true; held = true; fresh = true }
         fun release() { held = false; age = 0f }
-        fun tap() { pressVel -= 0.55f; glow = 1f; spin = 0f; flipped = false }
         fun vanish() { if (visible && leave < 0f) leave = 0f }
 
-        /** Atualiza com as mãos dela (mundo) e escreve a matriz 4x4 (coluna) do botão em [out]. */
-        fun update(dt: Float, left: FloatArray, right: FloatArray, out: FloatArray): Boolean {
+        /** O toque: clarão, onda a partir do ponto e um empurrãozinho. */
+        fun poke(x: Float, y: Float) {
+            touched = true; touchX = x; touchY = y; glow = 1f; wave = 0f; pressVel -= 0.35f
+        }
+
+        /**
+         * [left]/[right] = matrizes (mundo, coluna) dos ossos das mãos; [tip] = ponta do indicador direito (null = longe).
+         * Escreve em [out] a matriz do botão.
+         */
+        fun update(dt: Float, left: FloatArray, right: FloatArray, tip: FloatArray?, out: FloatArray): Boolean {
             if (!visible) return false
             age += dt
-            if (held) {
-                val ux = left[0] - right[0]; val uy = left[1] - right[1]; val uz = left[2] - right[2]
-                val h = sqrt(ux * ux + uz * uz).coerceAtLeast(1e-4f)
-                val ny = atan2(-uz, ux) * DEG
-                for (c in 0..2) {
-                    val goal = (left[c] + right[c]) * 0.5f + if (c == 1) 0.045f else 0f
-                    vel[c] = if (age > 0.05f) ((goal - pos[c]) / dt).coerceIn(-2f, 2f) else 0f; pos[c] = goal
-                }
-                //um pouco pra frente das palmas
-                val a = ny / DEG; pos[0] += sin(a) * 0.035f; pos[2] += cos(a) * 0.035f
-                yawVel = 0f; yaw = ny; tilt = atan2(uy, h) * DEG * 0.7f; tiltVel = 0f
-            } else {
-                val bob = sin(age * 1.7f) * 0.008f * min(1f, age / 1.2f)
-                for (c in 0..2) {
-                    val goal = REST[c] + if (c == 1) bob else 0f
-                    vel[c] += ((goal - pos[c]) * 46f - vel[c] * 9.2f) * dt; pos[c] += vel[c] * dt
-                }
-                yawVel += ((REST_YAW - yaw) * 46f - yawVel * 9.0f) * dt; yaw += yawVel * dt
-                tiltVel += ((0f - tilt) * 60f - tiltVel * 8f) * dt; tilt += tiltVel * dt
-            }
-            pressVel += (-press * 900f - pressVel * 34f) * dt; press += pressVel * dt
-            glow *= exp(-dt * 4.2f)
-            var roll = 0f
-            if (spin >= 0f) {
-                //depois do clique dá uma volta inteira e mostra o texto novo
-                spin += dt
-                val k = ((spin - 0.10f) / 0.62f).coerceIn(0f, 1f); val e = k * k * k * (k * (6 * k - 15) + 10)
-                roll = e * 360f
-                if (!flipped && e >= 0.25f) { flipped = true; onFlip?.invoke() }
-                if (k >= 1f) spin = -1f
-            }
-            var s = grow
+            if (held) grip(dt, left, right) else drift(dt)
+            touch(dt, tip)
+            glow *= exp(-dt * 3.6f)
+            if (wave >= 0f) { wave += dt; if (wave > WAVE_TIME) wave = -1f }
+            var s = 1f
             if (leave >= 0f) {
-                leave += dt; val k = (leave / 0.42f).coerceIn(0f, 1f)
-                s *= (1f - k) * (1f + 1.6f * k); roll += 220f * k * k
+                leave += dt; val k = (leave / 0.45f).coerceIn(0f, 1f); gone = k
+                //incha um tiquinho e encolhe até sumir
+                s = if (k < 0.28f) 1f + 0.07f * sin(k / 0.28f * PI.toFloat() / 2f) else 1.07f * (1f - ((k - 0.28f) / 0.72f).let { it * it * (3f - 2f * it) })
                 if (k >= 1f) { reset(); return false }
             }
-            compose(out, s, roll)
+            compose(out, s)
             return true
         }
 
-        private fun compose(o: FloatArray, s: Float, roll: Float) {
-            val a = yaw / DEG; val b = tilt / DEG; val r = roll / DEG
-            val ca = cos(a); val sa = sin(a); val cb = cos(b); val sb = sin(b); val cr = cos(r); val sr = sin(r)
-            //eixos: u = direita do texto, v = cima, n = frente (gira em volta de u no clique)
-            val u = floatArrayOf(ca * cb, sb, -sa * cb)
-            val v0 = floatArrayOf(-ca * sb, cb, sa * sb); val n0 = floatArrayOf(sa, 0f, ca)
+        /** Apoiado nas palmas: a posição e o giro saem das duas mãos (a pegada foi medida na animação). */
+        private fun grip(dt: Float, l: FloatArray, r: FloatArray) {
+            val a = FloatArray(3); val b = FloatArray(3); val n = FloatArray(3); val m = FloatArray(3)
+            place(l, GRIP_L, a, true); place(r, GRIP_R, b, true); place(l, FRONT_L, n, false); place(r, FRONT_R, m, false)
+            val u = FloatArray(3) { a[it] - b[it] }; unit(u)
+            for (c in 0..2) n[c] += m[c]
+            val d = u[0] * n[0] + u[1] * n[1] + u[2] * n[2]; for (c in 0..2) n[c] -= u[c] * d; unit(n)
             for (c in 0..2) {
-                val v = v0[c] * cr + n0[c] * sr; val n = n0[c] * cr - v0[c] * sr
-                o[c] = u[c] * s; o[4 + c] = v * s; o[8 + c] = n * s
-                o[12 + c] = pos[c] + n0[c] * press.coerceIn(-0.035f, 0.02f)
+                val goal = (a[c] + b[c]) * 0.5f
+                vel[c] = if (fresh) 0f else vel[c] + (((goal - last[c]) / dt).coerceIn(-1.5f, 1.5f) - vel[c]) * 0.5f
+                pos[c] = goal; last[c] = goal
+            }
+            val y = atan2(n[0], n[2]) * DEG
+            yawVel = if (fresh) 0f else (wrap(y - yaw) / dt).coerceIn(-120f, 120f); yaw = y
+            pitch = asin((-n[1]).coerceIn(-1f, 1f)) * DEG; roll = asin((u[1] / cos(pitch / DEG).coerceAtLeast(0.2f)).coerceIn(-1f, 1f)) * DEG
+            pitchVel = 0f; rollVel = 0f; fresh = false
+        }
+
+        /** Solto: flutua até o lugar dele, balançando de leve. */
+        private fun drift(dt: Float) {
+            val calm = min(1f, age / 1.2f)
+            for (c in 0..2) {
+                val goal = REST[c] + if (c == 1) sin(age * 1.7f) * 0.006f * calm else 0f
+                vel[c] += ((goal - pos[c]) * 40f - vel[c] * 9.6f) * dt; pos[c] += vel[c] * dt
+            }
+            yawVel += (wrap(faceYaw - yaw) * 44f - yawVel * 10.5f) * dt; yaw += yawVel * dt
+            pitchVel += ((1.2f * sin(age * 1.3f) * calm - pitch) * 40f - pitchVel * 9f) * dt; pitch += pitchVel * dt
+            rollVel += ((0.9f * sin(age * 1.1f + 1f) * calm - roll) * 40f - rollVel * 8f) * dt; roll += rollVel * dt
+        }
+
+        /** O dedo na frente do botão: encostou, empurra. */
+        private fun touch(dt: Float, tip: FloatArray?) {
+            var push = 0f; var lx = 0f; var ly = 0f
+            if (!held && leave < 0f && tip != null) {
+                axes(yaw, pitch, roll)
+                val dx = tip[0] - pos[0]; val dy = tip[1] - pos[1]; val dz = tip[2] - pos[2]
+                lx = dx * U[0] + dy * U[1] + dz * U[2]; ly = dx * V[0] + dy * V[1] + dz * V[2]
+                val lz = dx * N[0] + dy * N[1] + dz * N[2]
+                val r = H / 2f; val ox = (abs(lx) - (W / 2f - r)).coerceAtLeast(0f)
+                if (sqrt(ox * ox + ly * ly) < r - 0.004f && lz > -0.045f) push = (D / 2f + SKIN - lz).coerceIn(0f, 0.045f)
+            }
+            if (push > 0f) {
+                if (armed && !touched) poke(lx, ly)
+                if (-press < push) { pressVel = ((-push - press) / dt).coerceIn(-0.6f, 0.6f); press = -push }
+            }
+            pressVel += (-press * 620f - pressVel * 21f) * dt; press += pressVel * dt
+            if (push > 0f && -press < push) press = -push
+            press = press.coerceIn(-0.045f, 0.014f)
+            //fora do meio, o lado apertado vai mais pra trás
+            wobYVel += ((lx * push * 1500f - wobY) * 420f - wobYVel * 15f) * dt; wobY += wobYVel * dt
+            wobPVel += ((-ly * push * 1500f - wobP) * 420f - wobPVel * 15f) * dt; wobP += wobPVel * dt
+        }
+
+        private val U = FloatArray(3); private val V = FloatArray(3); private val N = FloatArray(3)
+        private fun axes(yawD: Float, pitchD: Float, rollD: Float) {
+            val a = yawD / DEG; val p = pitchD / DEG; val r = rollD / DEG
+            val ca = cos(a); val sa = sin(a); val cp = cos(p); val sp = sin(p); val cr = cos(r); val sr = sin(r)
+            //Ry * Rx * Rz
+            U[0] = ca * cr + sa * sp * sr; U[1] = cp * sr; U[2] = -sa * cr + ca * sp * sr
+            V[0] = -ca * sr + sa * sp * cr; V[1] = cp * cr; V[2] = sa * sr + ca * sp * cr
+            N[0] = sa * cp; N[1] = -sp; N[2] = ca * cp
+        }
+
+        private fun compose(o: FloatArray, s: Float) {
+            axes(yaw + wobY.coerceIn(-9f, 9f), pitch + wobP.coerceIn(-9f, 9f), roll)
+            //apertado ele amassa: um pouco mais fino e mais largo
+            val q = (-press).coerceIn(-0.014f, 0.045f); val wide = s * (1f + 0.55f * q); val thin = s * (1f - 2.6f * q)
+            for (c in 0..2) {
+                o[c] = U[c] * wide; o[4 + c] = V[c] * wide; o[8 + c] = N[c] * thin
+                o[12 + c] = pos[c] + N[c] * press
             }
             o[3] = 0f; o[7] = 0f; o[11] = 0f; o[15] = 1f
         }
+
+        private fun place(m: FloatArray, p: FloatArray, out: FloatArray, point: Boolean) {
+            for (c in 0..2) {
+                var x = if (point) m[12 + c] else 0f
+                for (k in 0..2) { val l = sqrt(m[k * 4] * m[k * 4] + m[k * 4 + 1] * m[k * 4 + 1] + m[k * 4 + 2] * m[k * 4 + 2]).coerceAtLeast(1e-6f); x += m[k * 4 + c] / l * p[k] }
+                out[c] = x
+            }
+        }
+        private fun unit(v: FloatArray) { val l = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).coerceAtLeast(1e-6f); for (c in 0..2) v[c] /= l }
+        private fun wrap(a: Float): Float { var x = a % 360f; if (x > 180f) x -= 360f; if (x < -180f) x += 360f; return x }
+
+        /** Ponta do indicador direito, a partir do último osso dele. */
+        fun fingertip(bone: FloatArray, out: FloatArray) = place(bone, TIP, out, true)
     }
 
     companion object {
@@ -242,15 +336,35 @@ internal class CompanionErrand {
         const val STAND_X = 0.34f
         private const val EXIT_YAW = -100f
         private const val ENTER_YAW = 74f
-        private const val PLACE_YAW = 26f
-        private const val PRESS_YAW = 62f
+        private const val PLACE_YAW = 22f
+        private const val PRESS_YAW = 70f
         private const val BACK_YAW = 78f
-        private const val RELEASE = 0.84f
+        private const val RELEASE = 0.86f
         private const val TAP1 = 0.98f
-        private const val TAP2 = 0.42f
-        /** onde a ponta do dedo encosta quando ela inclina (medido na animação) */
-        private val REST = floatArrayOf(0.243f, 1.150f, 0.506f)
-        private const val REST_YAW = -22f
+        private const val TAP2 = 0.46f
+        private val SUFFIX = arrayOf("", "_b", "_c")
+        /** as animações de cada jeito de clicar */
+        val CLIPS = listOf("walk", "carry", "place") + SUFFIX.flatMap { listOf("press$it", "hover$it", "press2$it") }
+
+        /** medidas do botão (metros); as mesmas da malha e das animações */
+        const val W = 0.450f
+        const val H = 0.156f
+        const val D = 0.044f
+        private const val SKIN = 0.0025f
+        /** quanto dura a onda do toque */
+        const val WAVE_TIME = 0.95f
+        /** onde ele flutua, e para onde olha parado, na hora do clique e enquanto ela fala inclinada */
+        private val REST = floatArrayOf(0.2542f, 1.1219f, 0.4521f)
+        private const val BUTTON_REST = -15f
+        private const val BUTTON_PRESS = -38f
+        private const val BUTTON_HOVER = -29f
+        private const val TOUCH_X = -0.163f
+        /** a pegada, no espaço do osso de cada mão: ponto do botão em cima da palma e direção da frente dele */
+        private val GRIP_L = floatArrayOf(0.0813f, 0.0657f, 0.0628f)
+        private val GRIP_R = floatArrayOf(-0.0779f, 0.0657f, 0.0670f)
+        private val FRONT_L = floatArrayOf(-0.0557f, 0.9950f, 0.0825f)
+        private val FRONT_R = floatArrayOf(0.0599f, 0.9950f, 0.0794f)
+        private val TIP = floatArrayOf(0.0026f, 0.0237f, 0.0012f)
 
         private fun tan(deg: Float): Float { val a = deg / DEG; return sin(a) / cos(a) }
         private inline fun spring(x: Float, to: Float, w: Float, dt: Float, v: Float, setV: (Float) -> Unit): Float {

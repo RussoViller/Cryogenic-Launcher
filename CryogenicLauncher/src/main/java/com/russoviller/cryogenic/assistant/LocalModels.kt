@@ -67,6 +67,8 @@ enum class LocalModel(
         note = "Recomendado para celulares com 16GB+"
     );
 
+    /** nome curto, sem o que vem entre parênteses */
+    val shortLabel: String get() = label.substringBefore(" (")
     fun file(context: Context) = File(LocalModels.dir(context), fileName)
     fun isInstalled(context: Context) = file(context).let { it.isFile && it.length() == sizeBytes }
 }

@@ -3296,6 +3296,12 @@
     <string name="cryo_companion_local_models">IA en el dispositivo</string>
     <string name="cryo_companion_recommended">recomendado</string>
     <string name="cryo_companion_use">Usar</string>
+    <string name="cryo_companion_in_use">En uso</string>
+    <string name="cryo_companion_selected">Seleccionado</string>
+    <string name="cryo_companion_auto_model">Automático</string>
+    <string name="cryo_companion_auto_model_hint">Usa el mejor modelo instalado en el dispositivo</string>
+    <string name="cryo_companion_now_using">Respondiendo ahora:</string>
+    <string name="cryo_companion_by_you">elegido por ti</string>
     <string name="cryo_companion_delete">Borrar</string>
     <string name="cryo_companion_ollama_hint">Ollama funciona nativo en PC. En Android funciona con Ollama en Termux o con un PC en la misma red (escribe su dirección).</string>
     <string name="cryo_companion_ollama_none">Ollama no encontrado en esta dirección.</string>
