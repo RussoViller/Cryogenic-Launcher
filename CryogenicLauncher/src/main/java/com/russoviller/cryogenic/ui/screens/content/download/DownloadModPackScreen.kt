@@ -406,13 +406,19 @@ internal fun CompanionModpackInstall(version: PlatformVersion, icon: String?, on
     var started by remember(version) { mutableStateOf(false) }
     val install: (PlatformVersion, String?) -> Unit = { v, iconUrl ->
         started = true
-        viewModel.install(context, v, iconUrl, onStart = { view.keepScreenOn = true }, onStop = { view.keepScreenOn = false })
+        viewModel.install(context, v, iconUrl)
     }
     LaunchedEffect(version) {
         if (NotificationManager.checkNotificationEnabled(context)) install(version, icon)
         else viewModel.installOperation = ModPackInstallOperation.WarningForNotification(version, icon)
     }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { view.keepScreenOn = false } }
+    //tela ligada enquanto instala. Tem que ser por aqui: o instalador avisa o fim de uma thread de segundo plano, e mexer
+    //na View de fora da thread principal derruba o app
+    val installing = viewModel.installOperation is ModPackInstallOperation.Install
+    androidx.compose.runtime.DisposableEffect(installing) {
+        view.keepScreenOn = installing
+        onDispose { view.keepScreenOn = false }
+    }
 
     var ended by remember(version) { mutableStateOf<String?>(null) }
     ModPackInstallOperation(
@@ -435,7 +441,7 @@ internal fun CompanionModpackInstall(version: PlatformVersion, icon: String?, on
         },
         installer = viewModel.installer,
         onInstall = { v, iconUrl -> install(v, iconUrl) },
-        onCancel = { viewModel.cancel(); view.keepScreenOn = false }
+        onCancel = { viewModel.cancel() }
     )
     //cancelado por dentro (ex.: não quis usar dados móveis): o instalador volta para "nada" sozinho
     LaunchedEffect(viewModel.installOperation) {
