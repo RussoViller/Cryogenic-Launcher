@@ -3293,6 +3293,15 @@
     <string name="cryo_companion_cloud_voice">Voz realista na nuvem</string>
     <string name="cryo_companion_cloud_voice_hint">Uma voz de personagem de verdade (bem melhor que a voz do aparelho). Escolha o serviço, cole a sua chave (há planos grátis) e, se quiser, o ID da voz. O Fish Audio tem milhares de vozes de anime; a chave fica só neste aparelho.</string>
     <string name="cryo_companion_voice_id">ID ou link da voz (ex.: %1$s)</string>
+    <string name="cryo_companion_dance_make">Fazer ela dançar</string>
+    <string name="cryo_companion_dance_drop">Desistir da ideia</string>
+    <string name="cryo_companion_dance_stop">Parar a dança</string>
+    <string name="cryo_companion_dance_music">Música da dança</string>
+    <string name="cryo_companion_dance_music_hint">Toca quando a %s dança. Você pode usar um áudio do seu celular; ele fica só neste aparelho.</string>
+    <string name="cryo_companion_dance_music_default">Trilha do Launcher</string>
+    <string name="cryo_companion_dance_music_choose">Escolher</string>
+    <string name="cryo_companion_dance_music_reset">Padrão</string>
+    <string name="cryo_companion_dance_music_bad">Não deu para usar esse arquivo.</string>
     <string name="cryo_companion_tab_voices">Vozes</string>
     <string name="cryo_companion_tab_cloud">IA nuvem</string>
     <string name="cryo_companion_tab_local">IA local</string>

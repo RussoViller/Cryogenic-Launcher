@@ -3321,6 +3321,15 @@
     <string name="cryo_companion_cloud_voice">Realistic cloud voice</string>
     <string name="cryo_companion_cloud_voice_hint">A real character voice (much better than the device voice). Choose a service, paste your own key (free plans exist) and, if you want, the voice ID. Fish Audio has thousands of anime voices; the key stays only on this device.</string>
     <string name="cryo_companion_voice_id">Voice ID or link (e.g. %1$s)</string>
+    <string name="cryo_companion_dance_make">Make her dance</string>
+    <string name="cryo_companion_dance_drop">Drop the idea</string>
+    <string name="cryo_companion_dance_stop">Stop the dance</string>
+    <string name="cryo_companion_dance_music">Dance music</string>
+    <string name="cryo_companion_dance_music_hint">Played when %s dances. You can use an audio file from your phone; it stays only on this device.</string>
+    <string name="cryo_companion_dance_music_default">Launcher soundtrack</string>
+    <string name="cryo_companion_dance_music_choose">Choose</string>
+    <string name="cryo_companion_dance_music_reset">Default</string>
+    <string name="cryo_companion_dance_music_bad">This file could not be used.</string>
     <string name="cryo_companion_tab_voices">Voices</string>
     <string name="cryo_companion_tab_cloud">Cloud AI</string>
     <string name="cryo_companion_tab_local">Local AI</string>

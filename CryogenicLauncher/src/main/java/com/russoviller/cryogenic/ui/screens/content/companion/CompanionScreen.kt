@@ -90,6 +90,9 @@ import com.russoviller.cryogenic.ui.components.CryoTonalButton
 import com.russoviller.cryogenic.ui.components.cryoBackground
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.cryoGradient
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.foundation.layout.offset
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.launch
 
@@ -164,18 +167,39 @@ fun CompanionScreen(
         }
     }
     androidx.activity.compose.BackHandler(enabled = !leaving) { leave() }
-    //a sala é só dela: a Hyoka na esquerda e o chat ocupando a direita
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Stage(modifier = Modifier.weight(0.49f).fillMaxHeight(), onBack = leave)
-        ChatPanel(
-            modifier = Modifier.weight(0.51f).fillMaxHeight(),
+    //a sala é só dela: a Hyoka na esquerda e o chat ocupando a direita; na dança o chat sai e a sala inteira é dela
+    val dancing = AssistantBrain.danceShow
+    val chat by androidx.compose.animation.core.animateFloatAsState(if (dancing) 0f else 1f, tween(if (dancing) 620 else 760, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "chat")
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    LaunchedEffect(dancing) { if (dancing) focus.clearFocus() }
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+        val gap = 12.dp; val stage = (maxWidth - gap) * 0.49f; val panel = maxWidth - gap - stage
+        val slide = with(androidx.compose.ui.platform.LocalDensity.current) { (panel + 48.dp).toPx() }
+        Stage(modifier = Modifier.width(stage).fillMaxHeight(), roomWidth = maxWidth, onBack = leave)
+        if (chat > 0.002f) ChatPanel(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .offset { androidx.compose.ui.unit.IntOffset(((1f - chat) * slide).toInt(), 0) }
+                .width(panel)
+                .fillMaxHeight(),
             onSettings = { showSettings = true }
         )
+        //parar no meio da dança
+        androidx.compose.animation.AnimatedVisibility(
+            visible = dancing,
+            modifier = Modifier.align(Alignment.TopEnd),
+            enter = androidx.compose.animation.fadeIn(tween(400, 700)), exit = androidx.compose.animation.fadeOut(tween(250))
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(4.dp)
+                    .size(44.dp)
+                    .cryoGlass(shape = CircleShape, cornerRadius = 22.dp)
+                    .clip(CircleShape)
+                    .clickable { AssistantBrain.stopDance() },
+                contentAlignment = Alignment.Center
+            ) { Icon(painterResource(R.drawable.ic_cryo_stop), stringResource(R.string.cryo_companion_dance_stop), Modifier.size(20.dp), tint = Color.White) }
+        }
     }
 
     AssistantBrain.downloadOffer?.let { offer -> DownloadDialog(offer) }
@@ -204,6 +228,9 @@ private class CompanionActor(private val context: android.content.Context, priva
         r.errand.onEnd = { onCue?.invoke("end") }
         r.errand.onOffer = { onCue?.invoke("offer") }
         r.errand.onBye = { onCue?.invoke("bye") }
+        r.errand.onCenter = { onCue?.invoke("center") }
+        r.errand.onPose = { onCue?.invoke("pose") }
+        r.errand.onDanced = { onCue?.invoke("danced") }
     }
     override val standing: Boolean get() = r.standing
     override fun begin() = r.startErrand()
@@ -215,6 +242,11 @@ private class CompanionActor(private val context: android.content.Context, priva
     override fun label(small: String?, big: String, next: Boolean) = r.propLabel(buttonLabel(small, big), next)
     override fun offer() = r.startOffer()
     override fun tapOffer(kiss: Boolean) = r.errand.tapOffer(kiss)
+    override fun refuse() = r.startRefusal()
+    override fun relief() = r.errand.relief()
+    override fun huff() = r.errand.huff()
+    override fun toCenter() = r.errand.toCenter()
+    override fun dance(music: () -> Float) = r.errand.dance(music)
     override fun playLabel(text: String, next: Boolean) = r.propLabel(buttonLabel(null, text, R.drawable.ic_play_arrow_filled, 124f), next)
 
     /** O texto do botão: só a tinta (o raio da aba Otimização e as letras); quem dá cor e brilho é o [CompanionButton]. */
@@ -286,7 +318,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAngerMark(c: an
 
 /** Palco 3D. Arrastar para os lados gira a Hyoka. */
 @Composable
-private fun Stage(modifier: Modifier, onBack: () -> Unit) {
+private fun Stage(modifier: Modifier, roomWidth: androidx.compose.ui.unit.Dp, onBack: () -> Unit) {
     val context = LocalContext.current
     var renderer by remember { mutableStateOf<CompanionRenderer?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -319,7 +351,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
         while (true) {
             kotlinx.coroutines.delay(1000)
             val last = AssistantBrain.lastActivity
-            if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip || AssistantBrain.installOrder != null) continue
+            if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.danceAsk || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip || AssistantBrain.installOrder != null) continue
             if (System.currentTimeMillis() - last < gap) continue
             AssistantBrain.idleRemark()
             AssistantBrain.lastActivity = System.currentTimeMillis()
@@ -331,8 +363,8 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
     DisposableEffect(lifecycle, renderer) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
             when (e) {
-                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> renderer?.pause()
-                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> renderer?.start()
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> { renderer?.pause(); AssistantBrain.roomPaused(true) }
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> { renderer?.start(); AssistantBrain.roomPaused(false) }
                 else -> {}
             }
         }
@@ -340,7 +372,11 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
         onDispose { lifecycle.removeObserver(obs) }
     }
 
+    val roomPx = with(androidx.compose.ui.platform.LocalDensity.current) { roomWidth.roundToPx() }
+    val stagePx = remember { IntArray(1) }
     Box(modifier = modifier) {
+        val lights by androidx.compose.animation.core.animateFloatAsState(if (AssistantBrain.danceShow) 1f else 0f, tween(if (AssistantBrain.danceShow) 1100 else 600), label = "lights")
+        if (lights > 0.004f) DanceLights(roomPx, { lights }) { renderer?.errand }
         if (!failed) {
             AndroidView(
                 modifier = Modifier
@@ -358,12 +394,20 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                             AssistantBrain.touch()
                             renderer?.tap(pos.x, pos.y)
                         }
+                    }
+                    //a superfície ocupa a sala inteira, por trás do chat (que fica por cima): na dança ela anda até o meio sem
+                    //trocar de tamanho no caminho, o que daria um pulo na imagem. Fora da dança só o canto dela é desenhado
+                    .layout { m, c ->
+                        val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(maxOf(roomPx, c.maxWidth), c.maxHeight))
+                        stagePx[0] = c.maxWidth; renderer?.stageWidth = c.maxWidth
+                        layout(c.maxWidth, c.maxHeight) { p.place(0, 0) }
                     },
                 factory = { ctx ->
                     TextureView(ctx).apply {
                         isOpaque = false
                         try {
                             renderer = CompanionRenderer(ctx).also { r ->
+                                r.stageWidth = stagePx[0]
                                 r.onGreeting = { AssistantBrain.greet() }
                                 r.onHeadTouch = { AssistantBrain.headTouched() }
                                 r.onCount = { AssistantBrain.counted() }
@@ -436,6 +480,38 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
     }
 }
 
+/** Luzes da dança, atrás dela: um facho vindo de cima e o chão aceso, que pulsam na batida. */
+@Composable
+private fun DanceLights(roomPx: Int, power: () -> Float, errand: () -> CompanionErrand?) {
+    var frame by remember { mutableStateOf(0L) }
+    LaunchedEffect(Unit) { while (true) androidx.compose.runtime.withFrameNanos { frame = it } }
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        frame
+        val e = errand() ?: return@Canvas
+        val on = power()
+        val beat = e.beat
+        //acende na batida e apaga devagar
+        val pulse = if (beat < 0f) 0f else kotlin.math.exp(-(beat % 1f) * 3.2f)
+        val cx = size.width / 2f + (roomPx - size.width) / 2f * e.pan; val h = size.height
+        val ice = CryoGlassColors.Ice
+        val a = on * (0.22f + 0.13f * pulse)
+        //vários fachos finos, um dentro do outro: a borda some aos poucos
+        val layers = 9
+        val fade = Brush.verticalGradient(0f to Color.White.copy(alpha = a * 0.80f / layers), 0.55f to ice.copy(alpha = a * 0.42f / layers), 1f to Color.Transparent, startY = -h * 0.06f, endY = h * 0.90f)
+        for (i in 0 until layers) {
+            val k = 0.72f + 0.52f * i / (layers - 1)
+            drawPath(androidx.compose.ui.graphics.Path().apply {
+                moveTo(cx - h * 0.09f * k, -h * 0.06f); lineTo(cx + h * 0.09f * k, -h * 0.06f); lineTo(cx + h * 0.38f * k, h * 0.90f); lineTo(cx - h * 0.38f * k, h * 0.90f); close()
+            }, fade)
+        }
+        //o chão: um disco de luz visto de lado
+        val r = h * (0.44f + 0.03f * pulse)
+        withTransform({ translate(cx, h * 0.905f); scale(1f, 0.20f, androidx.compose.ui.geometry.Offset.Zero) }) {
+            drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = a * 1.5f), 0.45f to ice.copy(alpha = a * 1.1f), 1f to Color.Transparent, center = androidx.compose.ui.geometry.Offset.Zero, radius = r), r, androidx.compose.ui.geometry.Offset.Zero)
+        }
+    }
+}
+
 /** Barrinhas que pulam enquanto ela fala. */
 @Composable
 private fun SpeakingBars() {
@@ -454,8 +530,8 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
     val listState = rememberLazyListState()
     val msgs = AssistantBrain.messages.filter { it.role != AiMessage.Role.SYSTEM }
     val streaming = AssistantBrain.streaming
-    LaunchedEffect(msgs.size, streaming?.length) {
-        val count = msgs.size + (if (streaming != null) 1 else 0)
+    LaunchedEffect(msgs.size, streaming?.length, AssistantBrain.danceAsk) {
+        val count = msgs.size + (if (streaming != null) 1 else 0) + (if (AssistantBrain.danceAsk) 1 else 0)
         if (count > 0) listState.animateScrollToItem(count - 1)
     }
 
@@ -518,6 +594,7 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
         ) {
             items(msgs) { m -> Bubble(text = m.text, mine = m.role == AiMessage.Role.USER, by = m.by) }
             if (streaming != null) item { Bubble(text = streaming.ifEmpty { "…" }, mine = false, live = true) }
+            if (AssistantBrain.danceAsk) item(key = "danca") { DanceChoice() }
         }
 
         AssistantBrain.lastError?.let { err ->
@@ -574,6 +651,35 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
                 Icon(painterResource(if (busy) R.drawable.ic_cryo_stop else R.drawable.ic_cryo_send), null, Modifier.size(20.dp), tint = CryoGlassColors.Deep)
             }
         }
+    }
+}
+
+/** Ela recusou dançar: insistir ou deixar pra lá. */
+@Composable
+private fun DanceChoice() {
+    Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val shape = RoundedCornerShape(50)
+        @Composable
+        fun choice(text: String, strong: Boolean, onClick: () -> Unit) = Box(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 46.dp)
+                .clip(shape)
+                .then(if (strong) Modifier.cryoBackground(cryoGradient()) else Modifier.background(Color.White.copy(alpha = 0.10f)))
+                .border(1.dp, if (strong) Color.White.copy(alpha = 0.65f) else CryoGlassColors.Ice.copy(alpha = 0.5f), shape)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text, color = if (strong) CryoGlassColors.Deep else Color.White,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2
+            )
+        }
+        val make = stringResource(R.string.cryo_companion_dance_make); val drop = stringResource(R.string.cryo_companion_dance_drop)
+        choice(make, true) { AssistantBrain.makeDance(make) }
+        choice(drop, false) { AssistantBrain.dropDance(drop) }
     }
 }
 
@@ -820,6 +926,7 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
             }
             //tutorial só do Fish Audio
             if (vProvider == com.russoviller.cryogenic.assistant.voice.CloudVoiceProvider.FISH) FishKeyTutorial()
+            DanceMusicSetting()
            }
 
            if (tab == 2) {
@@ -923,6 +1030,26 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                 }) { Text(stringResource(R.string.cryo_companion_save)) }
             }
         }
+    }
+}
+
+/** A música que toca quando ela dança: a do Launcher ou um áudio da própria pessoa. */
+@Composable
+internal fun DanceMusicSetting() {
+    var bad by remember { mutableStateOf(false) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) { bad = false; AssistantBrain.chooseDanceMusic(uri) { ok -> bad = !ok } }
+    }
+    val name = AssistantBrain.danceMusicName
+    Section(stringResource(R.string.cryo_companion_dance_music))
+    Text(stringResource(R.string.cryo_companion_dance_music_hint, AssistantBrain.name), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost)
+    ModelRow(selected = name != null) {
+        Column(Modifier.weight(1f)) {
+            Text(name ?: stringResource(R.string.cryo_companion_dance_music_default), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (bad) Text(stringResource(R.string.cryo_companion_dance_music_bad), color = Color(0xFFFFC46B), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+        }
+        if (name != null) CryoTonalButton(onClick = { AssistantBrain.resetDanceMusic() }) { Text(stringResource(R.string.cryo_companion_dance_music_reset)) }
+        CryoButton(onClick = { pick.launch("audio/*") }) { Text(stringResource(R.string.cryo_companion_dance_music_choose)) }
     }
 }
 

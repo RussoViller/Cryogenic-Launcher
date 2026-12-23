@@ -132,6 +132,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var eyesShutUntil = -1f
     private var vpW = 1
     private var vpH = 1
+    /** a superfície inteira, e quanto dela é o canto da Hyoka (0 = tudo). Só na dança ela usa a sala inteira. */
+    private var fullW = 1
+    @Volatile var stageWidth = 0
+    private var shownW = -1; private var shownH = -1; private var shownCx = -1f
     private val hitBones = HashMap<String, Int>()
 
     // ---------------- animações ----------------
@@ -182,6 +186,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     companion object {
         /** Onde ela fica em pé (na frente do sofá), em metros. */
         private const val STAND_Z = 0.34f
+        /** distância da câmera até ela */
+        private const val STAGE_DIST = 3.86f
         /** sacudida de cabeça depois do pulinho de levantar: olhos fechados nesse pedaço */
         private const val SHAKE_FROM = 2.32f
         private const val SHAKE_TO = 3.04f
@@ -219,9 +225,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 swapChain = null
             }
             override fun onResized(width: Int, height: Int) {
-                view.viewport = Viewport(0, 0, width, height)
-                vpW = max(1, width); vpH = max(1, height)
-                camera.setProjection(28.0, width.toDouble() / max(1, height), 0.05, 50.0, Camera.Fov.VERTICAL)
+                fullW = max(1, width); vpH = max(1, height)
+                frameView()
             }
         }
     }
@@ -528,12 +533,14 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             }
             Phase.LIVE -> if (errand.active) {
                 pointAt = -1f; heartAt = -1f; reaction = null; reactRequest.set(null); lookRequest.set(false); poked.set(false); pendingTap.set(null)
+                errand.panRoom = 0.4987f * STAGE_DIST * (fullW - (if (stageWidth in 1 until fullW) stageWidth else fullW)) / 2f / vpH
                 errand.step(dt, halfWidth()) { n -> anims[n]?.let { dur(it) } ?: 1f }
                 if (errand.clip != errandClip) {
                     errandClip = errand.clip
                     //voltou pra tela do outro lado: o cabelo e a roupa recomeçam parados, sem chicotear
                     if (errand.fade <= 0f) { motion?.reset(); cur = -1 }
                     play(errandClip, t, errand.fade, errand.loop)
+                    if (errandClip == "angry") { angerFrom = t + 0.30f; angerUntil = t + dur(cur) - 0.7f } else angerUntil = min(angerUntil, t)
                 }
                 if (!errand.active) { errandClip = ""; play(afterGesture(t), t, 0.6f, true); nextLook = t + 3f }
             } else {
@@ -645,7 +652,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val a = ch.instance.animator
         if (cur >= 0) {
             //andando: o passo segue a distância que ela percorreu, então o pé não escorrega
-            a.applyAnimation(cur, animTime(cur, if (errand.active && errand.walking) errand.stepTime else clock(t), curLoop))
+            a.applyAnimation(cur, animTime(cur, if (errand.active && errand.walking) errand.stepTime else if (errand.dancing) errand.danceTime else clock(t), curLoop))
         }
         if (dt > 0f) yawShown += ((yaw - yawBefore) / dt - yawShown) * (1f - exp(-dt * 14f))
         yawStep = yaw - yawBefore
@@ -655,6 +662,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         a.updateBoneMatrices()
         updateProp(dt)
         frameShot(dt)
+        frameView()
 
         updateFace(t, dt)
         snow.update(engine, scene, if (standAt < 0f) -1f else t - standAt)
@@ -725,7 +733,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             }
         }
         if (faceLive) {
-            val smile = if (errand.aiming || (winkUntil >= 0f && t in winkFrom - 0.2f..winkUntil + 0.8f)) 0.9f else if (phase == Phase.LIVE) 0.45f else 0.2f
+            val smile = errand.mouth ?: if (errand.aiming || (winkUntil >= 0f && t in winkFrom - 0.2f..winkUntil + 0.8f)) 0.9f else if (phase == Phase.LIVE) 0.45f else 0.2f
             face.update(engine, t, dt, voiceMouth[0], voiceMouth[1], glad, shut, t in winkFrom..winkUntil || errand.aiming, smile,
                 //no tchauzinho, calada, é só um sorriso aberto: a boca parada bem aberta parecia fala sem som
                 if (errand.glad) 0.34f else 0.62f, talking)
@@ -755,6 +763,28 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     /** Metade da largura que a câmera mostra na distância dela (metros). */
     private fun halfWidth(): Float = 0.249f * 3.86f * vpW / max(1, vpH)
+
+    /**
+     * Que pedaço da superfície a câmera desenha e em que coluna ela fica. No dia a dia, só o canto dela; na dança, a sala
+     * inteira, com a lente deslocada: ela continua vista de frente enquanto anda até o meio.
+     */
+    private fun frameView() {
+        val own = if (stageWidth in 1 until fullW) stageWidth else fullW
+        val w = if (errand.wide) fullW else own; val cx = own / 2f + (fullW - own) / 2f * errand.pan
+        if (w == shownW && vpH == shownH && cx == shownCx) return
+        if (w != shownW || vpH != shownH) view.viewport = Viewport(0, 0, w, vpH)
+        shownW = w; shownH = vpH; shownCx = cx; vpW = w
+        val near = 0.05; val top = near * kotlin.math.tan(Math.toRadians(14.0)); val px = 2.0 * top / vpH
+        camera.setProjection(Camera.Projection.PERSPECTIVE, -cx * px, (w - cx) * px, -top, top, near, 50.0)
+    }
+
+    /** Cruza os braços e vira o rosto (só se ela já estiver de pé e à toa). */
+    fun startRefusal(): Boolean {
+        if (phase != Phase.LIVE || errand.active || !CompanionErrand.DANCE_CLIPS.all { anims.containsKey(it) }) return false
+        yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f
+        errandClip = ""; errand.refuse(yaw)
+        return true
+    }
 
     /** Começa a cena (só se ela já estiver de pé e à toa). */
     fun startErrand(): Boolean {
@@ -798,6 +828,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var near = 0f
     private var nearVel = 0f
     private fun frameShot(dt: Float) {
+        if (danceShot(dt)) return
         val to = if (errand.active && errand.close) 1f else 0f
         if (to == 0f && near == 0f) return
         //mola sem passar do ponto: sai e chega macia
@@ -807,6 +838,29 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         fun mix(a: Double, b: Double) = a + (b - a) * near
         camera.lookAt(mix(0.0, 0.06), mix(0.98, 1.10), mix(4.2, 3.22), mix(0.0, 0.06), mix(0.80, 0.97), mix(0.25, 0.28), 0.0, 1.0, 0.0)
     }
+
+    /** A câmera da dança: recua pra caber os braços e os pulos, dá uma volta devagar em torno dela e chega mais perto no refrão. */
+    private val shot = FloatArray(4); private val shotVel = FloatArray(4)
+    private fun danceShot(dt: Float): Boolean {
+        val b = errand.beat; val on = errand.onStage
+        val to = floatArrayOf(
+            if (on) 1f else 0f,
+            when { !on || b < 8f -> 0f; b > 95f -> 0f; else -> 11f * sin((b - 8f) / 32f * 2f * PI.toFloat()) },
+            when { !on -> 0f; b in 48f..60f -> -0.38f; b in 64f..88f -> 0.02f; b > 95.5f -> -0.42f; else -> 0f },
+            if (on && b in 40f..64f) 0.10f else 0f)
+        var moving = on
+        for (i in 0..3) {
+            val w = 2.1f; val e = exp(-w * dt); val d = shot[i] - to[i]; val q = (shotVel[i] + w * d) * dt
+            shotVel[i] = (shotVel[i] - w * q) * e; shot[i] = to[i] + (d + q) * e
+            if (kotlin.math.abs(shot[i]) > 0.0005f) moving = true
+        }
+        if (!moving) { val was = shotWas; shotWas = false; if (was) { shot.fill(0f); shotVel.fill(0f) }; return was }
+        shotWas = true
+        val k = shot[0].toDouble(); val a = Math.toRadians(shot[1].toDouble()); val dist = (4.2 - STAND_Z) + 0.46 * k + shot[2]
+        camera.lookAt(dist * sin(a), 0.98 + 0.06 * k - shot[3], STAND_Z + dist * cos(a), 0.0, 0.80 + 0.09 * k, 0.25 + 0.09 * k, 0.0, 1.0, 0.0)
+        return true
+    }
+    private var shotWas = false
 
     /** Giro em Y em volta do ponto (0, 0, z). */
     private fun yawAround(out: FloatArray, yawDeg: Float, z: Float) {
@@ -823,7 +877,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     fun replay() {
         startNanos = 0L; lastNanos = 0L; greeted = false
         phase = Phase.SIT; phaseStart = 0f; standAt = -1f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
-        motion?.reset(); yawShown = 0f; near = 0.001f; nearVel = 0f
+        motion?.reset(); yawShown = 0f; near = 0.001f; nearVel = 0f; shot.fill(0f); shotVel.fill(0f)
     }
 
     fun destroy() {
