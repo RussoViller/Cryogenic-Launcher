@@ -77,26 +77,27 @@ private val keywordRules: List<Pair<CursorShape, List<String>>> = listOf(
 
 private val imageExtensions = setOf("png", "gif", "webp", "jpg", "jpeg", "bmp")
 
-fun readSetasZip(context: Context, uri: Uri): List<SetasEntry> {
+fun readSetasZip(context: Context, uri: Uri): List<SetasEntry> =
+    context.contentResolver.openInputStream(uri)?.use { readSetasZip(it) }.orEmpty()
+
+fun readSetasZip(input: java.io.InputStream): List<SetasEntry> {
     val result = mutableListOf<SetasEntry>()
-    context.contentResolver.openInputStream(uri)?.use { input ->
-        ZipInputStream(input).use { zip ->
-            var entry = zip.nextEntry
-            while (entry != null) {
-                val path = entry.name.replace('\\', '/')
-                val name = path.substringAfterLast('/')
-                val ext = name.substringAfterLast('.', "").lowercase()
-                if (!entry.isDirectory && !path.contains("__MACOSX") && !name.startsWith(".") && ext in imageExtensions) {
-                    val bytes = zip.readBytes()
-                    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-                    if (options.outWidth > 0 && options.outHeight > 0) {
-                        result.add(SetasEntry(path, bytes))
-                    }
+    ZipInputStream(input).use { zip ->
+        var entry = zip.nextEntry
+        while (entry != null) {
+            val path = entry.name.replace('\\', '/')
+            val name = path.substringAfterLast('/')
+            val ext = name.substringAfterLast('.', "").lowercase()
+            if (!entry.isDirectory && !path.contains("__MACOSX") && !name.startsWith(".") && ext in imageExtensions) {
+                val bytes = zip.readBytes()
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                if (options.outWidth > 0 && options.outHeight > 0) {
+                    result.add(SetasEntry(path, bytes))
                 }
-                zip.closeEntry()
-                entry = zip.nextEntry
             }
+            zip.closeEntry()
+            entry = zip.nextEntry
         }
     }
     return result

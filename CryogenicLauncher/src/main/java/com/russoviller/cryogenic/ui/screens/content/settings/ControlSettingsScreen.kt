@@ -630,7 +630,7 @@ private fun MousePointerCard(
     var triggerState by remember { mutableIntStateOf(0) }
     var fileExists by remember { mutableStateOf(false) }
 
-    LaunchedEffect(triggerState) {
+    LaunchedEffect(triggerState, CursorLibrary.revision) {
         fileExists = withContext(Dispatchers.IO) { mousePointerFile.exists() }
     }
 
@@ -902,7 +902,7 @@ private fun MouseStyleStudioDialog(
             onDismiss = { showSetas = false }
         )
     }
-    val fileExists by produceState(false, spec, refresh) {
+    val fileExists by produceState(false, spec, refresh, CursorLibrary.revision) {
         value = withContext(Dispatchers.IO) { spec.file.exists() }
     }
 

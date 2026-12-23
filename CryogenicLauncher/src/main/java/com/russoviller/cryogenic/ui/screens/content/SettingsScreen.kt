@@ -209,9 +209,6 @@ private fun NavigationUI(
                         checkUpdate = {
                             eventViewModel.sendEvent(EventViewModel.Event.CheckUpdate)
                         },
-                        onViewSponsors = {
-                            com.russoviller.cryogenic.sponsor.CryoSponsors.requestOpen()
-                        },
                         openLicense = openLicenseScreen,
                         openLink = { url ->
                             eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))

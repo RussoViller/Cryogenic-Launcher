@@ -326,7 +326,8 @@ fun MousePointer(
     val context = LocalContext.current
 
     //"assinatura" do arquivo: muda quando a imagem é trocada, para não reaproveitar a imagem antiga do cache
-    val fileStamp by produceState<String?>(initialValue = null, triggerRefresh, mouseFile) {
+    val revision = com.russoviller.cryogenic.ui.screens.content.settings.CursorLibrary.revision
+    val fileStamp by produceState<String?>(initialValue = null, triggerRefresh, mouseFile, revision) {
         value = withContext(Dispatchers.IO) {
             mouseFile?.takeIf { it.exists() }?.let { "${it.absolutePath}:${it.lastModified()}:${it.length()}" }
         }

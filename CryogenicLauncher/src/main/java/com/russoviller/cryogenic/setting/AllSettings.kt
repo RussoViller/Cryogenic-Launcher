@@ -740,22 +740,6 @@ object AllSettings : SettingsRegistry() {
      */
     val finishedGame = intSetting("finishedGame", 0)
 
-    /**
-     * 是否在打开启动器时，根据特定的运行游戏次数，显示赞助支持弹窗
-     */
-    val showSponsorship = boolSetting("showSponsorship", true)
-
-    /**
-     * 上次已展示结算报告的上月赞助者月份标识
-     */
-    val lastSponsorReportMonth = stringSetting("lastSponsorReportMonth", "")
-
-    /** A tela de patrocinadores já apareceu uma vez (primeira abertura do Launcher). */
-    val cryoSponsorIntroShown = boolSetting("cryoSponsorIntroShown", false)
-
-    /** Patrocínio mais recente já mostrado (segundos Unix): se aparecer um mais novo, a tela abre de novo. */
-    val cryoSponsorSeen = stringSetting("cryoSponsorSeen", "")
-
     /** Multiplayer Terracotta ativado */
     val enableTerracotta = boolSetting("enableTerracotta", false)
 

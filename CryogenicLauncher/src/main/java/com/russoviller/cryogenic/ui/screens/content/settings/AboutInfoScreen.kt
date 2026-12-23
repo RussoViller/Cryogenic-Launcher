@@ -84,7 +84,6 @@ fun AboutInfoScreen(
     settingsScreenKey: TitledNavKey?,
     mainScreenKey: TitledNavKey?,
     checkUpdate: () -> Unit,
-    onViewSponsors: () -> Unit,
     openLicense: (raw: Int) -> Unit,
     openLink: (url: String) -> Unit
 ) {
@@ -108,15 +107,6 @@ fun AboutInfoScreen(
                         .padding(top = 12.dp),
                     checkUpdate = checkUpdate,
                     openLink = openLink
-                )
-            }
-
-            animatedItem { ctx ->
-                com.russoviller.cryogenic.sponsor.CryoSponsorsCard(
-                    modifier = Modifier
-                        .animated(ctx)
-                        .padding(top = 12.dp),
-                    onOpen = onViewSponsors
                 )
             }
 

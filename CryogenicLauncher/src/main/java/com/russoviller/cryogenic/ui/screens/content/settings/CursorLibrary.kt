@@ -57,6 +57,7 @@ import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.snapshots.Snapshot
 import java.io.File
 import java.security.MessageDigest
 
@@ -67,6 +68,10 @@ import java.security.MessageDigest
  */
 object CursorLibrary {
     private const val TAG = "CursorLibrary"
+
+    /** sobe quando as setas em uso mudam fora do Estúdio do Mouse (pack baixado pelo site): quem mostra uma seta relê o arquivo */
+    var revision by mutableIntStateOf(0); private set
+    fun changed() { Snapshot.withMutableSnapshot { revision++ } }
 
     private fun dir(shape: CursorShape): File =
         File(PathManager.DIR_MOUSE_POINTER, "library/${shape.name}").apply { mkdirs() }

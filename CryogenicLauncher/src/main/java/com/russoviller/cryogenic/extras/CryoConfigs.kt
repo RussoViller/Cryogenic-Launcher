@@ -104,8 +104,7 @@ object CryoConfigs {
         "cryoActivePresetId", "cryoActivePresetSignature",
         //estado interno
         "currentAccount", "currentGamePathId", "launcherTaskMenuExpanded", "lastIgnoredVersion",
-        "lastUpgradeCheck", "finishedGame", "lastSponsorReportMonth", "cryoSponsorIntroShown",
-        "cryoSponsorSeen", "gamepadInputModePrompted",
+        "lastUpgradeCheck", "finishedGame", "gamepadInputModePrompted",
         //secretos
         "cryoCurseForgeApiKey"
     )

@@ -16,6 +16,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Environment
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.MimeTypeMap
 import android.webkit.URLUtil
@@ -77,6 +78,10 @@ import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.cryoBorderBrush
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.cryoGradient
+import com.russoviller.cryogenic.ui.screens.content.settings.SetasAssignDialog
+import com.russoviller.cryogenic.ui.screens.content.settings.SetasAutoInstall
+import com.russoviller.cryogenic.ui.screens.content.settings.SetasTarget
+import com.russoviller.cryogenic.ui.screens.content.settings.pointerSlots
 
 const val RV_WEBPAGE_URL = "https://russoviller.shardweb.app/index.html"
 private const val RV_HOST = "russoviller.shardweb.app"
@@ -213,7 +218,9 @@ data class CryoWebDownload(
     val id: Long,
     val name: String,
     val progress: Float = 0f,
-    val status: Int = DownloadManager.STATUS_PENDING
+    val status: Int = DownloadManager.STATUS_PENDING,
+    /** pack de setas: é aplicado no mouse assim que termina de baixar */
+    val setas: Boolean = false
 )
 
 private fun startDownload(context: Context, url: String, contentDisposition: String?, mimeType: String?): CryoWebDownload? {
@@ -260,6 +267,8 @@ fun CryoWebView(
     var canGoBack by remember { mutableStateOf(false) }
     var currentAnchor by remember { mutableStateOf(Uri.parse(url).fragment ?: "inicio") }
     val downloads = remember { androidx.compose.runtime.mutableStateListOf<CryoWebDownload>() }
+
+    var lastLink by remember { mutableStateOf<String?>(null) }
 
     var pageReady by remember { mutableStateOf(false) }
     var pendingAnchor by remember { mutableStateOf<String?>(null) }
@@ -485,6 +494,9 @@ fun CryoWebView(
                     .clip(RoundedCornerShape(14.dp)),
                 factory = { ctx ->
                     WebView(ctx).apply {
+                        //sem isto o WebView entra como WRAP_CONTENT e informa altura zero para a página: tudo que o site mede
+                        //pela altura da tela ("vh") some, que é o caso do plano de fundo e da camada das bolhas
+                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                         setBackgroundColor(android.graphics.Color.TRANSPARENT)
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
@@ -519,6 +531,8 @@ fun CryoWebView(
                                     openExternal(ctx, uri)
                                     return true
                                 }
+                                //os desvios do GitHub trocam o endereço: guarda o que a pessoa tocou
+                                if (!request.isRedirect) lastLink = uri.toString()
                                 return false
                             }
 
@@ -557,7 +571,11 @@ fun CryoWebView(
                             "CryoBridge"
                         )
                         setDownloadListener { downloadUrl, _, contentDisposition, mimeType, _ ->
-                            startDownload(ctx, downloadUrl, contentDisposition, mimeType)?.let { downloads.add(it) }
+                            startDownload(ctx, downloadUrl, contentDisposition, mimeType)?.let { item ->
+                                val setas = SetasAutoInstall.isPack(item.name, downloadUrl, lastLink, currentAnchor)
+                                if (setas) SetasAutoInstall.watch(ctx, item.id)
+                                downloads.add(item.copy(setas = setas))
+                            }
                         }
                         loadUrl(url)
                         webView = this
@@ -668,6 +686,11 @@ private fun WebSectionItem(section: WebSection, selected: Boolean, onClick: () -
 private fun WebDownloadRow(item: CryoWebDownload) {
     val failed = item.status == DownloadManager.STATUS_FAILED
     val done = item.status == DownloadManager.STATUS_SUCCESSFUL
+    val pack = if (item.setas) SetasAutoInstall.results[item.id] else null
+    //nenhuma seta reconhecida pelo nome: a pessoa diz qual é qual; tocar no download abre a conferência a qualquer hora
+    var checking by remember { mutableStateOf(false) }
+    LaunchedEffect(pack) { if (pack != null && pack.applied == 0 && pack.entries.isNotEmpty()) checking = true }
+    if (checking && pack != null) SetasCheck(pack) { checking = false }
     val accent = when {
         failed -> com.russoviller.cryogenic.ui.components.CryoDanger
         done -> Color(0xFF7CF5A8)
@@ -679,6 +702,7 @@ private fun WebDownloadRow(item: CryoWebDownload) {
             .clip(RoundedCornerShape(10.dp))
             .background(accent.copy(alpha = 0.08f))
             .border(1.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+            .then(if (pack != null && pack.entries.isNotEmpty()) Modifier.clickable { checking = true } else Modifier)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -706,6 +730,8 @@ private fun WebDownloadRow(item: CryoWebDownload) {
         Text(
             text = when {
                 failed -> stringResource(R.string.cryo_web_download_failed)
+                pack != null && pack.entries.isEmpty() -> stringResource(R.string.cryo_setas_empty)
+                pack != null -> stringResource(R.string.cryo_setas_done, pack.applied)
                 done -> stringResource(R.string.cryo_web_download_done)
                 else -> "${(item.progress * 100).toInt()}%"
             },
@@ -713,6 +739,25 @@ private fun WebDownloadRow(item: CryoWebDownload) {
             color = accent
         )
     }
+}
+
+/** Conferir (ou corrigir) qual imagem do pack vai em cada tipo de seta. */
+@Composable
+private fun SetasCheck(pack: SetasAutoInstall.Result, onDismiss: () -> Unit) {
+    val names = listOf(
+        R.string.cryo_mouse_arrow, R.string.cryo_mouse_link, R.string.cryo_mouse_ibeam, R.string.cryo_mouse_crosshair,
+        R.string.cryo_mouse_resize_ns, R.string.cryo_mouse_resize_ew, R.string.cryo_mouse_resize_all, R.string.cryo_mouse_not_allowed
+    )
+    SetasAssignDialog(
+        entries = pack.entries,
+        initial = pack.recognized,
+        targets = pointerSlots.mapIndexed { i, slot -> SetasTarget(slot.shape, stringResource(names[i]), slot.file) },
+        onConfirm = { map ->
+            onDismiss()
+            SetasAutoInstall.reinstall(map)
+        },
+        onDismiss = onDismiss
+    )
 }
 
 @Composable

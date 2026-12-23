@@ -126,7 +126,7 @@ fun CryoLicenseCard(modifier: Modifier = Modifier, openLink: (String) -> Unit) {
         CryoAlertDialog(
             title = "RVCLapk1.1",
             onDismissRequest = { showLicense = false },
-            confirmText = stringResource(R.string.cryo_sponsors_close),
+            confirmText = stringResource(R.string.generic_close),
             onConfirm = { showLicense = false }
         ) {
             MarkdownView(content = text)

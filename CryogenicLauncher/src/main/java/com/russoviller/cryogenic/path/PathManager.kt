@@ -66,7 +66,6 @@ class PathManager {
         lateinit var FILE_SETTINGS: File
         lateinit var FILE_MINECRAFT_VERSIONS: File
         lateinit var FILE_LAUNCHER_BACKGROUND: File
-        lateinit var FILE_SPONSORS_CACHE: File
 
         /** Versão IS e já usando a pasta do armazenamento interno. */
         var usingInternalStorage: Boolean = false
@@ -133,7 +132,6 @@ class PathManager {
             FILE_LAUNCHER_BACKGROUND = File(DIR_BACKGROUND, "background01.file")
             DIR_TERRACOTTA = File(DIR_FILES_PRIVATE, "net.burningtnt.terracotta")
             FILE_TERRACOTTA_LOG = File(DIR_FILES_EXTERNAL, "terracotta.log")
-            FILE_SPONSORS_CACHE = File(DIR_CACHE, "monthly_sponsors.json")
 
             createDirs()
             handleLegacy()

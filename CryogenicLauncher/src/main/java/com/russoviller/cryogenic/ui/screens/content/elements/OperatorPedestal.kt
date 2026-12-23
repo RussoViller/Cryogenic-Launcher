@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
+import com.russoviller.cryogenic.ui.components.cryoSnowflakePath
 import com.russoviller.cryogenic.ui.components.safeRadialGradient
 import kotlin.math.PI
 import kotlin.math.abs
@@ -75,24 +76,6 @@ private class PedestalSpec(size: Size, density: Density, feetInset: Dp) {
     }
 
     fun rim(angle: Float, cy: Float, radius: Float) = Offset(cx + cos(angle) * radius, cy + sin(angle) * radius * TILT)
-}
-
-/** floco de neve de seis pontas gravado no gelo, num círculo de raio 1 */
-private fun snowflake(radius: Float) = Path().apply {
-    for (arm in 0 until 6) {
-        val a = arm * TURN / 6f
-        fun at(along: Float, side: Float) = Offset(
-            (cos(a) * along - sin(a) * side) * radius,
-            (sin(a) * along + cos(a) * side) * radius
-        )
-        at(0.16f, 0f).let { moveTo(it.x, it.y) }
-        at(0.74f, 0f).let { lineTo(it.x, it.y) }
-        for ((from, len) in listOf(0.36f to 0.13f, 0.54f to 0.12f)) {
-            at(from + len, -len).let { moveTo(it.x, it.y) }
-            at(from, 0f).let { lineTo(it.x, it.y) }
-            at(from + len, len).let { lineTo(it.x, it.y) }
-        }
-    }
 }
 
 private fun DrawScope.ovalStroke(rect: Rect, brush: Brush, width: Float) =
@@ -205,7 +188,7 @@ internal fun OperatorPedestal(feetInset: Dp, time: () -> Float) {
         Modifier.fillMaxSize().drawWithCache {
             val s = PedestalSpec(size, this, feetInset)
             val dp = s.dp
-            val flake = snowflake(s.r)
+            val flake = cryoSnowflakePath(s.r)
             val feet = safeRadialGradient(0f to Color.Black.copy(alpha = 0.60f), 0.55f to Color.Black.copy(alpha = 0.34f), 1f to Color.Transparent, center = Offset.Zero, radius = s.r * 0.60f)
             //claridade que sobe do gelo, por trás das pernas
             val haloR = s.r * 0.98f

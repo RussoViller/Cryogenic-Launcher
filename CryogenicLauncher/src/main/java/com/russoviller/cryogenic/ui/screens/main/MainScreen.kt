@@ -710,13 +710,6 @@ fun MainScreen(
         //Liquid Glass sem cutscene: a interface vira vidro numa onda que sai do botão
         com.russoviller.cryogenic.ui.components.Interface2Morph(modifier = Modifier.fillMaxSize())
 
-        if (!inCompanionScreen) com.russoviller.cryogenic.sponsor.CryoSponsorsHost(
-            onSupport = {
-                if (!inDonationScreen) {
-                    screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.Donation)
-                }
-            }
-        )
         if (roomFade.value > 0f) {
             Box(
                 modifier = Modifier
