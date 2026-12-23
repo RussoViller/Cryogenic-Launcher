@@ -138,7 +138,6 @@ object AssistantBrain {
         forget()
         mode = runCatching { AiMode.valueOf(prefs.getString("mode", AiMode.AUTO.name)!!) }.getOrDefault(AiMode.AUTO)
         voiceOn = prefs.getBoolean("voice", true)
-        danceMusicName = prefs.getString("dance_music", null)
         onDevice = OnDeviceProvider(app)
         localChoice = prefs.getString("local_model", null)?.let { n -> LocalModel.entries.firstOrNull { it.name == n } }?.takeIf { it.isInstalled(app) }
         onDevice.preferred = localChoice
@@ -231,13 +230,6 @@ object AssistantBrain {
         lastError = null
         touch()
         post(AiMessage(AiMessage.Role.USER, msg))
-        //"dança pra mim": ela recusa; depois, insistir ou desistir também vale por escrito
-        when (DanceIntent.understand(msg, danceAsk)) {
-            DanceIntent.Said.ASK -> { refuseDance(); return }
-            DanceIntent.Said.MAKE -> { makeDance(); return }
-            DanceIntent.Said.DROP -> { dropDance(); return }
-            null -> if (danceAsk) { danceAsk = false; actor?.finish() }
-        }
         //pedido que ela cumpre com as próprias mãos: instalar o ZALITH OPTIMIZED
         val before = zalithTopic()
         //"aperta também", "entra na versão que você acabou de instalar", "abre a 26.4"
@@ -356,132 +348,6 @@ object AssistantBrain {
         installedHere = null; playTopic = null; openAfterInstall = false
         asked.clear(); installs.clear()
         scope.launch(memoryLine) { runCatching { memory.wipe() } }
-    }
-
-    // ------------------- "dança pra mim" -------------------
-    /** Ela recusou e está de braços cruzados: o chat mostra "Fazer ela dançar" e "Desistir da ideia". */
-    var danceAsk by mutableStateOf(false); private set
-    /** Ela está dançando (ou indo dançar): o chat sai para a sala ficar inteira para ela. */
-    var danceShow by mutableStateOf(false); private set
-    private var danceMusic: DanceMusic? = null
-    private var danceRefusals = 0
-    /** o quadro desenhado agora só chega na tela um instante depois */
-    private const val DISPLAY_LEAD = 0.03f
-    private fun danceLine(pt: Boolean, ptLines: List<String>, enLines: List<String>) = DanceLines.pick(if (pt) ptLines else enLines)
-
-    private fun danceJob(what: suspend CoroutineScope.(Boolean) -> Unit) {
-        val before = job
-        stop()
-        busy = true
-        job = scope.launch {
-            try { before?.join(); busy = true; what(HyokaVoice.isPortuguese(app)) }
-            catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Throwable) {
-                Logger.warning(TAG, "Dance scene failed", e)
-                lastError = e.message ?: e.javaClass.simpleName
-            } finally { busy = false; touch() }
-        }
-    }
-
-    /** A fala fica pronta antes do gesto, para os dois saírem juntos. */
-    private suspend fun lineReady(line: String, maxMs: Long) {
-        if (!voiceOn || !voice.hasVoice()) return
-        voice.prepareLine(line)
-        var w = 0L
-        while (!voice.isLineReady(line) && w < maxMs) { delay(50); w += 50 }
-    }
-
-    private fun refuseDance() = danceJob { pt ->
-        val line = if (danceRefusals++ == 0) (if (pt) DanceLines.REFUSE_PT else DanceLines.REFUSE_EN) else danceLine(pt, DanceLines.againPt, DanceLines.againEn)
-        lineReady(line, 6_000)
-        kotlinx.coroutines.withTimeoutOrNull(14_000) { while (actor != null && actor?.standing != true) delay(100) }
-        actor?.refuse()
-        sayLine(line)
-        danceAsk = true
-    }
-
-    /** Botão "Desistir da ideia" ([said] = o texto dele, que entra no chat como fala da pessoa). */
-    fun dropDance(said: String? = null) {
-        if (!danceAsk) return
-        danceAsk = false
-        said?.let { post(AiMessage(AiMessage.Role.USER, it)) }
-        danceJob { pt ->
-            val line = danceLine(pt, DanceLines.relievedPt, DanceLines.relievedEn)
-            lineReady(line, 4_000)
-            actor?.relief()
-            delay(450)
-            sayLine(line)
-        }
-    }
-
-    /** Botão "Fazer ela dançar". */
-    fun makeDance(said: String? = null) {
-        if (!danceAsk) return
-        danceAsk = false
-        said?.let { post(AiMessage(AiMessage.Role.USER, it)) }
-        danceJob { pt ->
-            val grumble = danceLine(pt, DanceLines.grumblePt, DanceLines.grumbleEn)
-            val done = danceLine(pt, DanceLines.donePt, DanceLines.doneEn)
-            val music = DanceMusic(app)
-            try {
-                withContext(Dispatchers.IO) { music.prepare() }
-                lineReady(grumble, 5_000)
-                val a = actor
-                val center = kotlinx.coroutines.CompletableDeferred<Unit>(); val pose = kotlinx.coroutines.CompletableDeferred<Unit>(); val danced = kotlinx.coroutines.CompletableDeferred<Unit>()
-                a?.onCue = { when (it) { "center" -> center.complete(Unit); "pose" -> pose.complete(Unit); "danced" -> danced.complete(Unit) } }
-                if (a == null || (!a.huff() && !(a.refuse() && a.huff()))) {
-                    sayLine(if (pt) "Ih... desse jeito não dá pra eu dançar. Preciso estar de pé aqui na sala, com o 3D funcionando." else "Oh... I can't dance like this. I need to be standing here in the room, with the 3D working.")
-                    return@danceJob
-                }
-                //a fala do fim é gerada agora, enquanto ela reclama: na dança o processador fica livre
-                if (voiceOn) voice.prepareLine(done)
-                delay(280)
-                sayLine(grumble)
-                danceShow = true
-                a.toCenter()
-                if (kotlinx.coroutines.withTimeoutOrNull(12_000) { center.await() } == null) return@danceJob
-                delay(350)
-                danceMusic = music
-                music.start()
-                a.dance { music.position().let { if (it < 0f) it else it + DISPLAY_LEAD } }
-                //o áudio da pessoa continua depois da pose final: baixa aos poucos
-                kotlinx.coroutines.withTimeoutOrNull(300_000) { pose.await() }
-                if (music.custom) { delay(700); for (i in 20 downTo 0) { music.volume(i / 20f); delay(75) } }
-                kotlinx.coroutines.withTimeoutOrNull(20_000) { danced.await() }
-                remember("fez", if (pt) "dançou para a pessoa" else "danced for the person")
-            } finally {
-                danceMusic = null
-                music.release()
-                danceShow = false
-                actor?.finish()
-            }
-            delay(900)
-            sayLine(done)
-        }
-    }
-
-    /** Botão de parar, no meio da dança. */
-    fun stopDance() {
-        if (!danceShow) return
-        danceJob { pt -> delay(700); sayLine(danceLine(pt, DanceLines.stoppedPt, DanceLines.stoppedEn)) }
-    }
-
-    /** O app foi para segundo plano no meio da dança (ou voltou): a música para junto com ela. */
-    fun roomPaused(paused: Boolean) { danceMusic?.let { if (paused) it.pause() else it.resume() } }
-
-    /** O nome do áudio escolhido para a dança; null = a trilha do Launcher. */
-    var danceMusicName by mutableStateOf<String?>(null); private set
-    /** Usa um áudio da pessoa na dança. [onResult]: false = o arquivo não toca ou é grande demais. */
-    fun chooseDanceMusic(uri: android.net.Uri, onResult: (Boolean) -> Unit) {
-        scope.launch {
-            val name = withContext(Dispatchers.IO) { DanceMusic.use(app, uri) }
-            if (name != null) { danceMusicName = name; prefs.edit().putString("dance_music", name).apply() }
-            onResult(name != null)
-        }
-    }
-    fun resetDanceMusic() {
-        danceMusicName = null; prefs.edit().remove("dance_music").apply()
-        scope.launch(Dispatchers.IO) { DanceMusic.reset(app) }
     }
 
     // ------------------- "aperta Jogar pra mim" -------------------
@@ -732,7 +598,7 @@ object AssistantBrain {
         }
     }
 
-    fun clearChat() { stop(); if (danceAsk) { danceAsk = false; actor?.finish() }; playScene = null; opening = false; messages.clear(); topic = null; lastError = null; forget() }
+    fun clearChat() { stop(); playScene = null; opening = false; messages.clear(); topic = null; lastError = null; forget() }
 
     private suspend fun offerDownloadIfPossible() {
         val hw = hardware ?: return
@@ -814,7 +680,7 @@ object AssistantBrain {
     @Volatile var onReaction: ((String) -> Unit)? = null
 
     fun idleRemark() {
-        if (!initialized || !voiceOn || busy || speaking || danceAsk) return
+        if (!initialized || !voiceOn || busy || speaking) return
         val pt = HyokaVoice.isPortuguese(app)
         val lines = if (pt) listOf(
             Remark("Humm, eu gostei do seu plano de fundo, ele é bem bonito.", 300, "look_back"),
@@ -1023,7 +889,6 @@ object AssistantBrain {
         greetingText = null
         topic = null; installOrder = null; errand = null; actor = null; playOrder = null
         playScene = null; playName = null; opening = false
-        danceAsk = false; danceShow = false; danceRefusals = 0
         lastActivity = 0L
         //sair da sala zera a conversa: na próxima visita o chat começa limpo
         messages.clear()

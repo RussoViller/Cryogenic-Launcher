@@ -34,17 +34,7 @@ interface StageActor {
     fun tapOffer(kiss: Boolean)
     /** Texto do botão Jogar. */
     fun playLabel(text: String, next: Boolean)
-    /** Cruza os braços e vira o rosto: não quer dançar. */
-    fun refuse(): Boolean
-    /** Desistiram da ideia: aliviada. */
-    fun relief()
-    /** Vai dançar, reclamando; false = ela não está de braços cruzados. */
-    fun huff(): Boolean
-    /** Vai andando até o meio da sala (aviso "center" quando chega). */
-    fun toCenter()
-    /** Dança no tempo de [music] (segundos; negativo = ainda não tocou): avisos "pose" e "danced". */
-    fun dance(music: () -> Float)
-    /** Avisos da cena: "away", "ready", "tap", "confirm", "rest", "offer", "bye", "end", "center", "pose", "danced". */
+    /** Avisos da cena: "away", "ready", "tap", "confirm", "rest", "offer", "bye", "end". */
     var onCue: ((String) -> Unit)?
 }
 

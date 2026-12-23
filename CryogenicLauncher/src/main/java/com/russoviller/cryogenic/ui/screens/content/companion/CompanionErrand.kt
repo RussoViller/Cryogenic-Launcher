@@ -20,14 +20,11 @@ import kotlin.math.sqrt
  * cima e ela se abre no botão Jogar, que gira e pousa em cima da palma; ela espera, toca nele com o indicador e se despede com
  * um tchauzinho (ou um beijinho). Se a pessoa desistir, ela fecha a mão e o botão vira neve.
  *
- * E a dança: ela cruza os braços e vira o rosto ("nem pensar!"); se a pessoa desiste, solta um "ufa"; se insiste, ela reclama,
- * vai andando até o meio da sala e dança no tempo da música.
- *
  * Só decide onde ela está, pra onde olha, qual animação toca e onde fica o botão. Quem manda avançar é o assistente
  * (no ritmo da voz); quem desenha é o [CompanionRenderer]. Não depende do Android.
  */
 internal class CompanionErrand {
-    enum class Stage { OFF, SCOLD, EXIT, AWAY, ENTER, PLACE, READY, PRESS, HOVER, CONFIRM, REST, BACK, OFFER, HOLD, TAP, BYE, CLOSE, SULK, RELIEF, HUFF, TO_CENTER, CENTER, DANCE, TO_HOME }
+    enum class Stage { OFF, SCOLD, EXIT, AWAY, ENTER, PLACE, READY, PRESS, HOVER, CONFIRM, REST, BACK, OFFER, HOLD, TAP, BYE, CLOSE }
 
     var stage = Stage.OFF; private set
     val active: Boolean get() = stage != Stage.OFF
@@ -52,35 +49,6 @@ internal class CompanionErrand {
     /** o botão Jogar surgiu na palma / ela começou a se despedir */
     var onOffer: (() -> Unit)? = null
     var onBye: (() -> Unit)? = null
-    /** a dança: chegou no meio da sala / fez a pose final / terminou */
-    var onCenter: (() -> Unit)? = null
-    var onPose: (() -> Unit)? = null
-    var onDanced: (() -> Unit)? = null
-
-    // ---------------- a dança ----------------
-    /** 0 = no lugar dela, ao lado do chat; 1 = no meio da sala. [panRoom] = a distância entre os dois, em metros */
-    var pan = 0f; private set
-    var panRoom = 1f
-    /** a sala inteira é dela (o chat saiu) */
-    val wide: Boolean get() = pan > 0f || stage == Stage.TO_CENTER
-    /** a câmera da dança: mais longe, pra caber os braços e os pulos */
-    val onStage: Boolean get() = stage == Stage.TO_CENTER || stage == Stage.CENTER || stage == Stage.DANCE
-    /** o tempo da dança (segundos), preso no tempo da música */
-    var danceTime = 0f; private set
-    private var music: (() -> Float)? = null
-    private var posed = false
-    /** a batida de agora (negativo = ainda não começou) */
-    val beat: Float get() = if (stage == Stage.DANCE) (danceTime - BEAT0) / BEAT else -1f
-    val dancing: Boolean get() = stage == Stage.DANCE
-    /** a boca fechada: -1 = biquinho, 1 = sorrisinho; null = a de sempre */
-    val mouth: Float? get() = when (stage) {
-        Stage.SULK -> -0.85f; Stage.HUFF -> -0.55f; Stage.TO_CENTER, Stage.CENTER -> -0.65f
-        Stage.RELIEF -> if (t - at < 1.7f) -0.3f else 0.9f
-        //começa de má vontade e vai se soltando
-        Stage.DANCE -> (-0.65f + 1.55f * ((beat - 7f) / 9f).coerceIn(0f, 1f))
-        else -> null
-    }
-    private fun beats(vararg r: ClosedFloatingPointRange<Float>) = stage == Stage.DANCE && r.any { beat in it }
 
     private var t = 0f
     private var at = 0f
@@ -95,13 +63,12 @@ internal class CompanionErrand {
     private var style = -1
     private val suffix: String get() = SUFFIX[style.coerceIn(0, 2)]
     /** mirando com um olho fechado */
-    val aiming: Boolean get() = beats(96.3f..99.6f) || (stage == Stage.BYE && kiss && t - at in 1.14f..2.03f) || style == 2 && ((stage == Stage.PRESS && t - at in 0.34f..1.16f) || (stage == Stage.CONFIRM && t - at in 0.02f..0.64f))
+    val aiming: Boolean get() = (stage == Stage.BYE && kiss && t - at in 1.14f..2.03f) || style == 2 && ((stage == Stage.PRESS && t - at in 0.34f..1.16f) || (stage == Stage.CONFIRM && t - at in 0.02f..0.64f))
     /** carinha feliz (o pulinho de alegria, as mãos na cintura) */
-    val glad: Boolean get() = (stage == Stage.BYE && clip != "bye_kiss" && t - at > (if (kiss) 2.70f else 0.55f)) || (stage == Stage.OFFER && t - at in 3.35f..4.15f) || (stage == Stage.RELIEF && t - at in 1.95f..2.75f) ||
-        beats(29.0f..31.4f, 44.0f..47.4f, 64.0f..65.6f, 70.8f..71.8f, 76.2f..79.6f, 86.8f..87.7f, 90.0f..91.6f) || stage == Stage.CONFIRM && ((style == 1 && t - at in 1.30f..2.15f) || (style == 0 && t - at in 1.25f..2.05f))
+    val glad: Boolean get() = (stage == Stage.BYE && clip != "bye_kiss" && t - at > (if (kiss) 2.70f else 0.55f)) || (stage == Stage.OFFER && t - at in 3.35f..4.15f) || stage == Stage.CONFIRM && ((style == 1 && t - at in 1.30f..2.15f) || (style == 0 && t - at in 1.25f..2.05f))
 
     /** olhos fechados: mandando o beijinho, ou concentrada juntando o frio entre as mãos */
-    val eyesClosed: Boolean get() = (stage == Stage.SULK && t - at > 0.86f) || (stage == Stage.RELIEF && (t - at < 0.34f || t - at in 1.36f..1.90f)) || (stage == Stage.TO_CENTER && pan < 0.45f) || beats(-1f..3.7f, 40.4f..42.8f, 88.2f..89.6f) || (stage == Stage.BYE && kiss && t - at in 0.44f..1.07f) || (stage == Stage.OFFER && t - at in 1.12f..2.02f)
+    val eyesClosed: Boolean get() = (stage == Stage.BYE && kiss && t - at in 0.44f..1.07f) || (stage == Stage.OFFER && t - at in 1.12f..2.02f)
     /** boquinha de surpresa quando o botão se abre (0..1) */
     val gasp: Float get() = if (stage == Stage.OFFER) { val u = (t - at - BLOOM - 0.04f) / 0.62f; if (u in 0f..1f) sin(u * PI.toFloat()).let { it * it } else 0f } else 0f
     /** ela está com o botão Jogar (ou fazendo ele surgir): a câmera chega mais perto; no tchau volta, pra caber a mão lá em cima */
@@ -157,8 +124,7 @@ internal class CompanionErrand {
     /** Terminou (ou desistiu): volta pro lugar dela. */
     fun finish() {
         if (stage == Stage.OFF || stage == Stage.BACK) return
-        if (stage == Stage.CLOSE || stage == Stage.TO_HOME || stage == Stage.RELIEF) return
-        if (stage in Stage.SULK..Stage.DANCE) { toHome(); return }
+        if (stage == Stage.CLOSE) return
         //já está no lugar dela: fecha a mão em volta do botão, que vira neve
         if (stage in Stage.OFFER..Stage.BYE) {
             shut = false
@@ -170,30 +136,7 @@ internal class CompanionErrand {
         if (stage == Stage.AWAY) { goHome = true; comeBack(false); return }
         go(Stage.BACK); play("walk", 0.4f, true); speed = 0f
     }
-    /** "Nem pensar!!!": cruza os braços, fecha os olhos e vira o rosto. */
-    fun refuse(yawNow: Float) {
-        yaw = yawNow; yawVel = 0f; yawTo = 0f; x = 0f; z = 0f; speed = 0f; stepTime = 0f; pan = 0f; button.reset()
-        go(Stage.SULK); play("sulk", 0.40f, false)
-    }
-    /** Desistiram da ideia: ela olha pra pessoa e solta o ar, aliviada. */
-    fun relief() { if (stage == Stage.SULK) { go(Stage.RELIEF); play("relief", 0.40f, false) } }
-    /** Vai dançar, mas reclamando. */
-    fun huff(): Boolean { if (stage != Stage.SULK) return false; go(Stage.HUFF); play("angry", 0.50f, false); return true }
-    /** Vai andando até o meio da sala. */
-    fun toCenter() { if (stage == Stage.HUFF || stage == Stage.SULK) { speed = 0f; stepTime = 0f; posed = false; go(Stage.TO_CENTER); play("walk", 0.45f, true) } }
-    /** Dança; [music] = o tempo da música em segundos (negativo = ainda não começou a tocar). */
-    fun dance(music: () -> Float) {
-        if (stage != Stage.CENTER && stage != Stage.TO_CENTER) return
-        this.music = music; danceTime = 0f; posed = false; pan = 1f
-        go(Stage.DANCE); play("dance", 0.45f, false)
-    }
-    /** Volta pro lugar dela, ao lado do chat. */
-    fun toHome() {
-        if (!wide && stage != Stage.HUFF && stage != Stage.SULK) return
-        music = null; speed = 0f
-        if (pan > 0.02f) { go(Stage.TO_HOME); play("walk", 0.50f, true) } else { pan = 0f; go(Stage.BACK); play("idle", 0.6f, true) }
-    }
-    fun cancel() { stage = Stage.OFF; x = 0f; z = 0f; speed = 0f; pan = 0f; music = null; button.reset() }
+    fun cancel() { stage = Stage.OFF; x = 0f; z = 0f; speed = 0f; button.reset() }
 
     // ---------------- quadro ----------------
     /** [halfWidth] = metade da largura visível da sala (metros) na distância dela. */
@@ -272,29 +215,6 @@ internal class CompanionErrand {
                 if (!shut && u > SHUT) { shut = true; button.vanish() }
                 if (u > dur("offer_off") - 0.40f) { go(Stage.BACK); play("idle", 0.60f, true) }
             }
-            Stage.SULK -> { yawTo = 0f; if (clip == "sulk" && u > dur("sulk") - 0.02f) play("sulk_hold", 0.20f, true) }
-            Stage.RELIEF -> { yawTo = 0f; if (u > dur("relief") - 0.45f) { go(Stage.BACK); play("idle", 0.65f, true) } }
-            Stage.HUFF -> { yawTo = 0f; if (clip == "angry" && u > dur("angry") - 0.55f) play("idle", 0.6f, true) }
-            Stage.TO_CENTER -> {
-                val d = (1f - pan) * panRoom
-                if (d > 0.02f && u < 7f) { yawTo = WALK_YAW; if (yaw > 28f) want = min(SPEED * 1.12f, 0.10f + d * 3.2f) }
-                else { pan = 1f; go(Stage.CENTER); play("idle", 0.45f, true); yawTo = 0f }
-            }
-            Stage.CENTER -> { yawTo = 0f; if (!posed && abs(yaw) < 5f) { posed = true; onCenter?.invoke() } }
-            Stage.DANCE -> {
-                yawTo = 0f
-                val m = music?.invoke() ?: -1f
-                //o relógio é o da música: diferença pequena se corrige aos poucos, sem pular quadro
-                if (m >= 0f) { danceTime += dt; val e = m - danceTime; danceTime += if (abs(e) > 0.22f) e else e * (1f - exp(-dt * 5f)) }
-                else if (u > 1.5f) danceTime += dt
-                if (!posed && beat > 97f) { posed = true; onPose?.invoke() }
-                if (danceTime > dur("dance") - 0.30f) { go(Stage.CENTER); play("idle", 0.55f, true); music = null; onDanced?.invoke() }
-            }
-            Stage.TO_HOME -> {
-                val d = pan * panRoom
-                if (d > 0.02f && u < 7f) { yawTo = -WALK_YAW; if (yaw < -28f) want = min(SPEED * 1.12f, 0.10f + d * 3.2f) }
-                else { pan = 0f; go(Stage.BACK); play("idle", 0.55f, true); yawTo = 0f }
-            }
             Stage.OFF -> {}
         }
         button.bodyYaw = yaw
@@ -310,11 +230,6 @@ internal class CompanionErrand {
                 val dx = tx - x; val dz = -z; val d = sqrt(dx * dx + dz * dz).coerceAtLeast(1e-4f); val m = min(go, d)
                 x += dx / d * m; z += dz / d * m
             } else { x += sin(a) * go; z += cos(a) * go }
-            stepTime += go / SPEED
-        } else if ((stage == Stage.TO_CENTER || stage == Stage.TO_HOME) && clip == "walk") {
-            //quem anda na tela é a câmera, que acompanha ela de lado: a distância do passo é a mesma
-            val go = speed * dt; val k = go / max(0.05f, panRoom)
-            pan = if (stage == Stage.TO_CENTER) min(1f, pan + k) else max(0f, pan - k)
             stepTime += go / SPEED
         }
     }
@@ -586,11 +501,6 @@ internal class CompanionErrand {
         private val SUFFIX = arrayOf("", "_b", "_c")
         /** cena de abrir o jogo: quando o botão surge, quando o dedo toca, e pra onde ela e o botão viram */
         val PLAY_CLIPS = listOf("offer", "offer_hold", "offer_tap", "bye", "bye_kiss", "bye_in", "kiss_in", "offer_off")
-        /** a dança: pedido recusado, alívio e a coreografia; a batida da trilha (178 por minuto) e quando cai a primeira */
-        val DANCE_CLIPS = listOf("sulk", "sulk_hold", "relief", "angry", "walk", "dance")
-        const val BEAT = 60f / 178f
-        const val BEAT0 = 0.06f
-        private const val WALK_YAW = 76f
         /** quando a luz começa a se juntar entre as mãos, quando ela se abre em botão e quando já dá pra falar */
         private const val CHARGE = 0.85f
         private const val BLOOM = 2.45f
