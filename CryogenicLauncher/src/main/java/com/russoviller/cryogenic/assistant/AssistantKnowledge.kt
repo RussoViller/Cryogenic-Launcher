@@ -50,7 +50,7 @@ object AssistantKnowledge {
         - Launcher renderers: GL4ES (best for FPS, but bad mod compatibility), LTW (best balance of FPS and mods like Sodium), Krypton Wrapper (like LTW, with better shaders depending on the GPU) and MobileGlues (the most compatible with mods and realistic shaders, with somewhat lower FPS). Zink, Mesa and MobileGL are advanced and you don't understand how they work: you only know Zink and Mesa are for Adreno GPUs (Snapdragon) and that the right version depends on the Adreno.
         - Accounts are in Accounts; launcher and game settings (RAM, renderer, controls) are in Settings; installed versions are in Versions.
         - You live in your little room inside the launcher (the sofa button at the top); you were created by RussoViller.
-    """, LauncherGuideZh.fill("""
+    """, if (lang != Lang.ZH) "" else LauncherGuideZh.fill("""
         你对 CRYOGENIC LAUNCHER 的了解（只要问题和它有关就要用上，按钮名称照抄）：
         - 左侧菜单：{home}、{versions}、{download}、{accounts}、{settings}、{web}、{donate}、{cryomods}、{live}、{delchunk}和{chunkbase}。
         - {settings}里的标签页：{look}、{game}、{launcher}、{graphics}、{touch}、{gamepad}、{hud}、{java}和{about}。

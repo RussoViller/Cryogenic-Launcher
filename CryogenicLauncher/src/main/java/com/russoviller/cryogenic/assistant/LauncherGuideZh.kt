@@ -39,8 +39,11 @@ internal object LauncherGuideZh {
         "quick" to R.string.cryo_home_quick_settings, "play" to R.string.cryo_home_play
     )
 
+    /** a chave de fechar também leva barra: o Java do PC aceita sem, o Android recusa a expressão inteira */
+    private val slot = Regex("\\{(\\w+)\\}")
+
     /** Troca {nome} pelo texto do botão. */
-    fun fill(text: String, label: (Int) -> String): String = Regex("\\{(\\w+)}").replace(text) { m -> labels[m.groupValues[1]]?.let { "「" + label(it) + "」" } ?: m.value }
+    fun fill(text: String, label: (Int) -> String): String = slot.replace(text) { m -> labels[m.groupValues[1]]?.let { "「" + label(it) + "」" } ?: m.value }
 
     val entries: Map<String, Entry> = mapOf(
         "wallpaper" to Entry("壁纸,背景,桌布,背景图,背景视频,换背景",

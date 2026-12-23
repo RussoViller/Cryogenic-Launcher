@@ -249,7 +249,8 @@ object LauncherGuide {
 
     /** O texto de um botão do Launcher no idioma da tela (a sala liga; o guia em chinês usa). */
     @Volatile var label: (Int) -> String = { "" }
-    private fun text(t: Topic, lang: Lang): String = lang.of(t.pt, t.en, LauncherGuideZh.entries[t.id]?.let { LauncherGuideZh.fill(it.text, label) } ?: t.en)
+    private fun text(t: Topic, lang: Lang): String =
+        if (lang == Lang.ZH) LauncherGuideZh.entries[t.id]?.let { LauncherGuideZh.fill(it.text, label) } ?: t.en else lang.of(t.pt, t.en, t.en)
 
     /** Em chinês não há espaço entre as palavras: procura os trechos dentro da pergunta; o mais comprido vale mais. */
     private fun findZh(question: String, max: Int): List<Topic> {
