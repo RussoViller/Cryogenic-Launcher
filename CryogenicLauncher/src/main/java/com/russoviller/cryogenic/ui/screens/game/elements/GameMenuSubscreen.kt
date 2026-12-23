@@ -436,9 +436,20 @@ private fun PerformancePanel(
             )
         }
         item {
+            MenuSwitchButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.cryo_perf_show_temperature),
+                switch = AllSettings.showTemperature.state,
+                onSwitch = { AllSettings.showTemperature.save(it) },
+                color = color,
+                contentColor = contentColor,
+                enabled = AllSettings.showMenuBall.state
+            )
+        }
+        item {
             Text(
                 modifier = Modifier.padding(horizontal = 6.dp),
-                text = stringResource(R.string.cryo_perf_usage_note),
+                text = stringResource(R.string.cryo_perf_usage_note) + "\n" + stringResource(R.string.cryo_perf_temperature_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = contentColor.copy(alpha = 0.7f)
             )

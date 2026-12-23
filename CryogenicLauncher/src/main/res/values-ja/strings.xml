@@ -3265,4 +3265,6 @@
     <string name="cryo_auth_too_many">試行回数が多すぎます。数分待ってからもう一度お試しください。</string>
     <string name="cryo_auth_no_profile">このアカウントには認証サーバー上のプロフィールがまだありません。サイトでニックネームを作成してからお試しください。</string>
     <string name="cryo_auth_tls_failed">安全な接続を開けませんでした。端末の日付と時刻を確認するか、別のネットワークをお試しください。</string>
+    <string name="cryo_perf_show_temperature">端末の温度を表示（°C）</string>
+    <string name="cryo_perf_temperature_note">温度：バッテリーのセンサーからリアルタイムで取得します（Android がアプリに許可している唯一のセンサーです）。</string>
 </resources>

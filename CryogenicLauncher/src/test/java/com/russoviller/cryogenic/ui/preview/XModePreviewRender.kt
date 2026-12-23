@@ -60,7 +60,7 @@ class XModePreviewRender {
         com.russoviller.cryogenic.path.PathManager.refreshPaths(app)
         com.russoviller.cryogenic.ui.components.dockFps = { if (editor) 0 else 118 }
         AllSettings.cryoInterface2.save(true)
-        @Suppress("DEPRECATION") app.sendStickyBroadcast(android.content.Intent(android.content.Intent.ACTION_BATTERY_CHANGED).putExtra("level", 73).putExtra("scale", 100))
+        @Suppress("DEPRECATION") app.sendStickyBroadcast(android.content.Intent(android.content.Intent.ACTION_BATTERY_CHANGED).putExtra("level", 73).putExtra("scale", 100).putExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 384))
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {

@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.sp
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.utils.device.CryoUsageMonitor
 import com.russoviller.cryogenic.utils.device.rememberGpuReading
+import com.russoviller.cryogenic.utils.device.rememberTemperature
 import com.russoviller.cryogenic.utils.device.rememberUsagePercent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -85,6 +86,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Altura da barra do jogo (já com a crista do núcleo, que sobe um pouco acima do resto). */
@@ -430,6 +432,7 @@ private fun DockCore(
         Row(modifier = Modifier.height(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             if (playing) CrestText(rememberClockText()) else Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(13.dp), tint = CryoGlassColors.Ice)
             Battery()
+            Temperature()
         }
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             CoreMeter("CPU", cpu?.let { "$it%" } ?: "…", cpu, Modifier.weight(1f))
@@ -503,6 +506,24 @@ private fun Battery() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         BatteryPill(battery, color)
         CrestText("$battery%")
+    }
+}
+
+/** A temperatura do aparelho, com um termômetro que enche e esquenta de cor. */
+@Composable
+private fun Temperature() {
+    val heat by rememberTemperature(true)
+    val now = heat ?: return
+    val hot = introStage(now, 38f, 45f); val color = lerp(CryoGlassColors.Ice, CryoDanger, hot)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Canvas(Modifier.size(width = 7.dp, height = 13.dp)) {
+            val line = 1.dp.toPx(); val bulb = size.width / 2f; val tube = 1.9.dp.toPx(); val c = Offset(size.width / 2f, size.height - bulb)
+            drawRoundRect(Color.White.copy(alpha = 0.85f), Offset(c.x - tube, line / 2f), Size(tube * 2f, size.height - bulb * 1.4f), CornerRadius(tube), Stroke(line))
+            drawCircle(Color.White.copy(alpha = 0.85f), bulb - line / 2f, c, style = Stroke(line))
+            val top = line * 1.5f + (size.height - bulb * 2.4f) * (1f - ((now - 15f) / 35f).coerceIn(0f, 1f))
+            drawCircle(color, bulb - line * 1.3f, c); drawLine(color, c, Offset(c.x, top + line), line * 1.7f, StrokeCap.Round)
+        }
+        CrestText("${now.roundToInt()}°")
     }
 }
 

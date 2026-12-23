@@ -3336,4 +3336,6 @@ No Fish Audio já tem uma voz personalizada da %1$s pronta para usar: ela funcio
     <string name="cryo_auth_no_profile">Esta conta ainda não tem um perfil no servidor de autenticação. Crie um apelido no site dele e tente de novo.</string>
     <string name="cryo_auth_tls_failed">Não foi possível abrir uma conexão segura. Confira a data e a hora do celular ou tente outra rede.</string>
     <string name="cryo_companion_heavy">Recomendado para celulares com 16GB+</string>
+    <string name="cryo_perf_show_temperature">Mostrar a temperatura do aparelho (°C)</string>
+    <string name="cryo_perf_temperature_note">Temperatura: lida em tempo real pelo sensor da bateria, o único que o Android libera para os apps.</string>
 </resources>

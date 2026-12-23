@@ -3265,4 +3265,6 @@
     <string name="cryo_auth_too_many">Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.</string>
     <string name="cryo_auth_no_profile">Akun ini belum punya profil di server autentikasi. Buat nama panggilan di situsnya lalu coba lagi.</string>
     <string name="cryo_auth_tls_failed">Tidak dapat membuka koneksi aman. Periksa tanggal dan jam ponsel atau coba jaringan lain.</string>
+    <string name="cryo_perf_show_temperature">Tampilkan suhu perangkat (°C)</string>
+    <string name="cryo_perf_temperature_note">Suhu: dibaca langsung dari sensor baterai, satu-satunya yang diizinkan Android untuk aplikasi.</string>
 </resources>

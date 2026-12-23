@@ -3266,4 +3266,6 @@
     <string name="cryo_auth_too_many">Of margar tilraunir. Bíddu í nokkrar mínútur og reyndu aftur.</string>
     <string name="cryo_auth_no_profile">Þessi aðgangur er ekki enn með prófíl á auðkenningarþjóninum. Búðu til gælunafn á vefnum og reyndu aftur.</string>
     <string name="cryo_auth_tls_failed">Ekki tókst að opna örugga tengingu. Athugaðu dagsetningu og tíma símans eða prófaðu annað net.</string>
+    <string name="cryo_perf_show_temperature">Sýna hitastig tækisins (°C)</string>
+    <string name="cryo_perf_temperature_note">Hitastig: lesið í rauntíma úr rafhlöðuskynjaranum, þeim eina sem Android leyfir forritum að nota.</string>
 </resources>

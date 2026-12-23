@@ -638,6 +638,8 @@ object AllSettings : SettingsRegistry() {
 
     val showGpuUsage = boolSetting("cryoShowGpuUsage", false)
 
+    val showTemperature = boolSetting("cryoShowTemperature", false)
+
     /**
      * 在游戏画面上展示菜单悬浮窗
      */

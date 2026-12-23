@@ -3334,4 +3334,6 @@
     <string name="cryo_mouse_saved_hold">長按某個型別可檢視它已儲存的游標</string>
     <string name="cryo_logs_clear">全部清除</string>
     <string name="cryo_logs_clear_message">刪除所有啟動器日誌和崩潰日誌？正在寫入的日誌會保留。</string>
+    <string name="cryo_perf_show_temperature">顯示裝置溫度（°C）</string>
+    <string name="cryo_perf_temperature_note">溫度：即時讀取電池感測器，這是 Android 唯一允許應用程式使用的溫度感測器。</string>
 </resources>

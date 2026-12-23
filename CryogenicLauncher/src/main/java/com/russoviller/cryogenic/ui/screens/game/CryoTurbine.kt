@@ -45,7 +45,7 @@ import kotlin.math.sqrt
 
 /*
  * A turbina de gelo da tela de abertura do jogo: ventoinha com LED em volta (RedMagic), mostrador segmentado e garras que giram em
- * passos de servo (ROG) e, no meio, um cristal 3D sobre um floco de neve.
+ * passos de servo (ROG) e, no meio, um floco de neve aceso.
  *
  * O jogo está carregando ao mesmo tempo, então o que é pesado é desenhado uma vez só (cada peça é uma camada guardada na placa de
  * vídeo) e a cada quadro só o ângulo dela muda.
@@ -225,7 +225,7 @@ internal fun CryoTurbine(state: TurbineState, modifier: Modifier = Modifier) {
         }
         // ---- mostrador, energia, gelo e ondas: o que muda a cada quadro ----
         Canvas(Modifier.fillMaxSize()) { gauge(state, ice0, aurora0) }
-        Hub(state, ice0, aurora0, deep, navy)
+        Hub(state, ice0, deep, navy)
         Canvas(Modifier.fillMaxSize()) { frost(state, ice0, aurora0) }
     }
 }
@@ -289,67 +289,34 @@ private fun DrawScope.frost(s: TurbineState, ice0: Color, aurora0: Color) {
     }
 }
 
-/** miolo: floco de neve girando devagar para um lado e o cristal para o outro */
+/** miolo: uma cúpula de vidro com um floco de neve girando devagar sobre a luz, que pulsa com o carregamento */
 @Composable
-private fun BoxScope.Hub(state: TurbineState, ice0: Color, aurora0: Color, deep: Color, navy: Color) {
+private fun BoxScope.Hub(state: TurbineState, ice0: Color, deep: Color, navy: Color) {
     Piece({ 0f }, alpha = { smooth(state.time, 0.1f, 0.5f) }) {
         val r = size.minDimension / 2f; val c = Offset(size.width / 2f, size.height / 2f)
         val dome = safeRadialGradient(0f to lerp(navy, ice0, 0.55f), 0.55f to lerp(deep, navy, 0.6f), 1f to Color(0xFF03050B), center = c, radius = r * 0.285f)
         onDrawBehind { drawCircle(Color.Black.copy(alpha = 0.45f), r * 0.325f, c); drawCircle(dome, r * 0.285f, c); drawCircle(Color.White.copy(alpha = 0.16f), r * 0.283f, c, style = Stroke(r * 0.005f)) }
     }
-    Piece({ state.time * -11f }, alpha = { 0.75f * smooth(state.time, 0.5f, 1.1f) }, scale = { 0.4f + 0.6f * overshoot(state.time, 0.5f, 1.2f) }) {
-        val r = size.minDimension / 2f; val c = Offset(size.width / 2f, size.height / 2f)
-        onDrawBehind {
-            for (i in 0 until 6) {
-                val a = i * 60f; val th = r * 0.0085f; val col = lerp(ice0, Color.White, 0.35f)
-                for (pass in 0..1) {
-                    val cc = if (pass == 0) col.copy(alpha = 0.18f) else col.copy(alpha = 0.85f); val w = if (pass == 0) th * 3.4f else th
-                    drawLine(cc, c, at(c, r * 0.262f, a), w, StrokeCap.Round)
-                    for ((d, l) in listOf(0.125f to 0.050f, 0.180f to 0.062f, 0.228f to 0.030f)) for (sg in intArrayOf(-1, 1)) { val p = at(c, r * d, a); drawLine(cc, p, at(p, r * l, a + sg * 55f), w, StrokeCap.Round) }
-                }
-            }
-        }
-    }
-    val gem = remember { Gem() }
     Canvas(Modifier.fillMaxSize()) {
         val r = size.minDimension / 2f; if (r < 2f) return@Canvas
-        val t = state.time; val k = overshoot(t, 0.30f, 0.95f, 2.2f) * (1f + 0.10f * exp(-state.wave * 5f)); val ice = lerp(ice0, CryoReady, state.ready * 0.8f)
-        val glow = 0.66f + 0.16f * sin(t * 2.3f) + 0.5f * exp(-state.wave * 3f); val gr = r * 0.46f
-        drawCircle(safeRadialGradient(0f to Color.White.copy(alpha = (glow * 0.95f).coerceIn(0f, 1f)), 0.30f to ice.copy(alpha = (glow * 0.80f).coerceIn(0f, 1f)), 0.62f to ice.copy(alpha = (glow * 0.22f).coerceIn(0f, 1f)), 1f to Color.Transparent, center = center, radius = gr), gr, center, alpha = smooth(t, 0.2f, 0.7f))
-        gem.draw(this, center + Offset(0f, r * 0.010f * sin(t * 1.7f)), r * 0.238f * k, t * 1.15f + 5f * (1f - smooth(t, 0.3f, 1.4f)), 0.20f + 0.07f * sin(t * 0.9f), ice, lerp(aurora0, Color(0xFFD7FFE6), state.ready * 0.8f))
+        val t = state.time; val ice = lerp(ice0, CryoReady, state.ready * 0.8f); val glow = 0.50f + 0.12f * sin(t * 2.3f) + 0.5f * exp(-state.wave * 3f); val gr = r * 0.40f
+        drawCircle(safeRadialGradient(0f to lerp(ice, Color.White, 0.6f).copy(alpha = (glow * 0.85f).coerceIn(0f, 1f)), 0.35f to ice.copy(alpha = (glow * 0.60f).coerceIn(0f, 1f)), 0.68f to ice.copy(alpha = (glow * 0.18f).coerceIn(0f, 1f)), 1f to Color.Transparent, center = center, radius = gr), gr, center, alpha = smooth(t, 0.2f, 0.7f))
     }
-}
-
-/** cristal de gelo em 3D: ponta, corpo de seis lados e ponta, com a luz batendo em cada face */
-private class Gem {
-    private val p = FloatArray(14 * 3); private val q = FloatArray(14 * 3); private val path = Path()
-    private val faces = ArrayList<IntArray>()
-    init {
-        fun v(i: Int, x: Float, y: Float, z: Float) { p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z }
-        v(0, 0f, -1f, 0f); v(13, 0f, 1f, 0f)
-        for (i in 0 until 6) { val a = i * 60f * RAD; v(1 + i, cos(a) * 0.50f, -0.40f, sin(a) * 0.50f); v(7 + i, cos(a) * 0.42f, 0.34f, sin(a) * 0.42f) }
-        for (i in 0 until 6) { val j = (i + 1) % 6; faces += intArrayOf(0, 1 + i, 1 + j); faces += intArrayOf(1 + i, 7 + i, 7 + j, 1 + j); faces += intArrayOf(13, 7 + j, 7 + i) }
-    }
-    fun draw(d: DrawScope, c: Offset, s: Float, yaw: Float, pitch: Float, ice: Color, aurora: Color) = with(d) {
-        if (s < 1f) return@with
-        val sy = sin(yaw); val cy = cos(yaw); val sp = sin(pitch); val cp = cos(pitch)
-        for (i in 0 until 14) {
-            val x = p[i * 3]; val y = p[i * 3 + 1]; val z = p[i * 3 + 2]; val x1 = x * cy + z * sy; val z1 = -x * sy + z * cy
-            q[i * 3] = x1; q[i * 3 + 1] = y * cp - z1 * sp; q[i * 3 + 2] = y * sp + z1 * cp
-        }
-        for (pass in 0..1) for (f in faces) {
-            val a = f[0] * 3; val b = f[1] * 3; val e = f[2] * 3
-            val ux = q[b] - q[a]; val uy = q[b + 1] - q[a + 1]; val uz = q[b + 2] - q[a + 2]; val vx = q[e] - q[a]; val vy = q[e + 1] - q[a + 1]; val vz = q[e + 2] - q[a + 2]
-            var nx = uy * vz - uz * vy; var ny = uz * vx - ux * vz; var nz = ux * vy - uy * vx; val l = max(1e-5f, sqrt(nx * nx + ny * ny + nz * nz)); nx /= l; ny /= l; nz /= l
-            //para fora: longe do centro
-            var mx = 0f; var my = 0f; var mz = 0f; for (i in f) { mx += q[i * 3]; my += q[i * 3 + 1]; mz += q[i * 3 + 2] }
-            if (nx * mx + ny * my + nz * mz < 0f) { nx = -nx; ny = -ny; nz = -nz }
-            if ((nz > 0f) != (pass == 1)) continue
-            val light = max(0f, nx * -0.45f + ny * -0.62f + nz * 0.64f); val spark = light.pow(9f); val side = (nx * 0.5f + 0.5f).coerceIn(0f, 1f)
-            val base = lerp(ice, aurora, side); val col = lerp(lerp(lerp(Color.Black, base, 0.42f), base, min(1f, light * 1.5f)), Color.White, (0.55f * light * light + 0.8f * spark).coerceIn(0f, 1f))
-            path.rewind(); for ((n, i) in f.withIndex()) { val px = c.x + q[i * 3] * s; val py = c.y + q[i * 3 + 1] * s; if (n == 0) path.moveTo(px, py) else path.lineTo(px, py) }; path.close()
-            drawPath(path, col.copy(alpha = if (pass == 0) 0.35f else 0.90f))
-            drawPath(path, Color.White.copy(alpha = if (pass == 0) 0.22f else 0.30f + 0.55f * spark), style = Stroke(s * (if (pass == 0) 0.010f else 0.016f), join = StrokeJoin.Round))
+    Piece({ state.time * -11f }, alpha = { smooth(state.time, 0.4f, 1.0f) }, scale = { (0.4f + 0.6f * overshoot(state.time, 0.4f, 1.1f)) * (1f + 0.06f * exp(-state.wave * 5f)) }) {
+        val r = size.minDimension / 2f; val c = Offset(size.width / 2f, size.height / 2f)
+        onDrawBehind {
+            val th = r * 0.0115f; val ice = lerp(ice0, Color.White, 0.30f)
+            for (pass in 0..1) {
+                val cc = if (pass == 0) ice.copy(alpha = 0.20f) else lerp(ice, Color.White, 0.55f); val w = if (pass == 0) th * 3.2f else th
+                for (i in 0 until 6) {
+                    val a = i * 60f
+                    drawLine(cc, at(c, r * 0.052f, a), at(c, r * 0.250f, a), w, StrokeCap.Round)
+                    for ((d, l) in listOf(0.112f to 0.046f, 0.164f to 0.060f, 0.214f to 0.034f)) for (sg in intArrayOf(-1, 1)) { val p = at(c, r * d, a); drawLine(cc, p, at(p, r * l, a + sg * 55f), w, StrokeCap.Round) }
+                }
+                //o miolo do floco: um hexágono
+                val hex = Path().apply { for (i in 0 until 6) { val p = at(c, r * 0.052f, i * 60f); if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }; close() }
+                drawPath(hex, cc, style = Stroke(w, join = StrokeJoin.Round))
+            }
         }
     }
 }

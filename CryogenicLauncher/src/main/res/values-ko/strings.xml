@@ -3266,4 +3266,6 @@
     <string name="cryo_auth_too_many">시도 횟수가 너무 많습니다. 몇 분 후 다시 시도하세요.</string>
     <string name="cryo_auth_no_profile">이 계정에는 아직 인증 서버 프로필이 없습니다. 해당 사이트에서 닉네임을 만든 뒤 다시 시도하세요.</string>
     <string name="cryo_auth_tls_failed">보안 연결을 열 수 없습니다. 휴대폰의 날짜와 시간을 확인하거나 다른 네트워크를 사용해 보세요.</string>
+    <string name="cryo_perf_show_temperature">기기 온도 표시 (°C)</string>
+    <string name="cryo_perf_temperature_note">온도: 배터리 센서에서 실시간으로 읽습니다. Android가 앱에 허용하는 유일한 센서입니다.</string>
 </resources>

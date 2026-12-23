@@ -3266,4 +3266,6 @@
     <string name="cryo_auth_too_many">محاولات كثيرة جدًا. انتظر بضع دقائق ثم حاول مجددًا.</string>
     <string name="cryo_auth_no_profile">لا يملك هذا الحساب ملفًا شخصيًا على خادم المصادقة بعد. أنشئ اسمًا مستعارًا على موقعه ثم حاول مجددًا.</string>
     <string name="cryo_auth_tls_failed">تعذّر فتح اتصال آمن. تحقق من تاريخ ووقت الهاتف أو جرّب شبكة أخرى.</string>
+    <string name="cryo_perf_show_temperature">إظهار درجة حرارة الجهاز (°C)</string>
+    <string name="cryo_perf_temperature_note">درجة الحرارة: تُقرأ لحظيًا من مستشعر البطارية، وهو الوحيد الذي يتيحه أندرويد للتطبيقات.</string>
 </resources>

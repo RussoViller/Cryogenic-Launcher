@@ -3265,4 +3265,6 @@
     <string name="cryo_auth_too_many">Слишком много попыток. Подождите несколько минут и попробуйте снова.</string>
     <string name="cryo_auth_no_profile">У этого аккаунта ещё нет профиля на сервере авторизации. Создайте ник на его сайте и попробуйте снова.</string>
     <string name="cryo_auth_tls_failed">Не удалось установить защищённое соединение. Проверьте дату и время на телефоне или попробуйте другую сеть.</string>
+    <string name="cryo_perf_show_temperature">Показывать температуру устройства (°C)</string>
+    <string name="cryo_perf_temperature_note">Температура: считывается в реальном времени с датчика батареи — единственного, доступного приложениям в Android.</string>
 </resources>

@@ -577,9 +577,7 @@ private class BootLive(val freeRamMb: Int, val batteryC: Float?)
 private fun readBootLive(context: android.content.Context): BootLive {
     val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
     val mem = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
-    val battery = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
-    val tenths = battery?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
-    return BootLive((mem.availMem / 1048576L).toInt(), if (tenths in 1..900) tenths / 10f else null)
+    return BootLive((mem.availMem / 1048576L).toInt(), com.russoviller.cryogenic.utils.device.deviceTemperature(context))
 }
 
 private fun readBootExtra(context: android.content.Context, version: Version, modded: Boolean): BootExtra {

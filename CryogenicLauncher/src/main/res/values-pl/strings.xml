@@ -3266,4 +3266,6 @@
     <string name="cryo_auth_too_many">Zbyt wiele prób. Odczekaj kilka minut i spróbuj ponownie.</string>
     <string name="cryo_auth_no_profile">To konto nie ma jeszcze profilu na serwerze uwierzytelniania. Utwórz nick na jego stronie i spróbuj ponownie.</string>
     <string name="cryo_auth_tls_failed">Nie udało się nawiązać bezpiecznego połączenia. Sprawdź datę i godzinę w telefonie lub spróbuj innej sieci.</string>
+    <string name="cryo_perf_show_temperature">Pokaż temperaturę urządzenia (°C)</string>
+    <string name="cryo_perf_temperature_note">Temperatura: odczytywana na żywo z czujnika baterii, jedynego, który Android udostępnia aplikacjom.</string>
 </resources>

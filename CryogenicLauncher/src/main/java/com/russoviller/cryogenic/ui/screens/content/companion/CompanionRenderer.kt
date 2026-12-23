@@ -278,6 +278,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     private fun load() {
         character = loadGlb("companion/hyoka.glb")
+        errand.paths = runCatching { CompanionErrand.Path.read(context.assets.open("companion/hyoka_paths.txt").bufferedReader().use { it.readText() }) }.onFailure { Logger.warning(tag, "Paths not loaded", it) }.getOrDefault(emptyMap())
         sofa = loadGlb("companion/sofa.glb")
         sofa?.let { scene.removeEntities(it.entities) }
         snow.load(engine, sofa)
@@ -691,12 +692,13 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         // ---------- esqueleto ----------
         val a = ch.instance.animator
         if (cur >= 0) {
-            //andando: o passo segue a distância que ela percorreu, então o pé não escorrega
-            a.applyAnimation(cur, animTime(cur, if (errand.active && errand.walking) errand.stepTime else clock(t), curLoop))
+            //na cena do botão, a animação e o caminho do corpo andam no mesmo relógio: o pé não escorrega
+            a.applyAnimation(cur, animTime(cur, if (errand.active) errand.clipTime else clock(t), curLoop))
         }
-        if (dt > 0f) yawShown += ((yaw - yawBefore) / dt - yawShown) * (1f - exp(-dt * 14f))
-        yawStep = yaw - yawBefore
-        if (kotlin.math.abs(yawStep) > 180f) yawStep = 0f
+        //depois de uma volta inteira o giro recomeça do zero: é o mesmo lugar, não um giro ao contrário
+        yawStep = yaw - yawBefore; if (yawStep > 180f) yawStep -= 360f; if (yawStep < -180f) yawStep += 360f
+        if (kotlin.math.abs(yawStep) > 90f) yawStep = 0f
+        if (dt > 0f) yawShown += (yawStep / dt - yawShown) * (1f - exp(-dt * 14f))
         motionScene.yawX = rx; motionScene.yawZ = STAND_Z + rz
         applyMotion(dt, standAt < 0f || t - standAt < OFF_SOFA)
         a.updateBoneMatrices()
@@ -813,7 +815,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     /** Começa a cena (só se ela já estiver de pé e à toa). */
     fun startErrand(): Boolean {
-        if (phase != Phase.LIVE || errand.active || !prop.ready || !CompanionErrand.CLIPS.all { anims.containsKey(it) }) return false
+        if (phase != Phase.LIVE || errand.active || !prop.ready || errand.paths.isEmpty() || !CompanionErrand.CLIPS.all { anims.containsKey(it) }) return false
         yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f
         errandClip = ""; errand.start(yaw)
         return true

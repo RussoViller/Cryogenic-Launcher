@@ -274,6 +274,31 @@ fun rememberGpuReading(enabled: Boolean): State<CryoUsageMonitor.GpuReading?> {
     }
 }
 
+/**
+ * Temperatura do aparelho em °C, pelo sensor da bateria: é o único que o Android deixa os apps lerem (os do processador só com root).
+ * null = o aparelho não informa.
+ */
+fun deviceTemperature(context: android.content.Context): Float? {
+    val now = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+    val tenths = now?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
+    return if (tenths in 1..900) tenths / 10f else null
+}
+
+@Composable
+fun rememberTemperature(enabled: Boolean): State<Float?> {
+    val context = LocalContext.current
+    return produceState<Float?>(null, enabled) {
+        if (!enabled) {
+            value = null
+            return@produceState
+        }
+        while (true) {
+            value = withContext(Dispatchers.IO) { runCatching { deviceTemperature(context) }.getOrNull() }
+            delay(2000)
+        }
+    }
+}
+
 @Composable
 fun rememberUsagePercent(enabled: Boolean, reader: () -> Int?): State<Int?> =
     produceState<Int?>(null, enabled) {

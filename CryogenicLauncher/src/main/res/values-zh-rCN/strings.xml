@@ -3334,4 +3334,6 @@
     <string name="cryo_mouse_saved_hold">长按某个类型可查看它已保存的光标</string>
     <string name="cryo_logs_clear">全部清除</string>
     <string name="cryo_logs_clear_message">删除所有启动器日志和崩溃日志？正在写入的日志会保留。</string>
+    <string name="cryo_perf_show_temperature">显示设备温度（°C）</string>
+    <string name="cryo_perf_temperature_note">温度：实时读取电池传感器，这是 Android 唯一允许应用使用的温度传感器。</string>
 </resources>

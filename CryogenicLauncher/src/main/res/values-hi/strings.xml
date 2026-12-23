@@ -3266,4 +3266,6 @@
     <string name="cryo_auth_too_many">बहुत ज़्यादा प्रयास। कुछ मिनट रुककर फिर कोशिश करें।</string>
     <string name="cryo_auth_no_profile">इस खाते की प्रमाणीकरण सर्वर पर अभी कोई प्रोफ़ाइल नहीं है। उसकी वेबसाइट पर उपनाम बनाएँ और फिर कोशिश करें।</string>
     <string name="cryo_auth_tls_failed">सुरक्षित कनेक्शन नहीं खुल सका। फ़ोन की तारीख और समय जाँचें या दूसरा नेटवर्क आज़माएँ।</string>
+    <string name="cryo_perf_show_temperature">डिवाइस का तापमान दिखाएँ (°C)</string>
+    <string name="cryo_perf_temperature_note">तापमान: बैटरी सेंसर से रियल टाइम में पढ़ा जाता है, Android ऐप्स को केवल यही सेंसर देता है।</string>
 </resources>

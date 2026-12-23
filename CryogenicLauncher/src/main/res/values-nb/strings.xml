@@ -3266,4 +3266,6 @@
     <string name="cryo_auth_too_many">For mange forsøk. Vent noen minutter og prøv igjen.</string>
     <string name="cryo_auth_no_profile">Denne kontoen har ennå ingen profil på autentiseringsserveren. Lag et kallenavn på nettsiden og prøv igjen.</string>
     <string name="cryo_auth_tls_failed">Kunne ikke åpne en sikker tilkobling. Sjekk dato og klokkeslett på telefonen, eller prøv et annet nettverk.</string>
+    <string name="cryo_perf_show_temperature">Vis enhetens temperatur (°C)</string>
+    <string name="cryo_perf_temperature_note">Temperatur: leses i sanntid fra batterisensoren, den eneste Android lar apper bruke.</string>
 </resources>

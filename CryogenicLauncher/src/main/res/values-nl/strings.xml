@@ -3266,4 +3266,6 @@
     <string name="cryo_auth_too_many">Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.</string>
     <string name="cryo_auth_no_profile">Dit account heeft nog geen profiel op de authenticatieserver. Maak een bijnaam aan op de website en probeer het opnieuw.</string>
     <string name="cryo_auth_tls_failed">Kan geen beveiligde verbinding maken. Controleer de datum en tijd van je telefoon of probeer een ander netwerk.</string>
+    <string name="cryo_perf_show_temperature">Apparaattemperatuur tonen (°C)</string>
+    <string name="cryo_perf_temperature_note">Temperatuur: realtime gelezen van de accusensor, de enige die Android apps laat gebruiken.</string>
 </resources>

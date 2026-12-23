@@ -3265,4 +3265,6 @@
     <string name="cryo_auth_too_many">Quá nhiều lần thử. Hãy đợi vài phút rồi thử lại.</string>
     <string name="cryo_auth_no_profile">Tài khoản này chưa có hồ sơ trên máy chủ xác thực. Hãy tạo biệt danh trên trang của họ rồi thử lại.</string>
     <string name="cryo_auth_tls_failed">Không thể mở kết nối an toàn. Hãy kiểm tra ngày giờ của điện thoại hoặc thử mạng khác.</string>
+    <string name="cryo_perf_show_temperature">Hiện nhiệt độ thiết bị (°C)</string>
+    <string name="cryo_perf_temperature_note">Nhiệt độ: đọc theo thời gian thực từ cảm biến pin, cảm biến duy nhất Android cho ứng dụng dùng.</string>
 </resources>

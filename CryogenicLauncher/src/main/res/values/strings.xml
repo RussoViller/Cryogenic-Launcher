@@ -3364,4 +3364,6 @@ On Fish Audio there is already a custom %1$s voice ready to use: it works as soo
     <string name="cryo_auth_no_profile">This account has no profile on the auth server yet. Create a nickname on its website and try again.</string>
     <string name="cryo_auth_tls_failed">Could not open a secure connection. Check the date and time of your phone, or try another network.</string>
     <string name="cryo_companion_heavy">Recommended for phones with 16GB+</string>
+    <string name="cryo_perf_show_temperature">Show the device temperature (°C)</string>
+    <string name="cryo_perf_temperature_note">Temperature: read in real time from the battery sensor, the only one Android lets apps use.</string>
 </resources>

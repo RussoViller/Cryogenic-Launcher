@@ -3265,4 +3265,6 @@
     <string name="cryo_auth_too_many">Zu viele Versuche. Warte ein paar Minuten und versuche es erneut.</string>
     <string name="cryo_auth_no_profile">Dieses Konto hat noch kein Profil auf dem Authentifizierungsserver. Erstelle auf dessen Website einen Spitznamen und versuche es erneut.</string>
     <string name="cryo_auth_tls_failed">Es konnte keine sichere Verbindung hergestellt werden. Prüfe Datum und Uhrzeit deines Telefons oder versuche ein anderes Netzwerk.</string>
+    <string name="cryo_perf_show_temperature">Gerätetemperatur anzeigen (°C)</string>
+    <string name="cryo_perf_temperature_note">Temperatur: wird in Echtzeit vom Akkusensor gelesen, dem einzigen, den Android Apps erlaubt.</string>
 </resources>

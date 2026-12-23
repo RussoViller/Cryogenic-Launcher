@@ -3266,4 +3266,6 @@
     <string name="cryo_auth_too_many">Liian monta yritystä. Odota muutama minuutti ja yritä uudelleen.</string>
     <string name="cryo_auth_no_profile">Tilillä ei ole vielä profiilia todennuspalvelimella. Luo nimimerkki sen sivustolla ja yritä uudelleen.</string>
     <string name="cryo_auth_tls_failed">Suojattua yhteyttä ei voitu avata. Tarkista puhelimen päivämäärä ja aika tai kokeile toista verkkoa.</string>
+    <string name="cryo_perf_show_temperature">Näytä laitteen lämpötila (°C)</string>
+    <string name="cryo_perf_temperature_note">Lämpötila: luetaan reaaliajassa akun anturista, joka on ainoa, jota Android sallii sovellusten käyttää.</string>
 </resources>

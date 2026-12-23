@@ -190,7 +190,7 @@ internal class ZalithErrand(
         withTimeoutOrNull(1_300) { search.join() }
         if (search.isCompleted) refusal(request, search.await().exceptionOrNull())?.let { icon.cancel(); say(it); return }
         val leave = pick(lang.of(leavePt, leaveEn, leaveZh)); val back = pick(lang.of(backPt, backEn, backZh))
-        val happy = pick(lang.of(donePt, doneEn, doneZh)); done = happy
+        val happy = pick(lang.of(donePt, doneEn, doneZh)); done = happy; home = pick(lang.of(homePt, homeEn, homeZh))
         prepare(leave); prepare(back)
         stage?.onCue = { cue(it).complete(Unit) }
         val acting = stage != null
@@ -235,7 +235,7 @@ internal class ZalithErrand(
                 last.await(); await("rest", 4_000)
             } else { say(show); say(go) }
             //a comemoração do fim já fica com a voz pronta: o pulinho e a fala saem juntos
-            prepare(happy)
+            prepare(home!!); prepare(happy)
             install(InstallOrder(pack.version, pack.label, icon.await()))
         } catch (t: Throwable) {
             stage?.finish()
@@ -260,6 +260,11 @@ internal class ZalithErrand(
 
     /** a comemoração sorteada no começo da cena */
     @Volatile private var done: String? = null
+    @Volatile private var home: String? = null
+    /** "Terminou! Deixa eu voltar pro meu lugar aqui." */
+    fun homeLine(): String = home ?: pick(lang.of(homePt, homeEn, homeZh))
+    /** Espera ela chegar no lugar dela. */
+    suspend fun atHome(ms: Long) = await("end", ms)
 
     /** O que ela fala quando a instalação acaba. */
     fun ending(result: Result): String = when (result) {
@@ -332,8 +337,8 @@ internal class ZalithErrand(
     companion object {
         private val used = ArrayDeque<String>()
         /** Todas as falas desta cena (ver [HyokaLines.fixed]). */
-        fun lines(lang: Lang): List<String> = lang.of(leavePt + backPt + slowPt + goPt + donePt + failPt + cancelPt, leaveEn + backEn + slowEn + goEn + doneEn + failEn + cancelEn,
-            leaveZh + backZh + slowZh + goZh + doneZh + failZh + cancelZh)
+        fun lines(lang: Lang): List<String> = lang.of(leavePt + backPt + slowPt + goPt + homePt + donePt + failPt + cancelPt, leaveEn + backEn + slowEn + goEn + homeEn + doneEn + failEn + cancelEn,
+            leaveZh + backZh + slowZh + goZh + homeZh + doneZh + failZh + cancelZh)
         val leavePt = listOf(
             "Hum, você é um preguiçoso mesmo, hein! Calma aí que eu já volto!",
             "Aff, que preguiça é essa, hein? Espera aí que eu vou lá buscar!",
@@ -386,9 +391,15 @@ internal class ZalithErrand(
         val showEn = listOf("Let me see the newest one... found it! It's %.", "Hmm, the latest is this one: %.", "Look, there's already %!")
         val goPt = listOf("Agora é só confirmar e... pronto, tá instalando!", "E... clique! Pode deixar que agora ele instala sozinho.", "Confirmar, e... prontinho! Agora é só esperar um pouquinho.")
         val goEn = listOf("Now I just confirm and... there, it's installing!", "And... click! Now it installs by itself.", "Confirm, and... done! Now just wait a little.")
-        val donePt = listOf("Prontinho, meu bem! O Zalith Optimized tá instalado. Agora é só escolher ele em Versões e jogar!", "Terminou! Viu como eu sou eficiente? É só escolher ele em Versões e tocar em Jogar.",
+        /** terminou a instalação e ela vai voltar pro meio: sai andando (ou girando, ou patinando) enquanto fala */
+        val homePt = listOf("Terminou! Deixa eu voltar pro meu lugar aqui.", "Prontinho! Agora eu vou voltar pro meu cantinho.", "Acabou, acabou! Licença, que eu vou voltar pro meio.",
+            "Tudo certo por aqui! Deixa eu me ajeitar no meu lugar.", "Missão cumprida! Abre espaço que eu tô voltando.", "Instalou tudinho! Agora, com licença, meu lugar é ali.", "Feito! Olha só o jeito que eu volto pro meu lugar.")
+        val homeEn = listOf("It's done! Let me go back to my spot here.", "All set! Now I'm going back to my little corner.", "Finished, finished! Excuse me, coming through to the middle.",
+            "Everything's good here! Let me get back to my place.", "Mission accomplished! Make room, I'm coming back.", "Done! Watch how I get back to my spot.")
+        val homeZh = listOf("装好啦！让我回到我的位置上去。", "搞定！我要回我的小角落啦。", "完成啦！借过借过，我要回中间去。", "这边都好了！让我站回我的位置吧。", "任务完成！让一让，我回来啦。", "好啦！看我怎么回到我的位置。")
+        val donePt = listOf("Prontinho, meu bem! O Zalith Optimized tá instalado. Agora é só escolher ele em Versões e jogar!", "Viu como eu sou eficiente? É só escolher ele em Versões e tocar em Jogar.",
             "Pronto, preguiçoso! Instalei tudinho. Agora só falta você apertar Jogar... ou quer que eu aperte também?", "Tá na mão! O Zalith Optimized tá nas suas Versões. Pelo menos jogar você joga, né?")
-        val doneEn = listOf("All done, sweetie! Zalith Optimized is installed. Just pick it in Versions and play!", "Finished! See how efficient I am? Pick it in Versions and tap Play.",
+        val doneEn = listOf("All done, sweetie! Zalith Optimized is installed. Just pick it in Versions and play!", "See how efficient I am? Pick it in Versions and tap Play.",
             "There you go, lazybones! All installed. Now you just have to tap Play... or should I do that too?")
         val failPt = listOf("Ih, deu um probleminha na instalação. Dá uma olhada no aviso e depois me pede de novo, tá?")
         val failEn = listOf("Oops, something went wrong with the install. Check the message and ask me again later, okay?")
@@ -428,7 +439,7 @@ internal class ZalithErrand(
             "确认……搞定！现在稍微等一下就好。")
         val doneZh = listOf(
             "搞定啦，亲爱的！Zalith Optimized 已经装好了。在版本里选中它就可以玩啦！",
-            "装完啦！看我多能干？在版本里选中它，再点开始游戏就行。",
+            "看我多能干？在版本里选中它，再点开始游戏就行。",
             "好啦，小懒虫！全都装好了。现在只差你点一下开始游戏……还是说，这个也要我来？")
         val failZh = listOf(
             "哎呀，安装的时候出了点小问题。看一下提示，然后再叫我一次，好不好？")

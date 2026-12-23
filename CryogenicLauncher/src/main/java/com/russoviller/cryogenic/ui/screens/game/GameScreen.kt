@@ -108,7 +108,9 @@ import com.russoviller.cryogenic.ui.control.gyroscope.isGyroscopeAvailable
 import com.russoviller.cryogenic.ui.control.hotbarPercentage
 import com.russoviller.cryogenic.ui.control.input.TextInputMode
 import com.russoviller.cryogenic.ui.control.mouse.SwitchableMouseLayout
-import com.russoviller.cryogenic.ui.screens.game.elements.DraggableGameBall
+import com.russoviller.cryogenic.setting.enums.FpsDisplayMode
+import com.russoviller.cryogenic.ui.screens.game.elements.CryoHud
+import com.russoviller.cryogenic.ui.screens.game.elements.HudMetrics
 import com.russoviller.cryogenic.ui.screens.game.elements.ForceCloseOperation
 import com.russoviller.cryogenic.ui.screens.game.elements.GameMenuSubscreen
 import com.russoviller.cryogenic.ui.screens.game.elements.GamepadModePromptDialog
@@ -1087,7 +1089,7 @@ fun GameScreen(
                     }
                 }
 
-                DraggableGameBall(
+                CryoHud(
                     position = AllSettings.menuBallPos.state,
                     onPositionChanged = {
                         AllSettings.menuBallPos.updateState(it)
@@ -1095,16 +1097,17 @@ fun GameScreen(
                     onSavePos = {
                         AllSettings.menuBallPos.save()
                     },
-                    gameFps = { if (showFps) viewModel.gameFps else null },
-                    fpsDisplayMode = AllSettings.fpsDisplayMode.state,
-                    fpsHistory = { viewModel.fpsHistory },
-                    fpsMax = { viewModel.fpsMax },
-                    fpsMin = { viewModel.fpsMin },
-                    showMemory = AllSettings.showMemory.state,
                     opened = viewModel.gameMenuState == MenuState.SHOW,
-                    showCpu = AllSettings.showCpuUsage.state,
-                    showGpu = AllSettings.showGpuUsage.state,
                     alpha = AllSettings.menuBallOpacity.state / 100f,
+                    metrics = HudMetrics(
+                        cpu = AllSettings.showCpuUsage.state,
+                        gpu = AllSettings.showGpuUsage.state,
+                        ram = AllSettings.showMemory.state,
+                        temperature = AllSettings.showTemperature.state
+                    ),
+                    fps = { if (showFps) viewModel.gameFps else null },
+                    chart = AllSettings.fpsDisplayMode.state == FpsDisplayMode.CHART,
+                    history = { viewModel.fpsHistory },
                     onClick = {
                         viewModel.switchMenu()
                     }

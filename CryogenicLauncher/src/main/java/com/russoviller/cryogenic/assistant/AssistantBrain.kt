@@ -632,9 +632,16 @@ object AssistantBrain {
             busy = true
             try {
                 val line = if (open) "" else e.ending(r)
-                if (!open && voiceOn) voice.prepareLine(line)
-                actor?.finish()
-                delay(500)
+                val away = actor?.standing == false
+                if (!open && r == ZalithErrand.Result.DONE && away) {
+                    //avisa que terminou e já vai voltando pro lugar dela enquanto fala
+                    sayLine(e.homeLine()) { if (voiceOn) voice.prepareLine(line); scope.launch { delay(550); actor?.finish() } }
+                    e.atHome(6_000)
+                } else {
+                    if (!open && voiceOn) voice.prepareLine(line)
+                    actor?.finish()
+                    delay(500)
+                }
                 if (open) {
                     //"instala e já abre pra mim": emenda direto no botão Jogar
                     openGame(this, PlayIntent.Play(name = name), emptyList(), lang)
