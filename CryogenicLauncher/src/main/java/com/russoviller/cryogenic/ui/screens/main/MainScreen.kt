@@ -249,7 +249,7 @@ fun MainScreen(
                         roomFade.animateTo(1f, androidx.compose.animation.core.tween(600, easing = androidx.compose.animation.core.LinearEasing))
                         val room = com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade
                         if (entering) {
-                            room.hideRoom.value = false; room.roomDrawn = false
+                            room.hideRoom.value = false; room.roomDrawn = false; room.clearedAt = 0L
                             action()
                             //só clareia com ela já desenhada (carregar o 3D leva um instante); se o 3D falhar, abre assim mesmo
                             kotlinx.coroutines.withTimeoutOrNull(4000) { while (!room.roomDrawn) androidx.compose.runtime.withFrameNanos { } }
@@ -266,6 +266,7 @@ fun MainScreen(
                         roomFade.animateTo(0f, androidx.compose.animation.core.tween(600, easing = androidx.compose.animation.core.LinearEasing))
                     } finally {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { roomFade.snapTo(0f) }
+                        com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.clearedAt = android.os.SystemClock.uptimeMillis()
                         com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.hideRoom.value = false
                         busy = false
                     }

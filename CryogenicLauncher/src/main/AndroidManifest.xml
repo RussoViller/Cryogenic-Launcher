@@ -24,6 +24,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
     <!-- Painel da Live (TikTok): captura da tela, microfone e botão flutuante -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- só avisa se a sala da Hyoka está sendo gravada ou transmitida (Android 15+), para ela pesar menos -->
+    <uses-permission android:name="android.permission.DETECT_SCREEN_RECORDING" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
@@ -178,16 +180,6 @@
         </service>
 
         <service
-            android:name=".game.media.CryoMediaListenerService"
-            android:exported="true"
-            android:label="@string/cryo_phone_media_title"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-
-        <service
             android:name=".filemanager.events.FileManagerEventService"
             android:process=":filemanager"
             android:exported="false">
@@ -277,6 +269,7 @@
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
         <package android:name="com.discord"/>
+        <package android:name="com.spotify.music"/>
         <intent>
             <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService"/>
         </intent>

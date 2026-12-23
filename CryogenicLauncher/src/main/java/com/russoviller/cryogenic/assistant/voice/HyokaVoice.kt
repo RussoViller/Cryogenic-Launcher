@@ -4,8 +4,6 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
@@ -14,31 +12,42 @@ import com.russoviller.cryogenic.assistant.Lang
 import com.russoviller.cryogenic.assistant.LocalModels
 import com.russoviller.cryogenic.assistant.ZhScript
 import com.russoviller.cryogenic.utils.logging.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.Locale
 
 /**
  * Voz da Hyoka.
  *
- * - Principal: voz neural offline (Kokoro via sherpa-onnx), bem menos robótica.
+ * - Na nuvem, se a pessoa pôs a chave dela (ver [CloudTts]); se falhar, a fala continua com a do aparelho.
+ * - No aparelho: voz neural offline (Kokoro via sherpa-onnx), bem menos robótica que a do Android.
  *   O modelo (~142 MB) só é baixado depois da pessoa autorizar.
- * - Reserva: a voz do Android (TextToSpeech), quando a neural não está baixada ou falha.
+ * - Sem nenhuma das duas ela não fala (e a boca fica parada).
+ *
+ * A fala é gerada em frases e só começa quando dá para ir até o fim sem parar no meio (ver [SpeechPacer]). As falas prontas
+ * ficam guardadas no aparelho depois da primeira vez (ver [VoiceCache]).
  *
  * Idioma (o do Launcher): português → português do Brasil; chinês simplificado ou tradicional → mandarim, a mesma fala nos dois;
  * qualquer outro → inglês.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class HyokaVoice(
     private val app: Context,
     private val scope: CoroutineScope,
@@ -80,6 +89,12 @@ class HyokaVoice(
         /** no mandarim a mistura já sai aguda (~320 Hz), e mudar muito o tom atrapalharia os tons das palavras */
         private const val PITCH_ZH = 1.05f
         private fun pitch(lang: Lang) = lang.of(PITCH, PITCH, PITCH_ZH)
+        /** frases pedidas ao mesmo tempo para a nuvem */
+        private const val CLOUD_SLOTS = 2
+        private const val KEEP_LINES = 20
+        /** com a primeira frase pronta, quanto no máximo ela espera para garantir o resto; e no meio, se a próxima atrasou */
+        private const val HOLD_START_MS = 7_000L
+        private const val HOLD_RESUME_MS = 3_500L
 
         fun dir(context: Context) = File(context.filesDir, "hyoka_voice")
         fun installed(context: Context): Boolean {
@@ -123,30 +138,59 @@ class HyokaVoice(
 
     private val lang get() = Lang.of(app)
 
-    // ------------------- voz neural -------------------
-    private val synthDispatcher = Dispatchers.IO.limitedParallelism(1)
+    // ------------------- estado -------------------
+    /** A voz do aparelho: uma frase de cada vez, um pouco na frente do resto (as threads do modelo herdam a prioridade). */
+    private val synthDispatcher = threads("HyokaVoz", 1, android.os.Process.THREAD_PRIORITY_DISPLAY)
+    /** Quem entrega o som para o Android: não pode esperar ninguém. */
+    private val playDispatcher = threads("HyokaSom", 2, android.os.Process.THREAD_PRIORITY_AUDIO)
+    private fun threads(name: String, n: Int, priority: Int) = java.util.concurrent.Executors.newFixedThreadPool(n) { r ->
+        Thread({ runCatching { android.os.Process.setThreadPriority(priority) }; r.run() }, name).apply { isDaemon = true }
+    }.asCoroutineDispatcher()
+
+    /**
+     * Os pedidos da nuvem, separados de Dispatchers.IO de propósito: quem monta a fila já está nele, e no mesmo o pedido rodaria
+     * ali mesmo, uma frase esperando a outra.
+     */
+    private val netDispatcher = Dispatchers.IO.limitedParallelism(CLOUD_SLOTS + 1)
+
     private var kokoro: OfflineTts? = null
     private var kokoroLang: Lang? = null
     private var kokoroFailed = false
+    /** a fala de agora (esperando a hora ou tocando) */
     private var job: Job? = null
     private var textQueue: Channel<String>? = null
-    private var androidStream = false
+    @Volatile private var current: SpeechTake? = null
+    /** cada fala nova tem um número: a que foi cortada não pode apagar o estado da que veio depois */
+    private val turn = java.util.concurrent.atomic.AtomicInteger()
     @Volatile private var track: AudioTrack? = null
     /** abertura e formato da boca, calculados do áudio que está tocando */
     private val mouthTrack = MouthTrack()
     @Volatile private var trackRate = 24000
-    /** fila de áudio que está tocando (para saber se ainda vem mais fala) */
-    @Volatile private var playing: ReceiveChannel<Pair<FloatArray, Int>>? = null
+    @Volatile private var playedPieces = 0
     @Volatile private var neuralPlaying = false
 
-    // ------------------- reserva: voz do Android -------------------
-    private var tts: TextToSpeech? = null
-    private var ttsReady = false
-    private var pending: String? = null
-    @Volatile private var androidSpeaking = false
-    private val pendingAndroid = java.util.concurrent.atomic.AtomicInteger(0)
+    // geração
+    private val cache = VoiceCache(File(app.cacheDir, "hyoka_falas"))
+    /** tudo que está sendo gerado adiantado (continua mesmo se a fala de agora for cortada) */
+    private val makers = SupervisorJob()
+    /** falas que alguém já está esperando ouvir: as adiantadas dão a vez */
+    private val rushing = java.util.concurrent.ConcurrentHashMap.newKeySet<SpeechTake>()
+    private val cloudGate = Semaphore(CLOUD_SLOTS)
+    @Volatile private var cloudSlots = CLOUD_SLOTS
+    @Volatile private var cloudBusy = false
+    private val cloudSpeed = SynthSpeed(0.7f, 0.15f)
+    private val deviceSpeed = SynthSpeed(0.15f, 0.45f)
+    /** segundos de fala por letra */
+    @Volatile private var perChar = 0.068f
 
     val neuralAvailable get() = !kokoroFailed && installed(app)
+    private fun cloudNow(): CloudVoiceConfig? = cloud()?.takeIf { it.usable }
+
+    /** tem alguma voz pra falar (a natural ou uma chave na nuvem) */
+    fun hasVoice(): Boolean = cloudNow() != null || neuralAvailable
+
+    /** true enquanto há uma fala começando ou tocando. */
+    val active: Boolean get() = job?.isActive == true
 
     /** Segundo da fala que está saindo agora; -1 = nada tocando. */
     private fun playhead(): Float {
@@ -165,11 +209,14 @@ class HyokaVoice(
     fun speechLeft(): Float {
         val at = playhead()
         if (at < 0f) return 0f
-        val more = playing?.isClosedForReceive == false
-        return (mouthTrack.seconds - at).coerceAtLeast(0f) + if (more) 10f else 0f
+        val take = current ?: return 0f
+        var next = 0f
+        for (p in take.pieces.drop(playedPieces)) p.audio?.let { next += it.seconds }
+        return (mouthTrack.seconds - at).coerceAtLeast(0f) + next + if (take.complete) 0f else 10f
     }
 
-    /** Fala um texto inteiro de uma vez (ex.: a apresentação). */
+    // ------------------- falar -------------------
+    /** Fala um texto inteiro de uma vez. */
     fun speak(text: String) {
         startStream()
         enqueue(text)
@@ -177,23 +224,49 @@ class HyokaVoice(
     }
 
     /**
-     * Fala enquanto a resposta ainda está sendo escrita: abra com [startStream], mande os
-     * pedaços prontos com [enqueue] (cada um começa a ser gerado na hora) e feche com [finishStream].
+     * Fala enquanto a resposta ainda está sendo escrita: abra com [startStream], mande as frases prontas com [enqueue] (cada uma
+     * começa a ser gerada na hora) e feche com [finishStream].
      */
     fun startStream() {
         stop()
-        val c = cloud()?.takeIf { it.usable }
-        if (c != null || neuralAvailable) startPipeline(c) else androidStream = true
+        val cfg = cloudNow()
+        if (cfg == null && !neuralAvailable) return
+        if (cfg != null) scope.launch(Dispatchers.IO) { CloudTts.warm(cfg) }
+        val texts = Channel<String>(Channel.UNLIMITED)
+        val take = SpeechTake()
+        textQueue = texts; current = take
+        val mine = turn.get()
+        job = scope.launch(Dispatchers.IO) {
+            val maker = launch { produce(take, texts, cfg, keep = false) }
+            try { play(take, mine) } finally { maker.cancel() }
+        }
     }
 
     fun enqueue(text: String) {
         val clean = cleanup(text)
-        if (clean.isBlank()) return
-        val q = textQueue
-        if (q != null) { if (firstEnqueue == 0L) firstEnqueue = System.currentTimeMillis(); q.trySend(clean) } else speakAndroid(clean)
+        if (clean.isNotBlank()) textQueue?.trySend(clean)
     }
 
-    // ------------------- áudio preparado (apresentação) -------------------
+    /** Em que ritmo a IA está escrevendo ([perSecond] letras) e quantas letras já tem a frase que ela não terminou. */
+    fun writing(perSecond: Float, left: Int) {
+        val take = current ?: return
+        take.textRate = perSecond; take.textLeft = left; take.textAt = System.currentTimeMillis()
+    }
+
+    fun finishStream() { textQueue?.close() }
+
+    fun stop() {
+        turn.incrementAndGet()
+        textQueue?.close(); textQueue = null
+        job?.cancel(); job = null
+        track?.let { t -> runCatching { t.pause(); t.flush(); t.stop() }; runCatching { t.release() } }
+        track = null; current = null
+        neuralPlaying = false
+        mouthTrack.clear(); playedPieces = 0
+        onSpeaking(false)
+    }
+
+    // ------------------- áudio preparado (apresentação e falas com animação) -------------------
     /** Duração de uma fala e onde estão as pausas dela (vírgulas), para os gestos caírem na palavra certa. */
     class SpeechTiming(val total: Float, private val pauses: List<Pair<Float, Float>>) {
         /** A palavra que vem depois de uma vírgula começa no fim da pausa mais marcada perto de [sec]. */
@@ -235,146 +308,98 @@ class HyokaVoice(
         }
     }
 
-    private class Prepared(val text: String, val chunks: Channel<Pair<FloatArray, Int>>, val pending: StringBuilder, val job: Job)
+    private class Prepared(val text: String, val take: SpeechTake, val job: Job)
     private var prepared: Prepared? = null
 
     /** Começa a gerar o áudio de um texto agora, para tocar depois sem espera (ex.: a apresentação). */
     fun prepare(text: String) {
         if (prepared?.text == text) return
         prepared?.job?.cancel(); prepared = null
-        val c = cloud()?.takeIf { it.usable }
-        if (c == null && !neuralAvailable) return
-        val clean = cleanup(text)
-        if (clean.isBlank()) return
-        val texts = Channel<String>(1).apply { trySend(clean); close() }
-        //sem limite: a geração adianta tudo enquanto ela ainda está sentada
-        val out = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
-        val pending = StringBuilder()
-        val j = scope.launch(synthDispatcher) { synthesizeInto(texts, out, c, lang, pending) }
-        prepared = Prepared(text, out, pending, j)
+        val take = SpeechTake()
+        prepared = Prepared(text, take, make(take, text) ?: return)
     }
 
     /** true quando o áudio preparado de [text] já está todo pronto (dá pra sincronizar uma animação com o início da fala). */
-    /** tem alguma voz pra falar (a natural ou uma chave na nuvem) */
-    fun hasVoice(): Boolean = cloud()?.usable == true || neuralAvailable
+    fun isPrepared(text: String): Boolean = prepared?.let { it.text == text && it.take.complete } == true
 
-    fun isPrepared(text: String): Boolean = prepared?.let { it.text == text && it.job.isCompleted && !it.job.isCancelled } == true
-
-    /** Toca o que [prepare] gerou (ou fala normalmente se não houver nada preparado para esse texto). */
+    /** Toca o que [prepare] gerou (ou gera agora, se não houver nada preparado para esse texto). */
     fun speakPrepared(text: String, onStart: ((SpeechTiming) -> Unit)? = null) {
-        val p = prepared?.takeIf { it.text == text && !it.job.isCancelled }
+        val ready = prepared?.takeIf { it.text == text && !it.job.isCancelled }?.take
         prepared = null
-        if (p == null) { speak(text); return }
-        stop()
-        job = scope.launch(Dispatchers.Default) {
-            try {
-                if (onStart != null && p.job.isCompleted) {
-                    //áudio todo pronto: sabe a duração exata (para gestos no tempo certo da frase)
-                    val all = mutableListOf<Pair<FloatArray, Int>>()
-                    while (true) { val c = p.chunks.tryReceive().getOrNull() ?: break; all += c }
-                    val timing = SpeechTiming.of(all)
-                    val q = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
-                    all.forEach { q.trySend(it) }; q.close()
-                    onStart(timing)
-                    playQueue(q, p.pending)
-                } else {
-                    onStart?.invoke(SpeechTiming(cleanup(text).let { it.length + 2 * it.count(ZhScript::isHan) } * 0.075f, emptyList()))
-                    playQueue(p.chunks, p.pending)
-                }
-            } finally { p.job.cancel() }
+        val take = ready ?: SpeechTake().also { make(it, text) ?: return }
+        start(take) {
+            //áudio todo pronto: sabe a duração exata (para gestos no tempo certo da frase)
+            onStart?.invoke(if (take.complete) SpeechTiming.of(take.clips()) else SpeechTiming(SpeechText.weight(cleanup(text)) * 0.075f, emptyList()))
         }
     }
 
-    // ------------------- falas curtas prontas (reações) -------------------
-    /** Áudio já gerado de falas curtas que precisam sair na hora (ex.: quando tocam na cabeça dela). */
-    private val lineCache = java.util.concurrent.ConcurrentHashMap<String, List<Pair<FloatArray, Int>>>()
-    private val lineBusy = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    // ------------------- falas curtas prontas (reações e cenas) -------------------
+    /** As últimas falas geradas, prontas para sair na hora (ex.: quando tocam na cabeça dela). */
+    private val lines = object : LinkedHashMap<String, SpeechTake>(24, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SpeechTake>?): Boolean = size > KEEP_LINES
+    }
+    private fun line(text: String): SpeechTake? = synchronized(lines) { lines[text] }
+    private val counting = java.util.concurrent.atomic.AtomicBoolean()
 
-    /** Gera o áudio de uma fala curta em segundo plano e guarda pronto (não toca). */
-    fun prepareLine(text: String) { prepareLine(text, text) { it } }
+    /** Gera o áudio de uma fala em segundo plano e guarda pronto (não toca). */
+    fun prepareLine(text: String) { lineTake(text) }
+
+    private fun lineTake(text: String): SpeechTake? {
+        line(text)?.let { if (!it.complete || it.clips().isNotEmpty()) return it }
+        val take = SpeechTake()
+        make(take, text) ?: return null
+        synchronized(lines) { lines[text] = take }
+        return take
+    }
 
     /** "1, 2, e 3!" já no ritmo da animação ([gap] = quanto depois do 1 vêm o 2 e o 3). */
     fun prepareCount(text: String, gap: FloatArray) {
+        if (isLineReady(text) || !hasVoice() || !counting.compareAndSet(false, true)) return
         //a voz do aparelho gruda os números: ela fala um de cada vez. A da nuvem recebe a frase inteira, senão confunde o idioma
-        val apart = text.replace(", ", "! ").replace("，", "！")
-        prepareLine(text, apart) { all ->
-            val p = CountPace.pace(all, gap)
-            countAt = p?.at
-            if (p == null) all else listOf(p.audio to p.rate)
+        val raw = SpeechTake()
+        val j = make(raw, if (cloudNow() == null) text.replace(", ", "! ").replace("，", "！") else text, join = false) {
+            val all = raw.clips()
+            if (all.isNotEmpty()) {
+                val p = CountPace.pace(all, gap)
+                countAt = p?.at
+                val take = SpeechTake.of(if (p == null) all else listOf(p.audio to p.rate))
+                synchronized(lines) { lines[text] = take }
+            }
         }
+        if (j == null) counting.set(false) else j.invokeOnCompletion { counting.set(false) }
     }
     @Volatile private var countAt: FloatArray? = null
     /** Em que segundo do áudio cada número começa (null = a fala ainda não está pronta ou não deu para separar). */
-    fun countAt(text: String): FloatArray? = countAt?.takeIf { lineCache.containsKey(text) }
+    fun countAt(text: String): FloatArray? = countAt?.takeIf { isLineReady(text) }
 
-    private fun prepareLine(text: String, apart: String, shape: (List<Pair<FloatArray, Int>>) -> List<Pair<FloatArray, Int>>) {
-        if (lineCache.containsKey(text) || !lineBusy.add(text)) return
-        val c = cloud()?.takeIf { it.usable }
-        if (c == null && !neuralAvailable) { lineBusy.remove(text); return }
-        val clean = cleanup(if (c == null) apart else text)
-        if (clean.isBlank()) { lineBusy.remove(text); return }
-        val lang = lang
-        scope.launch(synthDispatcher) {
-            try {
-                val texts = Channel<String>(1).apply { trySend(clean); close() }
-                val out = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
-                synthesizeInto(texts, out, c, lang, StringBuilder())
-                val all = mutableListOf<Pair<FloatArray, Int>>()
-                for (ch in out) all += ch
-                if (all.isNotEmpty()) lineCache[text] = shape(all)
-            } catch (t: Throwable) {
-                if (t is kotlinx.coroutines.CancellationException) throw t
-                Logger.warning(TAG, "Line prepare failed", t)
-            } finally { lineBusy.remove(text) }
-        }
-    }
+    fun isLineReady(text: String): Boolean = line(text)?.let { it.complete && it.clips().isNotEmpty() } == true
 
-    fun isLineReady(text: String): Boolean = lineCache.containsKey(text)
-    fun isLineBusy(text: String): Boolean = lineBusy.contains(text)
+    /**
+     * Fala uma linha: a pronta sai na hora, a que ainda está sendo gerada sai assim que der para ir até o fim. [patience] = quanto
+     * vale esperar por ela, em ms: uma reação que chegaria atrasada é melhor nem falar.
+     */
+    fun speakLine(text: String, patience: Long = Long.MAX_VALUE) { start(lineTake(text) ?: return, patience) }
 
-    /** Toca uma fala curta já pronta, sem espera; se ainda não estiver pronta, fala do jeito normal. */
-    fun speakLine(text: String) {
-        val chunks = lineCache[text]
-        if (chunks == null) { speak(text); return }
+    private fun start(take: SpeechTake, patience: Long = Long.MAX_VALUE, onBegin: () -> Unit = {}) {
         stop()
-        val q = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
-        chunks.forEach { q.trySend(it) }; q.close()
-        job = scope.launch(Dispatchers.Default) { playQueue(q, StringBuilder()) }
-    }
-
-    /** Tempo médio entre mandar o 1º pedaço de texto e o som começar (para a voz entrar na hora certa). */
-    fun audioLatencyMs(): Long = latencyEma.toLong()
-    @Volatile private var latencyEma = 450.0
-    @Volatile private var firstEnqueue = 0L
-
-    fun finishStream() { textQueue?.close(); androidStream = false }
-
-    fun stop() {
-        textQueue?.close(); textQueue = null
-        firstEnqueue = 0L
-        job?.cancel(); job = null
-        track?.let { t -> runCatching { t.pause(); t.flush(); t.stop() }; runCatching { t.release() } }
-        track = null
-        neuralPlaying = false
-        mouthTrack.clear()
-        tts?.stop()
-        pendingAndroid.set(0)
-        androidSpeaking = false
-        onSpeaking(false)
+        current = take
+        val mine = turn.get()
+        job = scope.launch(Dispatchers.IO) { play(take, mine, patience, onBegin) }
     }
 
     fun warmUp() {
-        if (neuralAvailable) scope.launch(synthDispatcher) { runCatching { ensureKokoro() } }
-        else ensureAndroidTts()
+        val cfg = cloudNow()
+        //com a voz da nuvem o modelo do aparelho é só a reserva: não ocupa memória à toa
+        if (cfg != null) scope.launch(Dispatchers.IO) { CloudTts.warm(cfg) }
+        else if (neuralAvailable) scope.launch(synthDispatcher) { runCatching { ensureKokoro() } }
     }
 
     fun release() {
-        prepared?.job?.cancel(); prepared = null
-        lineCache.clear()
+        prepared = null
+        makers.cancelChildren()
+        synchronized(lines) { lines.clear() }
         stop()
-        val k = kokoro; kokoro = null; kokoroLang = null
-        if (k != null) scope.launch(synthDispatcher) { runCatching { k.release() } }
-        tts?.shutdown(); tts = null; ttsReady = false
+        scope.launch(synthDispatcher) { val k = kokoro; kokoro = null; kokoroLang = null; runCatching { k?.release() } }
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -385,22 +410,6 @@ class HyokaVoice(
         .replace(Regex("[\\p{So}\\p{Cn}\\x{1F000}-\\x{1FFFF}]"), "")
         .replace(Regex("\\s+"), " ")
         .trim()
-
-    /** Frases curtas: a primeira começa a tocar enquanto a próxima é gerada. */
-    private fun sentences(text: String): List<String> {
-        val out = mutableListOf<String>()
-        for (s in text.split(Regex("(?<=[.!?…])\\s+|(?<=[。！？])(?![。！？”」])"))) {
-            var rest = s.trim()
-            //um caractere chinês é uma sílaba inteira: o mesmo tempo de fala cabe em menos letras
-            val max = if (ZhScript.has(rest)) 70 else 220
-            while (rest.length > max) {
-                val cut = maxOf(rest.lastIndexOf(',', max), rest.lastIndexOf('，', max), rest.lastIndexOf('；', max)).takeIf { it > max / 4 } ?: rest.lastIndexOf(' ', max).takeIf { it > max / 4 } ?: max
-                out += rest.substring(0, cut + 1).trim(); rest = rest.substring(cut + 1).trim()
-            }
-            if (rest.isNotEmpty()) out += rest
-        }
-        return out
-    }
 
     private fun copyAssets(target: File) {
         val marker = File(target, ".assets_v$ASSET_VERSION")
@@ -454,112 +463,187 @@ class HyokaVoice(
                 Logger.info(TAG, "Kokoro ready (${lang.name}) in ${System.currentTimeMillis() - started} ms")
             }
         } catch (t: Throwable) {
-            Logger.warning(TAG, "Kokoro failed, using Android TTS", t)
+            Logger.warning(TAG, "Kokoro failed", t)
             kokoroFailed = true
             null
         }
     }
 
-    /** Gera e toca frase por frase: voz da nuvem (se configurada), senão a voz neural do aparelho. */
-    private fun startPipeline(cloudCfg: CloudVoiceConfig?) {
+    // ------------------- gerar -------------------
+    /** Gera uma fala pronta dela em segundo plano (guardada no aparelho para as próximas vezes). null = não tem voz nenhuma. */
+    private fun make(take: SpeechTake, text: String, join: Boolean = true, then: () -> Unit = {}): Job? {
+        val clean = cleanup(text)
+        if (clean.isBlank() || !hasVoice()) return null
+        val cfg = cloudNow()
+        val texts = Channel<String>(1).apply { trySend(clean); close() }
+        return scope.launch(Dispatchers.IO + makers) { produce(take, texts, cfg, keep = true, join = join); then() }
+    }
+
+    /** Transforma [texts] em áudio dentro de [take], na ordem da fala. [keep] = fala pronta: procura e guarda no aparelho. */
+    private suspend fun produce(take: SpeechTake, texts: ReceiveChannel<String>, cfg: CloudVoiceConfig?, keep: Boolean, join: Boolean = true) = coroutineScope {
         val lang = lang
-        val texts = Channel<String>(Channel.UNLIMITED)
-        textQueue = texts
-        val queue = Channel<Pair<FloatArray, Int>>(capacity = 3)
-        val pending = StringBuilder()
-        job = scope.launch(Dispatchers.Default) {
-            val producer = launch(synthDispatcher) { synthesizeInto(texts, queue, cloudCfg, lang, pending) }
-            try { playQueue(queue, pending) } finally { producer.cancel() }
+        try {
+            for (text in texts) for (p in SpeechText.pieces(text, if (cfg != null) 220 else 140, join)) {
+                val piece = take.add(p)
+                val key = if (keep) keyOf(cfg, p, lang) else null
+                val saved = key?.let { cache.read(it, CloudTts::decode) }
+                if (saved != null) piece.audio = saved
+                //começa aqui mesmo: assim as frases entram na fila na ordem certa
+                else launch(start = CoroutineStart.UNDISPATCHED) { fill(take, piece, cfg, lang, key) }
+            }
+        } finally { take.closed = true }
+    }
+
+    private fun keyOf(cfg: CloudVoiceConfig?, text: String, lang: Lang): String =
+        if (cfg != null) cache.key("nuvem", cfg.provider.name, cfg.voice, cfg.model, lang.name, text)
+        else cache.key("aparelho", HYOKA_VOICES, pitch(lang).toString(), lang.name, text)
+
+    private suspend fun fill(take: SpeechTake, piece: SpeechTake.Piece, cfg: CloudVoiceConfig?, lang: Lang, key: String?) {
+        if (cfg != null && !take.cloudDown) {
+            giveWay(take)
+            try {
+                cloudGate.withPermit {
+                    if (!take.cloudDown) {
+                        piece.since = System.currentTimeMillis()
+                        val file = download(cfg, piece.text, lang)
+                        val clip = withContext(Dispatchers.Default) { CloudTts.decode(file) }
+                        learned(piece, clip, cloudSpeed, "cloud")
+                        if (key != null) cache.save(key, file)
+                        return
+                    }
+                }
+            } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
+                if (t is CancellationException) throw t
+                Logger.warning(TAG, "Cloud voice failed, using device voice", t)
+                if (!take.cloudDown) { take.cloudDown = true; scope.launch(Dispatchers.Main) { onCloudError(t.message ?: t.javaClass.simpleName) } }
+            } finally {
+                //o serviço reclamou de pedidos ao mesmo tempo: daqui pra frente vai um de cada vez
+                if (cloudBusy && cloudSlots > 1 && cloudGate.tryAcquire()) cloudSlots--
+            }
+            piece.since = 0L
+        }
+        //no aparelho: uma depois da outra, e as adiantadas esperam a que está sendo ouvida
+        while (take.pieces.any { it.audio == null && it !== piece && before(take, it, piece) }) delay(15)
+        giveWay(take)
+        withContext(synthDispatcher) {
+            val k = ensureKokoro()
+            if (k == null) { piece.audio = FloatArray(0) to 24000; return@withContext }
+            ensureActive()
+            piece.since = System.currentTimeMillis()
+            val audio = try {
+                k.generate(text = when (lang) { Lang.PT -> SpokenPt.of(piece.text); Lang.ZH -> SpokenZh.of(piece.text); Lang.EN -> piece.text }, sid = sid(lang), speed = 1.0f / pitch(lang))
+            } catch (t: Throwable) {
+                Logger.warning(TAG, "Synthesis failed", t)
+                piece.audio = FloatArray(0) to 24000
+                return@withContext
+            }
+            val clip = audio.samples to (audio.sampleRate * pitch(lang)).toInt()
+            learned(piece, clip, deviceSpeed, "device")
+            if (key != null && cfg == null && clip.first.isNotEmpty()) cache.save(key, clip)
         }
     }
 
-    /** Roda no synthDispatcher: transforma cada texto em áudio e fecha [out] no fim. */
-    private suspend fun synthesizeInto(
-        texts: ReceiveChannel<String>,
-        out: SendChannel<Pair<FloatArray, Int>>,
-        cloudCfg: CloudVoiceConfig?,
-        lang: Lang,
-        pending: StringBuilder
-    ) {
-        var useCloud = cloudCfg != null
-        try {
-            for (piece in texts) {
-                for (p in sentences(piece)) {
-                    if (!kotlin.coroutines.coroutineContext.isActive) break
-                    var chunk: Pair<FloatArray, Int>? = null
-                    if (useCloud && cloudCfg != null) {
-                        chunk = try {
-                            CloudTts.synthesize(cloudCfg, p, lang)
-                        } catch (t: Throwable) {
-                            if (t is kotlinx.coroutines.CancellationException) throw t
-                            Logger.warning(TAG, "Cloud voice failed, using device voice", t)
-                            useCloud = false
-                            scope.launch(Dispatchers.Main) { onCloudError(t.message ?: t.javaClass.simpleName) }
-                            null
-                        }
-                    }
-                    if (chunk == null) {
-                        val k = ensureKokoro()
-                        if (k == null) {
-                            //sem voz neural: o resto vai para a voz do Android
-                            synchronized(pending) { pending.append(p).append(' ') }
-                            continue
-                        }
-                        val audio = k.generate(text = when (lang) { Lang.PT -> SpokenPt.of(p); Lang.ZH -> SpokenZh.of(p); Lang.EN -> p }, sid = sid(lang), speed = 1.0f / pitch(lang))
-                        chunk = audio.samples to (audio.sampleRate * pitch(lang)).toInt()
-                    }
-                    if (chunk.first.isNotEmpty()) out.send(chunk)
-                }
-            }
-        } catch (t: Throwable) {
-            if (t !is kotlinx.coroutines.CancellationException) Logger.warning(TAG, "Synthesis failed", t)
-        } finally { out.close() }
+    /** Fala adiantada: espera a que a pessoa já está esperando ouvir. */
+    private suspend fun giveWay(take: SpeechTake) { while (take !in rushing && rushing.any { !it.complete }) delay(40) }
+
+    private fun before(take: SpeechTake, a: SpeechTake.Piece, b: SpeechTake.Piece): Boolean = take.pieces.let { it.indexOf(a) < it.indexOf(b) }
+
+    /** Entrega o áudio do pedaço e aprende em quanto tempo ele ficou pronto. */
+    private fun learned(piece: SpeechTake.Piece, clip: Clip, speed: SynthSpeed, where: String) {
+        val took = (System.currentTimeMillis() - piece.since) / 1000f; val sec = clip.seconds
+        piece.audio = clip
+        speed.learn(sec, took)
+        if (SpeechText.weight(piece.text) >= 15 && sec > 0f) perChar += 0.3f * ((sec / SpeechText.weight(piece.text)).coerceIn(0.03f, 0.14f) - perChar)
+        Logger.info(TAG, "Voice ($where): %.1f s of speech in %.1f s".format(java.util.Locale.ROOT, sec, took))
     }
 
-    /** Toca os pedaços de áudio na ordem; no fim fala com a voz do Android o que não deu para gerar. */
-    private suspend fun playQueue(queue: ReceiveChannel<Pair<FloatArray, Int>>, pending: StringBuilder) = coroutineScope {
+    /** Uma frase da nuvem; se a fala for cortada, o pedido é cortado junto. */
+    private suspend fun download(cfg: CloudVoiceConfig, text: String, lang: Lang): ByteArray = coroutineScope {
+        var open: java.net.HttpURLConnection? = null
+        var done = false
+        val guard = launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { if (!done) runCatching { open?.disconnect() } } }
+        try {
+            var tries = 0
+            while (true) {
+                try { return@coroutineScope withContext(netDispatcher) { CloudTts.fetch(cfg, text, lang) { open = it } } }
+                catch (e: CloudTts.Busy) { cloudBusy = true; if (tries++ >= 2) throw e; delay(900L * tries) }
+            }
+            @Suppress("UNREACHABLE_CODE") ByteArray(0)
+        } finally { done = true; guard.cancel() }
+    }
+
+    // ------------------- tocar -------------------
+    /** Toca os pedaços na ordem, sem começar antes da hora ([SpeechPacer]). [mine] = o número desta fala. */
+    private suspend fun play(take: SpeechTake, mine: Int, patience: Long = Long.MAX_VALUE, onBegin: () -> Unit = {}) = withContext(playDispatcher) {
         var t: AudioTrack? = null
         var rate = 0
         var written = 0L
+        var i = 0
+        var checked = false
+        if (!take.complete) rushing += take
         try {
-            for ((samples, r) in queue) {
+            while (isActive) {
+                if (take.closed && i >= take.pieces.size) break
+                if (!checked || take.pieces.getOrNull(i)?.audio == null) {
+                    val from = System.currentTimeMillis()
+                    if (!ready(take, i, t == null, patience)) break
+                    if (t != null) Logger.info(TAG, "Voice waited ${System.currentTimeMillis() - from} ms between sentences")
+                    checked = true
+                    continue
+                }
+                val (samples, r) = take.pieces[i++].audio ?: continue
+                if (samples.isEmpty()) { if (t == null) checked = false; continue }
                 if (t == null) {
                     rate = r
                     t = newTrack(rate)
-                    track = t
-                    trackRate = rate
+                    if (turn.get() != mine) break
+                    track = t; trackRate = rate
                     mouthTrack.clear()
-                    playing = queue
+                    onBegin()
                     t.play()
                     neuralPlaying = true
                     onSpeaking(true)
-                    val sent = firstEnqueue
-                    if (sent > 0L) {
-                        val lat = (System.currentTimeMillis() - sent).toDouble().coerceIn(50.0, 3000.0)
-                        latencyEma = latencyEma * 0.6 + lat * 0.4
-                        firstEnqueue = 0L
-                    }
                 }
                 val chunk = if (r == rate) samples else resample(samples, r, rate)
-                mouthTrack.append(chunk, rate)
+                mouthTrack.append(chunk, rate); playedPieces = i
                 var off = 0
                 while (off < chunk.size && isActive) {
-                    val n = t.write(chunk, off, chunk.size - off, AudioTrack.WRITE_BLOCKING)
+                    val n = t.write(chunk, off, minOf(chunk.size - off, rate / 10), AudioTrack.WRITE_BLOCKING)
                     if (n <= 0) break
                     off += n
                 }
                 written += chunk.size
             }
             if (t != null) while (isActive && t.playbackHeadPosition < written) delay(40)
-            val rest = synchronized(pending) { pending.toString().trim() }
-            if (isActive && rest.isNotEmpty()) scope.launch(Dispatchers.Main) { speakAndroid(rest) }
         } finally {
-            neuralPlaying = false
-            if (playing === queue) playing = null
-            if (track === t) track = null
+            rushing -= take
             t?.let { runCatching { it.stop() }; runCatching { it.release() } }
-            onSpeaking(false)
+            if (turn.get() == mine) {
+                neuralPlaying = false
+                if (track === t) track = null
+                current = null
+                onSpeaking(false)
+            }
         }
+    }
+
+    /** Espera a hora de tocar a partir do pedaço [from]; false = acabou o texto, ou a fala ([first]) demorou mais que [patience]. */
+    private suspend fun ready(take: SpeechTake, from: Int, first: Boolean, patience: Long): Boolean {
+        val began = System.currentTimeMillis(); var since = 0L
+        val hold = if (first) HOLD_START_MS else HOLD_RESUME_MS
+        while (currentCoroutineContext().isActive) {
+            val all = take.pieces; val now = System.currentTimeMillis()
+            if (all.getOrNull(from)?.audio != null) {
+                if (since == 0L) since = now
+                val onCloud = !take.cloudDown && cloudNow() != null
+                if (take.complete || now - since > hold ||
+                    SpeechPacer.safe(take, from, now, if (onCloud) cloudSpeed else deviceSpeed, if (onCloud) cloudSlots else 1, perChar)) return true
+            } else if (take.closed && from >= take.pieces.size) return true
+            else if (first && now - began > patience) return false
+            delay(25)
+        }
+        return false
     }
 
     private fun resample(x: FloatArray, from: Int, to: Int): FloatArray {
@@ -579,59 +663,11 @@ class HyokaVoice(
         return AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-            .setBufferSizeInBytes(maxOf(min, rate / 5 * 4))
+            //0,4 s de folga: um engasgo do celular (jogo, live) não corta a fala no meio da palavra
+            .setBufferSizeInBytes(maxOf(min, rate * 2 / 5 * 4))
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
-    }
-
-    // ------------------- voz do Android -------------------
-    private fun ensureAndroidTts() {
-        if (tts != null) return
-        tts = TextToSpeech(app) { st ->
-            ttsReady = st == TextToSpeech.SUCCESS
-            tts?.let { t ->
-                val loc = lang.of(Locale("pt", "BR"), Locale.US, Locale.SIMPLIFIED_CHINESE)
-                t.language = loc
-                runCatching {
-                    val voices = t.voices.orEmpty().filter {
-                        it.locale.language == loc.language && (it.locale.country == loc.country || it.locale.country.isBlank())
-                    }
-                    fun female(v: android.speech.tts.Voice): Boolean {
-                        val n = v.name.lowercase()
-                        return "female" in n || "smtf" in n || "#f" in n || "-afs-" in n || "-pte-" in n || "-tpf-" in n || "-sfg-" in n || "-iob-" in n
-                    }
-                    (voices.firstOrNull { female(it) && !it.isNetworkConnectionRequired }
-                        ?: voices.firstOrNull { female(it) }
-                        ?: voices.firstOrNull { !it.isNetworkConnectionRequired })?.let { t.voice = it }
-                }
-                //tom natural: subir muito o tom deixa a voz robótica
-                t.setPitch(1.06f)
-                t.setSpeechRate(1.0f)
-                t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) { androidSpeaking = true; onSpeaking(true) }
-                    override fun onDone(utteranceId: String?) { if (pendingAndroid.decrementAndGet() <= 0) { androidSpeaking = false; onSpeaking(false) } }
-                    @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) { onDone(utteranceId) }
-                })
-                pending?.let { p -> pending = null; t.speak(p, TextToSpeech.QUEUE_FLUSH, null, "cryo-${System.nanoTime()}") }
-            }
-        }
-    }
-
-    /**
-     * Voz do sistema desligada: sem a voz natural (offline) ou uma chave de voz na nuvem, a Hyoka
-     * não fala nada (e a boca fica parada, porque ninguém liga o "falando").
-     */
-    @Suppress("UNUSED_PARAMETER")
-    private fun speakAndroid(text: String) = Unit
-
-    @Suppress("unused")
-    private fun speakAndroidLegacy(text: String) {
-        ensureAndroidTts()
-        val t = tts ?: return
-        //pedaços da mesma resposta entram na fila; uma resposta nova começa do zero
-        val mode = if (androidStream && pendingAndroid.get() > 0) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH
-        if (mode == TextToSpeech.QUEUE_FLUSH) pendingAndroid.set(0)
-        pendingAndroid.incrementAndGet()
-        if (ttsReady) t.speak(text, mode, null, "cryo-${System.nanoTime()}") else pending = (pending?.let { "$it " } ?: "") + text
+            //...mas o som começa logo, sem esperar a folga encher
+            .also { if (android.os.Build.VERSION.SDK_INT >= 31) runCatching { it.setStartThresholdInFrames((rate / 20).coerceAtLeast(1)) } }
     }
 }

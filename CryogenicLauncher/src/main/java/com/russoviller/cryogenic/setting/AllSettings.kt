@@ -408,14 +408,16 @@ object AllSettings : SettingsRegistry() {
      * 自定义颜色配色风格
      */
     val launcherCustomPaletteStyle = enumSetting("launcherCustomPaletteStyle", PaletteStyle.TonalSpot)
-    /** Modo streamer: as 4 sobreposições (JSON, ver StreamOverlayStore) */
+    /** Modo streamer: os links de widgets (JSON, ver StreamOverlayStore) */
     val cryoStreamOverlays = stringSetting("cryoStreamOverlays", "")
-    /** Modo streamer: volume das sobreposições (vale para as 4) */
+    /** Modo streamer: volume dos widgets (vale para todos) */
     val cryoStreamOverlayVolume = intSetting("cryoStreamOverlayVolume", 100, 0..100)
     /** Modo streamer: PNGs na tela (JSON, ver StreamExtrasStore) */
     val cryoStreamImages = stringSetting("cryoStreamImages", "")
     /** Modo streamer: textos na tela (JSON, ver StreamExtrasStore) */
     val cryoStreamTexts = stringSetting("cryoStreamTexts", "")
+    /** Modo streamer: onde a pessoa deixou a barra do ajuste de posição ("x;y", de 0 a 1) */
+    val cryoStreamEditBar = stringSetting("cryoStreamEditBar", "")
     /** Música: player flutuante na tela */
     val cryoMusicFloating = boolSetting("cryoMusicFloating", false)
     /** Música: estilo do player flutuante (0 = padrão, 1 = quadrado, 2 = disco) */

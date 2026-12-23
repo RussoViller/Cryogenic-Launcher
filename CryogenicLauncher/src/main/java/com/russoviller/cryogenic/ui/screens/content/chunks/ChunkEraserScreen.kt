@@ -187,7 +187,10 @@ fun ChunkEraserScreen(
 @Composable
 internal fun StepHeader(title: String, subtitle: String, onBack: (() -> Unit)?, iconRes: Int = R.drawable.ic_cryo_chunks) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (onBack != null) RoundIcon(R.drawable.ic_arrow_back, onClick = onBack)
+        if (onBack != null) {
+            if (com.russoviller.cryogenic.ui.components.LocalPanelNav.current != null) com.russoviller.cryogenic.ui.components.PanelBack(title, onBack = onBack)
+            else RoundIcon(R.drawable.ic_arrow_back, onClick = onBack)
+        }
         CryoIconOrb(iconRes, size = 34)
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)

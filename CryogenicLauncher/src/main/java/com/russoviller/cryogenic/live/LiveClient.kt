@@ -37,11 +37,15 @@ internal object LiveProtocol {
     const val MSG_VOICE_PCM = 11
     /** prévia da live numa tela de outro processo (painel da live dentro do jogo) */
     const val MSG_PREVIEW = 12
+    /** o jogo quer (arg1 = 1) ou não quer mais uma folha transparente por cima do vídeo */
+    const val MSG_SHEET = 13
 
     // serviço -> cliente
     const val MSG_STATE = 100
     const val MSG_CHAT = 101
     const val MSG_CHAT_CLEAR = 102
+    /** a folha em que o jogo desenha o que é só da live (sem superfície = acabou) */
+    const val MSG_SHEET_READY = 103
 
     const val KEY_STATUS = "status"
     const val KEY_ERROR = "error"
@@ -130,6 +134,7 @@ object LiveClient {
                     while (chat.size > MAX_CHAT) chat.removeAt(0)
                 }
                 LiveProtocol.MSG_CHAT_CLEAR -> chat.clear()
+                LiveProtocol.MSG_SHEET_READY -> sheetArrived(msg.data)
                 else -> super.handleMessage(msg)
             }
         }
@@ -169,6 +174,7 @@ object LiveClient {
         val keepError = status == LiveStatus.ERROR
         val lastError = error
         applyState(Bundle())
+        dropSheet()
         voiceService = null
         voiceTeeWanted = false
         if (keepError) {
@@ -280,6 +286,41 @@ object LiveClient {
             service = null
         } catch (e: RuntimeException) {
         }
+    }
+
+    // ---------------------------------------------------------------- folha do que aparece só na live
+
+    /** Folha transparente do tamanho do vídeo, aberta pelo serviço: o que for desenhado nela só aparece para quem assiste. */
+    class Sheet(val surface: android.view.Surface, val width: Int, val height: Int)
+    var sheet by mutableStateOf<Sheet?>(null)
+        private set
+    private var sheetAsked = false
+
+    /** Pede (ou devolve) a folha. */
+    fun askSheet(on: Boolean) {
+        if (!on && !sheetAsked) return
+        sheetAsked = on
+        if (!on) dropSheet()
+        send(LiveProtocol.MSG_SHEET, if (on) 1 else 0)
+    }
+
+    private fun dropSheet() {
+        val old = sheet ?: return
+        sheet = null
+        //quem desenha ainda pode estar terminando um quadro nela
+        Handler(Looper.getMainLooper()).postDelayed({ runCatching { old.surface.release() } }, 600L)
+    }
+
+    private fun sheetArrived(data: Bundle?) {
+        dropSheet()
+        val b = data ?: return
+        b.classLoader = android.view.Surface::class.java.classLoader
+        @Suppress("DEPRECATION")
+        val s: android.view.Surface = runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 33) b.getParcelable(LiveProtocol.KEY_SURFACE, android.view.Surface::class.java)
+            else b.getParcelable(LiveProtocol.KEY_SURFACE)
+        }.getOrNull() ?: return
+        if (sheetAsked && s.isValid) sheet = Sheet(s, b.getInt(LiveProtocol.KEY_WIDTH), b.getInt(LiveProtocol.KEY_HEIGHT)) else s.release()
     }
 
     /** Reabre a página do chat (depois de entrar na conta / resolver a verificação). */

@@ -7,6 +7,9 @@
  *    extensão do driver, por isso ela é buscada direto na libEGL/libGLESv2 do sistema;
  *  - DRV_EGL: outro EGL (ANGLE, Mesa/Zink com janela);
  *  - DRV_OSMESA: Mesa sem janela (Zink, Turnip, Freedreno, Panfrost).
+ *
+ * Quem chama em volta da troca de quadro: gl_bridge.c e osm_bridge.c (GLFW), sdl_hook.c (Minecraft 26.3+, que usa o SDL). O jogo
+ * que desenha por Vulkan é medido do lado Java (LWJGL/vulkan-timer/CryoGpuTimer.java) e só entrega o resultado aqui.
  */
 #include <EGL/egl.h>
 #include <stdbool.h>
@@ -143,6 +146,14 @@ static void* system_context(void) {
     return g_sys_current != NULL && g_sys_proc != NULL ? (void*) g_sys_current() : NULL;
 }
 
+static void* (*g_alt_current)(void) = NULL;
+static void* (*g_alt_proc)(const char*) = NULL;
+
+void cryo_gpu_timer_use_egl(void* (*get_current_context)(void), void* (*get_proc_address)(const char*)) {
+    g_alt_current = get_current_context;
+    g_alt_proc = get_proc_address;
+}
+
 static void* resolve(const char* name) {
     void* fn = NULL;
     switch (g_driver) {
@@ -151,7 +162,8 @@ static void* resolve(const char* name) {
             if (fn == NULL) fn = (void*) g_sys_proc(name);
             break;
         case DRV_EGL:
-            if (eglGetProcAddress_p != NULL) fn = (void*) eglGetProcAddress_p(name);
+            if (g_alt_proc != NULL) fn = g_alt_proc(name);
+            if (fn == NULL && eglGetProcAddress_p != NULL) fn = (void*) eglGetProcAddress_p(name);
             break;
         case DRV_OSMESA:
             if (OSMesaGetProcAddress_p != NULL) fn = OSMesaGetProcAddress_p(name);
@@ -235,7 +247,9 @@ static bool setup(void) {
 static void* current_context(bool osmesa, void* osContext) {
     if (osmesa) return osContext;
     void* ctx = system_context();
-    return ctx != NULL ? ctx : eglGetCurrentContext_p != NULL ? (void*) eglGetCurrentContext_p() : NULL;
+    if (ctx == NULL && g_alt_current != NULL) ctx = g_alt_current();
+    if (ctx == NULL && eglGetCurrentContext_p != NULL) ctx = (void*) eglGetCurrentContext_p();
+    return ctx;
 }
 
 static bool ensure_ready(bool osmesa, void* osContext) {
@@ -376,4 +390,25 @@ Java_org_lwjgl_glfw_CallbackBridge_setGpuTimerEnabled(JNIEnv* env, jclass clazz,
 JNIEXPORT jint JNICALL
 Java_org_lwjgl_glfw_CallbackBridge_getGpuBusyPercent(JNIEnv* env, jclass clazz) {
     return g_supported == 0 ? -2 : g_percent;
+}
+
+// ------------------------------------------------------------------------------------------- jogo em Vulkan (CryoGpuTimer.java)
+void calculateFPS(void);
+
+JNIEXPORT jboolean JNICALL
+Java_org_lwjgl_vulkan_CryoGpuTimer_wanted(JNIEnv* env, jclass clazz) {
+    return g_enabled ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_org_lwjgl_vulkan_CryoGpuTimer_report(JNIEnv* env, jclass clazz, jint percent) {
+    if (percent < 0) { g_supported = 0; g_percent = -1; return; }
+    if (!g_enabled) return;
+    g_supported = 1;
+    g_percent = percent > 100 ? 100 : percent;
+}
+
+JNIEXPORT void JNICALL
+Java_org_lwjgl_vulkan_CryoGpuTimer_frame(JNIEnv* env, jclass clazz) {
+    calculateFPS();
 }

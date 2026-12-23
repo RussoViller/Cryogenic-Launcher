@@ -139,6 +139,7 @@ class LiveService : Service(), ConnectChecker {
                 LiveProtocol.MSG_RELOAD_CHAT -> if (stream != null) restartChat()
                 LiveProtocol.MSG_VOICE_PCM -> handleVoice(msg)
                 LiveProtocol.MSG_PREVIEW -> handleRemotePreview(clientId, msg.data)
+                LiveProtocol.MSG_SHEET -> setSheetClient(if (msg.arg1 == 1) msg.replyTo else null, clientId)
                 else -> super.handleMessage(msg)
             }
         }
@@ -263,7 +264,7 @@ class LiveService : Service(), ConnectChecker {
             }
             applyAudio()
             // tela bloqueada desde o início: o modo GL já começa ligado
-            if (privacy) s.setGlNeeded(true)
+            if (privacy || sheetClient != null) s.setGlNeeded(true)
             s.start(config.fullUrl(), mp)
             applyPrivacy()
             // prévia na tela do launcher ou no painel da live do jogo (se estiverem abertos)
@@ -309,6 +310,9 @@ class LiveService : Service(), ConnectChecker {
         previewSources.remove(LOCAL_PREVIEW)
         appliedPreview = null
         previewOn = false
+        main.removeCallbacks(applySheet)
+        sendSheet(null, 0, 0)
+        sheetClient = null; sheetClientId = ""
         stream = null
         runCatching { s?.release() }
         audio = null
@@ -390,8 +394,8 @@ class LiveService : Service(), ConnectChecker {
         runCatching {
             if (surface == null || !surface.isValid || w <= 0 || h <= 0) {
                 previewOn = false
-                // sem prévia e sem privacidade: volta ao modo direto (o mais leve)
-                s.detachPreview(stillNeedGl = privacy)
+                // sem prévia, sem privacidade e sem nada só da live: volta ao modo direto (o mais leve)
+                s.detachPreview(stillNeedGl = privacy || sheetClient != null)
             } else {
                 previewOn = true
                 s.attachPreview(surface, w, h)
@@ -527,13 +531,24 @@ class LiveService : Service(), ConnectChecker {
     private fun applyPrivacy() {
         val s = stream ?: return
         if (!privacy) {
-            s.withGl { gl ->
-                runCatching { gl.clearFilters() }
-                if (gl.isVideoMuted()) gl.unMuteVideo()
+            if (sheetClient == null) {
+                s.withGl { gl ->
+                    runCatching { gl.clearFilters() }
+                    if (gl.isVideoMuted()) gl.unMuteVideo()
+                }
+                s.setGlNeeded(previewOn)
+            } else s.setGlNeeded(true) { gl ->
+                runCatching {
+                    gl.clearFilters()
+                    if (gl.isVideoMuted()) gl.unMuteVideo()
+                    //a folha nasce de novo a cada vez: a de antes foi embora com os filtros
+                    gl.addFilter(LiveSheetFilter { surface, sw, sh -> sendSheet(surface, sw, sh) })
+                }.onFailure { Logger.error(TAG, "Live sheet failed", it) }
             }
-            s.setGlNeeded(previewOn)
             return
         }
+        //tela bloqueada: o que é só da live também não aparece
+        sendSheet(null, 0, 0)
         val (w, h) = config.videoSize()
         val image = buildPrivacyBitmap(w, h, config.privacyImagePath)
         // a tela bloqueada é desenhada pelo GL: liga o modo GL só enquanto ela estiver ativa
@@ -554,6 +569,39 @@ class LiveService : Service(), ConnectChecker {
                 Logger.error(TAG, "Privacy screen failed", it)
                 runCatching { gl.muteVideo() }
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- só na live
+
+    /** o jogo que está desenhando coisas que só aparecem na live, e o id dele */
+    private var sheetClient: Messenger? = null
+    private var sheetClientId = ""
+
+    private fun setSheetClient(client: Messenger?, id: String) {
+        //quem largou a folha não é mais o dono dela
+        if (client == null && id != sheetClientId) return
+        if (client != null && sheetClient != null && id == sheetClientId) return
+        if (client == null) sendSheet(null, 0, 0)
+        sheetClient = client; sheetClientId = if (client == null) "" else id
+        //um tiquinho depois: o jogo para de desenhar na folha antiga antes de ela sumir
+        main.removeCallbacks(applySheet)
+        main.postDelayed(applySheet, 90L)
+    }
+    private val applySheet = Runnable { applyPrivacy() }
+
+    private fun sendSheet(surface: android.view.Surface?, w: Int, h: Int) {
+        val client = sheetClient ?: return
+        if (surface != null && privacy) return
+        try {
+            client.send(Message.obtain(null, LiveProtocol.MSG_SHEET_READY).apply {
+                data = Bundle().apply {
+                    if (surface != null && surface.isValid) putParcelable(LiveProtocol.KEY_SURFACE, surface)
+                    putInt(LiveProtocol.KEY_WIDTH, w); putInt(LiveProtocol.KEY_HEIGHT, h)
+                }
+            })
+        } catch (e: RemoteException) {
+            sheetClient = null; sheetClientId = ""
         }
     }
 
@@ -745,6 +793,7 @@ class LiveService : Service(), ConnectChecker {
             foregroundClients.remove(clientId)
             // o jogo fechou com a prévia aberta: para de desenhar nela
             if (previewSources.containsKey(clientId)) setPreviewSource(clientId, null, 0, 0)
+            if (sheetClientId == clientId) setSheetClient(null, clientId)
         }
         // processo do cliente morreu: não sabemos qual id era; recalcula pelo que sobrou
         if (clients.isEmpty()) foregroundClients.clear()

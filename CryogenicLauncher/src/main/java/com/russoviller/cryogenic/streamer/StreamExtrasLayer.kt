@@ -217,15 +217,21 @@ fun StreamTextView(modifier: Modifier = Modifier, item: StreamText, placeholder:
 @Composable
 fun StreamExtrasLayer(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { StreamExtrasStore.ensureLoaded() }
+    ExtraItems(modifier) { !it || StreamLiveOnly.onScreenToo }
+}
+
+/** As imagens e os textos ligados; [pick] recebe se cada um é "só na live". */
+@Composable
+internal fun ExtraItems(modifier: Modifier = Modifier, pick: (Boolean) -> Boolean) {
     val images = StreamExtrasStore.images
     val texts = StreamExtrasStore.texts
-    if (images.none { it.enabled && it.hasImage } && texts.none { it.enabled && it.text.isNotBlank() }) return
+    if (images.none { StreamExtrasStore.shows(it) && pick(it.liveOnly) } && texts.none { StreamExtrasStore.shows(it) && pick(it.liveOnly) }) return
     BoxWithConstraints(modifier = modifier) {
         val density = LocalDensity.current
         val sw = constraints.maxWidth.toFloat()
         val sh = constraints.maxHeight.toFloat()
         images.forEachIndexed { index, raw ->
-            if (raw.enabled && raw.hasImage) {
+            if (StreamExtrasStore.shows(raw) && pick(raw.liveOnly)) {
                 val img = StreamExtrasStore.fitToScreen(raw, sw, sh)
                 key("img$index") {
                     CroppedImage(
@@ -239,7 +245,7 @@ fun StreamExtrasLayer(modifier: Modifier = Modifier) {
             }
         }
         texts.forEachIndexed { index, item ->
-            if (item.enabled && item.text.isNotBlank()) {
+            if (StreamExtrasStore.shows(item) && pick(item.liveOnly)) {
                 key("txt$index") {
                     StreamTextView(
                         modifier = Modifier.offset { IntOffset((item.x * sw).roundToInt(), (item.y * sh).roundToInt()) },
@@ -268,228 +274,94 @@ fun StreamExtrasEditor(modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-private fun EditorTopBar(
-    modifier: Modifier,
-    hint: String,
-    secondary: String? = null,
-    onSecondary: () -> Unit = {},
-    onDone: () -> Unit
-) {
-    val ice = CryoGlassColors.Ice
-    Row(
-        modifier = modifier
-            .padding(top = 8.dp, start = 8.dp, end = 8.dp)
-            .clip(RoundedCornerShape(50))
-            .background(CryoGlassColors.Deep.copy(alpha = 0.94f))
-            .border(1.dp, ice.copy(alpha = 0.6f), RoundedCornerShape(50))
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = hint, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-        if (secondary != null) {
-            Text(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .border(1.dp, ice.copy(alpha = 0.6f), CircleShape)
-                    .clickable(onClick = onSecondary)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                text = secondary,
-                color = ice,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1
-            )
-        }
-        Text(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(ice)
-                .clickable(onClick = onDone)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            text = stringResource(R.string.cryo_stream_done),
-            color = CryoGlassColors.Deep,
-            fontWeight = FontWeight.Black,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
-private fun SizeHandle(modifier: Modifier) {
-    Box(
-        modifier = modifier
-            .size(28.dp)
-            .clip(RoundedCornerShape(topStart = 10.dp))
-            .background(CryoGlassColors.Ice),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = "⤡", color = CryoGlassColors.Deep, fontWeight = FontWeight.Black)
-    }
-}
-
-@Composable
-private fun NumberBadge(n: Int) {
-    Text(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(CryoGlassColors.Deep.copy(alpha = 0.85f))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        text = "$n",
-        color = CryoGlassColors.Ice,
-        fontWeight = FontWeight.Black,
-        style = MaterialTheme.typography.labelMedium
-    )
-}
-
-/** PNGs: arrastar move; o canto muda o tamanho (sem esticar); ✂ abre o recorte. */
+/** PNGs: arrastar move; o canto muda o tamanho (sem esticar); a tesoura abre o recorte. */
 @Composable
 private fun ImagesEditor(modifier: Modifier) {
-    val ice = CryoGlassColors.Ice
-    BoxWithConstraints(
-        modifier = modifier
-            .background(Color.Black.copy(alpha = 0.30f))
-            .clickable(indication = null, interactionSource = null) {}
-    ) {
+    StreamEditSurface(
+        modifier = modifier,
+        hint = stringResource(R.string.cryo_stream_edit_hint),
+        onDone = {
+            StreamExtrasStore.saveImages()
+            StreamExtrasStore.editing = null
+        }
+    ) { sw, sh ->
         val density = LocalDensity.current
-        val sw = constraints.maxWidth.toFloat()
-        val sh = constraints.maxHeight.toFloat()
         StreamExtrasStore.images.forEachIndexed { index, raw ->
-            if (!raw.enabled || !raw.hasImage) return@forEachIndexed
+            if (!StreamExtrasStore.shows(raw)) return@forEachIndexed
             val img = StreamExtrasStore.fitToScreen(raw, sw, sh)
-            Box(
+            StreamEditFrame(
                 modifier = Modifier
                     .offset { IntOffset((img.x * sw).roundToInt(), (img.y * sh).roundToInt()) }
-                    .size(with(density) { (img.w * sw).toDp() }, with(density) { (img.heightOn(sw, sh) * sh).toDp() })
-                    .border(2.dp, ice, RoundedCornerShape(4.dp))
-                    .pointerInput(index, sw, sh) {
-                        detectDragGestures(onDragEnd = { StreamExtrasStore.saveImages() }) { change, drag ->
-                            change.consume()
-                            StreamExtrasStore.updateImage(index, save = false) {
-                                StreamExtrasStore.fitToScreen(it.copy(x = it.x + drag.x / sw, y = it.y + drag.y / sh), sw, sh)
-                            }
-                        }
+                    .size(with(density) { (img.w * sw).toDp() }, with(density) { (img.heightOn(sw, sh) * sh).toDp() }),
+                key = index to (sw to sh),
+                number = index + 1,
+                liveOnly = raw.liveOnly,
+                onCrop = { StreamExtrasStore.croppingImage = index },
+                onMove = { drag ->
+                    StreamExtrasStore.updateImage(index, save = false) {
+                        StreamExtrasStore.fitToScreen(it.copy(x = it.x + drag.x / sw, y = it.y + drag.y / sh), sw, sh)
                     }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    NumberBadge(index + 1)
-                    Text(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(ice)
-                            .clickable { StreamExtrasStore.croppingImage = index }
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                        text = "✂",
-                        color = CryoGlassColors.Deep,
-                        fontWeight = FontWeight.Black,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-                SizeHandle(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .pointerInput(index, sw, sh) {
-                            detectDragGestures(onDragEnd = { StreamExtrasStore.saveImages() }) { change, drag ->
-                                change.consume()
-                                StreamExtrasStore.updateImage(index, save = false) {
-                                    // o maior movimento decide quanto cresce/encolhe (mantém a proporção)
-                                    val byX = drag.x / sw
-                                    val byY = drag.y / sw * (it.cropWidth / it.cropHeight)
-                                    val grow = if (abs(byX) >= abs(byY)) byX else byY
-                                    StreamExtrasStore.fitToScreen(
-                                        it.copy(w = (it.w + grow).coerceIn(StreamExtrasStore.MIN_SIZE, 1f - it.x)),
-                                        sw, sh
-                                    )
-                                }
-                            }
-                        }
-                )
-            }
+                },
+                onResize = { drag ->
+                    StreamExtrasStore.updateImage(index, save = false) {
+                        // o maior movimento decide quanto cresce/encolhe (mantém a proporção)
+                        val byX = drag.x / sw
+                        val byY = drag.y / sw * (it.cropWidth / it.cropHeight)
+                        val grow = if (abs(byX) >= abs(byY)) byX else byY
+                        StreamExtrasStore.fitToScreen(it.copy(w = (it.w + grow).coerceIn(StreamExtrasStore.MIN_SIZE, 1f - it.x)), sw, sh)
+                    }
+                },
+                onEnd = { StreamExtrasStore.saveImages() }
+            )
         }
-        EditorTopBar(
-            modifier = Modifier.align(Alignment.TopCenter),
-            hint = stringResource(R.string.cryo_stream_edit_images_hint),
-            onDone = {
-                StreamExtrasStore.saveImages()
-                StreamExtrasStore.editing = null
-            }
-        )
     }
 }
 
 /** Textos: arrastar move; o canto muda o tamanho da letra. */
 @Composable
 private fun TextsEditor(modifier: Modifier) {
-    val ice = CryoGlassColors.Ice
     val measured = remember { mutableStateMapOf<Int, IntSize>() }
-    BoxWithConstraints(
-        modifier = modifier
-            .background(Color.Black.copy(alpha = 0.30f))
-            .clickable(indication = null, interactionSource = null) {}
-    ) {
-        val sw = constraints.maxWidth.toFloat()
-        val sh = constraints.maxHeight.toFloat()
+    StreamEditSurface(
+        modifier = modifier,
+        hint = stringResource(R.string.cryo_stream_edit_hint),
+        onDone = {
+            StreamExtrasStore.saveTexts()
+            StreamExtrasStore.editing = null
+        }
+    ) { sw, sh ->
+        val px = LocalDensity.current.density
         StreamExtrasStore.texts.forEachIndexed { index, item ->
-            if (!item.enabled || item.text.isBlank()) return@forEachIndexed
-            val box = measured[index] ?: IntSize.Zero
-            fun clampX(x: Float) = x.coerceIn(0f, (1f - box.width / sw).coerceAtLeast(0f))
-            fun clampY(y: Float) = y.coerceIn(0f, (1f - box.height / sh).coerceAtLeast(0f))
-            Box(
+            if (!StreamExtrasStore.shows(item)) return@forEachIndexed
+            fun box() = measured[index] ?: IntSize.Zero
+            fun clampX(x: Float) = x.coerceIn(0f, (1f - box().width / sw).coerceAtLeast(0f))
+            fun clampY(y: Float) = y.coerceIn(0f, (1f - box().height / sh).coerceAtLeast(0f))
+            val pull = remember(index) { floatArrayOf(0f) }
+            StreamEditFrame(
                 modifier = Modifier
                     .offset { IntOffset((item.x * sw).roundToInt(), (item.y * sh).roundToInt()) }
-                    .onSizeChanged { measured[index] = it }
-                    .border(2.dp, ice, RoundedCornerShape(4.dp))
-                    .pointerInput(index, sw, sh) {
-                        detectDragGestures(onDragEnd = { StreamExtrasStore.saveTexts() }) { change, drag ->
-                            change.consume()
-                            StreamExtrasStore.updateText(index, save = false) {
-                                it.copy(x = clampX(it.x + drag.x / sw), y = clampY(it.y + drag.y / sh))
-                            }
-                        }
+                    .onSizeChanged { measured[index] = it },
+                key = index to (sw to sh),
+                number = index + 1,
+                liveOnly = item.liveOnly,
+                onCrop = null,
+                onMove = { drag ->
+                    StreamExtrasStore.updateText(index, save = false) { it.copy(x = clampX(it.x + drag.x / sw), y = clampY(it.y + drag.y / sh)) }
+                },
+                onResize = { drag ->
+                    // a cada ~3 dp de arrasto, 1 sp a mais ou a menos
+                    pull[0] += (drag.x + drag.y) / 2f / px
+                    val steps = (pull[0] / 3f).toInt()
+                    if (steps != 0) {
+                        pull[0] -= steps * 3f
+                        StreamExtrasStore.updateText(index, save = false) { it.copy(size = (it.size + steps).coerceIn(StreamExtrasStore.TEXT_MIN, StreamExtrasStore.TEXT_MAX)) }
                     }
+                },
+                onEnd = { pull[0] = 0f; StreamExtrasStore.saveTexts() }
             ) {
-                StreamTextView(modifier = Modifier.padding(end = 14.dp, bottom = 14.dp), item = item)
-                Box(modifier = Modifier.align(Alignment.TopStart).padding(2.dp)) { NumberBadge(index + 1) }
-                SizeHandle(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .pointerInput(index) {
-                            var acc = 0f
-                            detectDragGestures(
-                                onDragStart = { acc = 0f },
-                                onDragEnd = { StreamExtrasStore.saveTexts() }
-                            ) { change, drag ->
-                                change.consume()
-                                acc += (drag.x + drag.y) / 2f / density
-                                // a cada ~3 dp de arrasto, 1 sp a mais ou a menos
-                                val steps = (acc / 3f).toInt()
-                                if (steps != 0) {
-                                    acc -= steps * 3f
-                                    StreamExtrasStore.updateText(index, save = false) {
-                                        it.copy(size = (it.size + steps).coerceIn(StreamExtrasStore.TEXT_MIN, StreamExtrasStore.TEXT_MAX))
-                                    }
-                                }
-                            }
-                        }
-                )
+                //o texto de verdade já está na tela, embaixo da moldura: este só dá o tamanho dela
+                StreamTextView(modifier = Modifier.alpha(0f), item = item)
             }
         }
-        EditorTopBar(
-            modifier = Modifier.align(Alignment.TopCenter),
-            hint = stringResource(R.string.cryo_stream_edit_texts_hint),
-            onDone = {
-                StreamExtrasStore.saveTexts()
-                StreamExtrasStore.editing = null
-            }
-        )
     }
 }
 
@@ -506,25 +378,14 @@ private fun ImageCropEditor(modifier: Modifier, index: Int) {
     val ice = CryoGlassColors.Ice
     val current by rememberUpdatedState(image)
     val bmp = rememberStreamBitmap(image.file)
-    Column(
-        modifier = modifier
-            .background(Color.Black.copy(alpha = 0.88f))
-            .clickable(indication = null, interactionSource = null) {}
-    ) {
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            EditorTopBar(
-                modifier = Modifier,
-                hint = stringResource(R.string.cryo_stream_crop_hint),
-                secondary = stringResource(R.string.cryo_stream_crop_all),
-                onSecondary = {
-                    StreamExtrasStore.updateImage(index) { it.copy(cropL = 0f, cropT = 0f, cropR = 1f, cropB = 1f) }
-                },
-                onDone = {
-                    StreamExtrasStore.saveImages()
-                    StreamExtrasStore.croppingImage = null
-                }
-            )
+    StreamCropSurface(
+        modifier = modifier,
+        onAll = { StreamExtrasStore.updateImage(index) { it.copy(cropL = 0f, cropT = 0f, cropR = 1f, cropB = 1f) } },
+        onDone = {
+            StreamExtrasStore.saveImages()
+            StreamExtrasStore.croppingImage = null
         }
+    ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
@@ -570,7 +431,9 @@ private fun ImageCropEditor(modifier: Modifier, index: Int) {
                             var handle = Handle.MOVE
                             val grab = 26.dp.toPx()
                             detectDragGestures(
+                                onDragCancel = { StreamEdit.moving = false },
                                 onDragStart = { p ->
+                                    StreamEdit.moving = true
                                     val s = current
                                     val l = s.cropL * boxW
                                     val t = s.cropT * boxH
@@ -592,7 +455,7 @@ private fun ImageCropEditor(modifier: Modifier, index: Int) {
                                         else -> Handle.MOVE
                                     }
                                 },
-                                onDragEnd = { StreamExtrasStore.saveImages() }
+                                onDragEnd = { StreamEdit.moving = false; StreamExtrasStore.saveImages() }
                             ) { change, drag ->
                                 change.consume()
                                 val dx = drag.x / boxW

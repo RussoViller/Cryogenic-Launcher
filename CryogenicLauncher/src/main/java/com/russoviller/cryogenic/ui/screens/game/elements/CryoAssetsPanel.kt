@@ -742,6 +742,7 @@ private fun AssetDetail(
         }
     }
 
+    com.russoviller.cryogenic.ui.components.PanelBack(data.platformTitle(), onBack = onBack)
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -754,17 +755,6 @@ private fun AssetDetail(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.06f))
-                    .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.5f), CircleShape)
-                    .clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(modifier = Modifier.size(17.dp), painter = painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.generic_back), tint = CryoGlassColors.Ice)
-            }
             CryoAssetIcon(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))

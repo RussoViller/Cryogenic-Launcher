@@ -72,7 +72,9 @@ android {
             abiFilters += projectAbi
         }
         minSdk = 26
-        targetSdk = 34
+        //o Play Protect avisa "feito para uma versão antiga" quando o alvo fica mais de 2 versões atrás do Android do aparelho (17 = 37).
+        //35 obriga a tela de ponta a ponta: o tema desliga isso (themes.xml), porque FullScreenAppCompatActivity cuida da tela cheia
+        targetSdk = 35
         versionCode = launcherVersionCode
         versionName = launcherVersionName
         manifestPlaceholders["launcher_name"] = if (storageIS) "$launcherAPPName IS" else launcherAPPName

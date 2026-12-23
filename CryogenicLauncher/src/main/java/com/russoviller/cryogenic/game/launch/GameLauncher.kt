@@ -19,7 +19,6 @@
 package com.russoviller.cryogenic.game.launch
 
 import com.russoviller.cryogenic.game.media.MprisBridge
-import com.russoviller.cryogenic.game.media.PhoneMedia
 import android.content.Context
 import android.os.Build
 import android.os.Parcelable
@@ -255,14 +254,9 @@ class GameLauncher(
         }
         envMap.putAll(plan.env())
 
-        //barramento de mídia: mods que leem a música atual (MPRIS) passam a ver o Spotify/YouTube do celular
+        //barramento de mídia: mods que leem a música atual (MPRIS) passam a ver o Spotify do celular
         if (!isSecondary && !envMap.containsKey("DBUS_SESSION_BUS_ADDRESS")) {
             MprisBridge.start(activity)?.let { envMap["DBUS_SESSION_BUS_ADDRESS"] = it }
-        }
-        if (!isSecondary && version.mediaModDetected && !PhoneMedia.hasAccess(activity)) {
-            mainHandler.post {
-                com.russoviller.cryogenic.utils.CryoToast.makeText(activity, R.string.cryo_phone_media_toast, Toast.LENGTH_LONG).show()
-            }
         }
 
         //lwjgl3ify 实例：注入 XDG 数据目录兜底，避免其向不存在的 ~/.local/share

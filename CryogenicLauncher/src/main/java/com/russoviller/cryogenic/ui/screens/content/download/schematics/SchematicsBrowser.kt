@@ -213,6 +213,7 @@ fun SchematicsBrowser(version: Version?, compact: Boolean, modifier: Modifier = 
             last?.let { DetailPanel(it, version, compact) { openKey = null } }
         }
         BackHandler(enabled = openKey != null) { openKey = null }
+        if (open != null && com.russoviller.cryogenic.ui.components.LocalPanelNav.current != null) com.russoviller.cryogenic.ui.components.PanelBack(open.title) { openKey = null }
     }
 }
 

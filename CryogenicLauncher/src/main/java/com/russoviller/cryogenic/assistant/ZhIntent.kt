@@ -139,7 +139,7 @@ internal object ZhIntent {
     /** Pedido de abrir o jogo (null = não é). Mesmo sentido de [PlayIntent.understand]. */
     fun play(text: String, topic: PlayIntent.Topic?, names: List<String>, before: List<Asked>): PlayIntent.Play? {
         val q = plain(text); if (q.isBlank()) return null
-        val near = topic != null || before.isNotEmpty()
+        val near = (topic != null && !topic.quiet) || before.isNotEmpty()
         val v = version(q); val l = loader(q); val hits = match(names, q); val named = hits.isNotEmpty()
         fun make(name: String? = hits.singleOrNull(), pick: Int? = null, isJust: Boolean = false) = PlayIntent.Play(v, l, isJust, name = name, pick = pick, among = hits.takeIf { it.size > 1 }.orEmpty())
         if (near && q.has(failed) && !q.has(question)) return if (hits.size == 1) make() else if (topic?.offered != null || before.isNotEmpty()) PlayIntent.Play(name = topic?.offered, recall = PlayIntent.Recall(PlayIntent.Recall.From.ASKED, PlayIntent.LAST, true)) else null
@@ -185,6 +185,8 @@ internal object ZhIntent {
 
     /** "安装好就直接打开": o pedido de instalar também quer que o jogo abra depois. */
     fun wantsOpenAfter(text: String): Boolean = plain(text).let { q -> q.has(install) && !q.has(no) && q.has(Regex("(然后|再|并|之后|以后|完|好|就|顺便)[^，。]{0,6}(打开|启动|开|进|玩|点开始)")) }
+
+    fun looksLikeOrder(text: String): Boolean = plain(text).let { q -> !q.has(question) && (q.has(open) || q.has(press) || q.has(install)) }
 
     fun aboutVersions(text: String): Boolean = plain(text).has(Regex("版本|整合包|模组包|打开|启动|开始|玩|进入"))
 

@@ -41,6 +41,8 @@ data class CloudVoiceConfig(val provider: CloudVoiceProvider, val key: String, v
 }
 
 object CloudTts {
+    private const val AGENT = "CryogenicLauncher (Android; Hyoka)"
+
     /** Jeito de falar pedido à OpenAI. */
     private fun instructions(lang: Lang) = lang.of(
         "Fale em português do Brasil com voz de garota jovem de anime: doce, fofa, carinhosa e animada, com sorriso na voz, calma e natural.",
@@ -55,8 +57,40 @@ object CloudTts {
         return t
     }
 
-    /** Baixa o áudio de uma frase. Lança IOException com uma mensagem curta se falhar. */
-    fun synthesize(cfg: CloudVoiceConfig, text: String, lang: Lang): Pair<FloatArray, Int> {
+    /** O serviço pediu calma (muitas frases ao mesmo tempo): dá para tentar de novo daqui a pouco. */
+    class Busy : IOException(Lang.say("limite da voz atingido", "voice limit reached", "语音请求已达上限"))
+
+    /** Quando a conexão com o serviço foi usada pela última vez. */
+    @Volatile private var usedAt = 0L
+
+    private fun host(p: CloudVoiceProvider) = when (p) {
+        CloudVoiceProvider.FISH -> "https://api.fish.audio/"
+        CloudVoiceProvider.ELEVENLABS -> "https://api.elevenlabs.io/"
+        CloudVoiceProvider.OPENAI -> "https://api.openai.com/"
+        CloudVoiceProvider.POLLINATIONS -> "https://gen.pollinations.ai/"
+    }
+
+    /**
+     * Deixa a conexão segura aberta antes da primeira frase. Com a internet cheia (uma live enviando vídeo) só esse aperto de mão
+     * levava segundos, e era refeito a cada frase. Não manda a chave nem texto nenhum.
+     */
+    fun warm(cfg: CloudVoiceConfig) {
+        if (System.currentTimeMillis() - usedAt < 45_000L) return
+        usedAt = System.currentTimeMillis()
+        runCatching {
+            val c = URL(host(cfg.provider)).openConnection() as HttpURLConnection
+            c.requestMethod = "HEAD"; c.connectTimeout = 8_000; c.readTimeout = 8_000
+            c.setRequestProperty("User-Agent", AGENT)
+            c.responseCode
+            runCatching { (c.errorStream ?: c.inputStream)?.use { it.readBytes() } }
+        }
+    }
+
+    /**
+     * Baixa o áudio de uma frase, como o serviço mandou. Lança IOException com uma mensagem curta se falhar. A conexão fica
+     * aberta para a próxima frase; [onOpen] entrega ela, para quem pediu poder cortar no meio.
+     */
+    fun fetch(cfg: CloudVoiceConfig, text: String, lang: Lang, onOpen: (HttpURLConnection) -> Unit = {}): ByteArray {
         val voice = voiceIdFrom(cfg.voice.ifBlank { cfg.provider.defaultVoice })
         val model = cfg.model.ifBlank { cfg.provider.defaultModel }
         val (url, headers, body) = when (cfg.provider) {
@@ -85,6 +119,8 @@ object CloudTts {
             )
         }
         val c = URL(url).openConnection() as HttpURLConnection
+        onOpen(c)
+        var clean = false
         try {
             c.requestMethod = "POST"
             c.connectTimeout = 15_000
@@ -92,23 +128,27 @@ object CloudTts {
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json")
             c.setRequestProperty("Accept", "audio/mpeg")
-            c.setRequestProperty("User-Agent", "CryogenicLauncher (Android; Hyoka)")
+            c.setRequestProperty("User-Agent", AGENT)
             headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
             c.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = c.responseCode
             if (code !in 200..299) {
+                clean = runCatching { c.errorStream?.use { it.readBytes() } }.isSuccess
+                if (code == 429) throw Busy()
                 throw IOException(when (code) {
                     401, 403 -> Lang.say("chave da voz recusada", "voice key refused", "语音密钥被拒绝")
                     402 -> Lang.say("créditos da voz acabaram", "voice credits ran out", "语音额度用完了")
-                    429 -> Lang.say("limite da voz atingido", "voice limit reached", "语音请求已达上限")
                     else -> Lang.say("a voz na nuvem respondeu HTTP $code", "the cloud voice answered HTTP $code", "云端语音返回 HTTP $code")
                 })
             }
             val bytes = c.inputStream.use { it.readBytes() }
+            clean = true
+            usedAt = System.currentTimeMillis()
             if (bytes.size < 256) throw IOException(Lang.say("a voz na nuvem não mandou áudio", "the cloud voice sent no audio", "云端语音没有返回音频"))
-            return decode(bytes)
+            return bytes
         } finally {
-            c.disconnect()
+            //lida até o fim, a conexão volta para a reserva e serve a próxima frase
+            if (!clean) c.disconnect()
         }
     }
 

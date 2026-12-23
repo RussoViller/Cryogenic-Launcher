@@ -31,7 +31,9 @@ data class StreamOverlay(
     val cropL: Float = 0f,
     val cropT: Float = 0f,
     val cropR: Float = 1f,
-    val cropB: Float = 1f
+    val cropB: Float = 1f,
+    /** só quem assiste a live vê (ver StreamLiveOnly) */
+    val liveOnly: Boolean = false
 ) {
     /** Tamanho do recorte, em pixels da página. */
     val cropWidth: Float get() = (cropR - cropL) * pageW
@@ -44,7 +46,7 @@ data class StreamOverlay(
 
 /** Estado das sobreposições no processo do jogo (lido e salvo nos ajustes). */
 object StreamOverlayStore {
-    const val COUNT = 4
+    const val COUNT = 5
     const val MIN_SIZE = 0.06f
     const val MIN_CROP = 0.04f
 
@@ -53,12 +55,13 @@ object StreamOverlayStore {
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-    /** Posições iniciais: um canto da tela para cada uma. */
+    /** Posições iniciais: um canto da tela para cada uma, e a última no meio de cima. */
     val defaults = listOf(
         StreamOverlay(x = 0.02f, y = 0.04f, w = 0.30f, h = 0.18f),
         StreamOverlay(x = 0.68f, y = 0.04f, w = 0.30f, h = 0.18f),
         StreamOverlay(x = 0.02f, y = 0.66f, w = 0.30f, h = 0.28f),
-        StreamOverlay(x = 0.68f, y = 0.66f, w = 0.30f, h = 0.28f)
+        StreamOverlay(x = 0.68f, y = 0.66f, w = 0.30f, h = 0.28f),
+        StreamOverlay(x = 0.35f, y = 0.04f, w = 0.30f, h = 0.18f)
     )
 
     val slots = mutableStateListOf<StreamOverlay>()
@@ -152,6 +155,16 @@ object StreamOverlayStore {
         slots[index] = sanitize(change(slots[index]))
         if (save) save()
     }
+
+    /** Está ligado e tem um link que dá para abrir. */
+    fun shows(o: StreamOverlay): Boolean = o.enabled && normalizeUrl(o.url) != null
+
+    /** Esvazia o widget (o lugar dele na tela continua guardado). */
+    fun clear(index: Int) = update(index) { StreamOverlay(x = it.x, y = it.y, w = it.w) }
+
+    /** Abre a página de novo (ela travou, ou a pessoa mudou alguma coisa no site). */
+    fun reload(index: Int) { reloads[index] = (reloads[index] ?: 0) + 1 }
+    val reloads = androidx.compose.runtime.mutableStateMapOf<Int, Int>()
 
     fun changeVolume(value: Int) {
         volume = value.coerceIn(0, 100)

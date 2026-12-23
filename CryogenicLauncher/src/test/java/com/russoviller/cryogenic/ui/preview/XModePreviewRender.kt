@@ -44,14 +44,14 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = Application::class, qualifiers = "pt-rBR-w900dp-h400dp-land-xhdpi", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
+@Config(sdk = [34], application = Application::class, qualifiers = "pt-rBR-w947dp-h426dp-land-xhdpi", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
 class XModePreviewRender {
     @get:Rule
     val rule = createComposeRule()
 
     private var editor by mutableStateOf(false)
     private var visible by mutableStateOf(false)
-    private var width by mutableStateOf(900)
+    private var width by mutableStateOf(947)
 
     @Test
     fun menu() {
@@ -87,7 +87,7 @@ class XModePreviewRender {
         AllSettings.cryoInterface2.save(false); settle(); save("xmode_neon.png")
         AllSettings.cryoInterface2.save(true)
         width = 700; settle(); save("xmode_700.png")
-        width = 900; editor = true; settle(); save("xmode_editor.png")
+        width = 947; editor = true; settle(); save("xmode_editor.png")
     }
 
     private fun b(i: Int, l: String, on: Boolean = false, off: Boolean = false) = XModeButton(i, l, enabled = !off, active = on, onClick = {})

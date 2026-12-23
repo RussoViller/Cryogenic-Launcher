@@ -21,8 +21,9 @@ import com.russoviller.cryogenic.assistant.LocalModels
 import com.russoviller.cryogenic.assistant.ProviderKind
 import com.russoviller.cryogenic.assistant.ProviderState
 import com.russoviller.cryogenic.utils.logging.Logger
+import com.russoviller.cryogenic.assistant.ChatLedger
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -30,7 +31,7 @@ import kotlinx.coroutines.withContext
 /**
  * IA no próprio Android com o LiteRT-LM do Google (Gemma 4 / Qwen 3, formato .litertlm).
  * Roda na CPU (não disputa a GPU com o 3D da personagem) numa única thread de fundo.
- * O motor fica carregado enquanto a sala está aberta; cada resposta usa uma conversa nova com o histórico.
+ * O motor fica carregado enquanto a sala está aberta, e a conversa também: cada resposta lê só a mensagem nova.
  */
 class OnDeviceProvider(private val context: Context) : AiProvider {
     override val id = "on_device"
@@ -40,12 +41,20 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
     private val lock = Mutex()
     private var engine: Engine? = null
     @Volatile private var loadedModel: LocalModel? = null
+    /** a conversa que continua aberta entre uma resposta e outra, e o que ela já sabe */
     @Volatile private var conversation: Conversation? = null
+    private val ledger = ChatLedger()
+    @Volatile private var generating = false
     /** o Engine atual já respondeu alguma conversa (ver LocalModel.freshEngine) */
     private var engineUsed = false
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val worker = Dispatchers.IO.limitedParallelism(1)
+    /**
+     * Uma thread só dela, com prioridade um pouco menor que o normal (as threads do motor herdam): enquanto o modelo pensa, a
+     * voz, o 3D e a live passam na frente.
+     */
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread({ runCatching { android.os.Process.setThreadPriority(LLM_PRIORITY) }; r.run() }, "HyokaLLM").apply { isDaemon = true }
+    }.asCoroutineDispatcher()
 
     private val hw by lazy { DeviceHardware.detect(context) }
 
@@ -75,7 +84,8 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
         engineUsed = false
         release()
         Logger.info("OnDeviceAI", "Loading ${model.fileName} (${hw.summary()})")
-        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
+        //4 threads nos núcleos rápidos: com mais que isso ele não anda mais rápido e tira CPU da voz e da live
+        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
         val e = Engine(
             EngineConfig(
                 modelPath = model.file(context).absolutePath,
@@ -88,47 +98,117 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
         return e
     }
 
-    override suspend fun reply(history: List<AiMessage>, onPartial: (String) -> Unit): String = lock.withLock {
+    override suspend fun reply(history: List<AiMessage>, onPartial: (String) -> Unit): String =
+        converse(history.firstOrNull { it.role == AiMessage.Role.SYSTEM }?.text.orEmpty(), history.filter { it.role != AiMessage.Role.SYSTEM }, emptyList(), Lang.now, onPartial)
+
+    private fun load(model: LocalModel): Engine = try { ensureEngine(model) } catch (t: Throwable) {
+        release()
+        throw AssistantException(Lang.say("Não foi possível carregar o modelo local", "Could not load the local model", "无法加载本地模型") + " (${t.message ?: t.javaClass.simpleName}).", t)
+    }
+
+    /** Abre uma conversa que já começa sabendo [system] e [seen]; [ahead] = lê tudo agora, sem esperar a pergunta. */
+    private fun openConversation(model: LocalModel, system: String, seen: List<AiMessage>, ahead: Boolean): Conversation {
+        dropConversation()
+        val llm = load(model)
+        val conv = llm.createConversation(
+            ConversationConfig(
+                systemInstruction = Contents.of(system),
+                initialMessages = ChatLedger.merged(seen).map { if (it.role == AiMessage.Role.USER) Message.user(it.text) else Message.model(it.text) },
+                samplerConfig = SamplerConfig(40, 0.95, 0.8, 0),
+                prefillPrefaceOnInit = ahead,
+                thinkingConfig = ThinkingConfig(false)
+            )
+        )
+        conversation = conv; engineUsed = true
+        ledger.open(system, seen)
+        return conv
+    }
+
+    private fun dropConversation() {
+        val c = conversation; conversation = null; ledger.reset()
+        runCatching { c?.close() }
+    }
+
+    /** O chat foi limpo: a próxima resposta começa do zero. */
+    suspend fun newChat() { lock.withLock { withContext(worker) { dropConversation() } } }
+
+    /** Conversa comprida demais para o que o modelo guarda de uma vez. */
+    private fun full(c: Conversation) = runCatching { c.getTokenCount() }.getOrDefault(0) > MAX_TOKENS
+
+    /**
+     * Deixa o modelo carregado e com as instruções já lidas, enquanto a pessoa ainda está escrevendo: a resposta começa logo
+     * depois que ela manda. [turns] = a conversa até agora (se a aberta não servir mais, a nova já nasce sabendo).
+     */
+    suspend fun warm(system: String, turns: List<AiMessage>) {
+        if (!lock.tryLock()) return
+        try {
+            withContext(worker) {
+                val model = modelToUse() ?: return@withContext
+                val c = conversation
+                val probe = turns + AiMessage(AiMessage.Role.USER, "?")
+                if (c != null && loadedModel == model && !full(c) && ledger.missing(system, probe) != null) return@withContext
+                val at = System.currentTimeMillis()
+                runCatching { openConversation(model, system, ChatLedger.split(turns.takeLast(KEEP)).first, true) }
+                    .onSuccess { Logger.info("OnDeviceAI", "Ready ahead of the question in ${System.currentTimeMillis() - at} ms") }
+                    .onFailure { Logger.warning("OnDeviceAI", "Warm up failed", it); dropConversation() }
+            }
+        } finally { lock.unlock() }
+    }
+
+    /**
+     * Responde à última mensagem de [turns] na mesma conversa de antes, lendo só o que é novo. [facts] = o que ela precisa saber
+     * para esta resposta (guia, wiki, memória); o que já foi contado nesta conversa não é repetido.
+     */
+    suspend fun converse(system: String, turns: List<AiMessage>, facts: List<String>, lang: Lang, onPartial: (String) -> Unit): String = lock.withLock {
         withContext(worker) {
             val model = modelToUse() ?: throw AssistantException(Lang.say("Nenhum modelo local baixado ainda.", "No local model downloaded yet.", "还没有下载本地模型。"))
-            val llm = try { ensureEngine(model) } catch (t: Throwable) {
-                release()
-                throw AssistantException(Lang.say("Não foi possível carregar o modelo local", "Could not load the local model", "无法加载本地模型") + " (${t.message ?: t.javaClass.simpleName}).", t)
-            }
-            val system = history.firstOrNull { it.role == AiMessage.Role.SYSTEM }?.text.orEmpty()
-            val turns = history.filter { it.role != AiMessage.Role.SYSTEM }.takeLast(12)
-            val last = turns.lastOrNull { it.role == AiMessage.Role.USER } ?: throw AssistantException(Lang.say("Mensagem vazia.", "Empty message.", "消息是空的。"))
-            val before = turns.dropLast(if (turns.lastOrNull() === last) 1 else 0).map {
-                if (it.role == AiMessage.Role.USER) Message.user(it.text) else Message.model(it.text)
-            }
-            val conv = llm.createConversation(
-                ConversationConfig(
-                    systemInstruction = Contents.of(system),
-                    initialMessages = before,
-                    samplerConfig = SamplerConfig(40, 0.95, 0.8, 0),
-                    thinkingConfig = ThinkingConfig(false)
-                )
-            )
-            conversation = conv
-            engineUsed = true
-            try {
-                val sb = StringBuilder()
-                conv.sendMessageAsync(last.text).collect { msg ->
-                    val chunk = msg.contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
-                    if (chunk.isEmpty()) return@collect
-                    //alguns modelos mandam o texto inteiro a cada pedaço, outros só o pedaço novo
-                    if (sb.isNotEmpty() && chunk.startsWith(sb)) { sb.setLength(0); sb.append(chunk) } else sb.append(chunk)
-                    onPartial(clean(sb.toString()))
+            val upTo = turns.indexOfLast { it.role == AiMessage.Role.USER }
+            if (upTo < 0) throw AssistantException(Lang.say("Mensagem vazia.", "Empty message.", "消息是空的。"))
+            val talk = turns.take(upTo + 1)
+            var retried = false
+            while (true) {
+                var conv = conversation?.takeIf { loadedModel == model && !full(it) }
+                var news = if (conv == null) null else ledger.missing(system, talk)
+                if (conv == null || news == null) {
+                    val (seen, open) = ChatLedger.split(talk.takeLast(KEEP + 1))
+                    conv = openConversation(model, system, seen, false)
+                    news = open
                 }
-                clean(sb.toString())
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (t: Throwable) {
-                throw AssistantException(Lang.say("A IA local falhou", "The local AI failed", "本地 AI 出错了") + ": ${t.message ?: t.javaClass.simpleName}", t)
-            } finally {
-                conversation = null
-                runCatching { conv.close() }
+                //cópia de antes da pergunta: se a pessoa parar a resposta no meio, é dela que a conversa continua
+                val spare = if (model.freshEngine) null else runCatching { conv.clone() }.getOrNull()
+                val sb = StringBuilder()
+                var finished = false
+                generating = true
+                try {
+                    conv.sendMessageAsync(ledger.compose(news, facts, lang)).collect { msg ->
+                        val chunk = msg.contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
+                        if (chunk.isEmpty()) return@collect
+                        //alguns modelos mandam o texto inteiro a cada pedaço, outros só o pedaço novo
+                        if (sb.isNotEmpty() && chunk.startsWith(sb)) { sb.setLength(0); sb.append(chunk) } else sb.append(chunk)
+                        onPartial(clean(sb.toString()))
+                    }
+                    finished = true
+                    val answer = clean(sb.toString())
+                    ledger.learned(news, facts, answer)
+                    return@withContext answer
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    //a conversa aberta pode ter estragado (cheia, cortada...): tenta uma vez com uma nova, se ela ainda não falou nada
+                    if (sb.isNotEmpty() || retried) throw AssistantException(Lang.say("A IA local falhou", "The local AI failed", "本地 AI 出错了") + ": ${t.message ?: t.javaClass.simpleName}", t)
+                    Logger.warning("OnDeviceAI", "Conversation failed, opening another", t)
+                } finally {
+                    generating = false
+                    if (finished) runCatching { spare?.close() }
+                    else {
+                        runCatching { conv.close() }
+                        if (spare != null) conversation = spare else { conversation = null; ledger.reset() }
+                    }
+                }
+                retried = true
+                dropConversation()
             }
+            @Suppress("UNREACHABLE_CODE") ""
         }
     }
 
@@ -138,9 +218,10 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
         .replace("<end_of_turn>", "").replace("<|im_end|>", "").replace("<|endoftext|>", "")
         .trim()
 
-    override fun cancel() { runCatching { conversation?.cancelProcess() } }
+    override fun cancel() { if (generating) runCatching { conversation?.cancelProcess() } }
 
     override fun release() {
+        dropConversation()
         runCatching { engine?.close() }
         engine = null; loadedModel = null
     }
@@ -149,5 +230,13 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
     suspend fun releaseSafely() {
         cancel()
         lock.withLock { withContext(worker) { release() } }
+    }
+
+    private companion object {
+        /** um pouco abaixo do normal, sem cair no grupo de segundo plano (que só usa os núcleos lentos) */
+        const val LLM_PRIORITY = 4
+        /** os modelos guardam 4096 tokens: passou disto, a próxima conversa recomeça só com as últimas mensagens */
+        const val MAX_TOKENS = 3000
+        const val KEEP = 8
     }
 }

@@ -1242,6 +1242,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
             com.russoviller.cryogenic.streamer.StreamOverlayLayer(modifier = Modifier.fillMaxSize())
             //PNGs e textos na tela (também por baixo dos controles)
             com.russoviller.cryogenic.streamer.StreamExtrasLayer(modifier = Modifier.fillMaxSize())
+            //o que a pessoa pôs para aparecer só na live (não sai na tela dela)
+            com.russoviller.cryogenic.streamer.StreamLiveOnlyLayer(modifier = Modifier.fillMaxSize())
             //Painel da Live: chat da live do TikTok por cima do jogo
             com.russoviller.cryogenic.live.LiveChatOverlay(modifier = Modifier.fillMaxSize())
 

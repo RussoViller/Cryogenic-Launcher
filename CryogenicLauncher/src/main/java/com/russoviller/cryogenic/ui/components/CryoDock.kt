@@ -88,7 +88,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Altura da barra do jogo (já com a crista do núcleo, que sobe um pouco acima do resto). */
-internal val DockHeight = 132.dp
+internal val DockHeight = 141.dp
+/** Quanto a barra cresce numa tela de [width] x [height]: enche a largura, sem passar de 44% da altura. */
+internal fun dockZoom(width: Dp, height: Dp): Float =
+    (width * 0.975f / 740.dp).coerceIn(1.12f, 1.7f).coerceAtMost((height * 0.44f / DockHeight).coerceAtLeast(1f))
 /** quanto a crista sobe acima da barra */
 private val CrestRise = 20.dp
 private val CrestWidth = 156.dp
@@ -96,7 +99,7 @@ private val DockCorner = 24.dp
 private val DockPadding = 9.dp
 private val HubWidth = 176.dp
 private val RailHeight = 13.dp
-private val KeyHeight = 36.dp
+private val KeyHeight = 40.dp
 private val KeyGap = 5.dp
 private val KeyCorner = 11.dp
 /** quanto a tecla fica mais alta que a base dela (e desce ao apertar) */
@@ -462,7 +465,7 @@ private fun DockCore(
                 percent = now?.percent, modifier = Modifier.weight(1f)
             )
         }
-        Row(modifier = Modifier.fillMaxWidth().height(29.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().height(32.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (centerButton != null) CoreKey(centerButton.iconRes, centerButton.label, if (centerButton.active) KeyTone.ON else KeyTone.PLAIN, onOpenCenter)
             CoreKey(R.drawable.ic_close, exitLabel, KeyTone.EXIT, onExit)
         }
@@ -531,12 +534,12 @@ private fun CoreMeter(label: String, text: String, percent: Int?, modifier: Modi
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, lineHeight = 10.sp, letterSpacing = 0.6.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 10.5.sp, letterSpacing = 0.6.sp),
             fontWeight = FontWeight.Black, color = CryoGlassColors.Aurora, maxLines = 1, softWrap = false
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp, lineHeight = 16.sp),
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.5.sp, lineHeight = 17.sp),
             fontWeight = FontWeight.Black, color = lerp(Color.White, Hot, hot), maxLines = 1, softWrap = false
         )
     }
@@ -550,7 +553,7 @@ internal fun CoreRing(cpu: Int?, gpu: Int?, content: @Composable () -> Unit) {
     val turn = rememberInfiniteTransition(label = "core").animateFloat(0f, 360f, infiniteRepeatable(tween(14_000, easing = LinearEasing)), label = "turn")
     val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora
     val liquid = CryoLiquid.on
-    Box(modifier = Modifier.size(66.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.size(70.dp), contentAlignment = Alignment.Center) {
         Spacer(Modifier.fillMaxSize().drawWithCache {
             val r = size.minDimension / 2f; val c = Offset(size.width / 2f, size.height / 2f)
             val tick = 4.dp.toPx(); val out = r - tick / 2f
@@ -594,7 +597,7 @@ internal fun CoreRing(cpu: Int?, gpu: Int?, content: @Composable () -> Unit) {
 @Composable
 private fun RowScope.CoreKey(iconRes: Int, label: String, tone: KeyTone, onClick: () -> Unit) {
     KeyCap(modifier = Modifier.weight(1f).fillMaxHeight(), tone = tone, onClick = onClick) { ink ->
-        Icon(painterResource(iconRes), null, Modifier.size(14.dp), tint = ink)
+        Icon(painterResource(iconRes), null, Modifier.size(15.dp), tint = ink)
         Spacer(Modifier.width(4.dp))
         Text(
             modifier = Modifier.weight(1f, fill = false),
@@ -604,7 +607,7 @@ private fun RowScope.CoreKey(iconRes: Int, label: String, tone: KeyTone, onClick
             color = ink,
             maxLines = 1,
             softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 6.5.sp, maxFontSize = 10.5.sp, stepSize = 0.25.sp)
+            autoSize = TextAutoSize.StepBased(minFontSize = 6.5.sp, maxFontSize = 11.5.sp, stepSize = 0.25.sp)
         )
     }
 }
@@ -672,7 +675,7 @@ private fun KeyCap(
             .clip(RoundedCornerShape(KeyCorner))
             .clickable(interactionSource = touch, indication = null, enabled = enabled, onClick = onClick)
             .graphicsLayer { translationY = KeyTravel.toPx() * 0.8f * down.value }
-            .padding(start = 7.dp, end = 6.dp, bottom = KeyTravel),
+            .padding(start = 6.dp, end = 5.dp, bottom = KeyTravel),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
@@ -689,11 +692,11 @@ private fun KeyCap(
 @Composable
 private fun DockKey(button: XModeButton, width: Dp, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val tone = when { button.active -> KeyTone.ON; button.danger -> KeyTone.WARN; else -> KeyTone.PLAIN }
-    val room = width - KeyIcon - 5.dp - 13.dp
+    val room = width - KeyIcon - 4.dp - 11.dp
     val size = rememberLabelSize(button.label, room)
     KeyCap(modifier = modifier.width(width).height(KeyHeight), tone = tone, enabled = button.enabled, onClick = onClick) { ink ->
         Icon(painterResource(button.iconRes), null, Modifier.size(KeyIcon), tint = if (tone == KeyTone.PLAIN) lerp(ink, CryoGlassColors.Ice, 0.45f).copy(alpha = ink.alpha) else ink)
-        Spacer(Modifier.width(5.dp))
+        Spacer(Modifier.width(4.dp))
         Text(
             modifier = Modifier.weight(1f),
             text = button.label,
@@ -705,7 +708,7 @@ private fun DockKey(button: XModeButton, width: Dp, onClick: () -> Unit, modifie
         )
     }
 }
-private val KeyIcon = 18.dp
+private val KeyIcon = 20.dp
 
 /** O maior tamanho em que nenhuma palavra do nome é cortada no meio e ele cabe em duas linhas. */
 @Composable
@@ -715,7 +718,7 @@ private fun rememberLabelSize(label: String, room: Dp): TextUnit {
     val style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp, fontWeight = FontWeight.Bold)
     return remember(label, room, density, style) {
         val px = with(density) { room.toPx() }
-        var size = 10.5f
+        var size = 11.5f
         while (size > 7f) {
             val st = style.copy(fontSize = size.sp)
             val whole = label.split(' ').all { measurer.measure(it, st, softWrap = false, maxLines = 1).size.width <= px }

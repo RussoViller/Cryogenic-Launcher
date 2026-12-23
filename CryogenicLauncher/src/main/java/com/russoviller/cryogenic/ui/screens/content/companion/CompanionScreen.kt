@@ -258,11 +258,15 @@ object CompanionRoomFade {
     internal var runner: ((entering: Boolean, action: () -> Unit) -> Unit)? = null
     /** ela já apareceu desenhada na tela (entrando) */
     @Volatile var roomDrawn = false
+    /** quando o preto da entrada terminou de sumir, em ms do relógio do aparelho (0 = ainda não) */
+    @Volatile var clearedAt = 0L
+    /** segundos desde que a sala ficou toda à vista (-1 = ainda no preto) */
+    fun clearFor(): Float = clearedAt.let { if (it == 0L) -1f else (android.os.SystemClock.uptimeMillis() - it) / 1000f }
     /** a sala ainda existe na tela (saindo: a troca de tela do launcher demora um pouco para tirá-la) */
     @Volatile var roomAlive = false
     /** saindo, já no preto: a sala some na hora, antes da troca de tela */
     val hideRoom = mutableStateOf(false)
-    fun run(entering: Boolean, action: () -> Unit) { runner?.invoke(entering, action) ?: action() }
+    fun run(entering: Boolean, action: () -> Unit) { runner?.invoke(entering, action) ?: run { if (entering) clearedAt = android.os.SystemClock.uptimeMillis(); action() } }
 }
 
 /** Símbolo de raiva de anime (quatro "veias" curvas em cruz), centrado em [c], raio [r] px. */
@@ -284,6 +288,26 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAngerMark(c: an
     }
 }
 
+/** A tela está sendo gravada ou transmitida por outro app (o Android só conta isso a partir do 15). */
+@Composable
+private fun screenRecorded(): Boolean {
+    var on by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    DisposableEffect(context) {
+        var undo: (() -> Unit)? = null
+        if (android.os.Build.VERSION.SDK_INT >= 35) runCatching {
+            var c: android.content.Context? = context
+            while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+            val wm = (c as android.app.Activity).windowManager
+            val heard = java.util.function.Consumer<Int> { on = it == android.view.WindowManager.SCREEN_RECORDING_STATE_VISIBLE }
+            on = wm.addScreenRecordingCallback(c.mainExecutor, heard) == android.view.WindowManager.SCREEN_RECORDING_STATE_VISIBLE
+            undo = { wm.removeScreenRecordingCallback(heard) }
+        }.onFailure { Logger.warning("CompanionScreen", "Screen recording state unavailable", it) }
+        onDispose { runCatching { undo?.invoke() } }
+    }
+    return on
+}
+
 /** Palco 3D. Arrastar para os lados gira a Hyoka. */
 @Composable
 private fun Stage(modifier: Modifier, onBack: () -> Unit) {
@@ -293,9 +317,12 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
     DisposableEffect(Unit) {
         onDispose { renderer?.destroy(); renderer = null }
     }
-    //na sala dela a tela fica na maior taxa de atualização do aparelho (mesma resolução); na saída volta ao que era
+    //na sala dela a tela fica na maior taxa de atualização do aparelho (mesma resolução); na saída volta ao que era.
+    //Durante uma live vai até 60: o vídeo não passa disso, e sobra celular para a voz, a IA e a própria transmissão
     val view = androidx.compose.ui.platform.LocalView.current
-    DisposableEffect(view) {
+    val live = com.russoviller.cryogenic.live.LiveClient.active || screenRecorded()
+    LaunchedEffect(renderer, live) { renderer?.maxFps = if (live) 60 else 0 }
+    DisposableEffect(view, live) {
         var c: android.content.Context? = view.context
         while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
         val window = (c as? android.app.Activity)?.window
@@ -303,7 +330,8 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
         runCatching {
             @Suppress("DEPRECATION") val display = view.display ?: window?.windowManager?.defaultDisplay
             val now = display?.mode
-            val best = display?.supportedModes?.filter { it.physicalWidth == now?.physicalWidth && it.physicalHeight == now.physicalHeight }?.maxByOrNull { it.refreshRate }
+            val modes = display?.supportedModes?.filter { it.physicalWidth == now?.physicalWidth && it.physicalHeight == now.physicalHeight }.orEmpty()
+            val best = modes.filter { !live || it.refreshRate < 61f }.ifEmpty { modes }.maxByOrNull { it.refreshRate }
             if (window != null && best != null) window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId; preferredRefreshRate = best.refreshRate }
         }
         onDispose {
@@ -313,17 +341,20 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
         }
     }
     LaunchedEffect(renderer, AssistantBrain.speaking) { renderer?.talking = AssistantBrain.speaking }
-    //parada esperando: de vez em quando ela olha em volta e solta uma frase (14 a 26 s sem ninguém mexer)
+    //parada esperando: de vez em quando ela olha em volta e solta uma frase (35 a 60 s de silêncio, contados do fim da
+    //última fala dela ou da última vez que a pessoa mexeu)
     LaunchedEffect(renderer) {
-        var gap = 14_000L + kotlin.random.Random.nextLong(12_000L)
+        fun pause() = 35_000L + kotlin.random.Random.nextLong(25_000L)
+        var gap = pause(); var lastSpeech = 0L
         while (true) {
             kotlinx.coroutines.delay(1000)
-            val last = AssistantBrain.lastActivity
+            if (AssistantBrain.speaking) lastSpeech = System.currentTimeMillis()
+            val last = AssistantBrain.lastActivity.let { if (it == 0L) 0L else maxOf(it, lastSpeech) }
             if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip || AssistantBrain.installOrder != null) continue
             if (System.currentTimeMillis() - last < gap) continue
             AssistantBrain.idleRemark()
             AssistantBrain.lastActivity = System.currentTimeMillis()
-            gap = 14_000L + kotlin.random.Random.nextLong(12_000L)
+            gap = pause()
         }
     }
     //app em segundo plano: o 3D para de desenhar
@@ -365,6 +396,9 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                         try {
                             renderer = CompanionRenderer(ctx).also { r ->
                                 r.onGreeting = { AssistantBrain.greet() }
+                                r.introReady = { AssistantBrain.introReady() to AssistantBrain.greetingReady() }
+                                r.onStartled = { AssistantBrain.startled() }
+                                r.onSeen = { AssistantBrain.seen() }
                                 r.onHeadTouch = { AssistantBrain.headTouched() }
                                 r.onCount = { AssistantBrain.counted() }
                                 r.countBeats = { AssistantBrain.countBeats() }
@@ -551,7 +585,7 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
                 }
                 BasicTextField(
                     value = input,
-                    onValueChange = { input = it; AssistantBrain.touch() },
+                    onValueChange = { input = it; AssistantBrain.typing(it) },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
                     cursorBrush = SolidColor(CryoGlassColors.Ice),

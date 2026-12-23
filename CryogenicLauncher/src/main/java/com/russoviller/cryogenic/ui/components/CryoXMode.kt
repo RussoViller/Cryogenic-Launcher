@@ -1,5 +1,7 @@
 package com.russoviller.cryogenic.ui.components
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import android.content.Intent
 import android.content.IntentFilter
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.core.animateFloatAsState
@@ -61,6 +64,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.russoviller.cryogenic.R
@@ -341,31 +345,35 @@ fun XModeMenu(
             ) {
                 XModeBarLayout(orderedItems, modStyle, modLabel, onTopAction, openItem)
             }
-        } else if (dockShown || dockOpen) Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .widthIn(max = 770.dp)
-                .fillMaxWidth(0.94f)
-                .padding(bottom = 8.dp)
+        } else if (dockShown || dockOpen) BoxWithConstraints(
+            modifier = Modifier.fillMaxSize().padding(bottom = 6.dp),
+            contentAlignment = Alignment.BottomCenter
         ) {
-            XModeDock(
-                intro = { intro.value },
-                topLabel = topLabel,
-                onTopAction = onTopAction,
-                leftButtons = leftButtons,
-                rightButtons = rightButtons,
-                rightPageButtons = rightPageButtons,
-                centerButton = centerButton,
-                modeLabel = modLabel,
-                onOpen = { button, fromLeft ->
-                    if (button.panel != null) {
-                        expandedFromLeft = fromLeft
-                        expanded = button
-                    } else {
-                        button.onClick?.invoke()
-                    }
+            //a barra inteira cresce junto (teclas, letras e ícones), até quase a largura da tela
+            val zoom = dockZoom(maxWidth, maxHeight); val room = maxWidth * 0.975f / zoom
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density * zoom, density.fontScale)) {
+                Box(Modifier.widthIn(max = 800.dp).width(room)) {
+                    XModeDock(
+                        intro = { intro.value },
+                        topLabel = topLabel,
+                        onTopAction = onTopAction,
+                        leftButtons = leftButtons,
+                        rightButtons = rightButtons,
+                        rightPageButtons = rightPageButtons,
+                        centerButton = centerButton,
+                        modeLabel = modLabel,
+                        onOpen = { button, fromLeft ->
+                            if (button.panel != null) {
+                                expandedFromLeft = fromLeft
+                                expanded = button
+                            } else {
+                                button.onClick?.invoke()
+                            }
+                        }
+                    )
                 }
-            )
+            }
         }
 
         //Painéis dos botões das asas: abrem saindo do lado do botão e, ao fechar/voltar, recolhem
@@ -421,17 +429,19 @@ fun XModeMenu(
 }
 
 @Composable
-private fun XModePanel(button: XModeButton, peeking: Boolean, onClose: () -> Unit) {
+internal fun XModePanel(button: XModeButton, peeking: Boolean, onClose: () -> Unit) {
     val liquid = CryoLiquid.on
     val modRadius = com.russoviller.cryogenic.cmod.CmodMenuOverride.style?.style?.cornerRadiusDp?.takeIf { it >= 0f }
     val shape = if (modRadius != null) RoundedCornerShape(modRadius.coerceIn(4f, 40f).dp)
         else if (liquid) RoundedCornerShape(28.dp) else cryoChamferShape(20.dp)
     val surface by animateFloatAsState(if (peeking) 0f else 1f, tween(160), label = "surface")
     val content by animateFloatAsState(if (peeking) 0.42f else 1f, tween(160), label = "content")
+    val nav = remember { PanelNav() }
+    val large by animateFloatAsState(if (button.wide || nav.entries.any { it.wide() }) 1f else 0f, tween(220), label = "large")
     Column(
         modifier = Modifier
-            .fillMaxWidth(if (button.wide) 0.96f else 0.62f)
-            .fillMaxHeight(if (button.wide) 0.94f else 0.86f)
+            .fillMaxWidth(0.62f + 0.34f * large)
+            .fillMaxHeight(0.86f + 0.08f * large)
             .then(if (surface > 0.5f && !liquid) Modifier.cryoGlow(20.dp, selected = true, strength = 0.8f) else Modifier)
             .clip(shape)
             .background(
@@ -465,7 +475,10 @@ private fun XModePanel(button: XModeButton, peeking: Boolean, onClose: () -> Uni
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
+            //dentro de uma tela do painel: o lugar do ícone vira o botão de voltar
+            val inner = nav.entries.lastOrNull()
+            if (inner != null) CryoBackButton(enabled = inner.enabled(), onClick = inner.onBack)
+            else Box(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
@@ -481,17 +494,20 @@ private fun XModePanel(button: XModeButton, peeking: Boolean, onClose: () -> Uni
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (liquid) "LIQUID // MODULE" else "CRYO // MODULE",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 2.sp, fontSize = 9.sp),
-                    color = CryoGlassColors.Ice
+                    text = if (inner != null) button.label else if (liquid) "LIQUID // MODULE" else "CRYO // MODULE",
+                    style = if (inner != null) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 2.sp, fontSize = 9.sp),
+                    color = CryoGlassColors.Ice,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
                 Text(
-                    text = button.label,
+                    text = inner?.title?.invoke() ?: button.label,
                     style = MaterialTheme.typography.titleMedium.copy(
                         brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice))
                     ),
                     fontWeight = FontWeight.Black,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
             Box(
@@ -522,7 +538,7 @@ private fun XModePanel(button: XModeButton, peeking: Boolean, onClose: () -> Uni
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            CompositionLocalProvider(LocalContentColor provides CryoGlassColors.Frost) {
+            CompositionLocalProvider(LocalContentColor provides CryoGlassColors.Frost, LocalPanelNav provides nav) {
                 button.panel?.invoke()
             }
         }

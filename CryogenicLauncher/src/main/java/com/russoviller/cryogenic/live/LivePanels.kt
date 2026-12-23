@@ -104,11 +104,11 @@ fun LivePanel(
     var page by remember { mutableIntStateOf(0) }
     when (page) {
         1 -> Column(modifier) {
-            LiveBackHeader(stringResource(R.string.cryo_live_tiktok_testing)) { page = 0 }
+            com.russoviller.cryogenic.ui.components.PanelBack(stringResource(R.string.cryo_live_tiktok)) { page = 0 }
             TikTokLivePanel(Modifier.fillMaxWidth().weight(1f), color, contentColor)
         }
         2 -> Column(modifier) {
-            LiveBackHeader(stringResource(R.string.cryo_stream_mode)) { page = 0 }
+            com.russoviller.cryogenic.ui.components.PanelBack(stringResource(R.string.cryo_stream_mode), wide = true) { page = 0 }
             com.russoviller.cryogenic.streamer.StreamerPanel(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 onAdjustPositions = onAdjustPositions,
@@ -189,22 +189,6 @@ private fun LiveIconBox(icon: String, accent: Color, size: Int = 36) {
     ) {
         Text(icon, fontSize = (size * 0.45f).sp)
     }
-}
-
-@Composable
-private fun LiveBackHeader(title: String, onBack: () -> Unit) {
-    Text(
-        modifier = Modifier
-            .padding(start = 8.dp, top = 6.dp, end = 8.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onBack)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        text = "‹  $title",
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Black,
-        color = CryoGlassColors.Ice,
-        maxLines = 2
-    )
 }
 
 // ======================================================================== estado compartilhado

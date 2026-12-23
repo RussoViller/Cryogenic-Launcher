@@ -40,7 +40,9 @@ data class StreamImage(
     val cropL: Float = 0f,
     val cropT: Float = 0f,
     val cropR: Float = 1f,
-    val cropB: Float = 1f
+    val cropB: Float = 1f,
+    /** só quem assiste a live vê */
+    val liveOnly: Boolean = false
 ) {
     val hasImage: Boolean get() = file.isNotEmpty() && imgW > 0 && imgH > 0
     val cropWidth: Float get() = (cropR - cropL) * imgW
@@ -66,7 +68,9 @@ data class StreamText(
     val bg: Boolean = true,
     val bgColor: Int = 0xFF0A1A2E.toInt(),
     val bgOpacity: Int = 60,
-    val bgRound: Int = 10
+    val bgRound: Int = 10,
+    /** só quem assiste a live vê */
+    val liveOnly: Boolean = false
 )
 
 enum class StreamEditMode { IMAGES, TEXTS }
@@ -170,6 +174,12 @@ object StreamExtrasStore {
 
     fun saveImages() = AllSettings.cryoStreamImages.save(json.encodeToString(images.toList()))
     fun saveTexts() = AllSettings.cryoStreamTexts.save(json.encodeToString(texts.toList()))
+
+    fun shows(o: StreamImage): Boolean = o.enabled && o.hasImage
+    fun shows(o: StreamText): Boolean = o.enabled && o.text.isNotBlank()
+
+    /** Apaga o texto e o estilo dele (o lugar na tela continua). */
+    fun removeText(index: Int) = updateText(index) { StreamText(x = it.x, y = it.y) }
 
     fun removeImage(index: Int) {
         ensureLoaded()

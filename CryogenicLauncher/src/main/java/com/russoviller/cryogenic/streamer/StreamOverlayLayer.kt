@@ -309,8 +309,14 @@ private fun OverlayView(
 @Composable
 fun StreamOverlayLayer(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { StreamOverlayStore.ensureLoaded() }
+    OverlayItems(modifier) { !it.liveOnly || StreamLiveOnly.onScreenToo }
+}
+
+/** Os widgets ligados que passam em [pick]. */
+@Composable
+internal fun OverlayItems(modifier: Modifier = Modifier, pick: (StreamOverlay) -> Boolean) {
     val slots = StreamOverlayStore.slots
-    if (slots.none { it.enabled && StreamOverlayStore.normalizeUrl(it.url) != null }) return
+    if (slots.none { StreamOverlayStore.shows(it) && pick(it) }) return
     //o processo das páginas caiu várias vezes: widgets pausados para proteger o jogo
     if (StreamOverlayStore.rendererPaused) return
     prepareWebViewProcess()
@@ -322,11 +328,11 @@ fun StreamOverlayLayer(modifier: Modifier = Modifier) {
         val sh = constraints.maxHeight.toFloat()
         slots.forEachIndexed { index, raw ->
             val url = StreamOverlayStore.normalizeUrl(raw.url)
-            if (raw.enabled && url != null) {
+            if (raw.enabled && url != null && pick(raw)) {
                 val slot = StreamOverlayStore.fitToScreen(raw, sw, sh)
                 val wPx = slot.w * sw
                 val hPx = slot.h * sh
-                key(index) {
+                key(index, StreamOverlayStore.reloads[index] ?: 0) {
                     OverlayView(
                         modifier = Modifier
                             .offset { IntOffset((slot.x * sw).roundToInt(), (slot.y * sh).roundToInt()) }
@@ -349,7 +355,7 @@ fun StreamOverlayLayer(modifier: Modifier = Modifier) {
 
 /**
  * Ajuste: molduras arrastáveis por cima de tudo (inclusive do HUD).
- * Arrastar move; o canto de baixo à direita muda o tamanho (sem distorcer); ✂ abre o recorte.
+ * Arrastar move; o canto de baixo à direita muda o tamanho (sem distorcer); a tesoura abre o recorte.
  */
 @Composable
 fun StreamOverlayEditor(modifier: Modifier = Modifier) {
@@ -360,155 +366,45 @@ fun StreamOverlayEditor(modifier: Modifier = Modifier) {
         OverlayCropEditor(modifier = modifier, index = cropping)
         return
     }
-    val ice = CryoGlassColors.Ice
-    BoxWithConstraints(
-        modifier = modifier
-            .background(Color.Black.copy(alpha = 0.30f))
-            .clickable(indication = null, interactionSource = null) {}
-    ) {
+    StreamEditSurface(
+        modifier = modifier,
+        hint = stringResource(R.string.cryo_stream_edit_hint),
+        secondary = stringResource(R.string.cryo_stream_reset),
+        onSecondary = { StreamOverlayStore.resetPositions() },
+        onDone = {
+            StreamOverlayStore.save()
+            StreamOverlayStore.editing = false
+        }
+    ) { sw, sh ->
         val density = LocalDensity.current
-        val sw = constraints.maxWidth.toFloat()
-        val sh = constraints.maxHeight.toFloat()
         StreamOverlayStore.slots.forEachIndexed { index, raw ->
-            if (!raw.enabled) return@forEachIndexed
+            if (!StreamOverlayStore.shows(raw)) return@forEachIndexed
             val slot = StreamOverlayStore.fitToScreen(raw, sw, sh)
-            Box(
+            StreamEditFrame(
                 modifier = Modifier
                     .offset { IntOffset((slot.x * sw).roundToInt(), (slot.y * sh).roundToInt()) }
-                    .size(with(density) { (slot.w * sw).toDp() }, with(density) { (slot.h * sh).toDp() })
-                    .border(2.dp, ice, RoundedCornerShape(6.dp))
-                    .pointerInput(index, sw, sh) {
-                        detectDragGestures(onDragEnd = { StreamOverlayStore.save() }) { change, drag ->
-                            change.consume()
-                            StreamOverlayStore.update(index, save = false) {
-                                StreamOverlayStore.fitToScreen(it.copy(x = it.x + drag.x / sw, y = it.y + drag.y / sh), sw, sh)
-                            }
-                        }
+                    .size(with(density) { (slot.w * sw).toDp() }, with(density) { (slot.h * sh).toDp() }),
+                key = index to (sw to sh),
+                number = index + 1,
+                liveOnly = raw.liveOnly,
+                onCrop = { StreamOverlayStore.cropping = index },
+                onMove = { drag ->
+                    StreamOverlayStore.update(index, save = false) {
+                        StreamOverlayStore.fitToScreen(it.copy(x = it.x + drag.x / sw, y = it.y + drag.y / sh), sw, sh)
                     }
-            ) {
-                // número e recortar (canto de cima)
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(CryoGlassColors.Deep.copy(alpha = 0.85f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                        text = "${index + 1}",
-                        color = ice,
-                        fontWeight = FontWeight.Black,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Text(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(ice)
-                            .clickable { StreamOverlayStore.cropping = index }
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                        text = "✂ " + stringResource(R.string.cryo_stream_crop),
-                        color = CryoGlassColors.Deep,
-                        fontWeight = FontWeight.Black,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-                // alça de tamanho (mantém a proporção do recorte)
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(topStart = 10.dp))
-                        .background(ice)
-                        .pointerInput(index, sw, sh) {
-                            detectDragGestures(onDragEnd = { StreamOverlayStore.save() }) { change, drag ->
-                                change.consume()
-                                StreamOverlayStore.update(index, save = false) {
-                                    // o maior movimento (horizontal ou vertical) decide quanto cresce/encolhe
-                                    val byX = drag.x / sw
-                                    val byY = drag.y / sw * (it.cropWidth / it.cropHeight)
-                                    val grow = if (abs(byX) >= abs(byY)) byX else byY
-                                    StreamOverlayStore.fitToScreen(
-                                        it.copy(w = (it.w + grow).coerceIn(StreamOverlayStore.MIN_SIZE, 1f - it.x)),
-                                        sw, sh
-                                    )
-                                }
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = "⤡", color = CryoGlassColors.Deep, fontWeight = FontWeight.Black)
-                }
-            }
-        }
-
-        EditorBar(
-            modifier = Modifier.align(Alignment.TopCenter),
-            hint = stringResource(R.string.cryo_stream_edit_hint),
-            secondary = stringResource(R.string.cryo_stream_reset),
-            onSecondary = { StreamOverlayStore.resetPositions() },
-            onDone = {
-                StreamOverlayStore.save()
-                StreamOverlayStore.editing = false
-            }
-        )
-    }
-}
-
-@Composable
-private fun EditorBar(
-    modifier: Modifier,
-    hint: String,
-    secondary: String?,
-    onSecondary: () -> Unit,
-    onDone: () -> Unit
-) {
-    val ice = CryoGlassColors.Ice
-    Row(
-        modifier = modifier
-            .padding(top = 8.dp, start = 8.dp, end = 8.dp)
-            .clip(RoundedCornerShape(50))
-            .background(CryoGlassColors.Deep.copy(alpha = 0.94f))
-            .border(1.dp, ice.copy(alpha = 0.6f), RoundedCornerShape(50))
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = hint,
-            color = Color.White,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1
-        )
-        if (secondary != null) {
-            Text(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .border(1.dp, ice.copy(alpha = 0.6f), CircleShape)
-                    .clickable(onClick = onSecondary)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                text = secondary,
-                color = ice,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1
+                },
+                onResize = { drag ->
+                    StreamOverlayStore.update(index, save = false) {
+                        // o maior movimento (horizontal ou vertical) decide quanto cresce/encolhe
+                        val byX = drag.x / sw
+                        val byY = drag.y / sw * (it.cropWidth / it.cropHeight)
+                        val grow = if (abs(byX) >= abs(byY)) byX else byY
+                        StreamOverlayStore.fitToScreen(it.copy(w = (it.w + grow).coerceIn(StreamOverlayStore.MIN_SIZE, 1f - it.x)), sw, sh)
+                    }
+                },
+                onEnd = { StreamOverlayStore.save() }
             )
         }
-        Text(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(ice)
-                .clickable(onClick = onDone)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            text = stringResource(R.string.cryo_stream_done),
-            color = CryoGlassColors.Deep,
-            fontWeight = FontWeight.Black,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1
-        )
     }
 }
 
@@ -530,25 +426,14 @@ private fun OverlayCropEditor(modifier: Modifier, index: Int) {
     val url = StreamOverlayStore.normalizeUrl(slot.url)
     val ice = CryoGlassColors.Ice
     val current by rememberUpdatedState(slot)
-    Column(
-        modifier = modifier
-            .background(Color.Black.copy(alpha = 0.88f))
-            .clickable(indication = null, interactionSource = null) {}
-    ) {
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            EditorBar(
-                modifier = Modifier,
-                hint = stringResource(R.string.cryo_stream_crop_hint),
-                secondary = stringResource(R.string.cryo_stream_crop_all),
-                onSecondary = {
-                    StreamOverlayStore.update(index) { it.copy(cropL = 0f, cropT = 0f, cropR = 1f, cropB = 1f) }
-                },
-                onDone = {
-                    StreamOverlayStore.save()
-                    StreamOverlayStore.cropping = null
-                }
-            )
+    StreamCropSurface(
+        modifier = modifier,
+        onAll = { StreamOverlayStore.update(index) { it.copy(cropL = 0f, cropT = 0f, cropR = 1f, cropB = 1f) } },
+        onDone = {
+            StreamOverlayStore.save()
+            StreamOverlayStore.cropping = null
         }
+    ) {
         // tamanho da página
         Row(
             modifier = Modifier
@@ -629,7 +514,9 @@ private fun OverlayCropEditor(modifier: Modifier, index: Int) {
                             var handle = CropHandle.MOVE
                             val grab = 26.dp.toPx()
                             detectDragGestures(
+                                onDragCancel = { StreamEdit.moving = false },
                                 onDragStart = { p ->
+                                    StreamEdit.moving = true
                                     val s = current
                                     val l = s.cropL * boxW
                                     val t = s.cropT * boxH
@@ -651,7 +538,7 @@ private fun OverlayCropEditor(modifier: Modifier, index: Int) {
                                         else -> CropHandle.MOVE
                                     }
                                 },
-                                onDragEnd = { StreamOverlayStore.save() }
+                                onDragEnd = { StreamEdit.moving = false; StreamOverlayStore.save() }
                             ) { change, drag ->
                                 change.consume()
                                 val dx = drag.x / boxW

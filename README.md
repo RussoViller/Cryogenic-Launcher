@@ -4,7 +4,7 @@
 
 ### A modern, futuristic and gamer-focused Minecraft launcher experience for Android.
 
-**Release:** `r2.0.5` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
+**Release:** `r2.0.7` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
 
 [RussoViller WebPage](https://russoviller.github.io/RussoViller-WebPage/index.html#inicio)
 
@@ -30,7 +30,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Download center:** mods, shaders, modpacks, textures, schematics and worlds.
 - **Schematics:** search and download builds, farms and machines from The Schematic Index straight into your version's `schematics` folder, also from the in-game menu.
 - **TikTok Live:** stream your game to TikTok straight from the launcher.
-- **Streamer mode:** widgets, images and texts over the game.
+- **Streamer mode:** widgets, images and texts over the game, on your screen or only for who is watching the live.
 - **ChunkBase**
 - **Delete Chunks:** erase unwanted chunks from your world to free up space!
 - **Multiplayer (Terracotta):** create or join a room with friends over the internet, right from the in-game menu.
@@ -78,9 +78,9 @@ Other credits: the TikTok live uses **[RootEncoder](https://github.com/pedroSG94
 | Item | Details |
 |---|---|
 | Application | Cryogenic Launcher |
-| Version | `r2.0.5` |
-| APK filename | `CryogenicLauncher-r2.0.5-arm64-v8a.apk/CryogenicLauncher-r2.0.5-armeabi-v7a.apk` |
-| APK filename (IS) | `CryogenicLauncher-r2.0.5-arm64-v8a-IS.apk/CryogenicLauncher-r2.0.5-armeabi-v7a-IS.apk` |
+| Version | `r2.0.7` |
+| APK filename | `CryogenicLauncher-r2.0.7-arm64-v8a.apk/CryogenicLauncher-r2.0.7-armeabi-v7a.apk` |
+| APK filename (IS) | `CryogenicLauncher-r2.0.7-arm64-v8a-IS.apk/CryogenicLauncher-r2.0.7-armeabi-v7a-IS.apk` |
 | Package architecture | ARM64/ARM32 (`arm64-v8a/armeabi-v7a`) |
 | Platform | Android |
 | Project identity | RussoViller |
@@ -140,7 +140,7 @@ See [`RVCLapk1.0.md`](RVCLapk1.0.md) (**RVCLapk1.1**) for the full terms.
 
 <div align="center">
 
-**Cryogenic Launcher r2.0.5**
+**Cryogenic Launcher r2.0.7**
 
 *Freeze the limits. Play beyond.*
 

@@ -613,7 +613,8 @@ internal fun SeedMapContent(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RoundIcon(R.drawable.ic_arrow_back, size = 34, onClick = onBack)
+                if (com.russoviller.cryogenic.ui.components.LocalPanelNav.current != null) com.russoviller.cryogenic.ui.components.PanelBack(world.name, onBack = onBack)
+                else RoundIcon(R.drawable.ic_arrow_back, size = 34, onClick = onBack)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(world.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     FolderLine(world.dir.name)

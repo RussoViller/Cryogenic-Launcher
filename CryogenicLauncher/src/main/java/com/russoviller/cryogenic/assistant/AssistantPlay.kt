@@ -39,15 +39,17 @@ object PlayIntent {
     /**
      * Abrir o jogo está em assunto. [offered] = a versão que um "sim" (ou um "aperta também") abre; [asked] = ela fez mesmo a
      * pergunta, então um "sim" solto vale; [choices] = as versões que ela acabou de listar; [opening] = o assunto é qual versão
-     * abrir, então só o nome ("a de Survival Técnico") já é o pedido.
+     * abrir, então só o nome ("a de Survival Técnico") já é o pedido; [quiet] = ninguém está falando disso agora, mas ela instalou
+     * [offered] há pouco: é essa que um "abre pra mim" quer.
      */
-    data class Topic(val offered: String? = null, val asked: Boolean = false, val choices: List<String> = emptyList(), val opening: Boolean = false)
+    data class Topic(val offered: String? = null, val asked: Boolean = false, val choices: List<String> = emptyList(), val opening: Boolean = false, val quiet: Boolean = false)
 
     private val open = Regex("\\b(abr[aei]|abrir|abri|inici[ae]|iniciar|inicializ[ae]|comec[ae]|rod[ae]|rodar|entr[ae]|entrar|execut[ae]|executar|ligu?[ae]|ligar|open|launch|start|run|enter|boot)\\b")
     private val press = Regex("\\b(apert[ae]|apertar|clica|clique|clicar|toc[ao]|toque|tocar|da play|de play|dar play|press|tap|click|hit)\\b")
     private val gameplay = Regex("\\b(jog[aeo]|jogue|jogar|play)\\b")
     private val want = Regex("\\b(quero|queria|bora|vamos|vamo|vou|deixa eu|me deixa|partiu|simbora|i want|i wanna|let s|let me|lets)\\b")
-    private val justNow = Regex("\\b(acab(ou|aste|o|amos) de (instalar|baixar|colocar|por|botar)|(que|q) (voce |vc |ce |tu |a gente |ela )?(ja |agora |me )?(instalou|baixou|instalaste|botou|colocou)|recem (instalad|baixad)[ao]|(just|you|have) (just |ve |have )?(installed|downloaded)|(ultima|ultimo|last)( versao| one| version)? (instalad[ao]|(que|q) (voce |vc |ce )?instalou|installed)|(foi|ta|esta) (recem )?instalad[ao] agora)\\b")
+    private val justNow = Regex("\\b(acab(ou|aste|o|amos) de (instalar|baixar|colocar|por|botar)|(que|q) (voce |vc |ce |tu |a gente |ela )?(ja |agora |me )?(instalou|baixou|instalaste|botou|colocou)|recem (instalad|baixad)[ao]|(just|you|have) (just |ve |have )?(installed|downloaded)|(ultima|ultimo|last)( versao| one| version)? (instalad[ao]|(que|q) (voce |vc |ce )?instalou|installed)|(foi|ta|esta) (recem )?instalad[ao] agora" +
+        "|(que|q) (eu |a gente )?(ja |te |lhe |acabei de |tinha )*(pedi|pedir|mandei|mandar|falei|disse|pedido) ((pra|para|p|de|pro) )?((voce|vc|ce|tu|ela|te|ti) )?(instalar|baixar|colocar|botar|por)|(i|you) (just )?(asked|told) (you |me )?to (install|download))\\b")
     private val installing = Regex("\\b(instal[ae]|instalar|reinstal[ae]|baix[ae]|baixar|install|download)\\b")
     private val game = Regex("\\b(jogo|joguinho|game|minecraft|mine|minezinho)\\b")
     private val mine = Regex("\\b(minha|meu|my) (versao|version|jogo|game|modpack|mine)\\b|\\b(versao|version) (atual|selecionada|de sempre|current)\\b|\\b(essa|esta|dessa|nessa|that|this) (versao|version|one)\\b")
@@ -60,7 +62,7 @@ object PlayIntent {
     private val other = Regex("\\b(config[a-z]*|ajustes?|settings?|aba|abas|menu|tela|site|link|pagina|page|mapas?|mundos?|worlds?|servidor|servidores|server|servers|live|lives|discord|youtube|tiktok|chat|pastas?|folder|arquivos?|files?|musica|music|mods?|texturas?|shaders?|skins?|contas?|account|loja|portal|bau|porta|chest|door|amig[a-z]*|friends?|online|multiplayer|call|gravacao|video|navegador|browser|instagram|curseforge|modrinth|comigo|with me)\\b")
     private val filler = ("a o e as os um uma na no nas nos da do de das dos em com pra para pro por mim eu min me nos nois gente voce vc ce tu ela ele esse essa este esta isso aquele aquela dessa desse nessa nesse agora entao ai la aqui ja so logo sim " +
         "tambem tb tbm ta to tou te lhe ok pode ser consegue poderia quero queria que vai vou bora vamos vamo manda faz favor pfv pfvr plis please hyoka mano meu minha bem amor linda gata bb fofa cara vei veio ne hein botao tecla opcao " +
-        "versao versoes edicao modpack mod pack minecraft mine java launcher jogo joguinho game cryogenic fabric forge neo neoforge quilt acabou acabaste de instalar instalou instalada baixar baixou recem ultima ultimo mesma mesmo atual selecionada " +
+        "versao versoes edicao modpack mod pack minecraft mine java launcher jogo joguinho game cryogenic nela nele dela dele nova novo mais recente agr aq aki la mn mno man oh oi ei pf pfr porfavor obg obrigado obrigada valeu vlw princesa gatinha fofinha lindona amore vida bota bote botar poe ponha coloca coloque consegues dai newest latest new right fabric forge neo neoforge quilt acabou acabaste de instalar instalou instalada baixar baixou recem ultima ultimo mesma mesmo atual selecionada " +
         "partiu simbora deixa favorzinho rapidinho direto logo novo novamente outra vez again play the an of on in for with to it this that one version just installed downloaded you your can could want wanna need i my now then also and let s lets last button current pls").split(' ').toSet()
 
     // ---------------- "a primeira que eu pedi" ----------------
@@ -123,7 +125,7 @@ object PlayIntent {
         if (ZhIntent.isZh(text)) return ZhIntent.play(text, topic, names, asked)
         val q = AssistantIntent.plain(text.replace('ª', 'a').replace('º', 'o'))
         if (q.isEmpty()) return null
-        val near = topic != null || asked.isNotEmpty()
+        val near = (topic != null && !topic.quiet) || asked.isNotEmpty()
         //"você não abriu!": tenta de novo a que estava em assunto
         if (near && failed.containsMatchIn(q) && !howTo.containsMatchIn(q) && !other.containsMatchIn(q)) {
             val hit = match(names, words(q))
@@ -177,6 +179,9 @@ object PlayIntent {
                 if (topic.asked && yes.containsMatchIn(q)) return play(name = topic.offered)
             }
             if (topic.asked && yes.containsMatchIn(q) && topic.choices.isEmpty() && topic.offered != null && extra <= 1 && !named) return play(name = topic.offered)
+            //"abre logo pra mim jogar um pouquinho": sobrou uma palavra qualquer, mas ela não é o nome de outra coisa ("abre a porta")
+            if (topic.offered != null && opens && !named && version == null && recall == null && !just && extra == 1 && !other.containsMatchIn(body) &&
+                !Regex("\\b(o|a|os|as|um|uma|meu|minha|meus|minhas|seu|sua|teu|tua|esse|essa|the|an|my|your) ${Regex.escape(rest(q)[0])}\\b").containsMatchIn(q)) return play(name = topic.offered)
             //"a de Survival Técnico", "agora a outra": só apontou qual
             if (topic.opening) pointer(q, topic, names, asked)?.let { return it }
         }
@@ -213,6 +218,9 @@ object PlayIntent {
         if (topic?.opening == true && again.containsMatchIn(q) && recallOf(q) == null) return Play(words = all, name = topic.offered, recall = Recall(Recall.From.ASKED, LAST, false))
         return recallOf(q)?.takeIf { it.said || asked.isNotEmpty() }?.let { Play(words = all, recall = it) }
     }
+
+    /** Pelo começo do que a pessoa está escrevendo, é um pedido para abrir ou instalar (ela mesma resolve, sem a IA)? */
+    fun looksLikeOrder(text: String): Boolean = if (ZhIntent.isZh(text)) ZhIntent.looksLikeOrder(text) else AssistantIntent.plain(text).let { q -> !howTo.containsMatchIn(q) && (open.containsMatchIn(q) || press.containsMatchIn(q) || installing.containsMatchIn(q)) }
 
     /** A conversa é sobre as versões instaladas? */
     fun aboutVersions(text: String, topic: Topic?): Boolean = topic?.opening == true || (ZhIntent.isZh(text) && ZhIntent.aboutVersions(text)) ||
@@ -339,9 +347,12 @@ object PlayFinder {
     }
 
     /** A versão lembrada: [asked] e [installs] na ordem em que aconteceram. */
-    private fun recall(list: List<InstalledGame>, r: PlayIntent.Recall, asked: List<Asked>, installs: List<String>): Pick {
+    private fun recall(list: List<InstalledGame>, r: PlayIntent.Recall, asked: List<Asked>, installs: List<String>, fresh: InstalledGame?): Pick {
+        //"a última", "a que eu pedi": se depois disso ela só instalou uma, é essa (o pedido foi o de instalar)
+        if (fresh != null && r.from == PlayIntent.Recall.From.ASKED && r.pos == PlayIntent.LAST) return Pick.One(fresh)
         val pool = when (r.from) {
-            PlayIntent.Recall.From.ASKED -> asked.map { it.name }
+            //ainda não pediu para abrir nenhuma: "a primeira que eu pedi" é a primeira que pediu para instalar
+            PlayIntent.Recall.From.ASKED -> asked.map { it.name }.ifEmpty { installs }
             PlayIntent.Recall.From.CANCELLED -> asked.filter { it.cancelled }.map { it.name }
             PlayIntent.Recall.From.INSTALLED -> installs
         }.filter { n -> list.any { it.name == n } }
@@ -360,16 +371,18 @@ object PlayFinder {
 
     /**
      * [last] = a que ela instalou nesta conversa; [current] = a selecionada na tela inicial; [choices] = as que ela acabou de listar;
-     * [asked] = os pedidos de abrir desta conversa; [installs] = o que ela instalou nesta conversa, em ordem.
+     * [asked] = os pedidos de abrir desta conversa; [installs] = o que ela instalou nesta conversa, em ordem; [fresh] = a que ela
+     * instalou há pouco, se a pessoa ainda não partiu para outra: quando o pedido não diz qual, é essa, sem perguntar.
      */
     fun choose(list: List<InstalledGame>, play: PlayIntent.Play, last: String?, current: String?, choices: List<String> = emptyList(),
-               asked: List<Asked> = emptyList(), installs: List<String> = emptyList()): Pick {
+               asked: List<Asked> = emptyList(), installs: List<String> = emptyList(), fresh: String? = null): Pick {
         if (list.isEmpty()) return Pick.None(play.version, list)
         fun named(n: String?) = n?.let { x -> list.firstOrNull { it.name == x } }
         play.pick?.let { p -> named(choices.getOrNull(if (p < 0) choices.size - 1 else p))?.let { return Pick.One(it) } }
         named(play.name)?.let { return Pick.One(it) }
-        play.recall?.let { return recall(list, it, asked, installs) }
-        if (play.which) return Pick.Ask(null, list)
+        val new = named(fresh)
+        play.recall?.let { return recall(list, it, asked, installs, new) }
+        if (play.which) return new?.let { Pick.One(it) } ?: Pick.Ask(null, list)
         val just = if (play.just) named(last) ?: list.maxByOrNull { it.time }?.takeIf { it.time > 0L } else null
         if (just != null && play.version == null && play.loader == null) return Pick.One(just)
 
@@ -391,11 +404,13 @@ object PlayFinder {
             left = same; filtered = true
         }
         if (just != null) left.firstOrNull { it.name == just.name }?.let { return Pick.One(it) }
-        if (!filtered) return Pick.One(named(current) ?: named(last) ?: list.first())
+        if (!filtered) return Pick.One(new ?: named(current) ?: named(last) ?: list.first())
         if (left.size == 1) return Pick.One(left[0])
         //"abre a 1.21.1" e existe uma que se chama exatamente assim
         if (play.loader == null && best < 0.34f) left.firstOrNull { it.name == play.version }?.let { return Pick.One(it) }
-        //empate: a que ela acabou de instalar, depois a selecionada
+        //empate: a que ela acabou de instalar, a última que a pessoa abriu, a que ela instalou antes, depois a selecionada
+        left.firstOrNull { it.name == fresh }?.let { return Pick.One(it) }
+        asked.lastOrNull { a -> left.any { it.name == a.name } }?.let { a -> return Pick.One(left.first { it.name == a.name }) }
         left.firstOrNull { it.name == last }?.let { return Pick.One(it) }
         left.firstOrNull { it.name == current }?.let { return Pick.One(it) }
         return Pick.Many(left)

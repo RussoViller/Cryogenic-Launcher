@@ -397,9 +397,9 @@ private fun PlaylistView(dir: File) {
     val exists = stringResource(R.string.cryo_music_playlist_exists)
     val deleteText = stringResource(R.string.cryo_music_delete_playlist_confirm, playlist.name)
     val deleteButton = stringResource(R.string.cryo_music_delete)
+    com.russoviller.cryogenic.ui.components.PanelBack(playlist.name) { MusicUiState.view = MusicView.Library }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallIconButton(R.drawable.ic_arrow_back) { MusicUiState.view = MusicView.Library }
             if (renaming) {
                 Box(modifier = Modifier.weight(1f)) {
                     NameEditor(
@@ -632,16 +632,16 @@ private fun ImportView(view: MusicView.Import) {
     }
     val importing = state.importing
     val doneText = stringResource(R.string.cryo_music_import_done)
+    com.russoviller.cryogenic.ui.components.PanelBack(stringResource(R.string.cryo_music_import), enabled = importing == null) {
+        if (state.importMode == 1 && state.openFolder != null) {
+            state.openFolder = null
+            state.filter = ""
+        } else {
+            state.view = view.back
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallIconButton(R.drawable.ic_arrow_back, enabled = importing == null) {
-                if (state.importMode == 1 && state.openFolder != null) {
-                    state.openFolder = null
-                    state.filter = ""
-                } else {
-                    state.view = view.back
-                }
-            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (state.importMode == 1 && openFolder != null) openFolder.name else stringResource(R.string.cryo_music_import),

@@ -37,13 +37,14 @@ import kotlin.random.Random
 /**
  * 3D da sala da Hyoka (Filament, fundo transparente sobre o wallpaper).
  *
- * Abertura: ela está sentada no sofá de pernas cruzadas, mãos no joelho, olhando para o nada →
- * olha para a pessoa → se empurra e termina de levantar com um pulinho → no pouso o sofá congela e se desfaz em neve →
+ * Abertura: ela está sentada no sofá de pernas cruzadas, mãos no joelho, distraída com alguma coisa → leva um sustinho
+ * ("Humm!?"), vê a pessoa e pede um instante ("Calmaê!") → descruza a perna, se empurra e termina de levantar com um pulinho →
+ * no pouso o sofá congela e se desfaz em neve →
  * sacode a cabeça, acena e se apresenta. Depois fica "viva": respira, olha para os lados quando está à toa,
  * gesticula enquanto fala, pisca sempre, mexe a boca com a voz e, ao tocar nela, dá pulinhos sorrindo.
  * A fluidez (molas, inércia, cabelo e roupa) fica no [CompanionMotion].
  *
- * As animações vêm do próprio GLB (hyoka.glb): sit_idle, sit_look, stand_up, idle, wave,
+ * As animações vêm do próprio GLB (hyoka.glb): sit_idle, stand_up (com o susto), idle, wave,
  * look_around, jump, head_touch, head_pat e talk. Rosto: texturas trocadas na hora (olhos abertos/fechados,
  * boca fechada/meio/aberta e o rostinho feliz).
  */
@@ -80,6 +81,15 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     /** Chamado uma vez quando ela vai acenar (hora do "oi"). */
     @Volatile var onGreeting: (() -> Unit)? = null
+    /** As falas do começo já estão prontas? (susto e "calmaê", apresentação): ela continua distraída até lá, no máximo uns 10 s. */
+    @Volatile var introReady: () -> Pair<Boolean, Boolean> = { true to true }
+    /** Levou o sustinho ("Humm!?") e, logo depois, viu quem é ("Calmaê!"). */
+    @Volatile var onStartled: (() -> Unit)? = null
+    @Volatile var onSeen: (() -> Unit)? = null
+    private var startledSaid = false
+    private var seenSaid = false
+    /** limite de quadros por segundo (0 = o que a tela aguentar) */
+    @Volatile var maxFps = 0
     /** true enquanto a voz está falando. */
     @Volatile var talking = false
     /** Boca vinda da voz: abertura (0..1) e formato (-1 "u/o" .. 1 "i/e"). */
@@ -127,6 +137,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     fun heartIn(delaySec: Float) { heartRequest.set(delaySec) }
     private var heartAt = -1f
     private var lastExtra = ""
+    /** a partir de quando ela pode contar "1, 2, e 3!" de novo, e quando falou pela última vez */
+    private var nextCount = 0f
+    private var lastTalk = 0f
     /** olhos fechados (gostando do carinho), a boca continua seguindo a voz */
     private var eyesShutFrom = 0f
     private var eyesShutUntil = -1f
@@ -136,7 +149,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     // ---------------- animações ----------------
     private val anims = HashMap<String, Int>()
-    private enum class Phase { SIT, LOOK, STAND, WAVE, LIVE }
+    private enum class Phase { SIT, STAND, WAVE, LIVE }
     private var phase = Phase.SIT
     private var phaseStart = 0f
     private var cur = -1
@@ -180,6 +193,12 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var headEntity = 0
 
     companion object {
+        /** quanto tempo ela fica distraída depois que a sala termina de clarear */
+        private const val DISTRACTED = 1.75f
+        /** na animação de levantar: quando ela solta o "Humm!?", quando fala o "Calmaê!" e onde o levantar de verdade começa */
+        private const val HUH_AT = 0.06f
+        private const val SEEN_AT = 1.10f
+        private const val RISE_AT = 1.39f
         /** Onde ela fica em pé (na frente do sofá), em metros. */
         private const val STAND_Z = 0.34f
         /** sacudida de cabeça depois do pulinho de levantar: olhos fechados nesse pedaço */
@@ -320,7 +339,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         motionScene.yawVel = if (phase == Phase.LIVE && !errand.active) yawShown else 0f
         motionScene.yawStep = yawStep
         motionScene.onSofa = onSofa
-        motionScene.life = if (phase == Phase.SIT || phase == Phase.LOOK) 0.35f else 1f
+        motionScene.life = if (phase == Phase.SIT) 0.55f else 1f
         mo.update(dt, baseM, motionScene)
         tm.openLocalTransformTransaction()
         for (i in bones.indices) { mo.getLocal(i, bm); tm.setTransform(tm.getInstance(bones[i]), bm) }
@@ -370,6 +389,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     override fun doFrame(frameTimeNanos: Long) {
         if (!running) return
         choreographer.postFrameCallback(this)
+        if (maxFps > 0 && lastNanos != 0L && frameTimeNanos - lastNanos < 1_000_000_000L / maxFps - 2_500_000L) return
         if (startNanos == 0L) startNanos = frameTimeNanos
         //pausado: o tempo da cena não anda
         if (lastNanos != 0L && frameTimeNanos - lastNanos > 250_000_000L) startNanos += frameTimeNanos - lastNanos - 16_000_000L
@@ -513,11 +533,19 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         // ---------- roteiro ----------
         when (phase) {
             Phase.SIT -> {
+                //prestando atenção em alguma coisa, com a perna balançando; um tempinho depois do preto sumir ela percebe a pessoa
                 play("sit_idle", t, 0f, true)
-                if (t - phaseStart > 1.6f) { setPhase(Phase.LOOK, t); play("sit_look", t, 0.45f, false) }
+                //(se a sala abriu sem o preto da entrada, conta do começo da cena)
+                val seen = max(CompanionRoomFade.clearFor(), t - 7f)
+                if (seen > DISTRACTED) {
+                    val (first, hello) = runCatching { introReady() }.getOrDefault(true to true)
+                    if ((first && (hello || seen > 5f)) || seen > 10f) { setPhase(Phase.STAND, t); standAt = t + RISE_AT; play("stand_up", t, 0.22f, false) }
+                }
             }
-            Phase.LOOK -> if (curDone(t)) { setPhase(Phase.STAND, t); standAt = t; play("stand_up", t, 0.08f, false) }
             Phase.STAND -> {
+                val u = t - phaseStart
+                if (!startledSaid && u >= HUH_AT) { startledSaid = true; tell(onStartled) }
+                if (!seenSaid && u >= SEEN_AT) { seenSaid = true; tell(onSeen) }
                 //um pulinho termina de levantar; no pouso a poltrona congela e vira neve (CompanionSnow)
                 //o aceno começa antes do fim do levantar e os dois se misturam: sem parada no meio
                 if (curDone(t, 0.38f)) { setPhase(Phase.WAVE, t); play("wave", t, 0.45f, false); greet() }
@@ -583,11 +611,13 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                     wantLook -> play("look_around", t, 0.7f, false)
                     t > nextLook -> {
                         //parada: de tempos em tempos faz um movimento aleatório (nunca o mesmo duas vezes seguidas)
-                        val options = IDLE_EXTRAS.filter { anims.containsKey(it) && it != lastExtra }
+                        //a contagem é falada: não vem logo depois de outra fala nem toda hora
+                        val options = IDLE_EXTRAS.filter { anims.containsKey(it) && it != lastExtra && (it != "count" || (t > nextCount && t - lastTalk > 15f)) }
                         val pick = if (options.isEmpty()) "look_around" else options[Random.nextInt(options.size)]
                         lastExtra = pick
                         play(pick, t, 0.8f, false)
                         if (pick == "count") {
+                            nextCount = t + 100f + Random.nextFloat() * 50f
                             val voice = runCatching { countBeats() }.getOrNull(); val w = BeatWarp.of(voice); countWarp = w
                             //a voz sai um tiquinho antes da batida para o som do "1" cair junto com o dedo
                             countSayAt = t + BeatWarp.BEATS[0] - (voice?.getOrNull(0) ?: 0f) - BeatWarp.SOUND
@@ -601,6 +631,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             }
         }
         if (phase != Phase.LIVE) { poked.set(false); pendingTap.set(null) }
+        if (talking) lastTalk = t
         if (countSayAt in 0f..t) {
             countSayAt = -1f
             if (anims.entries.firstOrNull { it.value == cur }?.key == "count") onCount?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
@@ -657,7 +688,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         frameShot(dt)
 
         updateFace(t, dt)
-        snow.update(engine, scene, if (standAt < 0f) -1f else t - standAt)
+        snow.update(engine, scene, if (standAt < 0f || t < standAt) -1f else t - standAt)
         updateAnger(t)
     }
 
@@ -689,10 +720,12 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         angerMark.value = floatArrayOf(c[0], c[1], kotlin.math.abs(c[1] - up[1]) * pop * pulse, a)
     }
 
+    private fun tell(cb: (() -> Unit)?) { if (cb != null) android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
+
     private fun greet() {
         if (greeted) return
         greeted = true
-        onGreeting?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
+        tell(onGreeting)
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -703,15 +736,18 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         voiceMouth[0] = 0f; voiceMouth[1] = 0f
         //a boca só segue o som de verdade da voz: em silêncio fica fechada
         if (talking) runCatching { mouthShape(voiceMouth) }
-        //no sofá: quando ela vira a cabeça pra tela e "te vê", abre e fecha a boquinha uma vez
-        if (phase == Phase.LOOK) {
-            val u = ((t - phaseStart) - 1.55f) / 0.9f
-            if (u in 0f..1f) { voiceMouth[0] = max(voiceMouth[0], 0.6f * sin(u * PI.toFloat())); voiceMouth[1] = 0.25f }
+        //no susto ela abre os olhos e a boquinha, e aos poucos volta ao normal quando vê quem é
+        var scared = 0f
+        if (phase == Phase.STAND) {
+            val u = t - phaseStart
+            scared = if (u < 0.03f) 0f else if (u < 0.55f) 1f else (1f - (u - 0.55f) / 0.4f).coerceIn(0f, 1f)
+            val gasp = (u - 0.05f) / 0.75f
+            if (gasp in 0f..1f) { voiceMouth[0] = max(voiceMouth[0], 0.34f * sin(gasp * PI.toFloat())); if (!talking) voiceMouth[1] = -0.7f }
         }
         //o botão se abriu na frente dela: um "ó" de encanto
         if (errand.gasp > 0f) { voiceMouth[0] = max(voiceMouth[0], 0.42f * errand.gasp); if (!talking) voiceMouth[1] = -0.6f }
         val shut = t in eyesShutFrom..eyesShutUntil || errand.eyesClosed ||
-            (phase == Phase.STAND && t - phaseStart in SHAKE_FROM..SHAKE_TO)
+            (phase == Phase.STAND && t - standAt in SHAKE_FROM..SHAKE_TO)
         val glad = t in happyFrom..happyUntil || errand.glad
         if (!faceTried && face.ready) {
             faceTried = true
@@ -728,7 +764,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             val smile = if (errand.aiming || (winkUntil >= 0f && t in winkFrom - 0.2f..winkUntil + 0.8f)) 0.9f else if (phase == Phase.LIVE) 0.45f else 0.2f
             face.update(engine, t, dt, voiceMouth[0], voiceMouth[1], glad, shut, t in winkFrom..winkUntil || errand.aiming, smile,
                 //no tchauzinho, calada, é só um sorriso aberto: a boca parada bem aberta parecia fala sem som
-                if (errand.glad) 0.34f else 0.62f, talking)
+                if (errand.glad) 0.34f else 0.62f, talking, scared, if (phase == Phase.SIT) 1f else 0f)
             return
         }
         // ---------- reserva: uma malha por expressão ----------
@@ -821,8 +857,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     /** Recomeça a cena de entrada. */
     fun replay() {
-        startNanos = 0L; lastNanos = 0L; greeted = false
-        phase = Phase.SIT; phaseStart = 0f; standAt = -1f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
+        startNanos = 0L; lastNanos = 0L; greeted = false; startledSaid = false; seenSaid = false
+        phase = Phase.SIT; phaseStart = 0f; nextCount = 0f; lastTalk = 0f; standAt = -1f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
         motion?.reset(); yawShown = 0f; near = 0.001f; nearVel = 0f
     }
 

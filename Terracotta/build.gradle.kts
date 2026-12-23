@@ -13,7 +13,7 @@ android {
     }
 
     lint {
-        targetSdk = 34
+        targetSdk = 35
     }
 
     buildTypes {

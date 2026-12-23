@@ -16,14 +16,14 @@ import kotlin.random.Random
 
 /**
  * Rosto da Hyoka em quadros contínuos (como um boneco Live2D): a pálpebra desce e sobe de verdade, um olho de cada vez se
- * precisar (piscadela), o olhinho feliz fecha e abre, e a boca passa por todas as aberturas e formatos.
+ * precisar (piscadela), o olhinho feliz fecha e abre, o olho arregala no susto, olha para baixo quando ela está distraída, e a boca passa por todas as aberturas e formatos.
  *
  * As imagens (assets/companion/face) são tiras com os quadros de cada pedaço do rosto. O rosto tem uma textura só; quando
  * um pedaço muda, só ele é enviado para a GPU (com os níveis menores já prontos, então não cintila de longe).
  */
 internal class CompanionFace(private val context: Context) {
     private class Strip(val x: Int, val y: Int, val w: Int, val h: Int, val levels: Array<ByteBuffer>)
-    private class Data(val size: Int, val base: Array<ByteBuffer>, val eyes: Array<Strip>, val blinkFrames: Int, val happyFrames: Int,
+    private class Data(val size: Int, val base: Array<ByteBuffer>, val eyes: Array<Strip>, val blinkFrames: Int, val happyFrames: Int, val wideFrames: Int, val downFrames: Int,
                        val mouth: Strip, val mouthOpen: Int, val mouthForms: Int)
 
     @Volatile private var data: Data? = null
@@ -52,7 +52,7 @@ internal class CompanionFace(private val context: Context) {
         }
         val (size, base) = levels("$DIR/base.webp", 0)
         val e = rig.getValue("eye0"); val m = rig.getValue("mouth")
-        return Data(size, base, arrayOf(strip("eye0"), strip("eye1")), e[4], e[5], strip("mouth"), m[4], m[5])
+        return Data(size, base, arrayOf(strip("eye0"), strip("eye1")), e[4], e[5], e[6], e[7], strip("mouth"), m[4], m[5])
     }
 
     /** Lê a imagem e já calcula os níveis menores (metade e um quarto); [frameH] = altura de cada quadro da tira. */
@@ -123,6 +123,8 @@ internal class CompanionFace(private val context: Context) {
     private val shut = Spring(13f)
     private val happy = Spring(15f)
     private val squint = Spring(7f)
+    private val wide = Spring(30f)
+    private val down = Spring(13f)
     private val open = Spring(34f)
     private val form = Spring(20f)
     private var squintAt = 3f
@@ -132,9 +134,10 @@ internal class CompanionFace(private val context: Context) {
      * [voiceOpen]/[voiceForm]: boca vinda da voz. [happyFace]: carinha feliz. [eyesShut]: olhos fechados de propósito.
      * [winkNow]: piscadela com o olho esquerdo dela. [smile]: sorrisinho com a boca fechada (0..1).
      * [grin]: quanto a carinha feliz abre a boca quando ela está calada; falando, a boca é sempre da voz.
+     * [scared]: olho arregalado de susto (0..1). [lookDown]: olhando para alguma coisa mais embaixo (0..1).
      */
     fun update(engine: Engine, t: Float, dt: Float, voiceOpen: Float, voiceForm: Float, happyFace: Boolean, eyesShut: Boolean,
-               winkNow: Boolean, smile: Float, grin: Float = 0.62f, speaking: Boolean = false) {
+               winkNow: Boolean, smile: Float, grin: Float = 0.62f, speaking: Boolean = false, scared: Float = 0f, lookDown: Float = 0f) {
         val d = data ?: return
         if (texture == null) return
         // ----- pálpebras -----
@@ -154,13 +157,21 @@ internal class CompanionFace(private val context: Context) {
         val hold = shut.to(if (eyesShut) 1f else 0f, dt)
         val w = wink.to(if (winkNow) 1f else 0f, dt)
         val joy = happy.to(if (happyFace) 1f else 0f, dt)
+        val fear = wide.to(scared, dt)
+        val low = down.to(lookDown, dt)
         for (k in 0..1) {
             //o segundo olho vem um quase nada depois, como na vida real
             val b = blink((t - blinkStart - k * 0.008f) * blinkSpeed)
             val lid = max(max(b, hold), if (k == 1) w else w * 0.10f)
             val c = (rest + (1f - rest) * lid).coerceIn(0f, 1f)
-            val frame = if (joy > 0.03f) d.blinkFrames + (max(joy, lid) * (d.happyFrames - 1)).roundToInt().coerceIn(0, d.happyFrames - 1)
-            else (c * (d.blinkFrames - 1)).roundToInt().coerceIn(0, d.blinkFrames - 1)
+            val afraid = (fear * d.wideFrames).roundToInt().coerceIn(0, d.wideFrames); val away = (low * d.downFrames).roundToInt().coerceIn(0, d.downFrames)
+            val frame = when {
+                joy > 0.03f -> d.blinkFrames + (max(joy, lid) * (d.happyFrames - 1)).roundToInt().coerceIn(0, d.happyFrames - 1)
+                //arregalado ou olhando pra baixo; a piscada passa por cima, com a pálpebra descendo de onde ela estiver
+                afraid > 0 && lid < 0.16f -> d.blinkFrames + d.happyFrames + afraid - 1
+                away > 0 && lid < DOWN_LID * low + 0.04f -> d.blinkFrames + d.happyFrames + d.wideFrames + away - 1
+                else -> (c * (d.blinkFrames - 1)).roundToInt().coerceIn(0, d.blinkFrames - 1)
+            }
             if (frame != shown[k]) { send(engine, d.eyes[k], frame); shown[k] = frame }
         }
         // ----- boca -----
@@ -203,5 +214,7 @@ internal class CompanionFace(private val context: Context) {
         const val DOWN = 0.105f
         const val HOLD = 0.035f
         const val UP = 0.21f
+        /** quanto a pálpebra já está descida quando ela olha para baixo */
+        const val DOWN_LID = 0.31f
     }
 }

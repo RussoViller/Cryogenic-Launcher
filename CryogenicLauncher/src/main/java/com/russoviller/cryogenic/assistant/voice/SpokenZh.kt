@@ -24,7 +24,8 @@ internal object SpokenZh {
     }
 
     fun of(text: String): String {
-        var s = version.replace(text) { m -> m.value.split('.').joinToString("点") { number(it.toInt()) } }
+        //"！？" juntos ela leria em voz alta ("exclamation")
+        var s = version.replace(text.replace(Regex("[！!]+[？?]+|[？?]+[！!]+"), "？")) { m -> m.value.split('.').joinToString("点") { number(it.toInt()) } }
         for ((from, to) in names) s = from.replace(s, to)
         return s
     }

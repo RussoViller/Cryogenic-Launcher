@@ -19,12 +19,8 @@
 package com.russoviller.cryogenic.ui.screens.content.settings
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.russoviller.cryogenic.game.media.PhoneMedia
-import com.russoviller.cryogenic.ui.components.CryoTag
-import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -242,7 +238,7 @@ fun GameSettingsScreen(
                         .fillMaxWidth()
                         .animated(ctx)
                 ) {
-                    PhoneMediaAccessCard()
+                    PhoneMediaCard()
                 }
             }
 
@@ -322,28 +318,17 @@ private fun NativePluginSummaryLayout(plugin: NativePlugin) {
 }
 
 
-/** Acesso às sessões de mídia do celular, usado pelos mods que leem a música atual. */
+/** Mostra como deixar os mods verem a música do Spotify (ver PhoneMedia). */
 @Composable
-private fun PhoneMediaAccessCard() {
+private fun PhoneMediaCard() {
     val context = LocalContext.current
-    var granted by remember { mutableStateOf(PhoneMedia.hasAccess(context)) }
-    LifecycleResumeEffect(Unit) {
-        granted = PhoneMedia.hasAccess(context)
-        onPauseOrDispose { }
-    }
     SettingsCard(
         modifier = Modifier.fillMaxWidth(),
         position = CardPosition.Single,
         title = stringResource(R.string.cryo_phone_media_title),
-        summary = stringResource(
-            if (granted) R.string.cryo_phone_media_summary_on else R.string.cryo_phone_media_summary_off
-        ),
-        onClick = { PhoneMedia.openAccessSettings(context) },
-        trailingIcon = {
-            CryoTag(
-                text = stringResource(if (granted) R.string.cryo_phone_media_on else R.string.cryo_phone_media_off),
-                accent = if (granted) CryoGlassColors.Aurora else CryoGlassColors.Frost
-            )
+        summary = stringResource(R.string.cryo_phone_media_summary),
+        onClick = {
+            runCatching { context.packageManager.getLaunchIntentForPackage(PhoneMedia.SPOTIFY)?.let(context::startActivity) }
         }
     )
 }
