@@ -1,5 +1,6 @@
 package com.russoviller.cryogenic.assistant.providers
 
+import com.russoviller.cryogenic.assistant.Lang
 import com.russoviller.cryogenic.assistant.AiMessage
 import com.russoviller.cryogenic.assistant.AiProvider
 import com.russoviller.cryogenic.assistant.AssistantException
@@ -82,7 +83,7 @@ class OllamaProvider(
         val running = withContext(Dispatchers.IO) {
             runCatching { open("${base()}/api/version", "GET", 1200, 2000).let { c -> try { c.responseCode == 200 } finally { c.disconnect() } } }.getOrDefault(false)
         }
-        if (!running) return ProviderState.Unavailable("Ollama não encontrado em ${base()}")
+        if (!running) return ProviderState.Unavailable(Lang.say("Ollama não encontrado em", "Ollama not found at", "找不到 Ollama：") + " ${base()}")
         val m = pick() ?: return ProviderState.NeedsModel(suggested(), 0)
         return ProviderState.Ready(m)
     }
@@ -94,7 +95,7 @@ class OllamaProvider(
         try {
             c.doOutput = true
             c.outputStream.use { it.write(JSONObject().put("model", model).put("stream", true).toString().toByteArray()) }
-            if (c.responseCode != 200) throw AssistantException("O Ollama recusou o download (HTTP ${c.responseCode}).")
+            if (c.responseCode != 200) throw AssistantException(Lang.say("O Ollama recusou o download", "Ollama refused the download", "Ollama 拒绝了下载") + " (HTTP ${c.responseCode}).")
             c.inputStream.bufferedReader().useLines { lines ->
                 for (line in lines) {
                     coroutineContext.ensureActive()
@@ -109,7 +110,7 @@ class OllamaProvider(
     }
 
     override suspend fun reply(history: List<AiMessage>, onPartial: (String) -> Unit): String = withContext(Dispatchers.IO) {
-        val model = pick() ?: throw AssistantException("Nenhum modelo instalado no Ollama.")
+        val model = pick() ?: throw AssistantException(Lang.say("Nenhum modelo instalado no Ollama.", "No model installed in Ollama.", "Ollama 里没有安装模型。"))
         val c = open("${base()}/api/chat", "POST", 3000, 120_000)
         active = c
         try {
@@ -117,7 +118,7 @@ class OllamaProvider(
             val body = JSONObject().put("model", model).put("stream", true).put("messages", messagesJson(history))
                 .put("options", JSONObject().put("temperature", 0.7).put("num_predict", 220))
             c.outputStream.use { it.write(body.toString().toByteArray()) }
-            if (c.responseCode != 200) throw AssistantException("O Ollama respondeu HTTP ${c.responseCode}.")
+            if (c.responseCode != 200) throw AssistantException(Lang.say("O Ollama respondeu", "Ollama answered", "Ollama 返回") + " HTTP ${c.responseCode}.")
             val sb = StringBuilder()
             c.inputStream.bufferedReader().useLines { lines ->
                 for (line in lines) {
@@ -129,7 +130,7 @@ class OllamaProvider(
             }
             sb.toString().trim()
         } catch (e: AssistantException) { throw e } catch (e: Exception) {
-            throw AssistantException("Falha ao falar com o Ollama (${e.message ?: e.javaClass.simpleName}).", e)
+            throw AssistantException(Lang.say("Falha ao falar com o Ollama", "Could not talk to Ollama", "无法连接 Ollama") + " (${e.message ?: e.javaClass.simpleName}).", e)
         } finally { active = null; c.disconnect() }
     }
 
@@ -148,13 +149,13 @@ class CloudProvider(
     private val model: () -> String
 ) : AiProvider {
     override val id = "cloud"
-    override val displayName = "Nuvem"
+    override val displayName get() = Lang.say("Nuvem", "Cloud", "云端")
     override val kind = ProviderKind.CLOUD
     @Volatile private var active: HttpURLConnection? = null
 
     override suspend fun state(): ProviderState = when {
-        apiKey().isBlank() || baseUrl().isBlank() -> ProviderState.Unavailable("Configure o serviço e a chave da IA na nuvem.")
-        model().isBlank() -> ProviderState.Unavailable("Informe o modelo da IA na nuvem.")
+        apiKey().isBlank() || baseUrl().isBlank() -> ProviderState.Unavailable(Lang.say("Configure o serviço e a chave da IA na nuvem.", "Set the cloud AI service and key.", "请设置云端 AI 的服务地址和密钥。"))
+        model().isBlank() -> ProviderState.Unavailable(Lang.say("Informe o modelo da IA na nuvem.", "Enter the cloud AI model.", "请填写云端 AI 的模型。"))
         else -> ProviderState.Ready(model())
     }
 
@@ -171,7 +172,7 @@ class CloudProvider(
 
     private suspend fun request(history: List<AiMessage>, onPartial: (String) -> Unit, simple: Boolean): String {
         val url = baseUrl().trim().trimEnd('/') + "/chat/completions"
-        if (!url.startsWith("https://")) throw AssistantException("Use um endereço https:// para a IA na nuvem.")
+        if (!url.startsWith("https://")) throw AssistantException(Lang.say("Use um endereço https:// para a IA na nuvem.", "Use an https:// address for the cloud AI.", "云端 AI 请使用 https:// 开头的地址。"))
         val c = open(url, "POST", 15_000, 120_000, mapOf("Authorization" to "Bearer ${apiKey().trim()}", "Accept" to "text/event-stream"))
         active = c
         try {
@@ -185,11 +186,11 @@ class CloudProvider(
                 val msg = runCatching { JSONObject(err).optJSONObject("error")?.optString("message") }.getOrNull()
                 if (!simple && code == 400 && (err.contains("temperature") || err.contains("max_tokens") || err.contains("max_completion_tokens"))) throw RetrySimple()
                 throw AssistantException(when (code) {
-                    401, 403 -> "Chave da IA na nuvem recusada."
-                    402 -> "Os créditos da IA na nuvem acabaram."
-                    404 -> "Modelo da IA na nuvem não encontrado (${model().trim()})."
-                    429 -> "Limite da IA na nuvem atingido; tente daqui a pouco."
-                    else -> "A IA na nuvem respondeu HTTP $code${msg?.let { ": $it" } ?: ""}."
+                    401, 403 -> Lang.say("Chave da IA na nuvem recusada.", "Cloud AI key refused.", "云端 AI 的密钥被拒绝。")
+                    402 -> Lang.say("Os créditos da IA na nuvem acabaram.", "The cloud AI credits ran out.", "云端 AI 的额度用完了。")
+                    404 -> Lang.say("Modelo da IA na nuvem não encontrado", "Cloud AI model not found", "找不到云端 AI 模型") + " (${model().trim()})."
+                    429 -> Lang.say("Limite da IA na nuvem atingido; tente daqui a pouco.", "Cloud AI limit reached; try again soon.", "云端 AI 已达上限，请稍后再试。")
+                    else -> Lang.say("A IA na nuvem respondeu", "The cloud AI answered", "云端 AI 返回") + " HTTP $code${msg?.let { ": $it" } ?: ""}."
                 })
             }
             val sb = StringBuilder()
@@ -208,7 +209,7 @@ class CloudProvider(
             }
             return sb.toString().replace(Regex("(?s)<think>.*?(</think>|$)"), "").trim()
         } catch (e: AssistantException) { throw e } catch (e: RetrySimple) { throw e } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
-            throw AssistantException("Sem conexão com a IA na nuvem (${e.message ?: e.javaClass.simpleName}).", e)
+            throw AssistantException(Lang.say("Sem conexão com a IA na nuvem", "No connection to the cloud AI", "无法连接云端 AI") + " (${e.message ?: e.javaClass.simpleName}).", e)
         } finally { active = null; c.disconnect() }
     }
 

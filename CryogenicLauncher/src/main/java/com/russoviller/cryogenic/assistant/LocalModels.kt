@@ -17,7 +17,10 @@ import kotlin.coroutines.coroutineContext
  * de licença aberta e sem login para baixar.
  */
 enum class LocalModel(
-    val label: String,
+    /** nome curto, igual em todos os idiomas */
+    val shortLabel: String,
+    /** o que vem entre parênteses: português, inglês e chinês */
+    private val kind: Triple<String, String, String>,
     val fileName: String,
     val url: String,
     val sizeBytes: Long,
@@ -27,8 +30,8 @@ enum class LocalModel(
     val autoPick: Boolean = true,
     /** RAM "de caixa" mostrada na tela (o Android informa menos que o anunciado: 12 GB aparecem como ~10,5-11) */
     val ramLabel: Int = minRamGb.toInt(),
-    /** aviso extra mostrado embaixo do modelo (null = nenhum) */
-    val note: String? = null,
+    /** pesado: a tela avisa que é para celulares com 16 GB ou mais */
+    val heavy: Boolean = false,
     /**
      * true = abre o modelo de novo a cada resposta. O Qwen 3.5 guarda um estado interno (atenção linear) que o
      * LiteRT-LM não zera ao abrir outra conversa no mesmo Engine, e aí ele responde errado a partir da 2ª mensagem.
@@ -36,39 +39,38 @@ enum class LocalModel(
     val freshEngine: Boolean = false
 ) {
     QWEN3_17B(
-        "Qwen 3 1.7B (Leve)",
+        "Qwen 3 1.7B", Triple("Leve", "Light", "轻量"),
         "Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
         "https://huggingface.co/litert-community/Qwen3-1.7B/resolve/main/Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
         977_184_032L, 4f, DeviceHardware.Tier.LOW
     ),
     GEMMA4_E2B(
-        "Gemma 4 E2B (esperta e rápida)",
+        "Gemma 4 E2B", Triple("esperta e rápida", "smart and fast", "聪明又快速"),
         "gemma-4-E2B-it.litertlm",
         "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
         2_481_831_936L, 6f, DeviceHardware.Tier.MID
     ),
     GEMMA4_E4B(
-        "Gemma 4 E4B (Inteligente)",
+        "Gemma 4 E4B", Triple("Inteligente", "Intelligent", "聪明"),
         "gemma-4-E4B-it.litertlm",
         "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
         3_486_040_064L, 10f, DeviceHardware.Tier.HIGH
     ),
     QWEN35_4B(
-        "Qwen 3.5 4B (Ainda mais Inteligente)",
+        "Qwen 3.5 4B", Triple("Ainda mais Inteligente", "Even smarter", "更聪明"),
         "Qwen3.5-4B_int8.litertlm",
         "https://huggingface.co/litert-community/Qwen3.5-4B/resolve/main/Qwen3.5-4B_int8.litertlm",
         4_418_863_104L, 9.5f, DeviceHardware.Tier.HIGH, autoPick = false, ramLabel = 12, freshEngine = true
     ),
     GEMMA4_12B(
-        "Gemma 4 12B (Super Inteligente)",
+        "Gemma 4 12B", Triple("Super Inteligente", "Super smart", "超级聪明"),
         "gemma-4-12B-it.litertlm",
         "https://huggingface.co/litert-community/gemma-4-12B-it-litert-lm/resolve/main/gemma-4-12B-it.litertlm",
         6_883_278_368L, 9.5f, DeviceHardware.Tier.HIGH, autoPick = false, ramLabel = 12,
-        note = "Recomendado para celulares com 16GB+"
+        heavy = true
     );
 
-    /** nome curto, sem o que vem entre parênteses */
-    val shortLabel: String get() = label.substringBefore(" (")
+    val label: String get() = shortLabel + " (" + ZhScript.shown(Lang.say(kind.first, kind.second, kind.third)) + ")"
     fun file(context: Context) = File(LocalModels.dir(context), fileName)
     fun isInstalled(context: Context) = file(context).let { it.isFile && it.length() == sizeBytes }
 }
@@ -114,7 +116,7 @@ object LocalModels {
         target.parentFile?.mkdirs()
         val part = File(target.path + ".part")
         if (target.parentFile!!.usableSpace < sizeBytes - part.length() + 200_000_000L) {
-            throw AssistantException("Espaço insuficiente: o modelo precisa de ${sizeBytes / 1_000_000} MB livres.")
+            throw AssistantException(Lang.say("Espaço insuficiente: o modelo precisa de ${sizeBytes / 1_000_000} MB livres.", "Not enough space: the model needs ${sizeBytes / 1_000_000} MB free.", "空间不足：模型需要 ${sizeBytes / 1_000_000} MB 可用空间。"))
         }
         var url = sourceUrl
         var conn: HttpURLConnection
@@ -131,7 +133,7 @@ object LocalModels {
             if (code in 300..399 && redirects++ < 6) {
                 url = URL(URL(url), conn.getHeaderField("Location")).toString(); conn.disconnect(); continue
             }
-            if (code !in 200..299) { conn.disconnect(); throw AssistantException("Falha ao baixar o modelo (HTTP $code).") }
+            if (code !in 200..299) { conn.disconnect(); throw AssistantException(Lang.say("Falha ao baixar o modelo", "Model download failed", "模型下载失败") + " (HTTP $code).") }
             break
         }
         try {
@@ -153,7 +155,7 @@ object LocalModels {
                 }
             }
             if (part.length() < sizeBytes * 0.98) throw IOException("download incompleto")
-            if (!part.renameTo(target)) throw IOException("não foi possível salvar o modelo")
+            if (!part.renameTo(target)) throw IOException(Lang.say("não foi possível salvar o modelo", "could not save the model", "无法保存模型"))
             onProgress(1f)
             Logger.info(TAG, "Downloaded: ${target.name} (${target.length()} bytes)")
         } finally {

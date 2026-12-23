@@ -5,6 +5,7 @@ import android.media.MediaDataSource
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import org.json.JSONObject
+import com.russoviller.cryogenic.assistant.Lang
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -41,10 +42,10 @@ data class CloudVoiceConfig(val provider: CloudVoiceProvider, val key: String, v
 
 object CloudTts {
     /** Jeito de falar pedido à OpenAI. */
-    private fun instructions(portuguese: Boolean) = if (portuguese)
-        "Fale em português do Brasil com voz de garota jovem de anime: doce, fofa, carinhosa e animada, com sorriso na voz, calma e natural."
-    else
-        "Speak with the voice of a young anime girl: sweet, cute, caring and cheerful, smiling while you talk, calm and natural."
+    private fun instructions(lang: Lang) = lang.of(
+        "Fale em português do Brasil com voz de garota jovem de anime: doce, fofa, carinhosa e animada, com sorriso na voz, calma e natural.",
+        "Speak with the voice of a young anime girl: sweet, cute, caring and cheerful, smiling while you talk, calm and natural.",
+        "请用标准普通话，以年轻动漫少女的声音说话：甜美、可爱、温柔又开朗，带着微笑，语速从容自然。")
 
     /** Aceita o ID puro ou o link da voz no site (fish.audio/m/<id>). */
     fun voiceIdFrom(input: String): String {
@@ -55,7 +56,7 @@ object CloudTts {
     }
 
     /** Baixa o áudio de uma frase. Lança IOException com uma mensagem curta se falhar. */
-    fun synthesize(cfg: CloudVoiceConfig, text: String, portuguese: Boolean): Pair<FloatArray, Int> {
+    fun synthesize(cfg: CloudVoiceConfig, text: String, lang: Lang): Pair<FloatArray, Int> {
         val voice = voiceIdFrom(cfg.voice.ifBlank { cfg.provider.defaultVoice })
         val model = cfg.model.ifBlank { cfg.provider.defaultModel }
         val (url, headers, body) = when (cfg.provider) {
@@ -75,7 +76,7 @@ object CloudTts {
                 "https://api.openai.com/v1/audio/speech",
                 mapOf("Authorization" to "Bearer ${cfg.key.trim()}"),
                 JSONObject().put("model", model).put("input", text).put("voice", voice).put("response_format", "mp3")
-                    .apply { if (model.contains("tts") && !model.startsWith("tts-1")) put("instructions", instructions(portuguese)) }
+                    .apply { if (model.contains("tts") && !model.startsWith("tts-1")) put("instructions", instructions(lang)) }
             )
             CloudVoiceProvider.POLLINATIONS -> Triple(
                 "https://gen.pollinations.ai/v1/audio/speech",
@@ -97,14 +98,14 @@ object CloudTts {
             val code = c.responseCode
             if (code !in 200..299) {
                 throw IOException(when (code) {
-                    401, 403 -> "chave da voz recusada"
-                    402 -> "créditos da voz acabaram"
-                    429 -> "limite da voz atingido"
-                    else -> "a voz na nuvem respondeu HTTP $code"
+                    401, 403 -> Lang.say("chave da voz recusada", "voice key refused", "语音密钥被拒绝")
+                    402 -> Lang.say("créditos da voz acabaram", "voice credits ran out", "语音额度用完了")
+                    429 -> Lang.say("limite da voz atingido", "voice limit reached", "语音请求已达上限")
+                    else -> Lang.say("a voz na nuvem respondeu HTTP $code", "the cloud voice answered HTTP $code", "云端语音返回 HTTP $code")
                 })
             }
             val bytes = c.inputStream.use { it.readBytes() }
-            if (bytes.size < 256) throw IOException("a voz na nuvem não mandou áudio")
+            if (bytes.size < 256) throw IOException(Lang.say("a voz na nuvem não mandou áudio", "the cloud voice sent no audio", "云端语音没有返回音频"))
             return decode(bytes)
         } finally {
             c.disconnect()
@@ -127,7 +128,7 @@ object CloudTts {
         var codec: MediaCodec? = null
         try {
             val track = (0 until ex.trackCount).firstOrNull { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
-                ?: throw IOException("áudio da nuvem sem faixa de som")
+                ?: throw IOException(Lang.say("áudio da nuvem sem faixa de som", "cloud audio has no sound track", "云端音频里没有声音"))
             ex.selectTrack(track)
             val fmt = ex.getTrackFormat(track)
             var rate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)

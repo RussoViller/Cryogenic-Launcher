@@ -166,7 +166,7 @@ class InstallOrder(val version: PlatformVersion, val label: String, val icon: St
  * clica, mostra a versão mais nova, confirma e aí começa a instalação padrão. A cena anda no ritmo da voz.
  */
 internal class ZalithErrand(
-    private val pt: Boolean,
+    private val lang: Lang,
     private val actor: () -> StageActor?,
     /** fala (e escreve no chat) uma linha e volta quando ela terminou; o segundo parâmetro é chamado quando a voz começa */
     private val speak: suspend (String, () -> Unit) -> Unit,
@@ -189,7 +189,7 @@ internal class ZalithErrand(
         //já dá pra saber que não tem? então nem sai do lugar: fala e oferece o que existe
         withTimeoutOrNull(1_300) { search.join() }
         if (search.isCompleted) refusal(request, search.await().exceptionOrNull())?.let { icon.cancel(); say(it); return }
-        val leave = pick(if (pt) leavePt else leaveEn); val back = pick(if (pt) backPt else backEn)
+        val leave = pick(lang.of(leavePt, leaveEn, leaveZh)); val back = pick(lang.of(backPt, backEn, backZh))
         prepare(leave); prepare(back)
         stage?.onCue = { cue(it).complete(Unit) }
         val acting = stage != null
@@ -205,7 +205,7 @@ internal class ZalithErrand(
             }
             talk.await()
             //internet lenta: ela avisa lá de longe que ainda está procurando
-            if (withTimeoutOrNull(6_000) { search.join() } == null) say(pick(if (pt) slowPt else slowEn))
+            if (withTimeoutOrNull(6_000) { search.join() } == null) say(pick(lang.of(slowPt, slowEn, slowZh)))
             val found = search.await()
             val pack = found.getOrNull()
             if (pack == null) {
@@ -216,10 +216,10 @@ internal class ZalithErrand(
                 if (walking) { await("rest", 9_000); stage!!.finish() }
                 return
             }
-            val show = lacking(pack) + pick(if (pt) showPt else showEn).replace("%", spoken(pack.label)); val go = pick(if (pt) goPt else goEn)
+            val show = lacking(pack) + pick(lang.of(showPt, showEn, showZh)).replace("%", spoken(pack.label)); val go = pick(lang.of(goPt, goEn, goZh))
             prepare(show); prepare(go)
             if (walking) {
-                stage!!.label(null, if (pt) "Otimização" else "Optimization", next = false)
+                stage!!.label(null, ZhScript.shown(lang.of("Otimização", "Optimization", "优化")), next = false)
                 stage.comeBack(true)
                 stage.label("ZALITH OPTIMIZED", pack.label, next = true)
                 val line = scope.async { delay(700); say(back) }
@@ -228,7 +228,7 @@ internal class ZalithErrand(
                 delay(650)
                 say(show)
                 delay(250)
-                stage.label("ZALITH OPTIMIZED", if (pt) "Instalando…" else "Installing…", next = true)
+                stage.label("ZALITH OPTIMIZED", ZhScript.shown(lang.of("Instalando…", "Installing…", "安装中…")), next = true)
                 val last = scope.async { say(go) }
                 stage.confirm(); await("confirm", 5_000)
                 last.await(); await("rest", 4_000)
@@ -257,9 +257,9 @@ internal class ZalithErrand(
 
     /** O que ela fala quando a instalação acaba. */
     fun ending(result: Result): String = when (result) {
-        Result.DONE -> pick(if (pt) donePt else doneEn)
-        Result.FAILED -> pick(if (pt) failPt else failEn)
-        Result.CANCELLED -> pick(if (pt) cancelPt else cancelEn)
+        Result.DONE -> pick(lang.of(donePt, doneEn, doneZh))
+        Result.FAILED -> pick(lang.of(failPt, failEn, failZh))
+        Result.CANCELLED -> pick(lang.of(cancelPt, cancelEn, cancelZh))
     }
 
     enum class Result { DONE, FAILED, CANCELLED }
@@ -269,7 +269,7 @@ internal class ZalithErrand(
         val fresh = l.filter { it !in used }.ifEmpty { l }
         fresh[(Math.random() * fresh.size).toInt().coerceIn(0, fresh.size - 1)].also { used.addLast(it); while (used.size > 24) used.removeFirst() }
     }
-    private fun spoken(label: String) = label.replace(" - v", if (pt) ", versão " else ", version ").replace(" + ", if (pt) " com " else " with ")
+    private fun spoken(label: String) = label.replace(" - v", lang.of(", versão ", ", version ", "，整合包版本 ")).replace(" + ", lang.of(" com ", " with ", " 加 "))
 
     /** O pedido não existe no CurseForge: o que ela fala, já deixando a pergunta no ar (null = o erro foi outro). */
     private fun refusal(request: AssistantIntent.InstallZalith, e: Throwable?): String? = when (e) {
@@ -279,18 +279,20 @@ internal class ZalithErrand(
                 offer = near?.let { AssistantIntent.InstallZalith(it, false, request.extras, request.loader, request.words) }))
             val kind = request.loader?.takeIf { it != AssistantIntent.FABRIC }?.let { " $it" }.orEmpty(); val list = e.games.take(4).joinToString(", ")
             when {
-                near == null -> if (pt) "Poxa, não achei nenhuma versão do Zalith Optimized agora." else "Aw, I found no Zalith Optimized version right now."
-                pt -> "Poxa, meu bem, ainda não tem o Zalith Optimized$kind na ${request.version}. Mas tem na $list. Quer que eu instale na $near?"
+                near == null -> lang.of("Poxa, não achei nenhuma versão do Zalith Optimized agora.", "Aw, I found no Zalith Optimized version right now.", "哎呀，我现在一个 Zalith Optimized 版本都没找到。")
+                lang == Lang.ZH -> "哎呀，亲爱的，${request.version} 还没有$kind Zalith Optimized 呢。不过 $list 有。要我帮你装 $near 的吗？"
+                lang == Lang.PT -> "Poxa, meu bem, ainda não tem o Zalith Optimized$kind na ${request.version}. Mas tem na $list. Quer que eu instale na $near?"
                 else -> "Aw sweetie, there's no Zalith Optimized$kind for ${request.version} yet. But there is one for $list. Want me to install the $near one?"
             }
         }
         is ZalithFinder.WrongLoader -> {
-            val near = e.games.firstOrNull(); val has = e.has.joinToString(if (pt) " e " else " and "); val list = e.games.take(4).joinToString(", ")
+            val near = e.games.firstOrNull(); val has = e.has.joinToString(lang.of(" e ", " and ", "和")); val list = e.games.take(4).joinToString(", ")
             ask(AssistantIntent.Topic(version = e.game, extras = request.extras, words = request.words, asked = true,
                 offer = if (near != null) AssistantIntent.InstallZalith(near, false, request.extras, e.loader, request.words) else AssistantIntent.InstallZalith(e.game, false, request.extras, null, request.words)))
             when {
-                near == null -> if (pt) "Hum, não tem Zalith Optimized ${e.loader} ainda. Na ${e.game} tem $has. Quer essa?" else "Hmm, there's no ${e.loader} Zalith Optimized yet. For ${e.game} there's $has. Want that one?"
-                pt -> "Olha, na ${e.game} o Zalith Optimized só tem $has. De ${e.loader} tem na $list. Quer a $near ${e.loader}, ou prefere a ${e.game} $has mesmo?"
+                near == null -> lang.of("Hum, não tem Zalith Optimized ${e.loader} ainda. Na ${e.game} tem $has. Quer essa?", "Hmm, there's no ${e.loader} Zalith Optimized yet. For ${e.game} there's $has. Want that one?", "唔，Zalith Optimized 还没有 ${e.loader} 版呢。${e.game} 有 $has 版，要这个吗？")
+                lang == Lang.ZH -> "你看哦，${e.game} 的 Zalith Optimized 只有 $has 版。${e.loader} 版有 $list 的。要 $near 的 ${e.loader} 版，还是就用 ${e.game} 的 $has 版？"
+                lang == Lang.PT -> "Olha, na ${e.game} o Zalith Optimized só tem $has. De ${e.loader} tem na $list. Quer a $near ${e.loader}, ou prefere a ${e.game} $has mesmo?"
                 else -> "Look, for ${e.game} Zalith Optimized only has $has. ${e.loader} exists for $list. Want the $near ${e.loader} one, or the ${e.game} $has one?"
             }
         }
@@ -302,22 +304,23 @@ internal class ZalithErrand(
         val chain = generateSequence(e) { it.cause }.take(6).toList()
         return when {
             chain.any { it is java.net.UnknownHostException || it is java.net.ConnectException || it is java.net.NoRouteToHostException } ->
-                if (pt) "Ih, não consegui me conectar no CurseForge. Dá uma olhadinha na sua internet e me pede de novo, tá?"
-                else "Oops, I couldn't connect to CurseForge. Check your internet and ask me again, okay?"
+                lang.of("Ih, não consegui me conectar no CurseForge. Dá uma olhadinha na sua internet e me pede de novo, tá?",
+                    "Oops, I couldn't connect to CurseForge. Check your internet and ask me again, okay?", "哎呀，我连不上 CurseForge。检查一下网络再叫我一次，好不好？")
             chain.any { it is java.io.IOException || it is kotlinx.coroutines.TimeoutCancellationException } ->
-                if (pt) "Ih, o CurseForge não está respondendo agora. Me pede de novo daqui a pouquinho, tá?"
-                else "Oops, CurseForge isn't answering right now. Ask me again in a little while, okay?"
+                lang.of("Ih, o CurseForge não está respondendo agora. Me pede de novo daqui a pouquinho, tá?",
+                    "Oops, CurseForge isn't answering right now. Ask me again in a little while, okay?", "哎呀，CurseForge 现在没有回应。过一小会儿再叫我，好不好？")
             else ->
-                if (pt) "Ai, me atrapalhei aqui e deu erro do meu lado. Dessa vez vai em Download, aba Otimização, que lá funciona direitinho."
-                else "Oh no, I messed something up on my side. This time go to Download, Optimization tab, it works fine there."
+                lang.of("Ai, me atrapalhei aqui e deu erro do meu lado. Dessa vez vai em Download, aba Otimização, que lá funciona direitinho.",
+                    "Oh no, I messed something up on my side. This time go to Download, Optimization tab, it works fine there.",
+                    LauncherGuideZh.fill("哎呀，是我这边手忙脚乱出错了。这次你先去{download}，点{dOpt}，在那里装是没问题的。", LauncherGuide.label))
         }
     }
 
     /** Pediu com shader, PvP... e essa versão do jogo não tem: avisa que vai o que existe. */
     private fun lacking(pack: ZalithFinder.Found): String {
         if (pack.missing.isEmpty()) return ""
-        val what = pack.missing.joinToString(if (pt) " e " else " and ") { it.lowercase() }
-        return if (pt) "Com $what não tem na ${pack.game}, então vou pegar a que tem. " else "There's none with $what for ${pack.game}, so I'll take what there is. "
+        val what = pack.missing.joinToString(lang.of(" e ", " and ", "和")) { if (lang == Lang.ZH) (if (it == "SHADER") "光影" else it) else it.lowercase() }
+        return lang.of("Com $what não tem na ${pack.game}, então vou pegar a que tem. ", "There's none with $what for ${pack.game}, so I'll take what there is. ", "${pack.game} 没有带$what 的版本，那我就拿现有的啦。")
     }
 
     private companion object {
@@ -382,5 +385,45 @@ internal class ZalithErrand(
         val failEn = listOf("Oops, something went wrong with the install. Check the message and ask me again later, okay?")
         val cancelPt = listOf("Ué, desistiu? Depois de todo esse meu trabalho? Tá bom, quando quiser é só pedir.")
         val cancelEn = listOf("Huh, you gave up? After all my work? Fine, just ask whenever you want.")
+        val leaveZh = listOf(
+            "唔，你可真是个小懒虫呀！等一下，我马上就回来！",
+            "哎哟，怎么这么懒呀？在这儿等着，我去给你拿！",
+            "唉……什么都要我来做！乖乖待着，小懒虫，我马上回来！",
+            "天哪，连一个小按钮都不想按？好懒哦！行吧，我去。",
+            "你这个懒虫！明明只要点三下而已，知道吗？算啦，我来拿。",
+            "要是懒能换成帧率，你的游戏早就流畅得飞起来了。马上回来！",
+            "警告：检测到最高等级的懒虫！待着别动，我来搞定。",
+            "哼！连树懒都比你有精神。等着，我这就去！",
+            "是不是还想让我替你玩呀，懒虫？好啦好啦，我去拿！",
+            "好懒哦！我真该收你跑腿费……马上回来！",
+            "懒虫，懒虫，大懒虫！好了，说完了。你等着，我去拿。",
+            "让我猜猜……你现在是躺着的，对吧？懒虫！我去帮你拿。",
+            "要是懒也算矿石，你就是一整块钻石！马上回来哦！")
+        val backZh = listOf(
+            "我跟你说哦，本来不应该这样的。不过看在我这么善良的份上，就帮你这一次，好不好，亲爱的？",
+            "我回来啦！你都快被我惯坏了……算啦，谁让是你呢，我来弄！",
+            "你看，按钮找到啦！下次换你去拿，说好了哦？",
+            "我回来了，小懒虫！这个按钮可重了，知道吗？好好看着我是怎么做的。",
+            "到啦！你一动都没动，对吧，懒虫？那我也顺便帮你按了吧……",
+            "呼，拿来啦！你看你的懒给我添了多少活儿。不过我是心甘情愿的哦！")
+        val slowZh = listOf(
+            "再等一小会儿，我还在找呢！",
+            "别急别急，找起来有点花时间！")
+        val showZh = listOf(
+            "让我看看最新的……找到啦！是%。",
+            "唔，最新的就是这个：%。",
+            "你看，已经有%啦！")
+        val goZh = listOf(
+            "现在只要确认一下……好啦，正在安装！",
+            "然后……点一下！接下来它会自己装好的。",
+            "确认……搞定！现在稍微等一下就好。")
+        val doneZh = listOf(
+            "搞定啦，亲爱的！Zalith Optimized 已经装好了。在版本里选中它就可以玩啦！",
+            "装完啦！看我多能干？在版本里选中它，再点开始游戏就行。",
+            "好啦，小懒虫！全都装好了。现在只差你点一下开始游戏……还是说，这个也要我来？")
+        val failZh = listOf(
+            "哎呀，安装的时候出了点小问题。看一下提示，然后再叫我一次，好不好？")
+        val cancelZh = listOf(
+            "咦，不装了？我忙活了这么半天呢！好吧，想装的时候再跟我说。")
     }
 }

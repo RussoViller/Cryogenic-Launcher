@@ -10,7 +10,9 @@ import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.russoviller.cryogenic.assistant.Lang
 import com.russoviller.cryogenic.assistant.LocalModels
+import com.russoviller.cryogenic.assistant.ZhScript
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,8 +35,8 @@ import java.util.Locale
  *   O modelo (~142 MB) só é baixado depois da pessoa autorizar.
  * - Reserva: a voz do Android (TextToSpeech), quando a neural não está baixada ou falha.
  *
- * Idioma: aparelho/launcher em português → fala português (voz feminina pt-BR);
- * qualquer outro idioma → inglês (voz feminina en-US).
+ * Idioma (o do Launcher): português → português do Brasil; chinês simplificado ou tradicional → mandarim, a mesma fala nos dois;
+ * qualquer outro → inglês.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HyokaVoice(
@@ -55,29 +57,29 @@ class HyokaVoice(
         private const val MODEL_BYTES = 114_202_993L
         private const val VOICES_BYTES = 28_200_960L
         const val TOTAL_BYTES = MODEL_BYTES + VOICES_BYTES
-        /** Arquivos pequenos (fonemas do espeak-ng, tokens, léxico inglês) vêm dentro do APK. */
+        /** Arquivos pequenos (fonemas do espeak-ng, tokens, léxicos do inglês e do chinês) vêm dentro do APK. */
         private const val ASSET_DIR = "companion/kokoro"
-        private const val ASSET_VERSION = "1"
+        private const val ASSET_VERSION = "2"
         /**
          * Voz fofa e doce: mistura dos estilos do Kokoro v1.0, gravada no lugar de vozes masculinas
          * que não são usadas (o arquivo original fica intacto).
          * - português: 60% pf_dora + 40% jf_tebukuro → vai no lugar de pm_santa (44)
          * - inglês:    60% af_heart + 40% jf_alpha   → vai no lugar de am_santa (19)
-         * Testado: fala entendida por um reconhecedor de voz (Whisper) nas duas línguas.
+         * - mandarim:  55% zf_xiaoyi + 30% jf_tebukuro + 15% pf_dora (o timbre da voz em português) → no lugar de zm_yunjian (49)
+         * Testado: fala entendida por um reconhecedor de voz (Whisper; no mandarim, SenseVoice).
          */
-        private val MIXES = listOf(44 to listOf(42 to 0.6f, 40 to 0.4f), 19 to listOf(3 to 0.6f, 37 to 0.4f))
-        private const val SID_PT = 44
-        private const val SID_EN = 19
-        private const val HYOKA_VOICES = "voices_hyoka_v1.bin"
+        private val MIXES = listOf(44 to listOf(42 to 0.6f, 40 to 0.4f), 19 to listOf(3 to 0.6f, 37 to 0.4f), 49 to listOf(48 to 0.55f, 40 to 0.3f, 42 to 0.15f))
+        private fun sid(lang: Lang) = lang.of(44, 19, 49)
+        private const val HYOKA_VOICES = "voices_hyoka_v2.bin"
         private const val STYLE_FLOATS = 510 * 256
         /**
          * Tom mais agudo e fofo (~300-320 Hz), sem chegar a voz de "esquilo":
          * gera mais devagar e toca mais rápido, então a velocidade da fala continua a mesma.
          */
         private const val PITCH = 1.32f
-
-        fun isPortuguese(context: Context): Boolean =
-            context.resources.configuration.locales[0].language.equals("pt", ignoreCase = true)
+        /** no mandarim a mistura já sai aguda (~320 Hz), e mudar muito o tom atrapalharia os tons das palavras */
+        private const val PITCH_ZH = 1.05f
+        private fun pitch(lang: Lang) = lang.of(PITCH, PITCH, PITCH_ZH)
 
         fun dir(context: Context) = File(context.filesDir, "hyoka_voice")
         fun installed(context: Context): Boolean {
@@ -102,6 +104,7 @@ class HyokaVoice(
 
         /** Cria (uma vez) a tabela de vozes com as vozes da Hyoka misturadas. */
         private fun hyokaVoices(d: File): File {
+            File(d, "voices_hyoka_v1.bin").delete()
             val out = File(d, HYOKA_VOICES)
             if (out.length() == VOICES_BYTES) return out
             val buf = java.nio.ByteBuffer.wrap(File(d, VOICES).readBytes()).order(java.nio.ByteOrder.LITTLE_ENDIAN)
@@ -118,12 +121,12 @@ class HyokaVoice(
         }
     }
 
-    val portuguese get() = isPortuguese(app)
+    private val lang get() = Lang.of(app)
 
     // ------------------- voz neural -------------------
     private val synthDispatcher = Dispatchers.IO.limitedParallelism(1)
     private var kokoro: OfflineTts? = null
-    private var kokoroLang: Boolean? = null
+    private var kokoroLang: Lang? = null
     private var kokoroFailed = false
     private var job: Job? = null
     private var textQueue: Channel<String>? = null
@@ -247,7 +250,7 @@ class HyokaVoice(
         //sem limite: a geração adianta tudo enquanto ela ainda está sentada
         val out = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
         val pending = StringBuilder()
-        val j = scope.launch(synthDispatcher) { synthesizeInto(texts, out, c, portuguese, pending) }
+        val j = scope.launch(synthDispatcher) { synthesizeInto(texts, out, c, lang, pending) }
         prepared = Prepared(text, out, pending, j)
     }
 
@@ -275,7 +278,7 @@ class HyokaVoice(
                     onStart(timing)
                     playQueue(q, p.pending)
                 } else {
-                    onStart?.invoke(SpeechTiming(cleanup(text).length * 0.075f, emptyList()))
+                    onStart?.invoke(SpeechTiming(cleanup(text).let { it.length + 2 * it.count(ZhScript::isHan) } * 0.075f, emptyList()))
                     playQueue(p.chunks, p.pending)
                 }
             } finally { p.job.cancel() }
@@ -293,7 +296,7 @@ class HyokaVoice(
     /** "1, 2, e 3!" já no ritmo da animação ([gap] = quanto depois do 1 vêm o 2 e o 3). */
     fun prepareCount(text: String, gap: FloatArray) {
         //a voz do aparelho gruda os números: ela fala um de cada vez. A da nuvem recebe a frase inteira, senão confunde o idioma
-        val apart = text.replace(", ", "! ")
+        val apart = text.replace(", ", "! ").replace("，", "！")
         prepareLine(text, apart) { all ->
             val p = CountPace.pace(all, gap)
             countAt = p?.at
@@ -310,12 +313,12 @@ class HyokaVoice(
         if (c == null && !neuralAvailable) { lineBusy.remove(text); return }
         val clean = cleanup(if (c == null) apart else text)
         if (clean.isBlank()) { lineBusy.remove(text); return }
-        val pt = portuguese
+        val lang = lang
         scope.launch(synthDispatcher) {
             try {
                 val texts = Channel<String>(1).apply { trySend(clean); close() }
                 val out = Channel<Pair<FloatArray, Int>>(Channel.UNLIMITED)
-                synthesizeInto(texts, out, c, pt, StringBuilder())
+                synthesizeInto(texts, out, c, lang, StringBuilder())
                 val all = mutableListOf<Pair<FloatArray, Int>>()
                 for (ch in out) all += ch
                 if (all.isNotEmpty()) lineCache[text] = shape(all)
@@ -376,7 +379,8 @@ class HyokaVoice(
 
     // ---------------------------------------------------------------------------------------------
 
-    private fun cleanup(text: String): String = text
+    //o mandarim é um só: o tradicional vira simplificado antes de falar, e a fala sai igual nos dois
+    private fun cleanup(text: String): String = ZhScript.simplified(text)
         .replace(Regex("[*_#`>~|\\[\\]]"), "")
         .replace(Regex("[\\p{So}\\p{Cn}\\x{1F000}-\\x{1FFFF}]"), "")
         .replace(Regex("\\s+"), " ")
@@ -385,10 +389,12 @@ class HyokaVoice(
     /** Frases curtas: a primeira começa a tocar enquanto a próxima é gerada. */
     private fun sentences(text: String): List<String> {
         val out = mutableListOf<String>()
-        for (s in text.split(Regex("(?<=[.!?…])\\s+"))) {
+        for (s in text.split(Regex("(?<=[.!?…])\\s+|(?<=[。！？])(?![。！？”」])"))) {
             var rest = s.trim()
-            while (rest.length > 220) {
-                val cut = rest.lastIndexOf(',', 220).takeIf { it > 60 } ?: rest.lastIndexOf(' ', 220).takeIf { it > 60 } ?: 220
+            //um caractere chinês é uma sílaba inteira: o mesmo tempo de fala cabe em menos letras
+            val max = if (ZhScript.has(rest)) 70 else 220
+            while (rest.length > max) {
+                val cut = maxOf(rest.lastIndexOf(',', max), rest.lastIndexOf('，', max), rest.lastIndexOf('；', max)).takeIf { it > max / 4 } ?: rest.lastIndexOf(' ', max).takeIf { it > max / 4 } ?: max
                 out += rest.substring(0, cut + 1).trim(); rest = rest.substring(cut + 1).trim()
             }
             if (rest.isNotEmpty()) out += rest
@@ -416,8 +422,8 @@ class HyokaVoice(
 
     /** Roda só no synthDispatcher. */
     private fun ensureKokoro(): OfflineTts? {
-        val pt = portuguese
-        kokoro?.let { if (kokoroLang == pt) return it; runCatching { it.release() }; kokoro = null }
+        val lang = lang
+        kokoro?.let { if (kokoroLang == lang) return it; runCatching { it.release() }; kokoro = null }
         if (kokoroFailed || !installed(app)) return null
         return try {
             val d = dir(app)
@@ -429,8 +435,8 @@ class HyokaVoice(
                         voices = hyokaVoices(d).path,
                         tokens = File(d, "tokens.txt").path,
                         dataDir = File(d, "espeak-ng-data").path,
-                        lexicon = if (pt) "" else File(d, "lexicon-us-en.txt").path,
-                        lang = if (pt) "pt-br" else "en-us",
+                        lexicon = lang.of("", File(d, "lexicon-us-en.txt").path, File(d, "lexicon-us-en.txt").path + "," + File(d, "lexicon-zh.txt").path),
+                        lang = lang.of("pt-br", "en-us", ""),
                         dictDir = "",
                         lengthScale = 1.0f
                     ),
@@ -438,12 +444,14 @@ class HyokaVoice(
                     debug = false,
                     provider = "cpu"
                 ),
+                //datas, números e telefones por extenso em mandarim
+                ruleFsts = lang.of("", "", listOf("date-zh.fst", "number-zh.fst", "phone-zh.fst").joinToString(",") { File(d, it).path }),
                 maxNumSentences = 1
             )
             val started = System.currentTimeMillis()
             OfflineTts(assetManager = null, config = cfg).also {
-                kokoro = it; kokoroLang = pt
-                Logger.info(TAG, "Kokoro ready (${if (pt) "pt-br" else "en-us"}) in ${System.currentTimeMillis() - started} ms")
+                kokoro = it; kokoroLang = lang
+                Logger.info(TAG, "Kokoro ready (${lang.name}) in ${System.currentTimeMillis() - started} ms")
             }
         } catch (t: Throwable) {
             Logger.warning(TAG, "Kokoro failed, using Android TTS", t)
@@ -454,13 +462,13 @@ class HyokaVoice(
 
     /** Gera e toca frase por frase: voz da nuvem (se configurada), senão a voz neural do aparelho. */
     private fun startPipeline(cloudCfg: CloudVoiceConfig?) {
-        val pt = portuguese
+        val lang = lang
         val texts = Channel<String>(Channel.UNLIMITED)
         textQueue = texts
         val queue = Channel<Pair<FloatArray, Int>>(capacity = 3)
         val pending = StringBuilder()
         job = scope.launch(Dispatchers.Default) {
-            val producer = launch(synthDispatcher) { synthesizeInto(texts, queue, cloudCfg, pt, pending) }
+            val producer = launch(synthDispatcher) { synthesizeInto(texts, queue, cloudCfg, lang, pending) }
             try { playQueue(queue, pending) } finally { producer.cancel() }
         }
     }
@@ -470,10 +478,9 @@ class HyokaVoice(
         texts: ReceiveChannel<String>,
         out: SendChannel<Pair<FloatArray, Int>>,
         cloudCfg: CloudVoiceConfig?,
-        pt: Boolean,
+        lang: Lang,
         pending: StringBuilder
     ) {
-        val sid = if (pt) SID_PT else SID_EN
         var useCloud = cloudCfg != null
         try {
             for (piece in texts) {
@@ -482,7 +489,7 @@ class HyokaVoice(
                     var chunk: Pair<FloatArray, Int>? = null
                     if (useCloud && cloudCfg != null) {
                         chunk = try {
-                            CloudTts.synthesize(cloudCfg, p, pt)
+                            CloudTts.synthesize(cloudCfg, p, lang)
                         } catch (t: Throwable) {
                             if (t is kotlinx.coroutines.CancellationException) throw t
                             Logger.warning(TAG, "Cloud voice failed, using device voice", t)
@@ -498,8 +505,8 @@ class HyokaVoice(
                             synchronized(pending) { pending.append(p).append(' ') }
                             continue
                         }
-                        val audio = k.generate(text = if (pt) SpokenPt.of(p) else p, sid = sid, speed = 1.0f / PITCH)
-                        chunk = audio.samples to (audio.sampleRate * PITCH).toInt()
+                        val audio = k.generate(text = when (lang) { Lang.PT -> SpokenPt.of(p); Lang.ZH -> SpokenZh.of(p); Lang.EN -> p }, sid = sid(lang), speed = 1.0f / pitch(lang))
+                        chunk = audio.samples to (audio.sampleRate * pitch(lang)).toInt()
                     }
                     if (chunk.first.isNotEmpty()) out.send(chunk)
                 }
@@ -583,8 +590,7 @@ class HyokaVoice(
         tts = TextToSpeech(app) { st ->
             ttsReady = st == TextToSpeech.SUCCESS
             tts?.let { t ->
-                val pt = portuguese
-                val loc = if (pt) Locale("pt", "BR") else Locale.US
+                val loc = lang.of(Locale("pt", "BR"), Locale.US, Locale.SIMPLIFIED_CHINESE)
                 t.language = loc
                 runCatching {
                     val voices = t.voices.orEmpty().filter {

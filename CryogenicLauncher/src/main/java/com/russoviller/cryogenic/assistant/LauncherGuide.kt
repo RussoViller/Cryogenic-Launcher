@@ -247,8 +247,28 @@ object LauncherGuide {
     private fun mesa(q: String) = if (mesaRenderer.containsMatchIn(q) || (Regex("\\bmesa\\b").containsMatchIn(q) && mesaAround.containsMatchIn(q)))
         q.replace(Regex("\\bmesa\\b"), "mesagl") else q
 
+    /** O texto de um botão do Launcher no idioma da tela (a sala liga; o guia em chinês usa). */
+    @Volatile var label: (Int) -> String = { "" }
+    private fun text(t: Topic, lang: Lang): String = lang.of(t.pt, t.en, LauncherGuideZh.entries[t.id]?.let { LauncherGuideZh.fill(it.text, label) } ?: t.en)
+
+    /** Em chinês não há espaço entre as palavras: procura os trechos dentro da pergunta; o mais comprido vale mais. */
+    private fun findZh(question: String, max: Int): List<Topic> {
+        val q = ZhIntent.plain(question)
+        if (!LauncherGuideZh.ask.containsMatchIn(q)) return emptyList()
+        val scored = topics.map { t ->
+            val hits = LauncherGuideZh.entries[t.id]?.keys.orEmpty().filter { it in q }
+            //"光影包" e "光影" são a mesma dica contada duas vezes
+            var s = hits.filter { k -> hits.none { it != k && k in it } }.sumOf { 1.0 + it.length * 0.5 }.toFloat()
+            if (t.id == "rendershader" && "渲染" in q && "光影" in q) s += 5f
+            t to s
+        }.filter { it.second > 0f }.sortedByDescending { it.second }
+        val best = scored.firstOrNull()?.second ?: return emptyList()
+        return scored.filter { it.second >= best * 0.6f }.take(max).map { it.first }
+    }
+
     /** Assuntos que combinam com a pergunta, do mais parecido para o menos. */
     fun find(question: String, max: Int = 3): List<Topic> {
+        if (ZhScript.has(question)) return findZh(question, max)
         val text = mesa(plain(question))
         val q = " $text "
         val w = words(text)
@@ -265,39 +285,48 @@ object LauncherGuide {
     }
 
     /** Trecho do guia que vai junto da pergunta para a IA. */
-    fun context(question: String, pt: Boolean): String? {
+    fun context(question: String, lang: Lang): String? {
         val found = find(question); if (found.isEmpty()) return null
         val t = (found + listOfNotNull(found.first().with?.let { id -> topics.firstOrNull { it.id == id } })).distinct()
         val body = t.joinToString("\n") { x ->
-            "- " + (if (pt) x.pt else x.en) + if (!x.limited) "" else if (pt) " (ISSO É TUDO o que você sabe deste assunto: não explique como funciona nem dê mais detalhes; se pedirem mais, diga com sinceridade que não entende.)"
-                else " (THIS IS ALL you know about this subject: don't explain how it works or add details; if asked for more, honestly say you don't understand it.)"
+            "- " + text(x, lang) + if (!x.limited) "" else lang.of(
+                " (ISSO É TUDO o que você sabe deste assunto: não explique como funciona nem dê mais detalhes; se pedirem mais, diga com sinceridade que não entende.)",
+                " (THIS IS ALL you know about this subject: don't explain how it works or add details; if asked for more, honestly say you don't understand it.)",
+                "（关于这个话题你只知道这些：不要解释原理，也不要补充细节；如果对方追问，就坦白说自己不懂。）")
         }
         val first = found.first()
-        if (first.id == "renderer" || first.with != null || first.limited) return if (pt)
+        if (first.id == "renderer" || first.with != null || first.limited) return lang.of(
             "O QUE VOCÊ SABE SOBRE ISSO (o primeiro item é o mais parecido com a pergunta):\n$body\n" +
-                "Responda com as suas palavras e só o que foi perguntado, sem inventar números nem recursos. Se falar de botões, use exatamente esses nomes."
-            else "WHAT YOU KNOW ABOUT THIS (the first item is the closest to the question):\n$body\n" +
-                "Answer in your own words and only what was asked, without making up numbers or features. If you mention buttons, use exactly these names."
-        return if (pt) "CAMINHO CERTO NO LAUNCHER PARA ESTA PERGUNTA (o primeiro item é o mais parecido):\n$body\n" +
-            "Explique com as suas palavras, passo a passo e na ordem, como quem está falando com um amigo. Use exatamente esses nomes de botão e não invente outros."
-        else "THE RIGHT PATH IN THE LAUNCHER FOR THIS QUESTION (the first item is the closest):\n$body\n" +
-            "Explain in your own words, step by step and in order, like talking to a friend. Use exactly these button names and never make up others."
+                "Responda com as suas palavras e só o que foi perguntado, sem inventar números nem recursos. Se falar de botões, use exatamente esses nomes.",
+            "WHAT YOU KNOW ABOUT THIS (the first item is the closest to the question):\n$body\n" +
+                "Answer in your own words and only what was asked, without making up numbers or features. If you mention buttons, use exactly these names.",
+            "关于这个问题你知道的内容（第一条最接近问题）：\n$body\n用自己的话回答，只回答被问到的部分，不要编造数字或功能。提到按钮时，名称要和上面完全一样。")
+        return lang.of(
+            "CAMINHO CERTO NO LAUNCHER PARA ESTA PERGUNTA (o primeiro item é o mais parecido):\n$body\n" +
+                "Explique com as suas palavras, passo a passo e na ordem, como quem está falando com um amigo. Use exatamente esses nomes de botão e não invente outros.",
+            "THE RIGHT PATH IN THE LAUNCHER FOR THIS QUESTION (the first item is the closest):\n$body\n" +
+                "Explain in your own words, step by step and in order, like talking to a friend. Use exactly these button names and never make up others.",
+            "这个问题在启动器里的正确操作路径（第一条最接近问题）：\n$body\n用自己的话按顺序一步一步说明，就像跟朋友聊天一样。按钮名称必须和上面完全一样，不要编造别的。")
     }
 
     /** Resposta pronta (sem IA): abre de um jeito diferente a cada vez. */
-    fun answer(question: String, pt: Boolean): String? {
+    fun answer(question: String, lang: Lang): String? {
         val found = find(question); val t = found.firstOrNull() ?: return null
         val renderers = found.filter { it.with == "renderer" }
-        val open = if (t.limited) { if (pt) listOf("Ih, aí você me pegou! ", "Hum, essa é difícil, viu? ", "Ai, ai, essa é complicada... ") else listOf("Oh, you got me there! ", "Hmm, that's a hard one! ", "Oh my, that one is tricky... ") }
-            else if (pt) listOf("Ahh, essa é fácil! ", "Deixa comigo, eu te explico. ", "Claro, meu bem! ", "Olha só, é assim. ")
-            else listOf("Ooh, that's easy! ", "Leave it to me. ", "Sure thing! ", "Look, it goes like this. ")
-        fun text(x: Topic) = if (pt) x.pt else x.en
+        val open = if (t.limited) lang.of(
+            listOf("Ih, aí você me pegou! ", "Hum, essa é difícil, viu? ", "Ai, ai, essa é complicada... "),
+            listOf("Oh, you got me there! ", "Hmm, that's a hard one! ", "Oh my, that one is tricky... "),
+            listOf("哎呀，这下可把我问住了！", "嗯……这个有点难呢！", "唔，这个问题好复杂呀……"))
+        else lang.of(
+            listOf("Ahh, essa é fácil! ", "Deixa comigo, eu te explico. ", "Claro, meu bem! ", "Olha só, é assim. "),
+            listOf("Ooh, that's easy! ", "Leave it to me. ", "Sure thing! ", "Look, it goes like this. "),
+            listOf("啊，这个简单！", "交给我吧，我来告诉你。", "当然可以呀，亲爱的！", "你看哦，是这样的。"))
         return open.random() + when {
             //"Zink ou LTW?": o que ela sabe de cada um
-            t.limited && renderers.isNotEmpty() -> text(t) + " " + text(renderers.first())
+            t.limited && renderers.isNotEmpty() -> text(t, lang) + " " + text(renderers.first(), lang)
             //"LTW ou Krypton?": a comparação inteira
-            renderers.size > 1 -> text(topics.first { it.id == "renderer" })
-            else -> text(t)
+            renderers.size > 1 -> text(topics.first { it.id == "renderer" }, lang)
+            else -> text(t, lang)
         }
     }
 }

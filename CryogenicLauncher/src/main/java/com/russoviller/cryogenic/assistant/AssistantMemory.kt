@@ -54,11 +54,11 @@ class AssistantMemory(private val dir: File) {
      * O que ela deve lembrar para responder [question]: os acontecimentos, o que a pessoa contou e os trechos antigos da conversa
      * que têm a ver com a pergunta ([recent] = quantas das últimas mensagens já vão inteiras para a IA). "" = nada a lembrar.
      */
-    fun notesFor(question: String, recent: Int, limit: Int, pt: Boolean): String {
+    fun notesFor(question: String, recent: Int, limit: Int, lang: Lang): String {
         val out = ArrayList<String>()
-        recall("instalou").takeIf { it.isNotEmpty() }?.let { out += if (pt) "- Você instalou nesta conversa: ${it.joinToString("; ")}. A última foi ${it.last()}." else "- You installed in this chat: ${it.joinToString("; ")}. The last one was ${it.last()}." }
-        recall("pediu").takeIf { it.isNotEmpty() }?.let { l -> out += (if (pt) "- Versões do jogo que a pessoa pediu para você abrir, na ordem: " else "- Game versions the person asked you to open, in order: ") + l.withIndex().joinToString("; ") { (i, v) -> "${i + 1}) $v" } + "." }
-        recall("pessoa").takeLast(8).forEach { out += if (pt) "- A pessoa disse: \"$it\"" else "- The person said: \"$it\"" }
+        recall("instalou").takeIf { it.isNotEmpty() }?.let { out += lang.of("- Você instalou nesta conversa: ${it.joinToString("; ")}. A última foi ${it.last()}.", "- You installed in this chat: ${it.joinToString("; ")}. The last one was ${it.last()}.", "- 你在这次聊天里安装了：${it.joinToString("；")}。最后一个是 ${it.last()}。") }
+        recall("pediu").takeIf { it.isNotEmpty() }?.let { l -> out += lang.of("- Versões do jogo que a pessoa pediu para você abrir, na ordem: ", "- Game versions the person asked you to open, in order: ", "- 对方让你打开过的游戏版本，按顺序：") + l.withIndex().joinToString("; ") { (i, v) -> "${i + 1}) $v" } + "." }
+        recall("pessoa").takeLast(8).forEach { out += lang.of("- A pessoa disse: \"$it\"", "- The person said: \"$it\"", "- 对方说过：\"$it\"") }
         val said = recall("pessoa").toSet()
         val old = lines().dropLast(recent); val keys = keys(question)
         if (old.isNotEmpty() && keys.isNotEmpty()) {
@@ -66,10 +66,10 @@ class AssistantMemory(private val dir: File) {
                 .filter { it.third > 0 && it.second.text !in said }.sortedWith(compareByDescending<Triple<Int, Line, Int>> { it.third }.thenByDescending { it.first }).take(4)
                 //a resposta dela vem junto da pergunta
                 .flatMap { (i, l, _) -> listOfNotNull(i to l, old.getOrNull(i + 1)?.takeIf { !l.mine && it.mine }?.let { i + 1 to it }) }.distinctBy { it.first }.sortedBy { it.first }
-                .forEach { (_, l) -> val who = if (l.mine) (if (pt) "Você respondeu" else "You answered") else (if (pt) "A pessoa disse" else "The person said"); out += "- $who: \"${l.text.replace('\n', ' ').take(180)}\"" }
+                .forEach { (_, l) -> val who = if (l.mine) lang.of("Você respondeu", "You answered", "你回答过") else lang.of("A pessoa disse", "The person said", "对方说过"); out += "- $who: \"${l.text.replace('\n', ' ').take(180)}\"" }
         }
         if (out.isEmpty()) return ""
-        val head = if (pt) "SUA MEMÓRIA DESTA CONVERSA (já aconteceu; use quando tiver a ver, sem repetir à toa):" else "YOUR MEMORY OF THIS CHAT (it already happened; use it when relevant, don't repeat it for nothing):"
+        val head = lang.of("SUA MEMÓRIA DESTA CONVERSA (já aconteceu; use quando tiver a ver, sem repetir à toa):", "YOUR MEMORY OF THIS CHAT (it already happened; use it when relevant, don't repeat it for nothing):", "你对这次聊天的记忆（已经发生过；相关的时候再用，不要无缘无故重复）：")
         val sb = StringBuilder(head)
         for (l in out.distinct()) { if (sb.length + l.length + 1 > limit) break; sb.append('\n').append(l) }
         return sb.toString()
@@ -79,7 +79,7 @@ class AssistantMemory(private val dir: File) {
         val aboutMe = Regex("\\b(meu nome|me chamo|me chama de|eu sou|sou o|sou a|meu celular|meu aparelho|meu telefone|minha versao|meu launcher|eu (gosto|adoro|amo|odeio|prefiro|uso|jogo|tenho|to usando|estou usando)|nao gosto|my name|call me|i am|i m|my phone|my device|i (like|love|hate|prefer|use|play|have))\\b")
         val dull = setOf("para", "pra", "com", "que", "voce", "uma", "por", "mas", "isso", "esse", "essa", "como", "qual", "quais", "onde", "tem", "ter", "ser", "foi", "sao", "esta", "muito", "mais", "sim", "nao", "aqui", "agora", "entao", "meu", "minha", "seu", "sua", "the", "and", "you", "that", "this", "what", "which", "how", "for", "are", "was", "with", "bem", "amor", "hyoka", "quero", "pode", "fala", "falou", "disse", "lembra")
         /** O que a pessoa contou de si, na frase dela. */
-        fun notes(text: String): List<String> = text.split('\n', '!', '?', ';').map { it.trim() }.filter { it.length in 6..160 && aboutMe.containsMatchIn(LauncherGuide.plain(it)) }.take(2)
-        fun keys(text: String): Set<String> = LauncherGuide.plain(text).split(' ').map { it.trim('.') }.filter { it.length > 2 && it !in dull }.toSet()
+        fun notes(text: String): List<String> = text.split('\n', '!', '?', ';', '。', '！', '？', '；').map { it.trim() }.filter { if (ZhIntent.isZh(it)) it.length in 3..80 && ZhIntent.aboutMe.containsMatchIn(ZhIntent.plain(it)) else it.length in 6..160 && aboutMe.containsMatchIn(LauncherGuide.plain(it)) }.take(2)
+        fun keys(text: String): Set<String> = if (ZhIntent.isZh(text)) ZhIntent.keys(text) else LauncherGuide.plain(text).split(' ').map { it.trim('.') }.filter { it.length > 2 && it !in dull }.toSet()
     }
 }

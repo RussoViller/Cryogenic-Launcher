@@ -482,7 +482,7 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
                     )
                 )
                 Text(
-                    text = AssistantBrain.status,
+                    text = screenText(AssistantBrain.status),
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                     color = lerp(CryoGlassColors.Ice, Color.White, 0.5f).copy(alpha = 0.8f),
                     maxLines = 1,
@@ -516,8 +516,8 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(vertical = 4.dp)
         ) {
-            items(msgs) { m -> Bubble(text = m.text, mine = m.role == AiMessage.Role.USER, by = m.by) }
-            if (streaming != null) item { Bubble(text = streaming.ifEmpty { "…" }, mine = false, live = true) }
+            items(msgs) { m -> Bubble(text = if (m.role == AiMessage.Role.USER) m.text else screenText(m.text), mine = m.role == AiMessage.Role.USER, by = m.by) }
+            if (streaming != null) item { Bubble(text = screenText(streaming.ifEmpty { "…" }), mine = false, live = true) }
         }
 
         AssistantBrain.lastError?.let { err ->
@@ -528,7 +528,7 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
                     .background(Color(0x33FF6B7A))
                     .border(1.dp, Color(0x99FF6B7A), RoundedCornerShape(14.dp))
                     .padding(10.dp),
-                text = err,
+                text = screenText(err),
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White
             )
@@ -627,6 +627,10 @@ private fun ModeSelector() {
         }
     }
 }
+
+/** O que a Hyoka escreve é chinês simplificado por dentro; com o Launcher em tradicional, vai convertido para a tela. */
+@Composable
+private fun screenText(text: String): String = remember(text) { com.russoviller.cryogenic.assistant.ZhScript.shown(text) }
 
 @Composable
 private fun Bubble(text: String, mine: Boolean, live: Boolean = false, by: String? = null) {
@@ -850,9 +854,9 @@ private fun AiSettingsDialog(onDismiss: () -> Unit) {
                             "${m.sizeBytes / 1_000_000} MB · ${m.ramLabel}+ GB RAM" + if (m == recommended) " · " + stringResource(R.string.cryo_companion_recommended) else "",
                             color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall
                         )
-                        m.note?.let {
+                        if (m.heavy) {
                             Text(
-                                if (HyokaVoice.isPortuguese(LocalContext.current)) it else "Recommended for phones with 16GB+",
+                                stringResource(R.string.cryo_companion_heavy),
                                 color = Color(0xFFFFC46B), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall
                             )
                         }
@@ -945,7 +949,7 @@ private fun NowUsing() {
         Text(stringResource(R.string.cryo_companion_now_using), color = CryoGlassColors.Frost, style = MaterialTheme.typography.labelMedium, maxLines = 1)
         Text(
             modifier = Modifier.weight(1f),
-            text = AssistantBrain.status,
+            text = screenText(AssistantBrain.status),
             color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge,
             maxLines = 1, overflow = TextOverflow.Ellipsis
         )

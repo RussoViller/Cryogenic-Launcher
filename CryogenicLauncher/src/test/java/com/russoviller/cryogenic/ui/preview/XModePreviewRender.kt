@@ -32,7 +32,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.setting.AllSettings
-import com.russoviller.cryogenic.ui.components.UsageGauge
+import com.russoviller.cryogenic.ui.components.CoreRing
+import androidx.compose.material3.Text
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,6 +58,7 @@ class XModePreviewRender {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         app.applicationInfo.nativeLibraryDir = app.filesDir.absolutePath
         com.russoviller.cryogenic.path.PathManager.refreshPaths(app)
+        com.russoviller.cryogenic.ui.components.dockFps = { if (editor) 0 else 118 }
         AllSettings.cryoInterface2.save(true)
         @Suppress("DEPRECATION") app.sendStickyBroadcast(android.content.Intent(android.content.Intent.ACTION_BATTERY_CHANGED).putExtra("level", 73).putExtra("scale", 100))
         rule.mainClock.autoAdvance = false
@@ -65,7 +67,7 @@ class XModePreviewRender {
                 Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFB3202A), Color(0xFF5E6B73), Color(0xFF6A1218))))) {
                     Box(Modifier.width(width.dp).fillMaxHeight()) { if (editor) Editor() else Game() }
                     Row(Modifier.align(Alignment.TopCenter).background(Color(0xFF1A1440)), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        UsageGauge("GPU", 8, "8%"); UsageGauge("GPU", 43, "43%"); UsageGauge("GPU", 72, "72%"); UsageGauge("GPU", 96, "96%"); UsageGauge("GPU", null, "850", "MHz")
+                        CoreRing(8, 43) { Text("120") }; CoreRing(43, 72) { Text("60") }; CoreRing(72, 96) { Text("30") }; CoreRing(100, null) { Text("--") }
                     }
                 }
             }
@@ -80,7 +82,7 @@ class XModePreviewRender {
         }
         fun settle() { repeat(5) { rule.mainClock.advanceTimeBy(700L); rule.waitForIdle(); Thread.sleep(150) } }
         settle(); save("xmode_liquid.png")
-        rule.onRoot().performTouchInput { swipe(Offset(1640f, 600f), Offset(1240f, 600f), 200) }
+        rule.onRoot().performTouchInput { swipe(Offset(1600f, 680f), Offset(1180f, 680f), 200) }
         settle(); save("xmode_page2.png")
         AllSettings.cryoInterface2.save(false); settle(); save("xmode_neon.png")
         AllSettings.cryoInterface2.save(true)

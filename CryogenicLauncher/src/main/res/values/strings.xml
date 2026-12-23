@@ -3314,7 +3314,7 @@
     <string name="cryo_companion_save">Save</string>
     <string name="cryo_companion_voice">Voice</string>
     <string name="cryo_companion_voice_label">Hyoka\'s natural voice</string>
-    <string name="cryo_companion_voice_hint">Neural voice that runs offline on the device, much less robotic. She speaks Portuguese when the Launcher is in Portuguese and English in other languages.</string>
+    <string name="cryo_companion_voice_hint">Neural voice that runs offline on the device, much less robotic. She speaks Portuguese when the Launcher is in Portuguese, Mandarin when it is in Simplified or Traditional Chinese, and English in other languages.</string>
     <string name="cryo_companion_voice_ready">Installed</string>
     <string name="cryo_companion_voice_title">Download Hyoka\'s natural voice?</string>
     <string name="cryo_companion_voice_body">Her natural voice (neural, offline) needs a one-time download of %1$s. Use Wi-Fi if you can. Until then she uses the system voice.</string>
@@ -3359,4 +3359,5 @@ On Fish Audio there is already a custom %1$s voice ready to use: it works as soo
     <string name="cryo_auth_too_many">Too many attempts. Wait a few minutes and try again.</string>
     <string name="cryo_auth_no_profile">This account has no profile on the auth server yet. Create a nickname on its website and try again.</string>
     <string name="cryo_auth_tls_failed">Could not open a secure connection. Check the date and time of your phone, or try another network.</string>
+    <string name="cryo_companion_heavy">Recommended for phones with 16GB+</string>
 </resources>

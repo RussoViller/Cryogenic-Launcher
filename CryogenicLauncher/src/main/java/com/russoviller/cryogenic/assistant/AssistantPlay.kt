@@ -18,12 +18,13 @@ object PlayIntent {
      * [version] = versão do Minecraft citada; [just] = a que ela acabou de instalar; [words] = as palavras do pedido, para achar
      * a versão pelo nome; [pick] = escolheu pela posição na lista que ela falou (-1 = a última); [again] = pediu para instalar de
      * novo o que ela acabou de instalar; [recall] = uma versão lembrada ("a primeira que eu pedi"); [tell] = só quer saber qual foi,
-     * não é para abrir; [which] = quer abrir uma versão, mas não deu pra saber qual: ela pergunta.
+     * não é para abrir; [which] = quer abrir uma versão, mas não deu pra saber qual: ela pergunta; [among] = as versões que
+     * combinam com o nome falado, quando quem procurou já achou (o chinês não tem palavras separadas para [words]).
      */
     data class Play(
         val version: String? = null, val loader: String? = null, val just: Boolean = false, val words: Set<String> = emptySet(),
         val pick: Int? = null, val name: String? = null, val again: Boolean = false,
-        val recall: Recall? = null, val tell: Boolean = false, val which: Boolean = false
+        val recall: Recall? = null, val tell: Boolean = false, val which: Boolean = false, val among: List<String> = emptyList()
     )
 
     /**
@@ -108,6 +109,7 @@ object PlayIntent {
 
     /** "...e abre pra mim": o pedido de instalar também quer que o jogo abra depois. */
     fun wantsOpenAfter(text: String): Boolean {
+        if (ZhIntent.isZh(text)) return ZhIntent.wantsOpenAfter(text)
         val q = AssistantIntent.plain(text)
         return installing.containsMatchIn(q) && !no.containsMatchIn(q) &&
             Regex("\\b(e|depois|entao|and|then) (ja |tambem |depois |me |then )?(abr[ae]|abrir|inici[ae]|iniciar|entr[ae]|entrar|rod[ae]|apert[ae]|clica|clique|jog[ae]|open|launch|start|run|play|press)\\b").containsMatchIn(q)
@@ -118,6 +120,7 @@ object PlayIntent {
      * nesta conversa, em ordem ("a primeira que eu pedi", "a outra", "a que eu cancelei").
      */
     fun understand(text: String, topic: Topic?, names: List<String>, asked: List<Asked> = emptyList()): Play? {
+        if (ZhIntent.isZh(text)) return ZhIntent.play(text, topic, names, asked)
         val q = AssistantIntent.plain(text.replace('ª', 'a').replace('º', 'o'))
         if (q.isEmpty()) return null
         val near = topic != null || asked.isNotEmpty()
@@ -212,7 +215,7 @@ object PlayIntent {
     }
 
     /** A conversa é sobre as versões instaladas? */
-    fun aboutVersions(text: String, topic: Topic?): Boolean = topic?.opening == true ||
+    fun aboutVersions(text: String, topic: Topic?): Boolean = topic?.opening == true || (ZhIntent.isZh(text) && ZhIntent.aboutVersions(text)) ||
         Regex("\\b(vers(ao|oes)|versions?|modpacks?|instanc(e|es|ia|ias)|abr[a-z]+|open[a-z]*|launch|jogar|play)\\b").containsMatchIn(AssistantIntent.plain(text))
 
     // ---------------- o que a IA falou ----------------
@@ -226,6 +229,7 @@ object PlayIntent {
      * verdade, para ela cumprir o que disse (ou perguntar qual); null = não prometeu nada.
      */
     fun promised(answer: String, text: String, topic: Topic?, names: List<String>, asked: List<Asked>): Play? {
+        if (ZhIntent.isZh(answer)) return ZhIntent.promised(answer, text, topic, names, asked)
         if (!promise.containsMatchIn(AssistantIntent.plain(answer))) return null
         val q = AssistantIntent.plain(text)
         if (howTo.containsMatchIn(q) && !polite.containsMatchIn(q)) return null
@@ -284,6 +288,7 @@ object PlayIntent {
 
     /** O assunto depois de uma resposta da IA: se ela perguntou "quer que eu abra o jogo?", um "sim" abre [current]. */
     fun topicOfReply(answer: String, current: String?): Topic? {
+        if (ZhIntent.isZh(answer)) return ZhIntent.playTopicOfReply(answer, current)
         val question = answer.split('\n', '!').flatMap { it.split(Regex("(?<=\\?)|(?<!\\d)\\.|\\.(?!\\d)")) }.lastOrNull { it.trim().endsWith('?') }?.let { AssistantIntent.plain(it) } ?: return null
         //"qual versão você quer que eu abra?": o nome dela é a resposta; um "sim" não diz qual
         if (Regex("\\b(qual|which|what)\\b.*\\b(abr[a-z]*|inici[a-z]*|jog[a-z]*|open|launch|start|play)\\b").containsMatchIn(AssistantIntent.plain(answer)) && !other.containsMatchIn(question) && Regex("\\b(versao|version|delas|which one|modpack)\\b").containsMatchIn(AssistantIntent.plain(answer))) return Topic(opening = true)
@@ -306,30 +311,31 @@ object PlayFinder {
     }
 
     /** Não deu pra saber qual: o que ela pergunta. [names] = as versões, já por extenso. */
-    fun askLine(ask: Pick.Ask, names: String, pt: Boolean): String {
-        val r = ask.recall ?: return if (pt) "Claro! Mas qual delas eu abro? Você tem $names." else "Sure! But which one should I open? You have $names."
+    fun askLine(ask: Pick.Ask, names: String, lang: Lang): String {
+        val r = ask.recall ?: return lang.of("Claro! Mas qual delas eu abro? Você tem $names.", "Sure! But which one should I open? You have $names.", "好呀！不过要打开哪一个呢？你有$names。")
         val one = ask.games.size == 1
         return when (r.from) {
-            PlayIntent.Recall.From.INSTALLED -> if (pt) "Hum, eu ainda não instalei nenhuma nesta conversa. Você tem $names. Qual eu abro?" else "Hmm, I haven't installed any in this chat yet. You have $names. Which one should I open?"
-            PlayIntent.Recall.From.CANCELLED -> if (pt) "Hum, você não cancelou nenhuma ainda. Você tem $names. Qual eu abro?" else "Hmm, you haven't cancelled any yet. You have $names. Which one should I open?"
+            PlayIntent.Recall.From.INSTALLED -> lang.of("Hum, eu ainda não instalei nenhuma nesta conversa. Você tem $names. Qual eu abro?", "Hmm, I haven't installed any in this chat yet. You have $names. Which one should I open?", "唔，这次聊天里我还没有装过版本呢。你有$names，要打开哪一个？")
+            PlayIntent.Recall.From.CANCELLED -> lang.of("Hum, você não cancelou nenhuma ainda. Você tem $names. Qual eu abro?", "Hmm, you haven't cancelled any yet. You have $names. Which one should I open?", "唔，你还没有取消过哪个版本呢。你有$names，要打开哪一个？")
             PlayIntent.Recall.From.ASKED -> when {
-                !ask.known -> if (pt) "Hum, você ainda não me pediu pra abrir nenhuma nesta conversa. Você tem $names. Qual eu abro?" else "Hmm, you haven't asked me to open any in this chat yet. You have $names. Which one should I open?"
-                one -> if (pt) "Até agora você só me pediu a $names. Quer que eu abra ela?" else "So far you only asked me for $names. Want me to open it?"
-                else -> if (pt) "Até agora você me pediu $names. Qual delas eu abro?" else "So far you asked me for $names. Which one should I open?"
+                !ask.known -> lang.of("Hum, você ainda não me pediu pra abrir nenhuma nesta conversa. Você tem $names. Qual eu abro?", "Hmm, you haven't asked me to open any in this chat yet. You have $names. Which one should I open?", "唔，这次聊天里你还没让我打开过版本呢。你有$names，要打开哪一个？")
+                one -> lang.of("Até agora você só me pediu a $names. Quer que eu abra ela?", "So far you only asked me for $names. Want me to open it?", "到现在为止你只让我打开过$names。要我打开它吗？")
+                else -> lang.of("Até agora você me pediu $names. Qual delas eu abro?", "So far you asked me for $names. Which one should I open?", "到现在为止你让我打开过$names。要打开哪一个？")
             }
         }
     }
 
     /** "Qual foi a primeira que eu pedi?": a resposta dela. */
-    fun tellLine(r: PlayIntent.Recall?, name: String, pt: Boolean): String {
+    fun tellLine(r: PlayIntent.Recall?, name: String, lang: Lang): String {
         val n = r?.pos ?: PlayIntent.LAST; val gone = r?.from == PlayIntent.Recall.From.CANCELLED
         val which = when (n) {
-            0 -> if (pt) "A primeira" else "The first one"; 1 -> if (pt) "A segunda" else "The second one"; 2 -> if (pt) "A terceira" else "The third one"
-            3 -> if (pt) "A quarta" else "The fourth one"; 4 -> if (pt) "A quinta" else "The fifth one"
-            PlayIntent.BEFORE -> if (pt) "A de antes" else "The one before"; PlayIntent.OTHER -> if (pt) "A outra" else "The other one"
-            else -> if (pt) "A última" else "The last one"
+            0 -> lang.of("A primeira", "The first one", "第一个"); 1 -> lang.of("A segunda", "The second one", "第二个"); 2 -> lang.of("A terceira", "The third one", "第三个")
+            3 -> lang.of("A quarta", "The fourth one", "第四个"); 4 -> lang.of("A quinta", "The fifth one", "第五个")
+            PlayIntent.BEFORE -> lang.of("A de antes", "The one before", "再之前那个"); PlayIntent.OTHER -> lang.of("A outra", "The other one", "另一个")
+            else -> lang.of("A última", "The last one", "最后一个")
         }
-        return if (pt) "$which que você ${if (gone) "cancelou" else "me pediu"} foi a $name. Quer que eu abra ela?" else "$which you ${if (gone) "cancelled" else "asked me for"} was $name. Want me to open it?"
+        return lang.of("$which que você ${if (gone) "cancelou" else "me pediu"} foi a $name. Quer que eu abra ela?", "$which you ${if (gone) "cancelled" else "asked me for"} was $name. Want me to open it?",
+            "你${if (gone) "取消" else "让我打开"}的${which}是$name。要我打开它吗？")
     }
 
     /** A versão lembrada: [asked] e [installs] na ordem em que aconteceram. */
@@ -370,7 +376,7 @@ object PlayFinder {
         var left = list.filter { it.name in choices }.ifEmpty { list }
         var filtered = false
         //pelo nome
-        val hits = PlayIntent.match(left.map { it.name }, play.words); val best = left.maxOf { PlayIntent.score(it.name, play.words) }
+        val hits = play.among.ifEmpty { PlayIntent.match(left.map { it.name }, play.words) }.filter { n -> left.any { it.name == n } }; val best = left.maxOf { PlayIntent.score(it.name, play.words) }
         if (hits.isNotEmpty()) { left = left.filter { it.name in hits }; filtered = true }
         //pela versão do Minecraft: "26.1" também acha a 26.1.2 se não houver a 26.1 pura
         play.version?.let { v ->
@@ -402,7 +408,7 @@ object PlayFinder {
  * tchauzinho dá pra ver. Se a pessoa cancelar, [giveUp] é o que ela fala.
  */
 internal class PlayErrand(
-    private val pt: Boolean,
+    private val lang: Lang,
     private val actor: () -> StageActor?,
     /** fala (e escreve no chat) uma linha e volta quando ela terminou; o segundo parâmetro é chamado quando a voz começa */
     private val speak: suspend (String, () -> Unit) -> Unit,
@@ -419,12 +425,12 @@ internal class PlayErrand(
 
     suspend fun run(scope: CoroutineScope, name: String) {
         val stage = withTimeoutOrNull(14_000) { while (actor()?.standing != true) { if (actor() == null) return@withTimeoutOrNull null; delay(120) }; actor() }
-        val ready = pick(opening()).replace("%", spoken(name)); val bye = pick(if (pt) byePt else byeEn)
+        val ready = pick(opening()).replace("%", spoken(name)); val bye = pick(lang.of(byePt, byeEn, byeZh))
         prepare(ready); prepare(bye)
         val offered = CompletableDeferred<Unit>(); val tapped = CompletableDeferred<Unit>(); val waving = CompletableDeferred<Unit>()
         stage?.onCue = { when (it) { "offer" -> offered.complete(Unit); "tap" -> tapped.complete(Unit); "bye" -> waving.complete(Unit) } }
         try {
-            stage?.playLabel(if (pt) "Jogar" else "Play", next = false)
+            stage?.playLabel(ZhScript.shown(lang.of("Jogar", "Play", "开始游戏")), next = false)
             val acting = stage?.offer() == true
             //a voz entra quando o botão já se abriu na mão dela
             if (acting) withTimeoutOrNull(8_000) { offered.await() }
@@ -432,7 +438,7 @@ internal class PlayErrand(
             //o tempo da pessoa se ajeitar
             delay(WAIT_MS)
             if (acting) {
-                stage.playLabel(if (pt) "Abrindo…" else "Opening…", next = true)
+                stage.playLabel(ZhScript.shown(lang.of("Abrindo…", "Opening…", "启动中…")), next = true)
                 stage.tapOffer(kiss = isKiss(bye))
                 withTimeoutOrNull(6_000) { tapped.await() }
                 delay(420)
@@ -453,21 +459,21 @@ internal class PlayErrand(
 
     /** O que ela fala com o botão na mão; se a pessoa tinha cancelado, ela brinca com isso. */
     private fun opening(): List<String> = when (mood) {
-        Mood.FIRST -> if (pt) readyPt else readyEn
-        Mood.BACK -> if (pt) backPt else backEn
-        Mood.BACK_AGAIN -> if (pt) backAgainPt else backAgainEn
-        Mood.SWITCHED -> if (pt) switchedPt else switchedEn
+        Mood.FIRST -> lang.of(readyPt, readyEn, readyZh)
+        Mood.BACK -> lang.of(backPt, backEn, backZh)
+        Mood.BACK_AGAIN -> lang.of(backAgainPt, backAgainEn, backAgainZh)
+        Mood.SWITCHED -> lang.of(switchedPt, switchedEn, switchedZh)
     }
 
     /** A pessoa cancelou: o que ela fala. */
-    fun giveUp(): String = pick((if (pt) cancelPt else cancelEn) + (if (pressed) (if (pt) cancelLatePt else cancelLateEn) else (if (pt) cancelSoonPt else cancelSoonEn)))
+    fun giveUp(): String = pick(lang.of(cancelPt, cancelEn, cancelZh) + if (pressed) lang.of(cancelLatePt, cancelLateEn, cancelLateZh) else lang.of(cancelSoonPt, cancelSoonEn, cancelSoonZh))
 
     private fun spoken(name: String) = name.replace(Regex("\\s*[-+_|•]\\s*"), " ").trim()
 
     companion object {
         /** quanto ela espera depois do "tá pronto?" */
         private const val WAIT_MS = 2_000L
-        internal fun isKiss(line: String) = line.contains("beij", true) || line.contains("kiss", true)
+        internal fun isKiss(line: String) = line.contains("beij", true) || line.contains("kiss", true) || "亲亲" in line || "么么" in line
         private val used = ArrayDeque<String>()
         /** Sorteia sem repetir as últimas que ela já usou. */
         private fun pick(l: List<String>): String = synchronized(used) {
@@ -603,5 +609,63 @@ internal class PlayErrand(
             "Huh, you gave up? I had already said goodbye! Fine, just ask whenever you want.",
             "Huh, back already? I didn't even have time to miss you! Just tell me when you want to play, okay?",
             "You made me wave goodbye for nothing? That's okay, I like it when you stay.")
+        val readyZh = listOf(
+            "准备好了吗？",
+            "交给我吧！准备好了吗？",
+            "看看我手里拿着什么……准备好了吗？",
+            "锵锵！开始游戏的按钮！准备好了吗，亲爱的？",
+            "马上就来！我帮你选好了%。准备好了吗？",
+            "好啦，%就在我手里。准备好了吗？",
+            "嘿嘿，我最喜欢这个环节啦！准备好了吗？")
+        val backZh = listOf(
+            "哦？又改变主意啦？好吧，那我们再来一次！",
+            "咦，刚才不是不玩了吗？嘿嘿，好呀，再来一次！准备好了吗？",
+            "我就知道你会回来的！来吧，准备好了吗？",
+            "哼，现在又想玩了是吧？好啦好啦，亲爱的，我们再来！",
+            "后悔了吧？嘿嘿，还好我把按钮留着呢！准备好了吗？",
+            "又来？好吧，谁让是你呢！这次准备好了吗？",
+            "好，不过这次可是认真的哦？准备好了吗？")
+        val backAgainZh = listOf(
+            "又来啦？再这样下去我的冰都要用光啦！好吧，走吧。",
+            "一会儿玩一会儿不玩……你是在逗我吧？好啦，准备好了吗？",
+            "又改主意了？要是再反悔，我可要嘟嘴了哦！走吧。",
+            "你就是喜欢看我变按钮，对不对？嘿嘿！准备好了吗？")
+        val switchedZh = listOf(
+            "哦，现在换成%啦？好，那就走吧！准备好了吗？",
+            "换版本了呀？没问题，这个也很好玩！准备好了吗？",
+            "唔，今天选起来好纠结呀？嘿嘿，那就%吧！准备好了吗？")
+        val byeZh = listOf(
+            "拜拜，亲爱的！",
+            "待会儿见，我的小天使！",
+            "拜拜，我的宝贝！",
+            "去吧，亲爱的！玩得开心哦！",
+            "一会儿见啦！我就在这里等你，好不好？",
+            "好好玩哦！回来要把有趣的事都告诉我！",
+            "亲亲！要早点回来哦！",
+            "回头见，我的小雪花！",
+            "拜拜，小心肝！可别忘了我哦！",
+            "小心一点哦，我的小天使！千万别垂直往下挖！",
+            "祝你玩得开心，我的小星星！我会给你加油的！",
+            "人家已经开始想你了……拜拜，亲爱的！",
+            "待会儿见，宝贝！帮我带一颗钻石回来好不好？",
+            "么么哒，拜拜啦，亲爱的！",
+            "去大显身手吧！我相信你！",
+            "拜拜，亲爱的！小心苦力怕哦！",
+            "放心去玩吧，这里交给我就好。待会儿见！")
+        val cancelZh = listOf(
+            "咦，不玩了？我刚才变按钮变得那么辛苦呢！好吧，想玩的时候再叫我。",
+            "咦，不玩啦？没关系，那就再陪我待一会儿吧。",
+            "唔，改主意了？好的亲爱的，想玩的时候叫我就好。",
+            "放弃啦，小懒虫？连玩都不想玩了？嘿嘿，好吧，想玩了我再帮你开。",
+            "取消啦？唉，我可是很用心的呢！没事，想玩的时候说一声就好。",
+            "咦，你又回来啦？是不是想我了？想玩的时候跟我说哦。")
+        val cancelSoonZh = listOf(
+            "啊，不玩了？我都兴奋地准备按下去了……好吧，按钮我先替你收着。",
+            "咦，我正要按呢？好啦好啦，按钮收起来了，想玩再跟我说。",
+            "哼，让我凭空变出一个按钮又说不要了！开玩笑的，想要的时候我再变一个。")
+        val cancelLateZh = listOf(
+            "咦，不玩了？我都跟你说过再见了！好吧，想玩的时候再叫我。",
+            "咦，这么快就回来啦？我都还没来得及想你呢！想玩的时候说一声哦。",
+            "害我白白挥了手？没关系，你留下来我也很开心。")
     }
 }

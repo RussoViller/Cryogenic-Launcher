@@ -92,6 +92,7 @@ object AssistantIntent {
 
     /** Entende o pedido usando o que já estava em assunto ([topic]); null = não é um pedido de instalação. */
     fun understand(text: String, topic: Topic?): InstallZalith? {
+        if (ZhIntent.isZh(text)) return ZhIntent.install(text, topic)
         val q = plain(text)
         if (q.isEmpty()) return null
         if (no.containsMatchIn(q)) return null
@@ -128,6 +129,7 @@ object AssistantIntent {
 
     /** O assunto depois desta mensagem da pessoa (null = não falou do modpack; o anterior continua valendo por um tempo). */
     fun topicOf(text: String, before: Topic?): Topic? {
+        if (ZhIntent.isZh(text)) return ZhIntent.topicOf(text, before)
         val q = plain(text)
         if (!pack.containsMatchIn(q) && !(modpack.containsMatchIn(q) && Regex("\\b(otimiza|optimiz|russo|fps|desempenho)").containsMatchIn(q))) return null
         return Topic(version(text) ?: before?.version?.takeIf { !before.installing }, wantsLatest(text), extras(text), loader(text), words(q))
@@ -141,6 +143,7 @@ object AssistantIntent {
      * versão?", a próxima mensagem ("sim", "26.4") já é a resposta. null = não muda nada.
      */
     fun topicOfReply(answer: String, before: Topic?): Topic? {
+        if (ZhIntent.isZh(answer)) return ZhIntent.topicOfReply(answer, before)
         val about = pack.containsMatchIn(plain(answer))
         if (!about && before == null) return null
         val question = answer.split('\n', '!').flatMap { it.split(Regex("(?<=\\?)|(?<!\\d)\\.|\\.(?!\\d)")) }.lastOrNull { it.trim().endsWith('?') }?.let { plain(it) }

@@ -40,6 +40,8 @@ object AssistantBrain {
     var name by mutableStateOf("Hyoka")
 
     private lateinit var app: Context
+    /** o idioma dela agora (o do Launcher) */
+    private val lang: Lang get() = Lang.of(app)
     private val prefs by lazy { app.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -134,6 +136,9 @@ object AssistantBrain {
         if (initialized) return
         app = context.applicationContext
         initialized = true
+        ZhScript.source = { name -> app.assets.open("companion/zh/$name") }
+        LauncherGuide.label = { id -> Lang.localized(app).getString(id) }
+        noticeLanguage()
         //sobrou memória de uma conversa cortada no meio (app fechado de repente): apaga
         forget()
         mode = runCatching { AiMode.valueOf(prefs.getString("mode", AiMode.AUTO.name)!!) }.getOrDefault(AiMode.AUTO)
@@ -148,8 +153,7 @@ object AssistantBrain {
             onSpeaking = { on -> scope.launch(Dispatchers.Main) { speaking = on } },
             cloud = { cloudVoiceConfig() },
             onCloudError = { msg ->
-                lastError = if (HyokaVoice.isPortuguese(app)) "Voz da nuvem: $msg (usando a voz do aparelho)."
-                    else "Cloud voice: $msg (using the device voice)."
+                lastError = lang.of("Voz da nuvem: $msg (usando a voz do aparelho).", "Cloud voice: $msg (using the device voice).", "云端语音：$msg（改用设备语音）。")
             }
         )
         voiceInstalled = HyokaVoice.installed(app)
@@ -159,6 +163,9 @@ object AssistantBrain {
             refresh()
         }
     }
+
+    /** Chamado ao entrar na sala: o idioma do Launcher pode ter mudado desde a última visita. */
+    fun noticeLanguage() { if (initialized) { lang; ZhScript.traditionalScreen = Lang.traditional(app) } }
 
     fun changeMode(m: AiMode) { mode = m; prefs.edit().putString("mode", m.name).apply(); scope.launch { refresh() } }
 
@@ -195,18 +202,14 @@ object AssistantBrain {
             }
         }
         activeProvider = null; activeModel = null; localInUse = null
-        val pt = HyokaVoice.isPortuguese(app)
         status = when {
-            firstNeed != null -> if (pt) "${needFrom?.displayName}: baixe o modelo ${firstNeed.suggested}" else "Download the ${firstNeed.suggested} model"
-            else -> firstReason ?: if (pt) "Nenhuma IA disponível" else "No AI available"
+            firstNeed != null -> lang.of("${needFrom?.displayName}: baixe o modelo ${firstNeed.suggested}", "Download the ${firstNeed.suggested} model", "请下载模型 ${firstNeed.suggested}")
+            else -> firstReason ?: lang.of("Nenhuma IA disponível", "No AI available", "没有可用的 AI")
         }
         return null
     }
 
-    private fun where(p: AiProvider): String {
-        val pt = HyokaVoice.isPortuguese(app)
-        return when (p) { onDevice -> if (pt) "no aparelho" else "on device"; cloud -> if (pt) "nuvem" else "cloud"; else -> p.displayName }
-    }
+    private fun where(p: AiProvider): String = when (p) { onDevice -> lang.of("no aparelho", "on device", "设备上"); cloud -> lang.of("nuvem", "cloud", "云端"); else -> p.displayName }
 
     suspend fun refresh() { runCatching { choose() }.onFailure { status = it.message ?: "Erro" } }
 
@@ -244,39 +247,37 @@ object AssistantBrain {
         streaming = ""
         job = scope.launch {
             try {
-                val guide = LauncherGuide.context(msg, HyokaVoice.isPortuguese(app))
+                val guide = LauncherGuide.context(msg, lang)
                 val provider = choose()
                 if (provider == null) {
                     //sem IA, mas é sobre o launcher: ela sabe de cor
-                    LauncherGuide.answer(msg, HyokaVoice.isPortuguese(app))?.let { known ->
+                    LauncherGuide.answer(msg, lang)?.let { known ->
                         streaming = null
                         post(AiMessage(AiMessage.Role.ASSISTANT, known))
                         if (voiceOn) voice.speak(known)
                         return@launch
                     }
                     offerDownloadIfPossible()
-                    val reply = if (HyokaVoice.isPortuguese(app)) "Ainda não tenho uma IA pronta para responder. ${status}."
-                        else "I don't have an AI ready to answer yet. ${status}."
+                    val reply = lang.of("Ainda não tenho uma IA pronta para responder. ${status}.", "I don't have an AI ready to answer yet. ${status}.", "我现在还没有准备好用来回答的 AI。${status}。")
                     post(AiMessage(AiMessage.Role.ASSISTANT, reply))
                     return@launch
                 }
-                val pt = HyokaVoice.isPortuguese(app)
                 //pergunta de jogo: busca rapidinho na Minecraft Wiki para não inventar
-                val wiki = if (guide == null && AssistantKnowledge.wantsWiki(msg)) AssistantKnowledge.wikiContext(msg, pt) else null
-                val system = AssistantPersona.systemPrompt(name, pt) + (guide?.let { "\n\n$it" } ?: "") + (wiki?.let {
-                    if (pt) "\n\nTRECHO DA MINECRAFT WIKI SOBRE A PERGUNTA (fonte confiável, use se for relevante):\n$it"
-                    else "\n\nMINECRAFT WIKI EXCERPT ABOUT THE QUESTION (reliable, use it if relevant):\n$it"
+                val wiki = if (guide == null && AssistantKnowledge.wantsWiki(msg)) AssistantKnowledge.wikiContext(msg, lang) else null
+                val system = AssistantPersona.systemPrompt(name, lang) + (guide?.let { "\n\n$it" } ?: "") + (wiki?.let {
+                    lang.of("\n\nTRECHO DA MINECRAFT WIKI SOBRE A PERGUNTA (fonte confiável, use se for relevante):\n$it",
+                        "\n\nMINECRAFT WIKI EXCERPT ABOUT THE QUESTION (reliable, use it if relevant):\n$it", "\n\nMinecraft Wiki 中与问题相关的内容（可靠来源，相关时使用）：\n$it")
                 } ?: "")
                 //a memória da conversa: o que já aconteceu e os trechos antigos que têm a ver com a pergunta
                 val recent = if (provider === onDevice) 12 else 24
-                val notes = withContext(memoryLine) { runCatching { memory.notesFor(msg, recent, if (provider === onDevice) 1_100 else 2_600, pt) }.getOrDefault("") }
+                val notes = withContext(memoryLine) { runCatching { memory.notesFor(msg, recent, if (provider === onDevice) 1_100 else 2_600, lang) }.getOrDefault("") }
                 //falando de versões: a IA precisa saber os nomes certos para não inventar um
-                val owned = if (names.isEmpty() || !PlayIntent.aboutVersions(msg, playTopic())) "" else (if (pt) "\n\nVersões instaladas no Launcher: " else "\n\nVersions installed in the launcher: ") + names.take(12).joinToString("; ") + "."
+                val owned = if (names.isEmpty() || !PlayIntent.aboutVersions(msg, playTopic())) "" else lang.of("\n\nVersões instaladas no Launcher: ", "\n\nVersions installed in the launcher: ", "\n\n启动器里已安装的版本：") + names.take(12).joinToString("; ") + "."
                 val history = listOf(AiMessage(AiMessage.Role.SYSTEM, (if (notes.isEmpty()) system else "$system\n\n$notes") + owned)) + forModel(messages.takeLast(recent))
                 //voz acompanhando o texto: começa a falar assim que a 1ª frase (ou ~2 s de texto) fica pronta
                 val talk = if (voiceOn) VoiceFeeder().also { voice.startStream() } else null
                 val answer = provider.reply(history) { partial -> scope.launch { streaming = partial; talk?.feed(partial, false) } }
-                    .ifBlank { if (HyokaVoice.isPortuguese(app)) "Hmm, não consegui pensar em nada agora." else "Hmm, I couldn't think of anything right now." }
+                    .ifBlank { lang.of("Hmm, não consegui pensar em nada agora.", "Hmm, I couldn't think of anything right now.", "唔，我现在什么都想不出来呢。") }
                 //o nome vem do modelo que está aberto de verdade, não do que foi pedido
                 post(AiMessage(AiMessage.Role.ASSISTANT, answer, by = if (provider === onDevice) onDevice.loaded?.shortLabel ?: activeModel else activeModel))
                 //a IA disse que está abrindo o jogo, mas só falou: ela cumpre de verdade
@@ -287,13 +288,13 @@ object AssistantBrain {
                 if (promised != null) {
                     streaming = null
                     if (talk != null) speechOver(answer)
-                    openGame(this, promised, playTopic()?.choices.orEmpty(), pt)
+                    openGame(this, promised, playTopic()?.choices.orEmpty(), lang)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 Logger.warning(TAG, "Reply failed", e)
-                lastError = (e as? AssistantException)?.message ?: "Erro na IA: ${e.message ?: e.javaClass.simpleName}"
+                lastError = (e as? AssistantException)?.message ?: lang.of("Erro na IA", "AI error", "AI 出错了") + ": ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 streaming = null
                 busy = false
@@ -364,8 +365,7 @@ object AssistantBrain {
     private val installs = ArrayList<String>()
     private val asked = ArrayList<Asked>()
     private fun keepAsked() {
-        val pt = HyokaVoice.isPortuguese(app)
-        val list = asked.map { if (it.cancelled) it.name + (if (pt) " (a pessoa cancelou)" else " (the person cancelled)") else it.name }
+        val list = asked.map { if (it.cancelled) it.name + lang.of(" (a pessoa cancelou)", " (the person cancelled)", "（对方取消了）") else it.name }
         scope.launch(memoryLine) { runCatching { memory.set("pediu", list) } }
     }
     /** "instala e já abre pra mim" */
@@ -392,11 +392,10 @@ object AssistantBrain {
     }
 
     private fun runPlay(play: PlayIntent.Play) {
-        val pt = HyokaVoice.isPortuguese(app)
         val choices = playTopic()?.choices.orEmpty()
         busy = true
         job = scope.launch {
-            try { openGame(this, play, choices, pt) }
+            try { openGame(this, play, choices, lang) }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: Throwable) {
                 Logger.warning(TAG, "Opening the game failed", e)
@@ -405,44 +404,45 @@ object AssistantBrain {
         }
     }
 
-    private suspend fun openGame(scope: CoroutineScope, play: PlayIntent.Play, choices: List<String>, pt: Boolean) {
+    private suspend fun openGame(scope: CoroutineScope, play: PlayIntent.Play, choices: List<String>, lang: Lang) {
         val games = installedGames(); val list = games.map { it.first }
         val last = installedHere ?: withContext(memoryLine) { runCatching { memory.recall("instalou").lastOrNull() }.getOrNull() }
-        fun names(l: List<InstalledGame>) = l.take(5).map { it.name }.let { if (it.size < 2) it.joinToString() else it.dropLast(1).joinToString(", ") + (if (pt) " e " else " and ") + it.last() }
+        fun names(l: List<InstalledGame>) = l.take(5).map { it.name }.let { if (it.size < 2) it.joinToString() else it.dropLast(1).joinToString(lang.of(", ", ", ", "、")) + lang.of(" e ", " and ", "和") + it.last() }
         if (list.isEmpty()) {
             setTopic(AssistantIntent.Topic(asked = true, offer = AssistantIntent.InstallZalith(null, false)))
-            sayLine(if (pt) "Ih, meu bem, você ainda não tem nenhuma versão instalada. Quer que eu instale o Zalith Optimized pra você?" else "Oh sweetie, you don't have any version installed yet. Want me to install Zalith Optimized for you?")
+            sayLine(lang.of("Ih, meu bem, você ainda não tem nenhuma versão instalada. Quer que eu instale o Zalith Optimized pra você?", "Oh sweetie, you don't have any version installed yet. Want me to install Zalith Optimized for you?", "哎呀，亲爱的，你还没有安装任何版本呢。要我帮你安装 Zalith Optimized 吗？"))
             return
         }
         when (val found = PlayFinder.choose(list, play, last, VersionsManager.currentVersion.value?.getVersionName(), choices, asked, installs)) {
             is PlayFinder.Pick.Ask -> {
                 setPlayTopic(PlayIntent.Topic(offered = found.games.singleOrNull()?.name, asked = true, choices = found.games.take(5).map { it.name }, opening = true))
-                sayLine(PlayFinder.askLine(found, names(found.games), pt))
+                sayLine(PlayFinder.askLine(found, names(found.games), lang))
             }
             is PlayFinder.Pick.Many -> {
                 setPlayTopic(PlayIntent.Topic(asked = true, choices = found.games.map { it.name }, opening = true))
-                sayLine(if (pt) "Você tem mais de uma assim: ${names(found.games)}. Qual delas eu abro?" else "You have more than one like that: ${names(found.games)}. Which one should I open?")
+                sayLine(lang.of("Você tem mais de uma assim: ${names(found.games)}. Qual delas eu abro?", "You have more than one like that: ${names(found.games)}. Which one should I open?", "这样的版本你有好几个：${names(found.games)}。要打开哪一个呢？"))
             }
             is PlayFinder.Pick.None -> {
                 setPlayTopic(PlayIntent.Topic(asked = true, choices = list.take(5).map { it.name }, opening = true))
-                sayLine(if (pt) "Poxa, não achei a ${found.asked} nas suas versões. Você tem ${names(list)}. Qual eu abro?" else "Aw, I couldn't find ${found.asked} in your versions. You have ${names(list)}. Which one should I open?")
+                sayLine(lang.of("Poxa, não achei a ${found.asked} nas suas versões. Você tem ${names(list)}. Qual eu abro?", "Aw, I couldn't find ${found.asked} in your versions. You have ${names(list)}. Which one should I open?", "哎呀，你的版本里没有找到 ${found.asked}。你有${names(list)}。要打开哪一个？"))
             }
             is PlayFinder.Pick.One -> {
                 val name = found.game.name; val version = games.first { it.first.name == name }.second
                 if (play.tell) {
                     //"qual foi a primeira que eu pedi?"
                     setPlayTopic(PlayIntent.Topic(offered = name, asked = true, opening = true))
-                    sayLine(PlayFinder.tellLine(play.recall, name, pt))
+                    sayLine(PlayFinder.tellLine(play.recall, name, lang))
                     return
                 }
                 if (play.again) {
                     setPlayTopic(PlayIntent.Topic(offered = name, asked = true, opening = true))
-                    sayLine(if (pt) "Mas essa eu já instalei, meu bem! A $name tá prontinha aqui. Quer que eu abra ela pra você?" else "But I already installed that one, sweetie! $name is ready right here. Want me to open it for you?")
+                    sayLine(lang.of("Mas essa eu já instalei, meu bem! A $name tá prontinha aqui. Quer que eu abra ela pra você?", "But I already installed that one, sweetie! $name is ready right here. Want me to open it for you?", "可是这个我已经装好啦，亲爱的！${name}就在这里等着呢。要我帮你打开吗？"))
                     return
                 }
                 if (AccountsManager.currentAccountFlow.value == null) {
                     setPlayTopic(PlayIntent.Topic(offered = name, opening = true))
-                    sayLine(if (pt) "Quase! Pra eu abrir o jogo você precisa entrar numa conta primeiro. Vai em Contas, no menu da esquerda, e depois me chama de novo, tá?" else "Almost! I need you to sign in to an account before I open the game. Go to Accounts on the left menu and call me again, okay?")
+                    sayLine(lang.of("Quase! Pra eu abrir o jogo você precisa entrar numa conta primeiro. Vai em Contas, no menu da esquerda, e depois me chama de novo, tá?", "Almost! I need you to sign in to an account before I open the game. Go to Accounts on the left menu and call me again, okay?",
+                        LauncherGuideZh.fill("就差一步啦！要先登录账号我才能打开游戏。去左侧菜单的{accounts}登录，然后再叫我一次，好不好？", LauncherGuide.label)))
                     return
                 }
                 setPlayTopic(null)
@@ -457,7 +457,7 @@ object AssistantBrain {
                 asked += Asked(name); keepAsked()
                 //para a IA a cena vira só o que aconteceu: repetindo as falas daqui ela prometia abrir e não abria nada
                 var lines = 0
-                val scene = PlayErrand(pt, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else if (pt) "Pronto, abri a versão $name." else "Done, I opened $name.", started) }, { if (voiceOn) voice.prepareLine(it) }, mood) {
+                val scene = PlayErrand(lang, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else lang.of("Pronto, abri a versão $name.", "Done, I opened $name.", "好了，我打开了$name。"), started) }, { if (voiceOn) voice.prepareLine(it) }, mood) {
                     opening = true
                     playOrder = version
                 }
@@ -469,7 +469,6 @@ object AssistantBrain {
     }
 
     private fun runZalith(order: AssistantIntent.InstallZalith) {
-        val pt = HyokaVoice.isPortuguese(app)
         busy = true
         job = scope.launch {
             try {
@@ -478,12 +477,13 @@ object AssistantBrain {
                     val games = kotlinx.coroutines.withTimeoutOrNull(9_000) { runCatching { ZalithFinder.games(order.loader) }.getOrNull() }.orEmpty()
                     setTopic(AssistantIntent.Topic(extras = order.extras, loader = order.loader, words = order.words, asked = true))
                     val list = games.take(6).joinToString(", ")
-                    val kind = order.loader?.takeIf { it != AssistantIntent.FABRIC }?.let { if (pt) " (a $it)" else " (the $it one)" }.orEmpty()
-                    sayLine(if (pt) "Claro que eu instalo$kind! Mas em qual versão do Minecraft?" + (if (list.isEmpty()) "" else " Tem na $list.") + " Se quiser, é só falar: a mais nova."
-                        else "Of course I'll install it$kind! But on which Minecraft version?" + (if (list.isEmpty()) "" else " There's $list.") + " Or just say: the latest.")
+                    val kind = order.loader?.takeIf { it != AssistantIntent.FABRIC }?.let { lang.of(" (a $it)", " (the $it one)", " $it 版") }.orEmpty()
+                    sayLine(lang.of("Claro que eu instalo$kind! Mas em qual versão do Minecraft?" + (if (list.isEmpty()) "" else " Tem na $list.") + " Se quiser, é só falar: a mais nova.",
+                        "Of course I'll install it$kind! But on which Minecraft version?" + (if (list.isEmpty()) "" else " There's $list.") + " Or just say: the latest.",
+                        "当然可以帮你安装$kind！不过要哪个 Minecraft 版本呢？" + (if (list.isEmpty()) "" else "有 $list。") + "也可以直接说：最新的。"))
                     return@launch
                 }
-                val e = ZalithErrand(pt, { actor }, { line, started -> sayLine(line, onStart = started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { setTopic(it) }).also { errand = it }
+                val e = ZalithErrand(lang, { actor }, { line, started -> sayLine(line, onStart = started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { setTopic(it) }).also { errand = it }
                 e.run(this, order)
                 //"agora instala a 26.3 também": o modpack continua em assunto depois de instalar
                 if (zalithTopic() == null) setTopic(AssistantIntent.Topic(installing = true))
@@ -503,7 +503,7 @@ object AssistantBrain {
     private suspend fun sayLine(text: String, note: String? = null, onStart: () -> Unit = {}) {
         post(AiMessage(AiMessage.Role.ASSISTANT, text, note = note))
         lastActivity = System.currentTimeMillis()
-        if (!voiceOn || !voice.hasVoice()) { onStart(); delay(700L + text.length * 45L); return }
+        if (!voiceOn || !voice.hasVoice()) { onStart(); delay(700L + weight(text) * 45L); return }
         //a voz desta linha pode ainda estar sendo gerada: espera ficar pronta em vez de gerar de novo
         var w = 0L
         while (!voice.isLineReady(text) && voice.isLineBusy(text) && w < 9_000L) { delay(60); w += 60 }
@@ -514,12 +514,15 @@ object AssistantBrain {
         speechOver(text, begun = true)
     }
 
+    /** O tamanho do texto em letras latinas: um caractere chinês é uma sílaba inteira. */
+    private fun weight(text: String): Int = text.length + 2 * text.count(ZhScript::isHan)
+
     /** Espera ela terminar de falar [text] (com um limite, para nunca ficar presa). */
     private suspend fun speechOver(text: String, begun: Boolean = false) {
         if (voiceOn && voice.hasVoice()) {
             var w = 0L
             while (!begun && !speaking && w < 2_500L) { delay(40); w += 40 }
-            val limit = 3_000L + text.length * 130L
+            val limit = 3_000L + weight(text) * 130L
             w = 0L
             while (speaking && w < limit) { delay(40); w += 40 }
         }
@@ -542,7 +545,7 @@ object AssistantBrain {
                 delay(500)
                 if (open) {
                     //"instala e já abre pra mim": emenda direto no botão Jogar
-                    openGame(this, PlayIntent.Play(name = name), emptyList(), HyokaVoice.isPortuguese(app))
+                    openGame(this, PlayIntent.Play(name = name), emptyList(), lang)
                 } else {
                     if (r == ZalithErrand.Result.DONE) actor?.celebrate()
                     val line = e.ending(r)
@@ -591,7 +594,7 @@ object AssistantBrain {
                     setPlayTopic(PlayIntent.Topic(offered = name, opening = true))
                 }
                 delay(450)
-                sayLine(play.giveUp(), if (name == null) null else if (HyokaVoice.isPortuguese(app)) "Tudo bem, você cancelou a versão $name." else "That's okay, you cancelled $name.")
+                sayLine(play.giveUp(), if (name == null) null else lang.of("Tudo bem, você cancelou a versão $name.", "That's okay, you cancelled $name.", "没关系，你取消了$name。"))
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: Throwable) { Logger.warning(TAG, "Cancel line failed", e) }
             finally { busy = false; touch() }
@@ -629,7 +632,7 @@ object AssistantBrain {
                 throw e
             } catch (e: Throwable) {
                 Logger.warning(TAG, "Model download failed", e)
-                lastError = (e as? AssistantException)?.message ?: "Falha no download: ${e.message}"
+                lastError = (e as? AssistantException)?.message ?: lang.of("Falha no download", "Download failed", "下载失败") + ": ${e.message}"
             } finally {
                 downloadProgress = null
                 downloadLock.unlock()
@@ -640,33 +643,40 @@ object AssistantBrain {
 
     // ------------------- voz -------------------
     /** Apresentações: uma diferente a cada visita (nunca repete a da visita anterior). */
-    private fun greetings(pt: Boolean) = if (pt) listOf(
+    private fun greetings() = lang.of(listOf(
         "Olá querido, bem vindo ao Cryogenic, meu nome é $name e eu serei sua assistente pessoal.",
         "Olá meu bem, eu me chamo $name, no que posso te ajudar?",
         "Eai manooo!! Eu me chamo $name, e tô aqui pra te ajudar no que você precisar.",
         "Olá querido, eu sou a $name, prazer em te conhecer.",
         "Ohh, bem vindo a minha sala meu bem, eu sou a $name, tô aqui pra te ajudar!",
         "Oiiieee, eu me chamo $name, sou sua assistente pessoal e sou todinha sua!"
-    ) else listOf(
+    ), listOf(
         "Hello dear, welcome to Cryogenic, my name is $name and I will be your personal assistant.",
         "Hi sweetie, my name is $name, how can I help you?",
         "Heyyy buddy!! I'm $name, and I'm here to help you with whatever you need.",
         "Hello dear, I'm $name, nice to meet you.",
         "Ohh, welcome to my room sweetie, I'm $name, I'm here to help!",
         "Hiiiii, my name is $name, I'm your personal assistant and I'm all yours!"
-    )
+    ), listOf(
+        "你好呀，亲爱的，欢迎来到 Cryogenic！我叫$name，以后我就是你的私人助手啦。",
+        "你好呀，亲爱的，我叫$name，有什么可以帮你的吗？",
+        "嗨嗨！我叫$name，不管你需要什么，我都会来帮你的！",
+        "你好，我是$name，很高兴认识你。",
+        "哦，欢迎来到我的小房间，亲爱的！我是$name，我来帮你啦！",
+        "嗨——我叫$name，是你的私人助手，我全都是你的哦！"
+    ))
     /** Trechos da apresentação em que ela aponta o indicador pra pessoa. */
-    private val POINT_WORDS = listOf("pra te ajudar", "te ajudar", "todinha sua", "help you", "to help", "all yours")
+    private val POINT_WORDS = listOf("pra te ajudar", "te ajudar", "todinha sua", "help you", "to help", "all yours", "帮你", "全都是你的")
     /** A tela liga isso ao 3D: aponta daqui a N segundos. */
     @Volatile var onPointAt: ((Float) -> Unit)? = null
     /** Trechos da apresentação em que ela põe as duas mãos no peito. */
-    private val HEART_WORDS = listOf("sou sua assistente", "i'm your personal assistant")
+    private val HEART_WORDS = listOf("sou sua assistente", "i'm your personal assistant", "是你的私人助手", "就是你的私人助手")
     /** A tela liga isso ao 3D: mãos no peito daqui a N segundos. */
     @Volatile var onHeartAt: ((Float) -> Unit)? = null
     private var greetingText: String? = null
     private fun greeting(): String {
         greetingText?.let { return it }
-        val list = greetings(HyokaVoice.isPortuguese(app))
+        val list = greetings()
         val last = prefs.getInt("greet_last", -1)
         val idx = (list.indices.filter { it != last }).random()
         prefs.edit().putInt("greet_last", idx).apply()
@@ -681,8 +691,7 @@ object AssistantBrain {
 
     fun idleRemark() {
         if (!initialized || !voiceOn || busy || speaking) return
-        val pt = HyokaVoice.isPortuguese(app)
-        val lines = if (pt) listOf(
+        val lines = lang.of(listOf(
             Remark("Humm, eu gostei do seu plano de fundo, ele é bem bonito.", 300, "look_back"),
             Remark("Você vai perguntar algo ou vai ficar no mundo da lua?", 300, null),
             Remark("Vai perguntar ou vai ficar me admirando?", 300, null),
@@ -690,14 +699,21 @@ object AssistantBrain {
             Remark("Meu bem, você sabia que o Cryogenic é o melhor Launcher de Minecraft Java para celular?", 300, null),
             //a mais rara de todas (1 a cada 42 falas; a bravinha é 1 a cada 11)
             Remark("Humm, querido, sabia que eu odeio quem tenta copiar o nosso Launcher?", 25, null)
-        ) else listOf(
+        ), listOf(
             Remark("Hmm, I like your wallpaper, it's really pretty.", 300, "look_back"),
             Remark("Are you going to ask something or keep daydreaming?", 300, null),
             Remark("Gonna ask or just keep admiring me?", 300, null),
             Remark("Just ask something already, silly!", 103, "angry"),
             Remark("Sweetie, did you know Cryogenic is the best Minecraft Java launcher for phones?", 300, null),
             Remark("Hmm, sweetie, did you know I hate people who try to copy our Launcher?", 25, null)
-        )
+        ), listOf(
+            Remark("唔，我喜欢你的壁纸，真好看。", 300, "look_back"),
+            Remark("你是要问点什么，还是打算一直发呆呀？", 300, null),
+            Remark("要问问题吗？还是想一直盯着我看呀？", 300, null),
+            Remark("快点问我点什么嘛，笨蛋！", 103, "angry"),
+            Remark("亲爱的，你知道吗？Cryogenic 是手机上最好的 Minecraft Java 启动器哦。", 300, null),
+            Remark("唔，亲爱的，你知道吗？我最讨厌那些想抄袭我们启动器的人了。", 25, null)
+        ))
         val pool = lines.filter { it.text != lastRemark }
         var r = Random.nextInt(pool.sumOf { it.weight })
         val pick = pool.first { r -= it.weight; r < 0 }
@@ -722,13 +738,13 @@ object AssistantBrain {
     private var lastRemark: String? = null
 
     /** tocaram na cabeça dela */
-    private fun headLine() = if (HyokaVoice.isPortuguese(app)) "Ham? Quem tá aí?" else "Huh? Who's there?"
+    private fun headLine() = lang.of("Ham? Quem tá aí?", "Huh? Who's there?", "咦？谁在那儿？")
 
     /** carinho na cabeça por trás: ela alisa o próprio cabelo */
-    private fun patLine() = if (HyokaVoice.isPortuguese(app)) "Aahh... Isso é tão bom..." else "Aahh... That feels so nice..."
+    private fun patLine() = lang.of("Aahh... Isso é tão bom...", "Aahh... That feels so nice...", "啊……好舒服呀……")
 
     /** contando nos dedos quando está à toa */
-    private fun countLine() = if (HyokaVoice.isPortuguese(app)) "1, 2, e 3!" else "1, 2, and 3!"
+    private fun countLine() = lang.of("1, 2, e 3!", "1, 2, and 3!", "一，二，三！")
 
     fun counted() {
         if (!initialized || !voiceOn || busy || speaking) return
@@ -771,8 +787,12 @@ object AssistantBrain {
             val pending = text.substring(sent)
             var cut = -1
             //fim de frase
-            Regex("[.!?…:;\\n](\\s|$)").findAll(pending).lastOrNull()?.let { cut = it.range.first + 1 }
-            if (cut < 0) {
+            Regex("[.!?…:;\\n](\\s|$)|[。！？；：…]").findAll(pending).lastOrNull()?.let { cut = it.range.first + 1 }
+            if (cut < 0 && ZhScript.has(pending)) {
+                //em chinês não há espaços: corta na vírgula, ou espera a frase
+                val at = maxOf(pending.lastIndexOf('，'), pending.lastIndexOf('、'))
+                cut = if (at >= 4 && (sent == 0 || pending.length > 24)) at + 1 else if (pending.length > 60) pending.length else -1
+            } else if (cut < 0) {
                 cut = if (sent == 0) {
                     //1º pedaço: sai a tempo de a voz começar em ~1,2 s
                     val deadline = (SPEECH_START_MS - voice.audioLatencyMs()).coerceIn(250L, SPEECH_START_MS)
@@ -794,6 +814,7 @@ object AssistantBrain {
 
     /** Gera o áudio da apresentação enquanto ela ainda está sentada: na hora do aceno a voz sai na hora. */
     fun prepareGreeting() {
+        noticeLanguage()
         if (initialized && voiceOn) voice.prepare(greeting())
         if (initialized && voiceOn) voice.prepareLine(headLine())
         if (initialized && voiceOn) prepareCount()

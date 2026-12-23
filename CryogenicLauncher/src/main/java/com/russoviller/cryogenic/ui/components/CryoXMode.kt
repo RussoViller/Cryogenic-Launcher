@@ -344,9 +344,9 @@ fun XModeMenu(
         } else if (dockShown || dockOpen) Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .widthIn(max = 860.dp)
+                .widthIn(max = 770.dp)
                 .fillMaxWidth(0.94f)
-                .padding(bottom = 10.dp)
+                .padding(bottom = 8.dp)
         ) {
             XModeDock(
                 intro = { intro.value },

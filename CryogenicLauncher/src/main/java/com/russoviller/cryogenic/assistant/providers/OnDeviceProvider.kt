@@ -15,6 +15,7 @@ import com.russoviller.cryogenic.assistant.AiMessage
 import com.russoviller.cryogenic.assistant.AiProvider
 import com.russoviller.cryogenic.assistant.AssistantException
 import com.russoviller.cryogenic.assistant.DeviceHardware
+import com.russoviller.cryogenic.assistant.Lang
 import com.russoviller.cryogenic.assistant.LocalModel
 import com.russoviller.cryogenic.assistant.LocalModels
 import com.russoviller.cryogenic.assistant.ProviderKind
@@ -33,7 +34,7 @@ import kotlinx.coroutines.withContext
  */
 class OnDeviceProvider(private val context: Context) : AiProvider {
     override val id = "on_device"
-    override val displayName = "IA no aparelho"
+    override val displayName get() = Lang.say("IA no aparelho", "On-device AI", "设备上的 AI")
     override val kind = ProviderKind.LOCAL
 
     private val lock = Mutex()
@@ -63,7 +64,7 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
     }
 
     override suspend fun state(): ProviderState = withContext(Dispatchers.IO) {
-        if (!supported) return@withContext ProviderState.Unavailable("A IA no aparelho precisa de um celular arm64 (64 bits).")
+        if (!supported) return@withContext ProviderState.Unavailable(Lang.say("A IA no aparelho precisa de um celular arm64 (64 bits).", "On-device AI needs an arm64 (64-bit) phone.", "设备上的 AI 需要 arm64（64 位）手机。"))
         val model = modelToUse()
         if (model != null) ProviderState.Ready(model.shortLabel)
         else LocalModels.recommended(hw).let { ProviderState.NeedsModel(it.label, it.sizeBytes) }
@@ -89,14 +90,14 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
 
     override suspend fun reply(history: List<AiMessage>, onPartial: (String) -> Unit): String = lock.withLock {
         withContext(worker) {
-            val model = modelToUse() ?: throw AssistantException("Nenhum modelo local baixado ainda.")
+            val model = modelToUse() ?: throw AssistantException(Lang.say("Nenhum modelo local baixado ainda.", "No local model downloaded yet.", "还没有下载本地模型。"))
             val llm = try { ensureEngine(model) } catch (t: Throwable) {
                 release()
-                throw AssistantException("Não foi possível carregar o modelo local (${t.message ?: t.javaClass.simpleName}).", t)
+                throw AssistantException(Lang.say("Não foi possível carregar o modelo local", "Could not load the local model", "无法加载本地模型") + " (${t.message ?: t.javaClass.simpleName}).", t)
             }
             val system = history.firstOrNull { it.role == AiMessage.Role.SYSTEM }?.text.orEmpty()
             val turns = history.filter { it.role != AiMessage.Role.SYSTEM }.takeLast(12)
-            val last = turns.lastOrNull { it.role == AiMessage.Role.USER } ?: throw AssistantException("Mensagem vazia.")
+            val last = turns.lastOrNull { it.role == AiMessage.Role.USER } ?: throw AssistantException(Lang.say("Mensagem vazia.", "Empty message.", "消息是空的。"))
             val before = turns.dropLast(if (turns.lastOrNull() === last) 1 else 0).map {
                 if (it.role == AiMessage.Role.USER) Message.user(it.text) else Message.model(it.text)
             }
@@ -123,7 +124,7 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                throw AssistantException("A IA local falhou: ${t.message ?: t.javaClass.simpleName}", t)
+                throw AssistantException(Lang.say("A IA local falhou", "The local AI failed", "本地 AI 出错了") + ": ${t.message ?: t.javaClass.simpleName}", t)
             } finally {
                 conversation = null
                 runCatching { conv.close() }
