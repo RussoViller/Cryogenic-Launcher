@@ -2,7 +2,6 @@ package com.russoviller.cryogenic.assistant
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** "Instala pra mim" e depois "abre pra mim": ela tem que saber que é a que acabou de instalar, sem perguntar. */
@@ -53,13 +52,5 @@ class PlayMemoryTest {
     @Test fun opensWhatSheJustInstalledInChinese() {
         for (topic in listOf(near, quiet)) for (s in listOf("帮我打开", "打开游戏", "打开刚才安装的版本", "打開剛才安裝的版本", "启动吧")) assertEquals(s, new, open(s, topic))
         for (topic in listOf(near, quiet)) for (s in listOf("打开设置", "怎么打开游戏？", "不要打开", "你好")) assertNull(s, open(s, topic))
-        assertTrue(PlayIntent.looksLikeOrder("帮我打开"))
-        assertEquals(false, PlayIntent.looksLikeOrder("最好的模组是什么"))
-    }
-
-    @Test fun ordersDoNotWakeTheModel() {
-        assertTrue(PlayIntent.looksLikeOrder("hyoka abre o"))
-        assertTrue(PlayIntent.looksLikeOrder("instala o zalith"))
-        assertEquals(false, PlayIntent.looksLikeOrder("qual o melhor mod"))
     }
 }

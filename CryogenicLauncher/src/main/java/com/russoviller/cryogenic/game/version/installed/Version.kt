@@ -88,6 +88,10 @@ class Version(
      * 检测到 FPE 模拟模组（angelica / actinium）时为 true，此时不启用 SFPEW 兼容层
      */
     var fpeEmulatorModDetected: Boolean = false,
+    /**
+     * 检测到读取系统媒体信息的模组（如 Show the Lyrics）时为 true，用于提示开启通知访问权限
+     */
+    var mediaModDetected: Boolean = false,
 ): Parcelable {
     /**
      * 当前版本是否被置顶

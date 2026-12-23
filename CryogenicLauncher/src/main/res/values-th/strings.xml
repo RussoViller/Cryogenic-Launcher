@@ -2486,7 +2486,11 @@
     <string name="cryo_mg_exception_follow">ตามลำดับหลัก:</string>
     <string name="cryo_mg_cache_custom">กำหนดเอง</string>
     <string name="cryo_phone_media_title">เพลงในโทรศัพท์สำหรับม็อด</string>
-    <string name="cryo_phone_media_summary">ม็อดอย่าง Show the Lyrics เห็นเพลงที่เล่นอยู่บน Spotify แตะเพื่อเปิด Spotify แล้วเปิด \"Device Broadcast Status\" ในการตั้งค่า</string>
+    <string name="cryo_phone_media_summary_on">ม็อดอย่าง Show the Lyrics จะเห็นเพลงที่เล่นใน Spotify, YouTube และแอปอื่น แตะเพื่อจัดการสิทธิ์</string>
+    <string name="cryo_phone_media_summary_off">แตะแล้วอนุญาตการเข้าถึงการแจ้งเตือน เพื่อให้ม็อดอย่าง Show the Lyrics เห็นเพลงจาก Spotify, YouTube และแอปอื่น</string>
+    <string name="cryo_phone_media_on">อนุญาตแล้ว</string>
+    <string name="cryo_phone_media_off">ยังไม่อนุญาต</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics มองไม่เห็นเพลงในโทรศัพท์: อนุญาตการเข้าถึงการแจ้งเตือนใน การตั้งค่า → เกม</string>
     <string name="cryo_ui2_skiphold_title">ข้ามเวลากดค้าง</string>
     <string name="cryo_ui2_skiphold_summary">เปิด ลิควิดกลาส ด้วยการแตะปุ่มบนแถบด้านบนครั้งเดียว</string>
     <string name="cryo_nav_more">เพิ่มเติม</string>

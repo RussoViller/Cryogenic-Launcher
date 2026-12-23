@@ -38,7 +38,7 @@ import kotlin.random.Random
  * 3D da sala da Hyoka (Filament, fundo transparente sobre o wallpaper).
  *
  * Abertura: ela está sentada no sofá de pernas cruzadas, mãos no joelho, distraída com alguma coisa → leva um sustinho
- * ("Humm!?"), vê a pessoa e pede um instante ("Calmaê!") → descruza a perna, se empurra e termina de levantar com um pulinho →
+ * ("Eita!"), vê a pessoa e pede um instante ("Calmaê!") → descruza a perna, se empurra e termina de levantar com um pulinho →
  * no pouso o sofá congela e se desfaz em neve →
  * sacode a cabeça, acena e se apresenta. Depois fica "viva": respira, olha para os lados quando está à toa,
  * gesticula enquanto fala, pisca sempre, mexe a boca com a voz e, ao tocar nela, dá pulinhos sorrindo.
@@ -81,9 +81,15 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     /** Chamado uma vez quando ela vai acenar (hora do "oi"). */
     @Volatile var onGreeting: (() -> Unit)? = null
-    /** As falas do começo já estão prontas? (susto e "calmaê", apresentação): ela continua distraída até lá, no máximo uns 10 s. */
-    @Volatile var introReady: () -> Pair<Boolean, Boolean> = { true to true }
-    /** Levou o sustinho ("Humm!?") e, logo depois, viu quem é ("Calmaê!"). */
+    /** As duas falas do susto já estão prontas? Ela espera só um instantinho por elas. */
+    @Volatile var introReady: () -> Boolean = { true }
+    /** O aceno: 0 = a voz da apresentação ainda não está pronta, 1 = pode acenar, 2 = não acena mais (a pessoa já falou com ela). */
+    @Volatile var hello: () -> Int = { 1 }
+    /** Ficou sem acenar. */
+    @Volatile var onHelloMissed: (() -> Unit)? = null
+    /** de pé, esperando a voz da apresentação, até quando (-1 = não está) */
+    private var helloUntil = -1f
+    /** Levou o sustinho ("Eita!") e, logo depois, viu quem é ("Calmaê!"). */
     @Volatile var onStartled: (() -> Unit)? = null
     @Volatile var onSeen: (() -> Unit)? = null
     private var startledSaid = false
@@ -193,9 +199,12 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var headEntity = 0
 
     companion object {
-        /** quanto tempo ela fica distraída depois que a sala termina de clarear */
-        private const val DISTRACTED = 1.75f
-        /** na animação de levantar: quando ela solta o "Humm!?", quando fala o "Calmaê!" e onde o levantar de verdade começa */
+        /** quanto tempo ela fica distraída depois que a sala termina de clarear, e quanto mais ela espera a voz do susto */
+        private const val DISTRACTED = 0.7f
+        private const val STARTLED_WAIT = 0.6f
+        /** já de pé, quanto ela espera a voz da apresentação para acenar junto com ela */
+        private const val HELLO_WAIT = 10f
+        /** na animação de levantar: quando ela solta o "Eita!", quando fala o "Calmaê!" e onde o levantar de verdade começa */
         private const val HUH_AT = 0.06f
         private const val SEEN_AT = 1.10f
         private const val RISE_AT = 1.39f
@@ -339,6 +348,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         motionScene.yawVel = if (phase == Phase.LIVE && !errand.active) yawShown else 0f
         motionScene.yawStep = yawStep
         motionScene.onSofa = onSofa
+        motionScene.seated = phase == Phase.SIT
         motionScene.life = if (phase == Phase.SIT) 0.55f else 1f
         mo.update(dt, baseM, motionScene)
         tm.openLocalTransformTransaction()
@@ -537,9 +547,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 play("sit_idle", t, 0f, true)
                 //(se a sala abriu sem o preto da entrada, conta do começo da cena)
                 val seen = max(CompanionRoomFade.clearFor(), t - 7f)
-                if (seen > DISTRACTED) {
-                    val (first, hello) = runCatching { introReady() }.getOrDefault(true to true)
-                    if ((first && (hello || seen > 5f)) || seen > 10f) { setPhase(Phase.STAND, t); standAt = t + RISE_AT; play("stand_up", t, 0.22f, false) }
+                if (seen > DISTRACTED && (seen > DISTRACTED + STARTLED_WAIT || runCatching { introReady() }.getOrDefault(true))) {
+                    setPhase(Phase.STAND, t); standAt = t + RISE_AT; play("stand_up", t, 0.22f, false)
                 }
             }
             Phase.STAND -> {
@@ -548,7 +557,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 if (!seenSaid && u >= SEEN_AT) { seenSaid = true; tell(onSeen) }
                 //um pulinho termina de levantar; no pouso a poltrona congela e vira neve (CompanionSnow)
                 //o aceno começa antes do fim do levantar e os dois se misturam: sem parada no meio
-                if (curDone(t, 0.38f)) { setPhase(Phase.WAVE, t); play("wave", t, 0.45f, false); greet() }
+                //(e só com a voz pronta: acenar calada e falar depois não é se apresentar)
+                if (curDone(t, 0.38f)) {
+                    if (waveNow()) wave(t) else { setPhase(Phase.LIVE, t); play("idle", t, 0.5f, true); helloUntil = t + HELLO_WAIT; nextLook = helloUntil + 3f }
+                }
             }
             Phase.WAVE -> {
                 //um movimento só: sobe, dois tchauzinhos e desce (a fala continua com a animação de falar)
@@ -564,7 +576,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                     play(errandClip, t, errand.fade, errand.loop)
                 }
                 if (!errand.active) { errandClip = ""; play(afterGesture(t), t, 0.6f, true); nextLook = t + 3f }
+            } else if (helloUntil >= 0f && !greeted && !talking && cur == anims["idle"] && waveNow()) {
+                //a voz da apresentação ficou pronta: agora sim
+                helloUntil = -1f; wave(t)
             } else {
+                if (helloUntil >= 0f && (t > helloUntil || hello() == 2)) { helloUntil = -1f; greeted = true; nextLook = t + 3f; tell(onHelloMissed) }
                 val curName = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
                 if (celebrateSoon) { celebrateSoon = false; poked.set(true) }
                 val wantLook = lookRequest.getAndSet(false)
@@ -722,6 +738,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     private fun tell(cb: (() -> Unit)?) { if (cb != null) android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
 
+    private fun waveNow() = runCatching { hello() }.getOrDefault(1) == 1
+    private fun wave(t: Float) { setPhase(Phase.WAVE, t); play("wave", t, 0.45f, false); greet() }
+
     private fun greet() {
         if (greeted) return
         greeted = true
@@ -857,7 +876,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     /** Recomeça a cena de entrada. */
     fun replay() {
-        startNanos = 0L; lastNanos = 0L; greeted = false; startledSaid = false; seenSaid = false
+        startNanos = 0L; lastNanos = 0L; greeted = false; startledSaid = false; seenSaid = false; helloUntil = -1f
         phase = Phase.SIT; phaseStart = 0f; nextCount = 0f; lastTalk = 0f; standAt = -1f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
         motion?.reset(); yawShown = 0f; near = 0.001f; nearVel = 0f
     }

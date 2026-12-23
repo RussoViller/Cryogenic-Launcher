@@ -23,9 +23,14 @@ internal object SpokenPt {
         "mod" to "mód",
         "modpacks" to "módpéquis",
         "modpack" to "módpéqui",
+        "calmaê" to "calma aí",
         "gpus" to "gê pê us",
         "gpu" to "gê pê u"
     ).map { (from, to) -> Regex("(?i)(?<![\\p{L}\\d])$from(?![\\p{L}\\d])") to to }
+
+    /** Sozinhas entre pausas ("voltou atrás, é?", "Ô, meu bem"), a voz lia o nome destas letras: "é agudo", "ô circunflexo". */
+    private val alone = Regex("(?i)(^|[,.!?…;:(]\\s*)([éêôíúà])(?=\\s*(?:[,.!?…;:)]|$))")
+    private val sound = mapOf("é" to "éh", "ê" to "eh", "ô" to "oh", "í" to "ih", "ú" to "uh", "à" to "ah")
 
     //"26.4", "1.21.4", "25.1.1"; "1.000" continua sendo mil
     private val version = Regex("(?<![\\d.])\\d+(?:\\.\\d+)+(?![\\d])")
@@ -34,6 +39,7 @@ internal object SpokenPt {
         var s = version.replace(text) { m ->
             if (Regex("\\d{1,3}(\\.\\d{3})+").matches(m.value)) m.value else m.value.replace(".", " ponto ")
         }
+        s = alone.replace(s) { it.groupValues[1] + sound.getValue(it.groupValues[2].lowercase()) }
         for ((from, to) in names) s = from.replace(s, to)
         return s
     }

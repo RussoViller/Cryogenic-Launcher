@@ -107,7 +107,7 @@ fun CompanionScreen(
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
-        AssistantBrain.init(context); AssistantBrain.warmUpVoice(); AssistantBrain.prepareGreeting()
+        AssistantBrain.init(context); AssistantBrain.prepareGreeting()
         //logo depois do fade: IA local recomendada → voz natural → aviso da voz personalizada
         kotlinx.coroutines.delay(1300)
         AssistantBrain.onRoomEntered()
@@ -396,7 +396,9 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                         try {
                             renderer = CompanionRenderer(ctx).also { r ->
                                 r.onGreeting = { AssistantBrain.greet() }
-                                r.introReady = { AssistantBrain.introReady() to AssistantBrain.greetingReady() }
+                                r.introReady = { AssistantBrain.introReady() }
+                                r.hello = { AssistantBrain.hello().ordinal }
+                                r.onHelloMissed = { AssistantBrain.helloMissed() }
                                 r.onStartled = { AssistantBrain.startled() }
                                 r.onSeen = { AssistantBrain.seen() }
                                 r.onHeadTouch = { AssistantBrain.headTouched() }

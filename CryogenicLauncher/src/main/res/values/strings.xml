@@ -2515,7 +2515,11 @@
     <string name="cryo_mg_exception_follow">Follows the main order:</string>
     <string name="cryo_mg_cache_custom">Custom</string>
     <string name="cryo_phone_media_title">Phone music for mods</string>
-    <string name="cryo_phone_media_summary">Mods like Show the Lyrics can see the song playing on Spotify. Tap to open Spotify and turn on \"Device Broadcast Status\" in its settings</string>
+    <string name="cryo_phone_media_summary_on">Mods like Show the Lyrics can see the song playing on Spotify, YouTube and other apps. Tap to manage access</string>
+    <string name="cryo_phone_media_summary_off">Tap and allow notification access so mods like Show the Lyrics can see the song playing on Spotify, YouTube and other apps</string>
+    <string name="cryo_phone_media_on">Allowed</string>
+    <string name="cryo_phone_media_off">Not allowed</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics can\'t see your phone\'s music: allow notification access in Settings → Game</string>
     <string name="cryo_ui2_skiphold_title">Skip hold time</string>
     <string name="cryo_ui2_skiphold_summary">Turns on Liquid Glass with a single tap on the top bar button.</string>
     <string name="cryo_nav_more">More</string>

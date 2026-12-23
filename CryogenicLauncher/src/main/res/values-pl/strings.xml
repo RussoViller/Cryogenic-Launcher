@@ -2487,7 +2487,11 @@
     <string name="cryo_mg_exception_follow">Według głównej kolejności:</string>
     <string name="cryo_mg_cache_custom">Własny</string>
     <string name="cryo_phone_media_title">Muzyka z telefonu dla modów</string>
-    <string name="cryo_phone_media_summary">Mody takie jak Show the Lyrics widzą utwór odtwarzany w Spotify. Dotknij, aby otworzyć Spotify, i włącz \"Device Broadcast Status\" w jego ustawieniach</string>
+    <string name="cryo_phone_media_summary_on">Mody takie jak Show the Lyrics widzą utwór grany w Spotify, YouTube i innych aplikacjach. Dotknij, aby zarządzać dostępem</string>
+    <string name="cryo_phone_media_summary_off">Dotknij i zezwól na dostęp do powiadomień, aby mody takie jak Show the Lyrics widziały utwór grany w Spotify, YouTube i innych aplikacjach</string>
+    <string name="cryo_phone_media_on">Dozwolone</string>
+    <string name="cryo_phone_media_off">Niedozwolone</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics nie widzi muzyki z telefonu: zezwól na dostęp do powiadomień w Ustawienia → Gra</string>
     <string name="cryo_ui2_skiphold_title">Pomiń przytrzymanie</string>
     <string name="cryo_ui2_skiphold_summary">Włącza Liquid Glass jednym dotknięciem przycisku na górnym pasku.</string>
     <string name="cryo_nav_more">Więcej</string>

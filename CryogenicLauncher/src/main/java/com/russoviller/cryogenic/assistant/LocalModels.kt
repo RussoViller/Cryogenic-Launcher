@@ -30,6 +30,8 @@ enum class LocalModel(
     val autoPick: Boolean = true,
     /** RAM "de caixa" mostrada na tela (o Android informa menos que o anunciado: 12 GB aparecem como ~10,5-11) */
     val ramLabel: Int = minRamGb.toInt(),
+    /** a partir de quantos GHz ele responde sem demora (os maiores precisam dos processadores mais novos) */
+    private val quickGhz: Float = 0f,
     /** pesado: a tela avisa que é para celulares com 16 GB ou mais */
     val heavy: Boolean = false,
     /**
@@ -39,13 +41,13 @@ enum class LocalModel(
     val freshEngine: Boolean = false
 ) {
     QWEN3_17B(
-        "Qwen 3 1.7B", Triple("Leve", "Light", "轻量"),
+        "Qwen 3 1.7B", Triple("para pouca RAM", "for low RAM", "适合小内存"),
         "Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
         "https://huggingface.co/litert-community/Qwen3-1.7B/resolve/main/Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
         977_184_032L, 4f, DeviceHardware.Tier.LOW
     ),
     GEMMA4_E2B(
-        "Gemma 4 E2B", Triple("esperta e rápida", "smart and fast", "聪明又快速"),
+        "Gemma 4 E2B", Triple("a mais rápida", "the fastest", "速度最快"),
         "gemma-4-E2B-it.litertlm",
         "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
         2_481_831_936L, 6f, DeviceHardware.Tier.MID
@@ -54,31 +56,55 @@ enum class LocalModel(
         "Gemma 4 E4B", Triple("Inteligente", "Intelligent", "聪明"),
         "gemma-4-E4B-it.litertlm",
         "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
-        3_486_040_064L, 10f, DeviceHardware.Tier.HIGH
+        3_486_040_064L, 10f, DeviceHardware.Tier.HIGH, quickGhz = 3.6f
     ),
     QWEN35_4B(
         "Qwen 3.5 4B", Triple("Ainda mais Inteligente", "Even smarter", "更聪明"),
         "Qwen3.5-4B_int8.litertlm",
         "https://huggingface.co/litert-community/Qwen3.5-4B/resolve/main/Qwen3.5-4B_int8.litertlm",
-        4_418_863_104L, 9.5f, DeviceHardware.Tier.HIGH, autoPick = false, ramLabel = 12, freshEngine = true
+        4_418_863_104L, 9.5f, DeviceHardware.Tier.HIGH, autoPick = false, ramLabel = 12, quickGhz = 4f, freshEngine = true
     ),
     GEMMA4_12B(
         "Gemma 4 12B", Triple("Super Inteligente", "Super smart", "超级聪明"),
         "gemma-4-12B-it.litertlm",
         "https://huggingface.co/litert-community/gemma-4-12B-it-litert-lm/resolve/main/gemma-4-12B-it.litertlm",
-        6_883_278_368L, 9.5f, DeviceHardware.Tier.HIGH, autoPick = false, ramLabel = 12,
+        6_883_278_368L, 9.5f, DeviceHardware.Tier.HIGH, autoPick = false, ramLabel = 12, quickGhz = 99f,
         heavy = true
     );
 
     val label: String get() = shortLabel + " (" + ZhScript.shown(Lang.say(kind.first, kind.second, kind.third)) + ")"
     fun file(context: Context) = File(LocalModels.dir(context), fileName)
     fun isInstalled(context: Context) = file(context).let { it.isFile && it.length() == sizeBytes }
+    fun quickOn(hw: DeviceHardware) = hw.maxCpuGhz >= quickGhz
 }
 
 object LocalModels {
     private const val TAG = "LocalModels"
 
     fun dir(context: Context) = File(context.filesDir, "assistant/models").apply { mkdirs() }
+
+    /**
+     * Onde o motor guarda os pesos já arrumados para este processador. Na pasta de cache do app o Android podia apagar quando
+     * faltava espaço, e abrir o modelo voltava a levar vários segundos.
+     */
+    fun engineCache(context: Context) = File(context.filesDir, "assistant/engine_cache").apply { mkdirs() }
+
+    /** Arruma as pastas: apaga modelos antigos e traz para o lugar certo o que o motor já tinha preparado. */
+    fun cleanup(context: Context) {
+        cleanupLegacy(context)
+        val owners = LocalModel.entries
+        fun owner(f: File) = owners.firstOrNull { f.isFile && f.name.startsWith(it.fileName + "_") }
+        val home = engineCache(context)
+        context.cacheDir.listFiles()?.forEach { f ->
+            val m = owner(f) ?: return@forEach
+            if (!m.isInstalled(context) || !f.renameTo(File(home, f.name))) f.delete()
+        }
+        //modelo apagado (ou baixado de novo): o preparado dele não serve mais e pesa quase tanto quanto ele
+        home.listFiles()?.forEach { f ->
+            val m = owner(f)
+            if (m == null || !m.isInstalled(context) || !f.name.startsWith("${m.fileName}_${m.file(context).lastModified() / 1000}_")) { Logger.info(TAG, "Removing stale engine cache ${f.name}"); f.delete() }
+        }
+    }
 
     fun installed(context: Context) = LocalModel.entries.filter { it.isInstalled(context) }
 
@@ -95,11 +121,12 @@ object LocalModels {
      * Se já houver um instalado que caiba, ele vem primeiro (sem baixar nada).
      */
     fun recommended(hw: DeviceHardware): LocalModel =
-        LocalModel.entries.filter { it.autoPick && it.minRamGb <= hw.totalRamGb && it.tier.ordinal <= hw.tier.ordinal }
+        LocalModel.entries.filter { it.autoPick && it.minRamGb <= hw.totalRamGb && it.tier.ordinal <= hw.tier.ordinal && it.quickOn(hw) }
             .maxByOrNull { it.sizeBytes } ?: LocalModel.QWEN3_17B
 
+    /** O automático: o maior que cabe e ainda responde rápido neste processador; se só tiver dos pesados, o menor deles. */
     fun bestInstalled(context: Context, hw: DeviceHardware): LocalModel? =
-        installed(context).filter { it.minRamGb <= hw.totalRamGb }.maxByOrNull { it.sizeBytes }
+        installed(context).filter { it.minRamGb <= hw.totalRamGb }.let { l -> l.filter { it.quickOn(hw) }.maxByOrNull { it.sizeBytes } ?: l.minByOrNull { it.sizeBytes } }
 
     /** Espaço livre na pasta dos modelos. */
     fun freeBytes(context: Context) = dir(context).usableSpace
@@ -164,6 +191,7 @@ object LocalModels {
     }
 
     fun delete(context: Context, model: LocalModel) {
+        engineCache(context).listFiles()?.filter { it.name.startsWith(model.fileName + "_") }?.forEach { it.delete() }
         model.file(context).delete()
         File(model.file(context).path + ".part").delete()
     }

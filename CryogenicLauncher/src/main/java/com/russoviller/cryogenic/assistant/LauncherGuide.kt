@@ -284,9 +284,9 @@ object LauncherGuide {
         return scored.filter { it.second >= best * 0.45f }.take(max).map { it.first }
     }
 
-    /** Trecho do guia que vai junto da pergunta para a IA. */
-    fun context(question: String, lang: Lang): String? {
-        val found = find(question); if (found.isEmpty()) return null
+    /** Trecho do guia que vai junto da pergunta para a IA. [brief] = para a do aparelho: só o essencial, que ela lê mais rápido. */
+    fun context(question: String, lang: Lang, brief: Boolean = false): String? {
+        val found = find(question, if (brief) 2 else 3); if (found.isEmpty()) return null
         val t = (found + listOfNotNull(found.first().with?.let { id -> topics.firstOrNull { it.id == id } })).distinct()
         val body = t.joinToString("\n") { x ->
             "- " + text(x, lang) + if (!x.limited) "" else lang.of(
@@ -295,6 +295,8 @@ object LauncherGuide {
                 "（关于这个话题你只知道这些：不要解释原理，也不要补充细节；如果对方追问，就坦白说自己不懂。）")
         }
         val first = found.first()
+        if (brief) return if (first.id == "renderer" || first.with != null || first.limited) lang.of("O que você sabe sobre isso:\n$body", "What you know about this:\n$body", "关于这个你知道的：\n$body")
+            else lang.of("Caminho certo no launcher (explique na ordem):\n$body", "The right path in the launcher (explain it in order):\n$body", "启动器里的正确路径（按顺序说明）：\n$body")
         if (first.id == "renderer" || first.with != null || first.limited) return lang.of(
             "O QUE VOCÊ SABE SOBRE ISSO (o primeiro item é o mais parecido com a pergunta):\n$body\n" +
                 "Responda com as suas palavras e só o que foi perguntado, sem inventar números nem recursos. Se falar de botões, use exatamente esses nomes.",

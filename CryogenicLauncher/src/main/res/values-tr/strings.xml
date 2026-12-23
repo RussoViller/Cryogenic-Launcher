@@ -2486,7 +2486,11 @@
     <string name="cryo_mg_exception_follow">Ana sırayı izler:</string>
     <string name="cryo_mg_cache_custom">Özel</string>
     <string name="cryo_phone_media_title">Modlar için telefon müziği</string>
-    <string name="cryo_phone_media_summary">Show the Lyrics gibi modlar Spotify\'da çalan şarkıyı görür. Spotify\'ı açmak için dokun ve ayarlarından \"Device Broadcast Status\" seçeneğini aç</string>
+    <string name="cryo_phone_media_summary_on">Show the Lyrics gibi modlar Spotify, YouTube ve diğer uygulamalarda çalan şarkıyı görür. Erişimi yönetmek için dokun</string>
+    <string name="cryo_phone_media_summary_off">Show the Lyrics gibi modların Spotify, YouTube ve diğer uygulamalarda çalan şarkıyı görmesi için dokun ve bildirim erişimine izin ver</string>
+    <string name="cryo_phone_media_on">İzin verildi</string>
+    <string name="cryo_phone_media_off">İzin verilmedi</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics telefondaki müziği göremiyor: Ayarlar → Oyun bölümünden bildirim erişimine izin ver</string>
     <string name="cryo_ui2_skiphold_title">Basılı tutma süresini atla</string>
     <string name="cryo_ui2_skiphold_summary">Liquid Glass\'ı üst çubuktaki düğmeye tek dokunuşla açar.</string>
     <string name="cryo_nav_more">Daha fazla</string>

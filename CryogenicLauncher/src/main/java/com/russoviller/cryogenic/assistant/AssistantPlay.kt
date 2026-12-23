@@ -219,9 +219,6 @@ object PlayIntent {
         return recallOf(q)?.takeIf { it.said || asked.isNotEmpty() }?.let { Play(words = all, recall = it) }
     }
 
-    /** Pelo começo do que a pessoa está escrevendo, é um pedido para abrir ou instalar (ela mesma resolve, sem a IA)? */
-    fun looksLikeOrder(text: String): Boolean = if (ZhIntent.isZh(text)) ZhIntent.looksLikeOrder(text) else AssistantIntent.plain(text).let { q -> !howTo.containsMatchIn(q) && (open.containsMatchIn(q) || press.containsMatchIn(q) || installing.containsMatchIn(q)) }
-
     /** A conversa é sobre as versões instaladas? */
     fun aboutVersions(text: String, topic: Topic?): Boolean = topic?.opening == true || (ZhIntent.isZh(text) && ZhIntent.aboutVersions(text)) ||
         Regex("\\b(vers(ao|oes)|versions?|modpacks?|instanc(e|es|ia|ias)|abr[a-z]+|open[a-z]*|launch|jogar|play)\\b").containsMatchIn(AssistantIntent.plain(text))
@@ -429,6 +426,8 @@ internal class PlayErrand(
     private val speak: suspend (String, () -> Unit) -> Unit,
     private val prepare: (String) -> Unit,
     private val mood: Mood = Mood.FIRST,
+    /** a voz de uma linha já está pronta para sair na hora (ou ela vai ficar calada)? */
+    private val voiced: (String) -> Boolean = { true },
     private val launch: () -> Unit
 ) {
     /** O que veio antes: nada, a pessoa cancelou esta mesma versão (uma vez ou várias) ou cancelou outra e trocou. */
@@ -453,6 +452,8 @@ internal class PlayErrand(
             //o tempo da pessoa se ajeitar
             delay(WAIT_MS)
             if (acting) {
+                //o tchau tem que sair junto com o aceno: ela só aperta quando a voz da despedida já está pronta
+                withTimeoutOrNull(BYE_MS) { while (!voiced(bye)) delay(60) }
                 stage.playLabel(ZhScript.shown(lang.of("Abrindo…", "Opening…", "启动中…")), next = true)
                 stage.tapOffer(kiss = isKiss(bye))
                 withTimeoutOrNull(6_000) { tapped.await() }
@@ -486,8 +487,13 @@ internal class PlayErrand(
     private fun spoken(name: String) = name.replace(Regex("\\s*[-+_|•]\\s*"), " ").trim()
 
     companion object {
-        /** quanto ela espera depois do "tá pronto?" */
+        /** quanto ela espera depois do "tá pronto?", e quanto mais ela espera pela voz do tchau */
         private const val WAIT_MS = 2_000L
+        private const val BYE_MS = 6_000L
+        /** Todas as falas desta cena (ver [HyokaLines.fixed]). */
+        fun lines(lang: Lang): List<String> = lang.of(readyPt + backPt + backAgainPt + switchedPt + byePt + cancelPt + cancelSoonPt + cancelLatePt,
+            readyEn + backEn + backAgainEn + switchedEn + byeEn + cancelEn + cancelSoonEn + cancelLateEn,
+            readyZh + backZh + backAgainZh + switchedZh + byeZh + cancelZh + cancelSoonZh + cancelLateZh)
         internal fun isKiss(line: String) = line.contains("beij", true) || line.contains("kiss", true) || "亲亲" in line || "么么" in line
         private val used = ArrayDeque<String>()
         /** Sorteia sem repetir as últimas que ela já usou. */

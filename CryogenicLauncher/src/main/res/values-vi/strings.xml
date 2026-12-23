@@ -2486,7 +2486,11 @@
     <string name="cryo_mg_exception_follow">Theo thứ tự chính:</string>
     <string name="cryo_mg_cache_custom">Tùy chỉnh</string>
     <string name="cryo_phone_media_title">Nhạc điện thoại cho mod</string>
-    <string name="cryo_phone_media_summary">Các mod như Show the Lyrics thấy bài hát đang phát trên Spotify. Chạm để mở Spotify và bật \"Device Broadcast Status\" trong cài đặt</string>
+    <string name="cryo_phone_media_summary_on">Các mod như Show the Lyrics thấy bài đang phát trên Spotify, YouTube và ứng dụng khác. Chạm để quản lý quyền</string>
+    <string name="cryo_phone_media_summary_off">Chạm và cho phép truy cập thông báo để các mod như Show the Lyrics thấy bài đang phát trên Spotify, YouTube và ứng dụng khác</string>
+    <string name="cryo_phone_media_on">Đã cho phép</string>
+    <string name="cryo_phone_media_off">Chưa cho phép</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics không thấy nhạc trên điện thoại: hãy cho phép truy cập thông báo trong Cài đặt → Trò chơi</string>
     <string name="cryo_ui2_skiphold_title">Bỏ qua thời gian giữ</string>
     <string name="cryo_ui2_skiphold_summary">Bật Liquid Glass chỉ với một lần chạm vào nút trên thanh trên cùng.</string>
     <string name="cryo_nav_more">Thêm</string>

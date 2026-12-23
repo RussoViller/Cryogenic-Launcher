@@ -1,8 +1,12 @@
 package com.russoviller.cryogenic.assistant
 
+import com.russoviller.cryogenic.assistant.voice.SpeechText
 import com.russoviller.cryogenic.utils.logging.Logger
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -80,6 +84,16 @@ object AssistantKnowledge {
         - 绿宝石也可以通过和村民交易获得。
     """).trimIndent()
 
+    private val factKeys = Regex("esmerald|papagai|biscoit|cookie|emerald|parrot|绿宝石|鹦鹉|曲奇")
+    /** Os fatos acima, só quando a pergunta é sobre eles (null = não é). */
+    fun factsFor(question: String, lang: Lang): String? {
+        val q = if (ZhScript.has(question)) ZhIntent.plain(question) else question.lowercase()
+        val hit = factKeys.findAll(q).map { it.value }.toSet().ifEmpty { return null }
+        val bird = hit.any { it in setOf("papagai", "biscoit", "cookie", "parrot", "鹦鹉", "曲奇") }
+        val green = hit.any { it in setOf("esmerald", "emerald", "绿宝石") }
+        return minecraftFacts(lang).lines().drop(1).filterIndexed { i, _ -> if (i == 1) bird else green }.joinToString("\n")
+    }
+
     // ------------------------------------------------------------------ Minecraft Wiki
 
     private val launcherWords = listOf(
@@ -97,28 +111,52 @@ object AssistantKnowledge {
         "pra", "para", "por", "com", "sem", "me", "eu", "você", "voce", "tu", "ele", "ela", "isso", "esse", "essa", "tem", "ter",
         "qual", "quais", "como", "onde", "quando", "pode", "posso", "consigo", "dá", "da", "algum", "alguma", "mais", "minecraft",
         "jogo", "the", "an", "of", "in", "on", "to", "and", "is", "are", "can", "does", "do", "how", "what", "which", "where", "when",
-        "why", "i", "you", "it", "my", "hyoka", "oi", "olá", "ola", "sabe", "fala", "diz", "dizer", "comer", "come", "acha"
+        "why", "i", "you", "it", "my", "should", "with", "from", "hyoka", "oi", "olá", "ola", "sabe", "fala", "diz", "dizer", "comer", "come", "acha"
     )
+    /** O que se faz com a coisa: não é o nome da página ("domestica lobo" achava a do osso), mas ajuda a escolher o trecho. */
+    private val doing = Regex("^(domestic|domar|doma$|procri|reproduz|encontr|ach(ar|o)$|peg(ar|a|o)$|consegu|obter|obt(e|é)m|faz(er|em)?$|faço|craft|constr|funcion|serv(e|ir)$|drop|solt|mat(ar|a|o)$|derrot|aliment|invoc|spawn|us(ar|a|o|e)$|uses|util|" +
+        "make|making|build|get$|getting|find|breed|tame|taming|work|kill|defeat|summon|eat|feed|obtain|brew|best|melhor)")
     /** Palavras do jeito que a pessoa fala → como a wiki em português escreve. */
     private val synonymsPt = mapOf("cookie" to "biscoito", "cookies" to "biscoito", "creeper" to "creeper", "villager" to "aldeão",
         "aldeao" to "aldeão", "mob" to "criatura", "spawn" to "geração")
 
+    /** Do que o jogo é feito: sem nenhuma destas a pergunta é conversa, e ir na wiki só atrasava a resposta. */
+    private val gameWords = Regex(
+        "minecraft|\\bmobs?\\b|bioma|biome|craft|receita|recipe|domestic|domar|\\btam(e|ing)\\b|procria|breed|spawn|encant|enchant|po(ç|c)(ão|ao|ões|oes)|potion|efeito|" +
+            "nether|\\bend\\b|the end|portal|strongholds?|fortaleza|dragão|dragao|dragon|wither|warden|creeper|zumbi|zombi|esqueleto|skeleton|aranha|spider|enderman|blaze|ghast|piglin|" +
+            "slime|phantom|bruxa|witch|alde(ão|ao|õ|ã|i)|villag|golem|pillager|saqueador|raid|invas|lobo|wolf|gato|\\bcats?\\b|raposa|fox|cavalo|horse|vaca|\\bcows?\\b|ovelha|sheep|porco|\\bpigs?\\b|" +
+            "galinha|chicken|abelha|\\bbees?\\b|axolote|axolotl|tartaruga|turtle|golfinho|dolphin|\\blula|squid|papagaio|parrot|camelo|camel|sniffer|farejador|tatu|armadillo|breeze|creaking|allay|" +
+            "diamante|diamond|netherit|esmerald|emerald|minério|minerio|\\bores?\\b|carvão|carvao|\\bcoal\\b|ferro|\\biron\\b|\\bouro\\b|\\bgold|cobre|copper|lápis|lapis|quartzo|quartz|ametista|amethyst|obsidian|" +
+            "redstone|pistão|pistao|piston|observador|observer|funil|hopper|comparador|comparator|repetidor|repeater|bigorna|anvil|fornalha|furnace|sinalizador|beacon|conduíte|conduit|bússola|bussola|compass|" +
+            "espada|sword|picareta|pickaxe|machado|\\baxe\\b|\\bmaça\\b|\\bmace\\b|tridente|trident|escudo|shield|armadura|armor|élitro|elitro|elytra|totem|besta|crossbow|flecha|arrow|varinha|vara de pesca|fishing|" +
+            "\\bbloco|\\bblocks?\\b|\\bitem|\\bchunk|bedrock|\\bseed|\\bsementes?\\b|\\bseeds\\b|\\bxp\\b|experiência|experience|biscoito|cookie|maçã|maca dourada|apple|\\bbolo\\b|\\bcake\\b|fazenda|\\bfarm|aldeia|village|mansão|mansion|templo|temple|mineshaft|mina abandonada|" +
+            "caverna|\\bcaves?\\b|deserto|desert|selva|jungle|taiga|pântano|pantano|swamp|cogumelo|mushroom|ancient city|cidade antiga|trial|câmara|camara|comando|\\bcommand|gamerule|sobreviv|surviv|hardcore|modo criativo|creative mode|" +
+            "我的世界|生物|群系|合成|配方|驯服|繁殖|附魔|药水|下界|末地|末影|传送门|要塞|龙|凋灵|监守者|苦力怕|僵尸|骷髅|蜘蛛|烈焰人|恶魂|猪灵|史莱姆|女巫|村民|村庄|铁傀儡|掠夺者|袭击|狼|猫|狐狸|马(?!上)|牛|羊|猪|鸡|蜜蜂|美西螈|海龟|鹦鹉|骆驼|" +
+            "钻石|下界合金|绿宝石|矿|煤|铁|金|铜|青金石|石英|紫水晶|黑曜石|红石|活塞|漏斗|侦测器|铁砧|熔炉|信标|指南针|剑|镐|斧|三叉戟|盾牌|盔甲|鞘翅|图腾|弓|弩|箭|方块|物品|区块|基岩|种子|经验|曲奇|苹果|农场|府邸|神殿|矿井|洞穴|沙漠|丛林|沼泽|蘑菇|试炼|命令|生存|极限模式|创造模式"
+    )
+
+    /** Pergunta sobre ela mesma ("você gosta de gatos?"): é conversa. */
+    private val aboutHer = Regex("\\b(voc(ê|e)|vc|tu) (também |tamb(é|e)m )?(gosta|ama|adora|odeia|prefere|acha|pensa|quer|sente|mora|dorme|come|é|está|ta|tá)\\b|\\b(seu|sua) (nome|idade|cor|mob|bicho|jogo|comida)|\\b(do|are|did|have) you\\b|\\byour (name|age|favou?rite)|你(喜欢|讨厌|爱|想|多大|几岁|住)")
+
     /** É pergunta de jogo (e não sobre o launcher)? Só então vale ir na wiki. */
     fun wantsWiki(question: String): Boolean {
         val q = question.lowercase()
-        if (ZhScript.has(q)) return ZhIntent.plain(q).let { it.length >= 4 && !launcherZh.containsMatchIn(it) && questionZh.containsMatchIn(it) }
+        if (aboutHer.containsMatchIn(q)) return false
+        if (ZhScript.has(q)) return ZhIntent.plain(q).let { it.length >= 4 && !launcherZh.containsMatchIn(it) && questionZh.containsMatchIn(it) && gameWords.containsMatchIn(it) }
         if (q.length < 8) return false
         val tokens = q.split(Regex("[^\\p{L}\\p{N}]+")).toSet()
         if (launcherWords.any { w -> if (' ' in w) w in q else tokens.any { it.startsWith(w) && it.length <= w.length + 3 } }) return false
-        return questionWords.any { it in q }
+        return questionWords.any { it in q } && gameWords.containsMatchIn(q)
     }
 
     /**
      * Procura a pergunta na Minecraft Wiki (português primeiro) e devolve os trechos que mais
-     * combinam com ela. Nunca demora mais que ~4 s; sem internet devolve null.
+     * combinam com ela. Sem internet, ou se ela demorar, devolve null: a resposta não fica esperando. [brief] = só o que mais
+     * importa, para a IA do aparelho.
      */
-    suspend fun wikiContext(question: String, lang: Lang): String? = withTimeoutOrNull(4_500) {
-        withContext(Dispatchers.IO) {
+    suspend fun wikiContext(question: String, lang: Lang, brief: Boolean = false): String? {
+        //à parte: um pedido preso na rede não segura a resposta depois do tempo
+        val work = network.async {
             runCatching {
                 val words = if (ZhScript.has(question)) wordsZh(question) else question.lowercase()
                     .replace(Regex("[^\\p{L}\\p{N} ]"), " ")
@@ -127,16 +165,25 @@ object AssistantKnowledge {
                     .distinct().take(6)
                 if (words.isEmpty()) return@runCatching null
                 val hosts = if (ZhScript.has(question)) listOf("zh.minecraft.wiki") else if (lang == Lang.PT) listOf("pt.minecraft.wiki", "minecraft.wiki") else listOf("minecraft.wiki")
-                for (host in hosts) {
-                    val title = search(host, words.joinToString(" "), words) ?: continue
-                    val text = extract(host, title) ?: continue
-                    val best = bestParagraphs(text, words)
-                    if (best.isNotBlank()) return@runCatching "[$title — $host]\n$best"
+                //as duas ao mesmo tempo (a em português na frente): uma depois da outra dobrava a espera
+                coroutineScope {
+                    val asked = hosts.map { host ->
+                        async {
+                            runCatching {
+                                val thing = words.filterNot { doing.containsMatchIn(it) }.ifEmpty { words }
+                                val title = search(host, thing.joinToString(" "), thing) ?: return@runCatching null
+                                val best = bestParagraphs(extract(host, title) ?: return@runCatching null, words, brief)
+                                if (best.isBlank()) null else "[$title — $host]\n$best"
+                            }.getOrNull()
+                        }
+                    }
+                    asked.firstNotNullOfOrNull { it.await() }.also { asked.forEach { a -> a.cancel() } }
                 }
-                null
             }.onFailure { Logger.warning(TAG, "Wiki lookup failed", it) }.getOrNull()
         }
+        return withTimeoutOrNull(WIKI_MS) { work.await() }.also { work.cancel() }
     }
+    private val network = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** A pergunta sem as palavras de enchimento: o que sobra é o nome da coisa ("末影珍珠怎么合成" → 末影珍珠, 合成). */
     private fun wordsZh(question: String): List<String> = ZhIntent.plain(question)
@@ -146,10 +193,14 @@ object AssistantKnowledge {
 
     private fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = 3_000; c.readTimeout = 3_500
+        c.connectTimeout = WIKI_MS.toInt(); c.readTimeout = WIKI_MS.toInt()
         c.setRequestProperty("User-Agent", "CryogenicLauncher-Hyoka/1.1")
-        return try { c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
+        //lida até o fim, a conexão fica aberta para o próximo pedido
+        return try { c.inputStream.bufferedReader().use { it.readText() } } catch (e: Exception) { c.disconnect(); throw e }
     }
+    private const val WIKI_MS = 2_600L
+    private const val BRIEF_CHARS = 420
+    private val sentence = Regex("(?<=[.!?])\\s+|(?<=[。！？])")
 
     private fun search(host: String, query: String, words: List<String>): String? {
         val q = URLEncoder.encode(query, "UTF-8")
@@ -158,11 +209,16 @@ object AssistantKnowledge {
         val titles = (0 until list.length()).map { list.getJSONObject(it).optString("title") }
             //pula páginas de versões/notas de atualização
             .filterNot { Regex("(?i)^(java edition|bedrock|edição java|edição bedrock|edição pocket|minecraft education|pocket edition|snapshot|java版|基岩版|携带版|教育版|\\d)").containsMatchIn(it) }
-            .filterNot { Regex("\\d+\\.\\d+").containsMatchIn(it) }
-            .take(4)
-        //a página cujo nome é uma das palavras da pergunta ("Lobo", "Biscoito") vem antes
-        return titles.firstOrNull { t -> words.any { t.lowercase().contains(it) } } ?: titles.firstOrNull()
+            .filterNot { '/' in it || Regex("\\d+\\.\\d+").containsMatchIn(it) }
+        //a página com o nome da coisa vem antes: mais palavras da pergunta no título, e sem sobrar outras ("Nether Portal" antes de "Obsidian")
+        fun named(title: String): Int {
+            val t = title.lowercase(); val own = t.split(' ', '(', ')').filter { it.length > 2 }
+            return words.count { w -> w in t || own.any { it.length > 2 && w.startsWith(it) } } * 10 - own.size
+        }
+        return titles.take(8).maxByOrNull { named(it) }?.takeIf { named(it) > 0 } ?: titles.firstOrNull()
     }
+    /** O começo da palavra, que não muda com o plural nem com o tempo do verbo. */
+    private fun stem(w: String) = if (w.length > 6 && !ZhScript.has(w)) w.take(maxOf(5, w.length - 2)) else w
 
     private fun extract(host: String, title: String): String? {
         val t = URLEncoder.encode(title, "UTF-8")
@@ -173,14 +229,23 @@ object AssistantKnowledge {
     }
 
     /** Primeiro parágrafo (o que a coisa é) + os parágrafos com mais palavras da pergunta. */
-    private fun bestParagraphs(text: String, words: List<String>): String {
+    private fun bestParagraphs(text: String, words: List<String>, brief: Boolean): String {
         val paras = text.split(Regex("\n+")).map { it.trim() }
             .filter { it.length > (if (ZhScript.has(it)) 12 else 40) && !it.startsWith("==") }
         if (paras.isEmpty()) return ""
         val scored = paras.drop(1).map { p ->
             val low = p.lowercase()
-            p to words.count { w -> low.contains(w) }
+            p to words.count { w -> low.contains(stem(w)) }
         }.filter { it.second > 0 }.sortedByDescending { it.second }.take(3).map { it.first }
+        if (brief) {
+            //para o aparelho, frases em vez de parágrafos: a que diz o que é e as que mais combinam com a pergunta
+            val all = text.split(Regex("\n+")).filter { !it.startsWith("==") }.flatMap { it.split(sentence) }.map { it.trim() }.filter { it.length > (if (ZhScript.has(it)) 8 else 25) }
+            val first = all.firstOrNull() ?: return ""
+            val best = all.drop(1).map { p -> val low = p.lowercase(); p to words.count { low.contains(stem(it)) } }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
+            val out = StringBuilder(first.take(BRIEF_CHARS / 2))
+            for (p in best) { if (SpeechText.weight(out.toString()) + SpeechText.weight(p) > BRIEF_CHARS) continue; out.append(' ').append(p) }
+            return out.toString()
+        }
         val out = StringBuilder(paras.first().take(500))
         for (p in scored) {
             if (out.length > 1600) break

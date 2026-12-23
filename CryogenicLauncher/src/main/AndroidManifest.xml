@@ -180,6 +180,16 @@
         </service>
 
         <service
+            android:name=".game.media.CryoMediaListenerService"
+            android:exported="true"
+            android:label="@string/cryo_phone_media_title"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".filemanager.events.FileManagerEventService"
             android:process=":filemanager"
             android:exported="false">
@@ -269,7 +279,6 @@
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
         <package android:name="com.discord"/>
-        <package android:name="com.spotify.music"/>
         <intent>
             <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService"/>
         </intent>

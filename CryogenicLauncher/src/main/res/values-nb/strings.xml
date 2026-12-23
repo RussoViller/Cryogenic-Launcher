@@ -2487,7 +2487,11 @@
     <string name="cryo_mg_exception_follow">Følger hovedrekkefølgen:</string>
     <string name="cryo_mg_cache_custom">Egendefinert</string>
     <string name="cryo_phone_media_title">Telefonmusikk for modder</string>
-    <string name="cryo_phone_media_summary">Mods som Show the Lyrics ser sangen som spilles på Spotify. Trykk for å åpne Spotify og slå på \"Device Broadcast Status\" i innstillingene</string>
+    <string name="cryo_phone_media_summary_on">Modder som Show the Lyrics kan se sangen som spilles i Spotify, YouTube og andre apper. Trykk for å administrere tilgangen</string>
+    <string name="cryo_phone_media_summary_off">Trykk og gi tilgang til varsler, så modder som Show the Lyrics kan se sangen som spilles i Spotify, YouTube og andre apper</string>
+    <string name="cryo_phone_media_on">Tillatt</string>
+    <string name="cryo_phone_media_off">Ikke tillatt</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics ser ikke musikken på telefonen: gi tilgang til varsler under Innstillinger → Spill</string>
     <string name="cryo_ui2_skiphold_title">Hopp over holdetiden</string>
     <string name="cryo_ui2_skiphold_summary">Slår på Liquid Glass med ett enkelt trykk på knappen i den øverste linjen.</string>
     <string name="cryo_nav_more">Mer</string>

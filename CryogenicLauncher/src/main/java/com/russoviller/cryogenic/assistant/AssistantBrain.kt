@@ -17,6 +17,7 @@ import com.russoviller.cryogenic.assistant.providers.OnDeviceProvider
 import com.russoviller.cryogenic.assistant.voice.CloudVoiceConfig
 import com.russoviller.cryogenic.assistant.voice.CloudVoiceProvider
 import com.russoviller.cryogenic.assistant.voice.HyokaVoice
+import com.russoviller.cryogenic.assistant.voice.ReplyPace
 import com.russoviller.cryogenic.assistant.voice.SpeechText
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.CoroutineScope
@@ -116,7 +117,7 @@ object AssistantBrain {
         set(v) { prefs.edit().putString("cv_model", v.trim()).apply() }
 
     fun cloudVoiceConfig(): CloudVoiceConfig? =
-        if (!initialized || cloudVoiceKey.isBlank()) null
+        if (!::app.isInitialized || cloudVoiceKey.isBlank()) null
         else CloudVoiceConfig(cloudVoiceProvider, cloudVoiceKey, cloudVoiceId, cloudVoiceModel)
 
     /** Toca a apresentação para testar a voz escolhida. */
@@ -147,7 +148,7 @@ object AssistantBrain {
         localChoice = prefs.getString("local_model", null)?.let { n -> LocalModel.entries.firstOrNull { it.name == n } }?.takeIf { it.isInstalled(app) }
         onDevice.preferred = localChoice
         ollama = OllamaProvider({ ollamaEndpoint }, { hardware ?: DeviceHardware.detect(app) })
-        cloud = CloudProvider({ cloudBaseUrl }, { cloudKey }, { cloudModel })
+        cloud = CloudProvider({ cloudBaseUrl }, { cloudKey }, { cloudModel }, prefs)
         voice = HyokaVoice(
             app, scope,
             onSpeaking = { on -> scope.launch(Dispatchers.Main) { speaking = on } },
@@ -158,7 +159,7 @@ object AssistantBrain {
         )
         voiceInstalled = HyokaVoice.installed(app)
         scope.launch {
-            withContext(Dispatchers.IO) { runCatching { LocalModels.cleanupLegacy(app) } }
+            withContext(Dispatchers.IO) { runCatching { LocalModels.cleanup(app) } }
             hardware = withContext(Dispatchers.IO) { DeviceHardware.detect(app) }
             refresh()
         }
@@ -167,7 +168,7 @@ object AssistantBrain {
     /** Chamado ao entrar na sala: o idioma do Launcher pode ter mudado desde a última visita. */
     fun noticeLanguage() { if (initialized) { lang; ZhScript.traditionalScreen = Lang.traditional(app) } }
 
-    fun changeMode(m: AiMode) { mode = m; prefs.edit().putString("mode", m.name).apply(); scope.launch { refresh() } }
+    fun changeMode(m: AiMode) { mode = m; prefs.edit().putString("mode", m.name).apply(); scope.launch { refresh(); getReady() } }
 
     fun changeVoice(on: Boolean) {
         voiceOn = on; prefs.edit().putBoolean("voice", on).apply()
@@ -221,7 +222,7 @@ object AssistantBrain {
         onDevice.preferred = model; localChoice = model
         prefs.edit().apply { if (model == null) remove("local_model") else putString("local_model", model.name) }.apply()
         //no modo Nuvem ele nunca responderia: escolher um modelo do aparelho é pedir para usar ele
-        if (model != null && mode == AiMode.CLOUD) changeMode(AiMode.LOCAL) else scope.launch { refresh() }
+        if (model != null && mode == AiMode.CLOUD) changeMode(AiMode.LOCAL) else scope.launch { refresh(); getReady() }
     }
     fun deleteLocal(model: LocalModel) { if (localChoice == model) selectLocal(null); scope.launch { onDevice.releaseSafely(); withContext(Dispatchers.IO) { LocalModels.delete(app, model) }; refresh() } }
     suspend fun ollamaModels() = ollama.installedModels()
@@ -237,7 +238,6 @@ object AssistantBrain {
         val before = zalithTopic()
         //"aperta também", "entra na versão que você acabou de instalar", "abre a 26.4"
         val names = VersionsManager.versions.value.map { it.getVersionName() }
-        warmed = false
         val play = PlayIntent.understand(msg, playTopic(), names, asked)
         if (play != null) { runPlay(play); return }
         val order = AssistantIntent.understand(msg, before)
@@ -246,16 +246,20 @@ object AssistantBrain {
         AssistantIntent.topicOf(msg, before)?.let { setTopic(it) } ?: before?.takeIf { it.asked }?.let { setTopic(it.copy(asked = false, offer = null)) }
         busy = true
         streaming = ""
+        val turn = ++replies
         job = scope.launch {
+            var teller: Teller? = null
             try {
-                val guide = LauncherGuide.context(msg, lang)
                 val provider = choose()
+                val local = provider === onDevice
                 if (provider == null) {
                     //sem IA, mas é sobre o launcher: ela sabe de cor
                     LauncherGuide.answer(msg, lang)?.let { known ->
+                        val voiced = voiceOn && voice.hasVoice()
+                        if (voiced) { voice.startStream(held = true); voice.enqueue(known); voice.finishStream() }
+                        teller = Teller(voiced).also { it.finish(known) }
                         streaming = null
                         post(AiMessage(AiMessage.Role.ASSISTANT, known))
-                        if (voiceOn) voice.speak(known)
                         return@launch
                     }
                     offerDownloadIfPossible()
@@ -263,40 +267,45 @@ object AssistantBrain {
                     post(AiMessage(AiMessage.Role.ASSISTANT, reply))
                     return@launch
                 }
+                val guide = LauncherGuide.context(msg, lang, brief = local)
                 //pergunta de jogo: busca rapidinho na Minecraft Wiki para não inventar
-                val wiki = if (guide == null && AssistantKnowledge.wantsWiki(msg)) AssistantKnowledge.wikiContext(msg, lang) else null
-                val persona = AssistantPersona.systemPrompt(name, lang)
+                val wiki = if (guide == null && AssistantKnowledge.wantsWiki(msg)) AssistantKnowledge.wikiContext(msg, lang, brief = local) else null
+                val persona = persona(local)
                 val excerpt = wiki?.let {
                     lang.of("TRECHO DA MINECRAFT WIKI SOBRE A PERGUNTA (fonte confiável, use se for relevante):\n$it",
                         "MINECRAFT WIKI EXCERPT ABOUT THE QUESTION (reliable, use it if relevant):\n$it", "Minecraft Wiki 中与问题相关的内容（可靠来源，相关时使用）：\n$it")
                 }
                 //a memória da conversa: o que já aconteceu e os trechos antigos que têm a ver com a pergunta
-                val recent = if (provider === onDevice) 12 else 24
-                val notes = withContext(memoryLine) { runCatching { memory.notesFor(msg, recent, if (provider === onDevice) 1_100 else 2_600, lang) }.getOrDefault("") }
+                val recent = if (local) 12 else 24
+                val notes = withContext(memoryLine) { runCatching { memory.notesFor(msg, recent, if (local) 700 else 2_600, lang) }.getOrDefault("") }
                 //falando de versões: a IA precisa saber os nomes certos para não inventar um
                 val owned = if (names.isEmpty() || !PlayIntent.aboutVersions(msg, playTopic())) null else lang.of("Versões instaladas no Launcher: ", "Versions installed in the launcher: ", "启动器里已安装的版本：") + names.take(12).joinToString("; ") + "."
                 //transmitindo a tela, o celular e a internet já estão ocupados: resposta curta chega antes
                 val brief = if (!com.russoviller.cryogenic.live.LiveClient.active) null else lang.of("A pessoa está fazendo uma live agora: responda em no máximo 3 frases curtas.", "The person is live streaming right now: answer in at most 3 short sentences.", "对方正在直播：最多用三句短句回答。")
                 //voz acompanhando o texto: cada frase vai para a voz assim que a IA termina de escrever ela
-                val talk = if (voiceOn) VoiceFeeder().also { voice.startStream() } else null
-                val partial = { text: String -> scope.launch { streaming = text; talk?.feed(text, false) }; Unit }
-                val answer = (if (provider === onDevice) {
+                val talk = if (voiceOn && voice.hasVoice()) VoiceFeeder().also { voice.startStream(held = true) } else null
+                val screen = Teller(talk != null).also { teller = it }
+                val partial = { text: String -> scope.launch { screen.write(text); talk?.feed(text, false) }; Unit }
+                val answer = (if (local) {
                     //no aparelho a conversa continua aberta: vai só o que é novo, e a resposta começa bem antes
-                    onDevice.converse(persona, spoken(), listOfNotNull(guide, excerpt) + notes.lines().drop(1) + listOfNotNull(owned, brief), lang, partial)
+                    onDevice.converse(persona, spoken(), listOfNotNull(guide, excerpt, AssistantKnowledge.factsFor(msg, lang)) + notes.lines().drop(1) + listOfNotNull(owned, brief), lang, partial)
                 } else {
                     val system = listOfNotNull(persona, guide, excerpt, notes.ifEmpty { null }, owned, brief).joinToString("\n\n")
                     provider.reply(listOf(AiMessage(AiMessage.Role.SYSTEM, system)) + ChatLedger.merged(spoken().takeLast(recent)), partial)
                 })
                     .ifBlank { lang.of("Hmm, não consegui pensar em nada agora.", "Hmm, I couldn't think of anything right now.", "唔，我现在什么都想不出来呢。") }
                 //o nome vem do modelo que está aberto de verdade, não do que foi pedido
-                post(AiMessage(AiMessage.Role.ASSISTANT, answer, by = if (provider === onDevice) onDevice.loaded?.shortLabel ?: activeModel else activeModel))
+                val by = if (local) onDevice.loaded?.shortLabel ?: activeModel else activeModel
+                talk?.feed(answer, true)
+                //o fim do texto termina de aparecer antes de virar uma mensagem do chat
+                screen.finish(answer)
+                streaming = null
+                post(AiMessage(AiMessage.Role.ASSISTANT, answer, by = by))
                 //a IA disse que está abrindo o jogo, mas só falou: ela cumpre de verdade
                 val promised = PlayIntent.promised(answer, msg, playTopic(), names, asked)
                 AssistantIntent.topicOfReply(answer, zalithTopic())?.let { setTopic(it) }
                 if (promised == null) PlayIntent.topicOfReply(answer, freshInstall ?: VersionsManager.currentVersion.value?.getVersionName())?.let { setPlayTopic(it) }
-                talk?.feed(answer, true)
                 if (promised != null) {
-                    streaming = null
                     if (talk != null) speechOver(answer)
                     openGame(this, promised, playTopic()?.choices.orEmpty(), lang)
                 }
@@ -306,11 +315,69 @@ object AssistantBrain {
                 Logger.warning(TAG, "Reply failed", e)
                 lastError = (e as? AssistantException)?.message ?: lang.of("Erro na IA", "AI error", "AI 出错了") + ": ${e.message ?: e.javaClass.simpleName}"
             } finally {
-                streaming = null
-                busy = false
-                //resposta acabou (ou deu erro): a voz fala o que já recebeu e termina
-                if (voiceOn) voice.finishStream()
+                teller?.close(turn == replies)
+                //(parada no meio, ela já deu lugar a outra: não mexe no que é da nova)
+                if (turn == replies) {
+                    streaming = null
+                    busy = false
+                    //resposta acabou (ou deu erro): a voz fala o que já recebeu e termina
+                    if (voiceOn) voice.finishStream()
+                    //a próxima pergunta já encontra a IA pronta (conversa cheia ou cortada é aberta de novo agora, não na hora)
+                    getReady()
+                }
             }
+        }
+    }
+    /** cada resposta tem um número */
+    private var replies = 0
+
+    /**
+     * Escreve a resposta na tela aos poucos, e manda a voz começar a ler um segundo depois da primeira letra (ver [ReplyPace]).
+     */
+    private class Teller(private val voiced: Boolean) {
+        private val pace = ReplyPace(voiced)
+        private var text = ""
+        private var done = false
+        private val pen = scope.launch {
+            while (true) {
+                val now = System.currentTimeMillis(); val waiting = pace.startedAt == 0L
+                val n = pace.step(now, text, if (voiced && waiting) voice.startsIn() else 0L)
+                if (waiting && pace.startedAt != 0L && voiced) voice.startAt(now + ReplyPace.LEAD)
+                if (n > 0 && n != streaming?.length) streaming = text.take(n)
+                if (done && n >= text.length) break
+                delay(33)
+            }
+        }
+        /** tudo que a IA já escreveu */
+        fun write(all: String) { if (!done) text = all }
+        /** A resposta inteira: volta quando a última letra aparecer. */
+        suspend fun finish(all: String) { text = all; done = true; pen.join() }
+        /** [last] = é a resposta de agora: a voz, se ainda estava esperando, pode sair */
+        fun close(last: Boolean) { pen.cancel(); if (voiced && last) voice.startAt(if (pace.startedAt == 0L) 0L else pace.startedAt + ReplyPace.LEAD) }
+    }
+
+    /** As instruções dela: no aparelho vão as curtas, que o modelo lê bem mais rápido. */
+    private fun persona(local: Boolean) = if (local) AssistantPersona.shortPrompt(name, lang) else AssistantPersona.systemPrompt(name, lang)
+
+    /** a sala está aberta: só com ela aberta vale manter um modelo na memória */
+    private var inRoom = false
+    /** a IA está sendo preparada agora */
+    private var preparing: Job? = null
+    /**
+     * Deixa tudo pronto para a próxima pergunta: a IA do aparelho carregada e com as instruções já lidas (era a parte que mais
+     * demorava na primeira resposta), a conexão com a nuvem aberta e, depois delas, a voz.
+     */
+    private fun getReady() {
+        if (!initialized || !inRoom || busy || preparing?.isActive == true) return
+        preparing = scope.launch {
+            val provider = runCatching { choose() }.getOrNull()
+            if (!inRoom) return@launch
+            when (provider) {
+                onDevice -> onDevice.warm(persona(true), spoken())
+                cloud -> cloud.warm()
+                else -> {}
+            }
+            if (voiceOn) voice.warmUp()
         }
     }
 
@@ -473,7 +540,7 @@ object AssistantBrain {
                 if (name != freshInstall) freshInstall = null
                 //para a IA a cena vira só o que aconteceu: repetindo as falas daqui ela prometia abrir e não abria nada
                 var lines = 0
-                val scene = PlayErrand(lang, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else lang.of("Pronto, abri a versão $name.", "Done, I opened $name.", "好了，我打开了$name。"), started) }, { if (voiceOn) voice.prepareLine(it) }, mood) {
+                val scene = PlayErrand(lang, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else lang.of("Pronto, abri a versão $name.", "Done, I opened $name.", "好了，我打开了$name。"), started) }, { if (voiceOn) voice.prepareLine(it) }, mood, { !voiceOn || !voice.hasVoice() || voice.isLineDone(it) }) {
                     opening = true
                     playOrder = version
                 }
@@ -517,9 +584,16 @@ object AssistantBrain {
 
     /** Escreve no chat, fala e só volta quando a fala termina (sem voz, espera o tempo de ler). */
     private suspend fun sayLine(text: String, note: String? = null, onStart: () -> Unit = {}) {
+        val voiced = voiceOn && voice.hasVoice()
+        if (voiced && !voice.isLineReady(text)) {
+            //a voz desta ainda está sendo feita: o texto espera um pouquinho, para os dois saírem juntos
+            voice.prepareLine(text)
+            streaming = ""
+            try { kotlinx.coroutines.withTimeoutOrNull(LINE_WAIT_MS) { while (!voice.isLineDone(text)) delay(40) } } finally { streaming = null }
+        }
         post(AiMessage(AiMessage.Role.ASSISTANT, text, note = note))
         lastActivity = System.currentTimeMillis()
-        if (!voiceOn || !voice.hasVoice()) { onStart(); delay(700L + weight(text) * 45L); return }
+        if (!voiced) { onStart(); delay(700L + weight(text) * 45L); return }
         //a que já estava sendo gerada é aproveitada; ela só abre a boca quando dá para ir até o fim sem parar no meio
         voice.speakLine(text)
         var w = 0L
@@ -527,6 +601,8 @@ object AssistantBrain {
         onStart()
         speechOver(text, begun = true)
     }
+
+    private const val LINE_WAIT_MS = 3_000L
 
     /** O tamanho do texto em letras latinas: um caractere chinês é uma sílaba inteira. */
     private fun weight(text: String): Int = SpeechText.weight(text)
@@ -555,18 +631,19 @@ object AssistantBrain {
         job = scope.launch {
             busy = true
             try {
+                val line = if (open) "" else e.ending(r)
+                if (!open && voiceOn) voice.prepareLine(line)
                 actor?.finish()
                 delay(500)
                 if (open) {
                     //"instala e já abre pra mim": emenda direto no botão Jogar
                     openGame(this, PlayIntent.Play(name = name), emptyList(), lang)
                 } else {
-                    if (r == ZalithErrand.Result.DONE) actor?.celebrate()
-                    val line = e.ending(r)
                     //daqui pra frente "aperta também", "abre ela" ou "sim" (se ela perguntou) abre a que acabou de instalar
                     if (name != null) setPlayTopic(PlayIntent.Topic(offered = name, asked = '?' in line))
                     //(sem "opening": aqui "a 26.3" sozinha ainda é instalar outra)
-                    sayLine(line)
+                    //o pulinho de comemoração sai junto com a voz
+                    sayLine(line) { if (r == ZalithErrand.Result.DONE) actor?.celebrate() }
                 }
             } catch (t: kotlinx.coroutines.CancellationException) {
                 throw t
@@ -577,7 +654,7 @@ object AssistantBrain {
         }
     }
 
-    fun stop() { providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
+    fun stop() { replies++; providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
 
     /** O botão de parar do chat. No meio da cena de abrir o jogo é desistir: ela guarda o botão e comenta. */
     fun stopByUser() {
@@ -598,6 +675,8 @@ object AssistantBrain {
         busy = true
         job = scope.launch {
             try {
+                val line = play.giveUp()
+                if (voiceOn) voice.prepareLine(line)
                 //a cena para e ela guarda o botão antes de falar
                 before?.join()
                 busy = true
@@ -608,14 +687,14 @@ object AssistantBrain {
                     setPlayTopic(PlayIntent.Topic(offered = name, opening = true))
                 }
                 delay(450)
-                sayLine(play.giveUp(), if (name == null) null else lang.of("Tudo bem, você cancelou a versão $name.", "That's okay, you cancelled $name.", "没关系，你取消了$name。"))
+                sayLine(line, if (name == null) null else lang.of("Tudo bem, você cancelou a versão $name.", "That's okay, you cancelled $name.", "没关系，你取消了$name。"))
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: Throwable) { Logger.warning(TAG, "Cancel line failed", e) }
             finally { busy = false; touch() }
         }
     }
 
-    fun clearChat() { stop(); playScene = null; opening = false; messages.clear(); topic = null; lastError = null; forget() }
+    fun clearChat() { stop(); playScene = null; opening = false; messages.clear(); topic = null; lastError = null; forget(); getReady() }
 
     private suspend fun offerDownloadIfPossible() {
         val hw = hardware ?: return
@@ -651,34 +730,13 @@ object AssistantBrain {
                 downloadProgress = null
                 downloadLock.unlock()
                 refresh()
+                //acabou de baixar com a sala aberta: já deixa pronta
+                getReady()
             }
         }
     }
 
     // ------------------- voz -------------------
-    /** Apresentações: uma diferente a cada visita (nunca repete a da visita anterior). */
-    private fun greetings() = lang.of(listOf(
-        "Olá querido, bem vindo ao Cryogenic, meu nome é $name e eu serei sua assistente pessoal.",
-        "Olá meu bem, eu me chamo $name, no que posso te ajudar?",
-        "Eai manooo!! Eu me chamo $name, e tô aqui pra te ajudar no que você precisar.",
-        "Olá querido, eu sou a $name, prazer em te conhecer.",
-        "Ohh, bem vindo a minha sala meu bem, eu sou a $name, tô aqui pra te ajudar!",
-        "Oiiieee, eu me chamo $name, sou sua assistente pessoal e sou todinha sua!"
-    ), listOf(
-        "Hello dear, welcome to Cryogenic, my name is $name and I will be your personal assistant.",
-        "Hi sweetie, my name is $name, how can I help you?",
-        "Heyyy buddy!! I'm $name, and I'm here to help you with whatever you need.",
-        "Hello dear, I'm $name, nice to meet you.",
-        "Ohh, welcome to my room sweetie, I'm $name, I'm here to help!",
-        "Hiiiii, my name is $name, I'm your personal assistant and I'm all yours!"
-    ), listOf(
-        "你好呀，亲爱的，欢迎来到 Cryogenic！我叫$name，以后我就是你的私人助手啦。",
-        "你好呀，亲爱的，我叫$name，有什么可以帮你的吗？",
-        "嗨嗨！我叫$name，不管你需要什么，我都会来帮你的！",
-        "你好，我是$name，很高兴认识你。",
-        "哦，欢迎来到我的小房间，亲爱的！我是$name，我来帮你啦！",
-        "嗨——我叫$name，是你的私人助手，我全都是你的哦！"
-    ))
     /** Trechos da apresentação em que ela aponta o indicador pra pessoa. */
     private val POINT_WORDS = listOf("pra te ajudar", "te ajudar", "todinha sua", "help you", "to help", "all yours", "帮你", "全都是你的")
     /** A tela liga isso ao 3D: aponta daqui a N segundos. */
@@ -687,47 +745,44 @@ object AssistantBrain {
     private val HEART_WORDS = listOf("sou sua assistente", "i'm your personal assistant", "是你的私人助手", "就是你的私人助手")
     /** A tela liga isso ao 3D: mãos no peito daqui a N segundos. */
     @Volatile var onHeartAt: ((Float) -> Unit)? = null
+    /**
+     * As falas da entrada são sorteadas uma visita antes: assim a voz da nuvem já baixa as da próxima ([lookAhead]). A da visita
+     * seguinte nunca é igual à de agora.
+     */
+    private fun <T> next(key: String, list: List<T>): T {
+        val i = prefs.getInt(key, -1).takeIf { it in list.indices } ?: Random.nextInt(list.size).also { prefs.edit().putInt(key, it).apply() }
+        return list[i]
+    }
+    private fun <T> draw(key: String, list: List<T>): T {
+        val now = next(key, list)
+        list.indices.filter { list[it] != now }.randomOrNull()?.let { prefs.edit().putInt(key, it).apply() }
+        return now
+    }
     private var greetingText: String? = null
-    private fun greeting(): String {
-        greetingText?.let { return it }
-        val list = greetings()
-        val last = prefs.getInt("greet_last", -1)
-        val idx = (list.indices.filter { it != last }).random()
-        prefs.edit().putInt("greet_last", idx).apply()
-        return list[idx].also { greetingText = it }
+    private fun greeting(): String = greetingText ?: draw("greet_next", HyokaLines.greetings(name, lang)).also { greetingText = it }
+    private var seenText: String? = null
+    private fun seenLine(): String = seenText ?: draw("seen_next", HyokaLines.seen(lang)).also { seenText = it }
+
+    /**
+     * As falas da próxima entrada na sala, com a voz da nuvem: baixadas antes (uma vez só, ficam guardadas), para ela nunca acenar
+     * esperando a internet. A voz do aparelho não precisa: as falas dela já vêm no app. Chamado ao abrir o Launcher, depois
+     * de cada apresentação e ao sair da sala.
+     */
+    fun lookAhead(context: Context) {
+        if (!::app.isInitialized) app = context.applicationContext
+        val cfg = cloudVoiceConfig() ?: return
+        if (!prefs.getBoolean("voice", true)) return
+        val lang = lang
+        val texts = listOf(HyokaLines.startled(lang), next("seen_next", HyokaLines.seen(lang)), next("greet_next", HyokaLines.greetings(name, lang)), HyokaLines.head(lang), HyokaLines.count(lang))
+        scope.launch { HyokaVoice.fetchAhead(app, cfg, lang, texts) { busy || speaking } }
     }
 
-    /** Falas soltas quando ela fica parada esperando (só voz). A última é bem rara. */
-    /** Fala solta + a animação que vai junto (null = só olha em volta antes). Peso maior = mais comum. */
-    private class Remark(val text: String, val weight: Int, val anim: String?)
     /** A tela liga isso ao 3D: "look_around", "look_back" ou "angry". */
     @Volatile var onReaction: ((String) -> Unit)? = null
 
     fun idleRemark() {
-        if (!initialized || !voiceOn || busy || speaking) return
-        val lines = lang.of(listOf(
-            Remark("Humm, eu gostei do seu plano de fundo, ele é bem bonito.", 300, "look_back"),
-            Remark("Você vai perguntar algo ou vai ficar no mundo da lua?", 300, null),
-            Remark("Vai perguntar ou vai ficar me admirando?", 300, null),
-            Remark("Pergunta algo logo seu besta!", 103, "angry"),
-            Remark("Meu bem, você sabia que o Cryogenic é o melhor Launcher de Minecraft Java para celular?", 300, null),
-            //a mais rara de todas (1 a cada 42 falas; a bravinha é 1 a cada 11)
-            Remark("Humm, querido, sabia que eu odeio quem tenta copiar o nosso Launcher?", 25, null)
-        ), listOf(
-            Remark("Hmm, I like your wallpaper, it's really pretty.", 300, "look_back"),
-            Remark("Are you going to ask something or keep daydreaming?", 300, null),
-            Remark("Gonna ask or just keep admiring me?", 300, null),
-            Remark("Just ask something already, silly!", 103, "angry"),
-            Remark("Sweetie, did you know Cryogenic is the best Minecraft Java launcher for phones?", 300, null),
-            Remark("Hmm, sweetie, did you know I hate people who try to copy our Launcher?", 25, null)
-        ), listOf(
-            Remark("唔，我喜欢你的壁纸，真好看。", 300, "look_back"),
-            Remark("你是要问点什么，还是打算一直发呆呀？", 300, null),
-            Remark("要问问题吗？还是想一直盯着我看呀？", 300, null),
-            Remark("快点问我点什么嘛，笨蛋！", 103, "angry"),
-            Remark("亲爱的，你知道吗？Cryogenic 是手机上最好的 Minecraft Java 启动器哦。", 300, null),
-            Remark("唔，亲爱的，你知道吗？我最讨厌那些想抄袭我们启动器的人了。", 25, null)
-        ))
+        if (!initialized || !voiceOn || talkingSoon()) return
+        val lines = HyokaLines.remarks(lang)
         val pool = lines.filter { it.text != lastRemark }
         var r = Random.nextInt(pool.sumOf { it.weight })
         val pick = pool.first { r -= it.weight; r < 0 }
@@ -753,61 +808,55 @@ object AssistantBrain {
     }
     private var lastRemark: String? = null
 
-    /** tocaram na cabeça dela */
-    private fun headLine() = lang.of("Ham? Quem tá aí?", "Huh? Who's there?", "咦？谁在那儿？")
-
-    /** carinho na cabeça por trás: ela alisa o próprio cabelo */
-    private fun patLine() = lang.of("Aahh... Isso é tão bom...", "Aahh... That feels so nice...", "啊……好舒服呀……")
-
-    /** distraída no sofá, ela percebe que tem alguém ali; e, quando vê quem é, pede um instante para se levantar */
-    private fun startledLine() = lang.of("Humm!?", "Hmm!?", "嗯？")
-    private fun seenLines() = lang.of(listOf("Calmaê!", "Ah, é você! Calmaê!", "Opa! Calmaê!"), listOf("Hang on!", "Oh, it's you! Hang on!", "Oh! One second!"), listOf("等等！", "啊，是你呀！等一下！", "哎呀！等一下！"))
-    private var seenPick = 0
-    private fun seenLine() = seenLines()[seenPick]
-    fun startled() { if (initialized && voiceOn && !busy) voice.speakLine(startledLine(), 250L) }
+    /** distraída no sofá, ela leva um sustinho; e, quando vê quem é, pede um instante. Voz que não ficou pronta a tempo não sai. */
+    fun startled() { if (initialized && voiceOn && !busy) voice.speakLine(HyokaLines.startled(lang), 120L) }
     fun seen() {
         if (!initialized || !voiceOn || busy) return
         scope.launch {
-            //o "Humm!?" termina antes
+            //o susto termina antes
             var w = 0L
             while (speaking && w < 450L) { delay(30); w += 30 }
-            if (!busy) voice.speakLine(seenLine(), 500L)
+            if (!busy) voice.speakLine(seenLine(), 250L)
         }
     }
     /** As duas falas do susto já estão prontas (ou ela vai ficar calada)? */
-    fun introReady(): Boolean = !initialized || !voiceOn || !voice.hasVoice() || (voice.isLineReady(startledLine()) && voice.isLineReady(seenLine()))
+    fun introReady(): Boolean = !initialized || !voiceOn || !voice.hasVoice() || (voice.isLineReady(HyokaLines.startled(lang)) && voice.isLineReady(seenLine()))
+
+    /** Ela está falando, ou tem uma fala já marcada para sair (a voz entra um segundo depois do texto): uma reação cortaria ela. */
+    private fun talkingSoon() = busy || speaking || voice.active
 
     /** contando nos dedos quando está à toa */
-    private fun countLine() = lang.of("1, 2, e 3!", "1, 2, and 3!", "一，二，三！")
+    private fun countLine() = HyokaLines.count(lang)
 
     fun counted() {
-        if (!initialized || !voiceOn || busy || speaking) return
+        if (!initialized || !voiceOn || talkingSoon()) return
         if (voice.isLineReady(countLine())) voice.speakLine(countLine()) else prepareCount()
     }
     private fun prepareCount() { val b = com.russoviller.cryogenic.ui.screens.content.companion.BeatWarp.BEATS; voice.prepareCount(countLine(), floatArrayOf(b[1] - b[0], b[2] - b[0])) }
     /** Quando a voz fala cada número (null = ela vai contar calada, ou a fala ainda não está pronta). */
-    fun countBeats(): FloatArray? = if (!initialized || !voiceOn || busy || speaking) null else voice.countAt(countLine())
+    fun countBeats(): FloatArray? = if (!initialized || !voiceOn || talkingSoon()) null else voice.countAt(countLine())
 
     fun headPatted() {
         touch()
-        if (!initialized || !voiceOn || busy || speaking) return
-        voice.speakLine(patLine(), REACTION_MS)
+        if (!initialized || !voiceOn || talkingSoon()) return
+        voice.speakLine(HyokaLines.pat(lang), REACTION_MS)
     }
 
     fun headTouched() {
         touch()
-        if (!initialized || !voiceOn || busy || speaking) return
+        if (!initialized || !voiceOn || talkingSoon()) return
         //áudio já gerado antes: sai na hora em que ela olha pra cima, sem travar
-        voice.speakLine(headLine(), REACTION_MS)
+        voice.speakLine(HyokaLines.head(lang), REACTION_MS)
     }
     /** uma reação que chega depois disto já perdeu a hora: fica para a próxima (o áudio continua sendo guardado) */
-    private const val REACTION_MS = 1_500L
+    private const val REACTION_MS = 500L
     /**
      * Manda para a voz a resposta que está chegando, uma frase inteira de cada vez. Antes o primeiro pedaço saía por tempo, no
      * meio da frase: ela falava uma palavra e ficava muda esperando o resto.
      */
     private class VoiceFeeder {
         private var sent = 0
+        private var pieces = 0
         private var done = false
         private var from = 0L
 
@@ -815,42 +864,49 @@ object AssistantBrain {
             if (done) return
             val now = System.currentTimeMillis()
             if (from == 0L && text.isNotEmpty()) from = now
-            if (text.length > sent) {
+            while (text.length > sent) {
                 val pending = text.substring(sent)
-                val cut = if (final) pending.length else SpeechText.cut(pending, sent == 0)
-                if (cut > 0) { voice.enqueue(pending.substring(0, cut)); sent += cut }
-                if (now - from > 200) voice.writing(SpeechText.weight(text) * 1000f / (now - from), SpeechText.weight(pending) - SpeechText.weight(pending.take(cut)))
+                val cut = if (final) pending.length else SpeechText.cut(pending, pieces, voice.slow)
+                if (cut <= 0) break
+                voice.enqueue(pending.substring(0, cut)); sent += cut; pieces++
             }
+            if (now - from > 200) voice.writing(SpeechText.weight(text) * 1000f / (now - from), SpeechText.weight(text.drop(sent)))
             if (final) { done = true; voice.finishStream() }
         }
     }
 
     /** Gera o áudio da apresentação enquanto ela ainda está sentada: na hora do aceno a voz sai na hora. */
     fun prepareGreeting() {
+        inRoom = true
         noticeLanguage()
         if (initialized) scope.launch { runCatching { noticeFreshInstall() } }
         if (!initialized || !voiceOn) return
         //na ordem em que ela vai falar
-        seenPick = Random.nextInt(seenLines().size)
-        voice.prepareLine(startledLine()); voice.prepareLine(seenLine())
+        voice.prepareLine(HyokaLines.startled(lang)); voice.prepareLine(seenLine())
         voice.prepare(greeting())
-        voice.prepareLine(headLine())
+        voice.prepareLine(HyokaLines.head(lang))
         prepareCount()
     }
 
-    /** A voz da apresentação já está pronta (ou não vai ter)? Ela espera por isso sentada, em vez de acenar muda. */
-    fun greetingReady(): Boolean = !initialized || !voiceOn || !voice.hasVoice() || voice.isPrepared(greeting())
+    /** O aceno da apresentação: espera a voz, sai agora, ou nem acontece (a pessoa já começou a conversar). */
+    enum class Hello { WAIT, NOW, SKIP }
+    fun hello(): Hello = when {
+        !initialized -> Hello.NOW
+        busy || messages.isNotEmpty() -> Hello.SKIP
+        !voiceOn || !voice.hasVoice() || voice.isPrepared(greeting()) -> Hello.NOW
+        else -> Hello.WAIT
+    }
+    /** Ela ficou sem se apresentar (a voz demorou demais ou a pessoa falou antes): a sala segue como se tivesse acenado. */
+    fun helloMissed() { if (lastActivity == 0L) lastActivity = System.currentTimeMillis(); getReady() }
 
-    private var warmed = false
-    /** A pessoa está escrevendo uma pergunta: a IA do aparelho já vai carregando, e a resposta começa logo que ela mandar. */
+    /** A pessoa começou a escrever: se a IA ainda não está pronta, já vai ficando. */
     fun typing(text: String) {
         touch()
-        if (!initialized || warmed || busy || (text.trim().count { it == ' ' } < 2 && weight(text) < 15) || PlayIntent.looksLikeOrder(text)) return
-        warmed = true
-        scope.launch {
-            if (runCatching { choose() }.getOrNull() === onDevice) onDevice.warm(AssistantPersona.systemPrompt(name, lang), spoken())
-        }
+        if (text.isBlank() || System.currentTimeMillis() - typedAt < 20_000L) return
+        typedAt = System.currentTimeMillis()
+        getReady()
     }
+    private var typedAt = 0L
 
     /** Ela se apresenta (só com a voz) quando levanta a mão, uma vez por visita à sala; a fala não entra no chat. */
     /** Última vez que a pessoa fez algo na sala (ms); 0 = ela ainda não se apresentou. */
@@ -860,6 +916,13 @@ object AssistantBrain {
     fun greet() {
         lastActivity = System.currentTimeMillis()
         val hello = greeting()
+        scope.launch {
+            //enquanto ela se apresenta a IA vai ficando pronta; as falas da próxima visita vêm depois de tudo
+            delay(400)
+            getReady()
+            delay(6_000)
+            lookAhead(app)
+        }
         if (voiceOn) voice.speakPrepared(hello) { timing ->
             val total = timing.total
             val lower = hello.lowercase()
@@ -921,8 +984,6 @@ object AssistantBrain {
         }
     }
 
-    fun warmUpVoice() { if (initialized && voiceOn) voice.warmUp() }
-
     /** Boca da voz que está tocando: abertura (0..1) e formato (-1 "u/o" .. 1 "i/e"). */
     fun voiceMouth(out: FloatArray) { if (initialized) voice.mouth(out) else out.fill(0f) }
     /** Segundos de fala que ainda faltam: ela só começa um gesto novo se der tempo de terminar. */
@@ -939,7 +1000,8 @@ object AssistantBrain {
     fun onScreenClosed() {
         stop()
         //próxima visita: outra apresentação
-        greetingText = null
+        greetingText = null; seenText = null; typedAt = 0L
+        inRoom = false; preparing?.cancel(); preparing = null
         topic = null; installOrder = null; errand = null; actor = null; playOrder = null
         playScene = null; playName = null; opening = false
         lastActivity = 0L
@@ -948,5 +1010,7 @@ object AssistantBrain {
         forget()
         scope.launch { runCatching { onDevice.releaseSafely() } }
         voice.release()
+        //a voz pode ter mudado nesta visita: as falas da próxima entrada
+        lookAhead(app)
     }
 }

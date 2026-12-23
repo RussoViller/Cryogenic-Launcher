@@ -73,6 +73,9 @@ private class LaunchCheckFailed(
 /** 自带 FPE 模拟的模组，与 SFPEW 兼容层冲突 */
 private val FPE_EMULATOR_MOD_IDS = setOf("angelica", "actinium")
 
+/** Mods que leem a música tocando no sistema (MPRIS) e precisam do acesso às notificações */
+private val MEDIA_MOD_IDS = setOf("showthelyrics")
+
 /**
  * 游戏启动器
  */
@@ -311,6 +314,8 @@ class GameLaunchFlow(scope: CoroutineScope) {
         if (fpeEmulatorIds.isNotEmpty()) {
             Logger.info("GameLaunchFlow", "FPE emulator mod detected (${fpeEmulatorIds.distinct().joinToString()}), SFPEW layer disabled")
         }
+
+        version.mediaModDetected = mods.any { it.file.isEnabled() && it.id in MEDIA_MOD_IDS }
 
         if (mods.any { it.id == "touchcontroller" && it.file.isEnabled() }) {
             version.enableTouchProxy = true

@@ -2487,7 +2487,11 @@
     <string name="cryo_mg_exception_follow">Fylgir aðalröðinni:</string>
     <string name="cryo_mg_cache_custom">Sérsniðið</string>
     <string name="cryo_phone_media_title">Tónlist símans fyrir mods</string>
-    <string name="cryo_phone_media_summary">Mod eins og Show the Lyrics sjá lagið sem spilast á Spotify. Ýttu til að opna Spotify og kveiktu á \"Device Broadcast Status\" í stillingunum</string>
+    <string name="cryo_phone_media_summary_on">Mods eins og Show the Lyrics geta séð lagið sem spilast á Spotify, YouTube og í öðrum forritum. Ýttu til að stjórna aðgangi</string>
+    <string name="cryo_phone_media_summary_off">Ýttu og leyfðu aðgang að tilkynningum svo mods eins og Show the Lyrics sjái lagið sem spilast á Spotify, YouTube og í öðrum forritum</string>
+    <string name="cryo_phone_media_on">Leyft</string>
+    <string name="cryo_phone_media_off">Ekki leyft</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics sér ekki tónlist símans: leyfðu aðgang að tilkynningum í Stillingar → Leikur</string>
     <string name="cryo_ui2_skiphold_title">Sleppa biðtíma</string>
     <string name="cryo_ui2_skiphold_summary">Kveikir á Liquid Glass með einni snertingu á hnappinn í efstu stikunni.</string>
     <string name="cryo_nav_more">Meira</string>

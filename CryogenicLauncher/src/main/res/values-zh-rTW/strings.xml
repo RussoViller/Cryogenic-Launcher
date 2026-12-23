@@ -2486,7 +2486,11 @@
     <string name="cryo_mg_exception_follow">跟隨主順序：</string>
     <string name="cryo_mg_cache_custom">自訂</string>
     <string name="cryo_phone_media_title">供模組讀取的手機音樂</string>
-    <string name="cryo_phone_media_summary">Show the Lyrics 等模組可以讀取 Spotify 正在播放的歌曲。點按開啟 Spotify，並在其設定中開啟「Device Broadcast Status」</string>
+    <string name="cryo_phone_media_summary_on">Show the Lyrics 等模組可以讀取 Spotify、YouTube 等應用程式正在播放的歌曲。輕觸管理權限</string>
+    <string name="cryo_phone_media_summary_off">輕觸並允許通知存取權，讓 Show the Lyrics 等模組讀取 Spotify、YouTube 等應用程式正在播放的歌曲</string>
+    <string name="cryo_phone_media_on">已允許</string>
+    <string name="cryo_phone_media_off">未允許</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics 無法讀取手機音樂：請在 設定 → 遊戲 中允許通知存取權</string>
     <string name="cryo_ui2_skiphold_title">略過長按時間</string>
     <string name="cryo_ui2_skiphold_summary">輕觸一下頂列的按鈕即可開啟液態玻璃。</string>
     <string name="cryo_nav_more">更多</string>

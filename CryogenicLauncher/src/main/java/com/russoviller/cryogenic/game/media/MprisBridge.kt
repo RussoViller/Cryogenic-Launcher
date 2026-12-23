@@ -1,10 +1,11 @@
 package com.russoviller.cryogenic.game.media
 
 import android.content.Context
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
 import android.net.LocalServerSocket
 import android.net.LocalSocket
 import android.os.Process
-import android.view.KeyEvent
 import com.russoviller.cryogenic.utils.logging.Logger
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -24,7 +25,7 @@ import kotlin.concurrent.thread
  *
  * Mods de PC que leem a música atual (ex.: Show the Lyrics) usam, no Linux, o barramento de
  * sessão D-Bus e os players MPRIS. No Android esse barramento não existe, então eles nunca
- * encontravam o Spotify. O launcher sobe este barramento num socket abstrato e passa
+ * encontravam o Spotify/YouTube. O launcher sobe este barramento num socket abstrato e passa
  * o endereço ao jogo em DBUS_SESSION_BUS_ADDRESS; só aceita conexões do próprio app.
  */
 object MprisBridge {
@@ -81,8 +82,7 @@ object MprisBridge {
                 thread(name = "Cryo-MediaBus-Client", isDaemon = true) { serve(client) }
             }
         }
-        PhoneMedia.start(appContext)
-        Logger.info(TAG, "Media bus ready")
+        Logger.info(TAG, "Media bus ready (notification access: ${PhoneMedia.hasAccess(appContext)})")
         return "unix:abstract=$name".also { address = it }
     }
 
@@ -90,7 +90,7 @@ object MprisBridge {
         trackOverride?.let { return it() }
         val now = System.currentTimeMillis()
         cached?.let { (time, value) -> if (now - time < 250) return value }
-        val value = PhoneMedia.current()
+        val value = PhoneMedia.current(appContext)
         cached = now to value
         return value
     }
@@ -267,7 +267,7 @@ object MprisBridge {
             "CanGoPrevious" to Dv.Bool(true),
             "CanPlay" to Dv.Bool(true),
             "CanPause" to Dv.Bool(true),
-            "CanSeek" to Dv.Bool(false),
+            "CanSeek" to Dv.Bool(track.lengthUs > 0),
             "CanControl" to Dv.Bool(true)
         )
         IFACE_ROOT -> linkedMapOf(
@@ -294,23 +294,42 @@ object MprisBridge {
         }
     }
 
-    /** Controles do player (play/pause/próxima...) repassados ao app que está tocando, como as teclas de um fone. */
+    /** Controles do player (play/pause/próxima...) repassados ao app que está tocando. */
     private fun control(message: Message): Reply {
-        val key = when (message.member) {
-            "Play" -> KeyEvent.KEYCODE_MEDIA_PLAY
-            "Pause" -> KeyEvent.KEYCODE_MEDIA_PAUSE
-            "PlayPause" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
-            "Stop" -> KeyEvent.KEYCODE_MEDIA_STOP
-            "Next" -> KeyEvent.KEYCODE_MEDIA_NEXT
-            "Previous" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
-            //não existe tecla para pular para um ponto da música
-            "Seek", "SetPosition", "OpenUri" -> return Reply.Ok()
+        val controller = activeController() ?: return Reply.Ok()
+        val controls = controller.transportControls
+        when (message.member) {
+            "Play" -> controls.play()
+            "Pause" -> controls.pause()
+            "PlayPause" -> if (controller.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING) {
+                controls.pause()
+            } else controls.play()
+            "Stop" -> controls.stop()
+            "Next" -> controls.skipToNext()
+            "Previous" -> controls.skipToPrevious()
+            "Seek" -> {
+                val offsetUs = (message.args.firstOrNull() as? Long) ?: return Reply.Ok()
+                val now = track()?.positionUs ?: 0L
+                controls.seekTo(((now + offsetUs) / 1000L).coerceAtLeast(0L))
+            }
+            "SetPosition" -> {
+                val positionUs = (message.args.getOrNull(1) as? Long) ?: return Reply.Ok()
+                controls.seekTo((positionUs / 1000L).coerceAtLeast(0L))
+            }
+            "OpenUri" -> Unit
             else -> return unknownMethod(message)
         }
-        PhoneMedia.press(appContext, key)
         cached = null
         return Reply.Ok()
     }
+
+    private fun activeController(): MediaController? = runCatching {
+        if (!PhoneMedia.hasAccess(appContext)) return null
+        val manager = appContext.getSystemService(MediaSessionManager::class.java) ?: return null
+        val sessions = manager.getActiveSessions(PhoneMedia.listenerComponent(appContext))
+        sessions.firstOrNull { it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING }
+            ?: sessions.firstOrNull()
+    }.getOrNull()
 
     private const val INTROSPECTION = """<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node><interface name="org.mpris.MediaPlayer2"/><interface name="org.mpris.MediaPlayer2.Player"/><interface name="org.freedesktop.DBus.Properties"/></node>"""

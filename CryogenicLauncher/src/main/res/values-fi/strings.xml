@@ -2487,7 +2487,11 @@
     <string name="cryo_mg_exception_follow">Seuraa pääjärjestystä:</string>
     <string name="cryo_mg_cache_custom">Mukautettu</string>
     <string name="cryo_phone_media_title">Puhelimen musiikki modeille</string>
-    <string name="cryo_phone_media_summary">Modit kuten Show the Lyrics näkevät Spotifyssa soivan kappaleen. Avaa Spotify napauttamalla ja ota sen asetuksista käyttöön \"Device Broadcast Status\"</string>
+    <string name="cryo_phone_media_summary_on">Show the Lyricsin kaltaiset modit näkevät Spotifyssa, YouTubessa ja muissa sovelluksissa soivan kappaleen. Napauta hallitaksesi pääsyä</string>
+    <string name="cryo_phone_media_summary_off">Napauta ja salli pääsy ilmoituksiin, jotta Show the Lyricsin kaltaiset modit näkevät Spotifyssa, YouTubessa ja muissa sovelluksissa soivan kappaleen</string>
+    <string name="cryo_phone_media_on">Sallittu</string>
+    <string name="cryo_phone_media_off">Ei sallittu</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics ei näe puhelimesi musiikkia: salli pääsy ilmoituksiin kohdassa Asetukset → Peli</string>
     <string name="cryo_ui2_skiphold_title">Ohita pitoaika</string>
     <string name="cryo_ui2_skiphold_summary">Ottaa Liquid Glassin käyttöön yhdellä napautuksella yläpalkin painiketta.</string>
     <string name="cryo_nav_more">Lisää</string>

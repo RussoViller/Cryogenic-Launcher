@@ -90,10 +90,12 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
             EngineConfig(
                 modelPath = model.file(context).absolutePath,
                 backend = Backend.CPU(threads),
-                cacheDir = context.cacheDir.absolutePath
+                cacheDir = LocalModels.engineCache(context).absolutePath
             )
         )
+        val from = System.currentTimeMillis()
         e.initialize()
+        Logger.info("OnDeviceAI", "Loaded in ${System.currentTimeMillis() - from} ms")
         engine = e; loadedModel = model
         return e
     }
@@ -114,7 +116,8 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
             ConversationConfig(
                 systemInstruction = Contents.of(system),
                 initialMessages = ChatLedger.merged(seen).map { if (it.role == AiMessage.Role.USER) Message.user(it.text) else Message.model(it.text) },
-                samplerConfig = SamplerConfig(40, 0.95, 0.8, 0),
+                //os Qwen inventam palavras quando ficam soltos demais
+                samplerConfig = if (model.name.startsWith("QWEN")) SamplerConfig(20, 0.8, 0.6, 0) else SamplerConfig(40, 0.95, 0.8, 0),
                 prefillPrefaceOnInit = ahead,
                 thinkingConfig = ThinkingConfig(false)
             )
@@ -135,12 +138,18 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
     /** Conversa comprida demais para o que o modelo guarda de uma vez. */
     private fun full(c: Conversation) = runCatching { c.getTokenCount() }.getOrDefault(0) > MAX_TOKENS
 
+    /** Sem memória sobrando, carregar antes da hora faria o Android fechar outros apps (ou este). */
+    private fun crowded(): Boolean = runCatching {
+        val m = android.app.ActivityManager.MemoryInfo().also { (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(it) }
+        m.lowMemory
+    }.getOrDefault(false)
+
     /**
-     * Deixa o modelo carregado e com as instruções já lidas, enquanto a pessoa ainda está escrevendo: a resposta começa logo
-     * depois que ela manda. [turns] = a conversa até agora (se a aberta não servir mais, a nova já nasce sabendo).
+     * Deixa o modelo carregado e com as instruções já lidas antes da pergunta: a resposta começa logo depois que ela chega.
+     * [turns] = a conversa até agora (se a aberta não servir mais, a nova já nasce sabendo).
      */
     suspend fun warm(system: String, turns: List<AiMessage>) {
-        if (!lock.tryLock()) return
+        if ((engine == null && crowded()) || !lock.tryLock()) return
         try {
             withContext(worker) {
                 val model = modelToUse() ?: return@withContext
@@ -165,7 +174,9 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
             val upTo = turns.indexOfLast { it.role == AiMessage.Role.USER }
             if (upTo < 0) throw AssistantException(Lang.say("Mensagem vazia.", "Empty message.", "消息是空的。"))
             val talk = turns.take(upTo + 1)
+            val strayHan = model == LocalModel.QWEN3_17B && lang != Lang.ZH
             var retried = false
+            val asked = System.currentTimeMillis(); var began = 0L
             while (true) {
                 var conv = conversation?.takeIf { loadedModel == model && !full(it) }
                 var news = if (conv == null) null else ledger.missing(system, talk)
@@ -183,13 +194,15 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
                     conv.sendMessageAsync(ledger.compose(news, facts, lang)).collect { msg ->
                         val chunk = msg.contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
                         if (chunk.isEmpty()) return@collect
+                        if (began == 0L) began = System.currentTimeMillis()
                         //alguns modelos mandam o texto inteiro a cada pedaço, outros só o pedaço novo
                         if (sb.isNotEmpty() && chunk.startsWith(sb)) { sb.setLength(0); sb.append(chunk) } else sb.append(chunk)
-                        onPartial(clean(sb.toString()))
+                        onPartial(clean(sb.toString(), strayHan))
                     }
                     finished = true
-                    val answer = clean(sb.toString())
+                    val answer = clean(sb.toString(), strayHan)
                     ledger.learned(news, facts, answer)
+                    Logger.info("OnDeviceAI", "${model.shortLabel}: first word in ${began - asked} ms, ${answer.length} letters in ${System.currentTimeMillis() - began} ms")
                     return@withContext answer
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
@@ -212,10 +225,15 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
         }
     }
 
-    /** Tira raciocínio escondido e marcas de fim de turno que alguns modelos deixam no texto. */
-    private fun clean(t: String) = t
-        .replace(Regex("(?s)<think>.*?(</think>|$)"), "")
+    /**
+     * Tira raciocínio escondido, marcas de fim de turno e enfeites que ela não usa (a resposta é falada). [strayHan] = tira também
+     * os ideogramas que o Qwen pequeno deixa escapar no meio de outro idioma.
+     */
+    private fun clean(t: String, strayHan: Boolean): String = t
+        .replace(THINKING, "")
         .replace("<end_of_turn>", "").replace("<|im_end|>", "").replace("<|endoftext|>", "")
+        .replace("**", "").replace(SYMBOLS, "")
+        .let { if (strayHan) it.replace(HAN, "") else it }
         .trim()
 
     override fun cancel() { if (generating) runCatching { conversation?.cancelProcess() } }
@@ -238,5 +256,8 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
         /** os modelos guardam 4096 tokens: passou disto, a próxima conversa recomeça só com as últimas mensagens */
         const val MAX_TOKENS = 3000
         const val KEEP = 8
+        val THINKING = Regex("(?s)<think>.*?(</think>|$)")
+        val SYMBOLS = Regex("(?![°©®])\\p{So}|[\\x{1F000}-\\x{1FFFF}\\x{FE0F}\\x{200D}]")
+        val HAN = Regex("[\\x{3400}-\\x{4DBF}\\x{4E00}-\\x{9FFF}]+")
     }
 }

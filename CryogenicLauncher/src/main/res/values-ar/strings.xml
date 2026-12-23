@@ -2487,7 +2487,11 @@
     <string name="cryo_mg_exception_follow">يتبع الترتيب الرئيسي:</string>
     <string name="cryo_mg_cache_custom">مخصص</string>
     <string name="cryo_phone_media_title">موسيقى الهاتف للمودات</string>
-    <string name="cryo_phone_media_summary">تستطيع مودات مثل Show the Lyrics رؤية الأغنية المشغلة على Spotify. اضغط لفتح Spotify وفعّل \"Device Broadcast Status\" من إعداداته</string>
+    <string name="cryo_phone_media_summary_on">يمكن لمودات مثل Show the Lyrics رؤية الأغنية التي تعمل في Spotify وYouTube وتطبيقات أخرى. اضغط لإدارة الوصول</string>
+    <string name="cryo_phone_media_summary_off">اضغط واسمح بالوصول إلى الإشعارات حتى ترى مودات مثل Show the Lyrics الأغنية التي تعمل في Spotify وYouTube وتطبيقات أخرى</string>
+    <string name="cryo_phone_media_on">مسموح</string>
+    <string name="cryo_phone_media_off">غير مسموح</string>
+    <string name="cryo_phone_media_toast">لا يستطيع Show the Lyrics رؤية موسيقى هاتفك: اسمح بالوصول إلى الإشعارات من الإعدادات → اللعبة</string>
     <string name="cryo_ui2_skiphold_title">تخطي مدة الضغط</string>
     <string name="cryo_ui2_skiphold_summary">يفعّل الزجاج السائل بلمسة واحدة على زر الشريط العلوي.</string>
     <string name="cryo_nav_more">المزيد</string>

@@ -2487,7 +2487,11 @@
     <string name="cryo_mg_exception_follow">Suit l\'ordre principal :</string>
     <string name="cryo_mg_cache_custom">Personnalisé</string>
     <string name="cryo_phone_media_title">Musique du téléphone pour les mods</string>
-    <string name="cryo_phone_media_summary">Des mods comme Show the Lyrics voient le morceau joué sur Spotify. Touche pour ouvrir Spotify et active \"Device Broadcast Status\" dans ses paramètres</string>
+    <string name="cryo_phone_media_summary_on">Les mods comme Show the Lyrics peuvent voir le morceau joué sur Spotify, YouTube et d\'autres applis. Appuyez pour gérer l\'accès</string>
+    <string name="cryo_phone_media_summary_off">Appuyez et autorisez l\'accès aux notifications pour que les mods comme Show the Lyrics voient le morceau joué sur Spotify, YouTube et d\'autres applis</string>
+    <string name="cryo_phone_media_on">Autorisé</string>
+    <string name="cryo_phone_media_off">Non autorisé</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics ne voit pas la musique du téléphone : autorisez l\'accès aux notifications dans Paramètres → Jeu</string>
     <string name="cryo_ui2_skiphold_title">Ignorer le maintien</string>
     <string name="cryo_ui2_skiphold_summary">Active Liquid Glass d\'un simple toucher sur le bouton de la barre du haut.</string>
     <string name="cryo_nav_more">Plus</string>

@@ -2486,7 +2486,11 @@
     <string name="cryo_mg_exception_follow">Mengikuti urutan utama:</string>
     <string name="cryo_mg_cache_custom">Kustom</string>
     <string name="cryo_phone_media_title">Musik ponsel untuk mod</string>
-    <string name="cryo_phone_media_summary">Mod seperti Show the Lyrics bisa melihat lagu yang diputar di Spotify. Ketuk untuk membuka Spotify lalu aktifkan \"Device Broadcast Status\" di setelannya</string>
+    <string name="cryo_phone_media_summary_on">Mod seperti Show the Lyrics bisa melihat lagu yang diputar di Spotify, YouTube, dan aplikasi lain. Ketuk untuk mengatur akses</string>
+    <string name="cryo_phone_media_summary_off">Ketuk dan izinkan akses notifikasi agar mod seperti Show the Lyrics bisa melihat lagu dari Spotify, YouTube, dan aplikasi lain</string>
+    <string name="cryo_phone_media_on">Diizinkan</string>
+    <string name="cryo_phone_media_off">Tidak diizinkan</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics tidak bisa melihat musik ponsel: izinkan akses notifikasi di Pengaturan → Game</string>
     <string name="cryo_ui2_skiphold_title">Lewati waktu tahan</string>
     <string name="cryo_ui2_skiphold_summary">Mengaktifkan Liquid Glass dengan sekali ketuk tombol di bilah atas.</string>
     <string name="cryo_nav_more">Lainnya</string>

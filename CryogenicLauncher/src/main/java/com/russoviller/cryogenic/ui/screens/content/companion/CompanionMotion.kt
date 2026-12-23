@@ -19,6 +19,8 @@ import kotlin.math.sqrt
  * 2. Molas nos ossos: cabeça, braços, mãos e dedos seguem a animação com um pouco de atraso, passam do ponto e assentam.
  * 3. Vida: microbalanços que nunca se repetem, para ela nunca ficar congelada.
  * 4. Cadeias (cabelo, franja, fita, abas, saia): vários segmentos com mola, vento, inércia e colisão.
+ * 5. Sentada de pernas cruzadas: a canela de cima é um pêndulo que encosta na perna de baixo em vez de entrar nela, e as mãos
+ *    continuam no joelho (uma em cima dele, a outra em cima da primeira) por mais que o corpo se mexa.
  *
  * Não depende de Android nem do Filament (matrizes 4x4 coluna-maior), então dá para testar fora do aparelho.
  */
@@ -48,7 +50,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     private var frames = 0
 
     // molas dos ossos
-    private class Spring(val bone: Int, val w: Float, val z: Float, val follow: Float, val max: Float)
+    private class Spring(val bone: Int, val w: Float, val z: Float, val follow: Float, val max: Float, val leg: Boolean = false)
     private val springs = ArrayList<Spring>()
     private val sprQ = FloatArray(count * 4)
     private val sprW = FloatArray(count * 3)
@@ -72,6 +74,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         /** 1 = de pé; menor = mais quietinha (sentada) */
         var life = 1f
         var onSofa = false
+        /** sentada de pernas cruzadas, com as mãos no joelho */
+        var seated = false
         var wind = 1f
     }
 
@@ -122,8 +126,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     fun index(n: String) = names.indexOf(n)
 
     private fun buildSprings() {
-        fun add(n: String, hz: Float, z: Float, follow: Float, maxDeg: Float) {
-            val i = index(n); if (i >= 0) springs += Spring(i, hz * TAU, z, follow, maxDeg * DEG)
+        fun add(n: String, hz: Float, z: Float, follow: Float, maxDeg: Float, leg: Boolean = false) {
+            val i = index(n); if (i >= 0) springs += Spring(i, hz * TAU, z, follow, maxDeg * DEG, leg)
         }
         for (n in listOf("Spine02", "Spine01", "Spine")) add(n, 3.6f, 0.62f, 0.72f, 6f)
         add("neck", 3.0f, 0.52f, 0.70f, 8f); add("Head", 2.6f, 0.48f, 0.68f, 12f)
@@ -134,6 +138,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             add(sd + "Hand", 2.8f, 0.46f, 0.70f, 18f)
             for (f in listOf("Fingers", "Index", "Ring", "Pinky", "Thumb")) { add(sd + f + "1", 3.0f, 0.45f, 0.62f, 20f); add(sd + f + "2", 2.5f, 0.42f, 0.58f, 24f) }
         }
+        //só valem sentada de pernas cruzadas: em pé, as pernas são exatamente as da animação (o pé não escorrega)
+        add("RightLeg", 2.4f, 0.42f, 0.80f, 7f, leg = true); add("RightFoot", 2.0f, 0.34f, 0.66f, 12f, leg = true)
     }
 
     private fun kindOf(n: String) = when {
@@ -211,7 +217,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     /** A próxima pose é de outra animação: dissolve a diferença em [dur] segundos. */
     fun transition(dur: Float) { pendingFade = dur }
 
-    fun reset() { frames = 0; simReady = false; pendingFade = -1f; offDur = 0f; lag = 0f }
+    fun reset() { frames = 0; simReady = false; pendingFade = -1f; offDur = 0f; lag = 0f; seat = 0f }
 
     /** Matriz local final do osso [i]. */
     fun getLocal(i: Int, out: FloatArray) {
@@ -233,12 +239,15 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         time += dt
         inertia(dt)
         showQ.copyInto(outQ)
+        seat = if (frames == 0) (if (sc.seated) 1f else 0f) else seat + ((if (sc.seated) 1f else 0f) - seat) * (1f - exp(-dt * 13f))
+        if (seat < 0.002f) seat = 0f
         alive(sc)
         //giro com o dedo: cintura, pescoço e cabeça chegam um pouco depois do quadril
         lag += ((-sc.yawVel * 0.055f).coerceIn(-24f, 24f) - lag) * (1f - exp(-dt * 9f))
         if (abs(lag) > 0.01f) for (k in iSpine.indices) worldYaw(iSpine[k], lag * spineShare[k] * DEG, base)
         spring(dt)
         forward(base)
+        if (seat > 0f) { crossedLeg(); restHands(base); forward(base) }
         simulate(dt, sc)
         frames++
     }
@@ -336,7 +345,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     private fun spring(dt: Float) {
         for (s in springs) {
             val q = s.bone * 4; val w = s.bone * 3
-            if (frames == 0) {
+            if (frames == 0 || s.leg && seat == 0f) {
                 for (c in 0..3) { sprQ[q + c] = outQ[q + c]; lastTarget[q + c] = outQ[q + c] }
                 for (c in 0..2) sprW[w + c] = 0f
                 continue
@@ -362,8 +371,135 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
                 val k = s.max / a; for (c in 0..2) { rv[c] *= k; sprW[w + c] *= 0.9f }
                 fromRotVec(rv, rq); mul(rq, 0, outQ, q, rq2, 0); rq2.copyInto(sprQ, q)
             }
-            for (c in 0..3) outQ[q + c] = sprQ[q + c]
+            if (s.leg && seat < 1f) { nlerp(outQ, q, sprQ, q, seat, rq2); rq2.copyInto(outQ, q) } else for (c in 0..3) outQ[q + c] = sprQ[q + c]
         }
+    }
+
+    // ---------------- sentada de pernas cruzadas ----------------
+    /** 0..1: quanto vale a física das pernas cruzadas e das mãos no joelho */
+    private var seat = 0f
+    private val iThigh = index("RightUpLeg"); private val iCalf = index("RightLeg"); private val iFoot = index("RightFoot")
+    private val iKneeL = index("LeftLeg"); private val iAnkleL = index("LeftFoot")
+    private val calfQ = FloatArray(4); private val ankle = FloatArray(3); private val hinge = FloatArray(3); private val hingeP = FloatArray(3)
+    private val onA = FloatArray(3); private val onB = FloatArray(3)
+
+    /**
+     * A canela de cima balança solta no joelho (nunca duas balançadas iguais) e bate na perna de baixo sem entrar nela: se a mola ou o
+     * balanço levariam a canela para dentro, ela gira de volta em volta do joelho até só encostar, e perde a velocidade que ia para lá.
+     */
+    private fun crossedLeg() {
+        if (iThigh < 0 || iCalf < 0 || iFoot < 0 || iLegL < 0 || iKneeL < 0 || iAnkleL < 0) return
+        val k = iCalf * 3
+        //onde a animação põe o tornozelo: é a folga que a malha tem de verdade
+        mul(wq, iThigh * 4, showQ, iCalf * 4, calfQ, 0); ankleOf(calfQ, k)
+        val free0 = gap(k, iLegL * 3, iKneeL * 3); val free1 = gap(k, iKneeL * 3, iAnkleL * 3)
+        for (c in 0..3) calfQ[c] = wq[iCalf * 4 + c]
+        ankleOf(calfQ, k)
+        //dobradiça do joelho: positivo fecha (leva o pé para trás)
+        for (c in 0..2) { tmpA[c] = wp[k + c] - wp[iThigh * 3 + c]; tmpB[c] = ankle[c] - wp[k + c] }
+        cross(tmpA, tmpB, hinge)
+        turnCalf(hinge, 1.5f * seat * DEG * (0.6f * sin(time * 0.83f + 1.1f) + 0.4f * sin(time * 1.47f + 4.2f)), k)
+        //a mesma dobradiça no espaço da coxa, que é onde a mola da canela guarda a velocidade
+        unrotate(wq, iThigh * 4, hinge, 0, hingeP, 0)
+        var hit = 0f; var total = 0f
+        for (round in 0 until 4) {
+            var open = 0f
+            for (part in 0..1) {
+                val d = if (part == 0) gap(k, iLegL * 3, iKneeL * 3) else gap(k, iKneeL * 3, iAnkleL * 3)
+                val need = min(if (part == 0) free0 else free1, if (part == 0) TOUCH_THIGH else TOUCH_CALF) - d
+                if (need < 1e-5f || d < 1e-5f) continue
+                if (round == 0) hit = max(hit, need)
+                //quanto a folga aumenta abrindo o joelho
+                for (c in 0..2) { tmpA[c] = onA[c] - wp[k + c]; tmpB[c] = (onA[c] - onB[c]) / d }
+                val arm = cross(tmpA, tmpB, tmpC)
+                val lever = -arm * (tmpC[0] * hinge[0] + tmpC[1] * hinge[1] + tmpC[2] * hinge[2])
+                open = max(open, need / max(lever, 0.05f))
+            }
+            if (open <= 0f) break
+            turnCalf(hinge, -min(open, 6f * DEG), k)
+            total += min(open, 6f * DEG)
+        }
+        if (hit > 0f) {
+            //contato macio: encostar de leve quase não empurra; batendo de verdade, segura tudo e sai a velocidade que ia para dentro
+            val firm = hit / (hit + SQUEEZE)
+            turnCalf(hinge, total * (1f - firm), k)
+            val into = sprW[k] * hingeP[0] + sprW[k + 1] * hingeP[1] + sprW[k + 2] * hingeP[2]
+            if (into > 0f) for (c in 0..2) sprW[k + c] -= hingeP[c] * into * firm * firm
+        }
+        conj(wq, iThigh * 4, rq); mul(rq, 0, calfQ, 0, outQ, iCalf * 4); norm(outQ, iCalf * 4)
+    }
+
+    private fun ankleOf(q: FloatArray, knee: Int) {
+        for (c in 0..2) tmpA[c] = showT[iFoot * 3 + c] * scale
+        rotate(q, 0, tmpA, 0, tmpB, 0); for (c in 0..2) ankle[c] = wp[knee + c] + tmpB[c]
+    }
+
+    /** gira a canela em volta do joelho */
+    private fun turnCalf(axis: FloatArray, angle: Float, knee: Int) {
+        for (c in 0..2) tmpA[c] = axis[c] * angle
+        fromRotVec(tmpA, rq); mul(rq, 0, calfQ, 0, rq2, 0); norm(rq2, 0); rq2.copyInto(calfQ); ankleOf(calfQ, knee)
+    }
+
+    /** distância entre a canela de cima (joelho [k] até o tornozelo) e o osso [a]-[b] da perna de baixo; onA e onB = os pontos mais perto */
+    private fun gap(k: Int, a: Int, b: Int): Float {
+        var aa = 0f; var ee = 0f; var f = 0f; var cc = 0f; var bb = 0f
+        for (c in 0..2) {
+            val d1 = ankle[c] - wp[k + c]; val d2 = wp[b + c] - wp[a + c]; val r = wp[k + c] - wp[a + c]
+            aa += d1 * d1; ee += d2 * d2; f += d2 * r; cc += d1 * r; bb += d1 * d2
+        }
+        val den = aa * ee - bb * bb
+        var u = if (den > 1e-10f) ((bb * f - cc * ee) / den).coerceIn(0f, 1f) else 0f
+        var v = (bb * u + f) / max(ee, 1e-9f)
+        if (v < 0f) { v = 0f; u = (-cc / max(aa, 1e-9f)).coerceIn(0f, 1f) } else if (v > 1f) { v = 1f; u = ((bb - cc) / max(aa, 1e-9f)).coerceIn(0f, 1f) }
+        for (c in 0..2) { onA[c] = wp[k + c] + (ankle[c] - wp[k + c]) * u; onB[c] = wp[a + c] + (wp[b + c] - wp[a + c]) * v }
+        return dist(onA, 0, onB, 0)
+    }
+
+    private val armBones = Array(2) { k -> intArrayOf(index(SIDES[k] + "Arm"), index(SIDES[k] + "ForeArm"), index(SIDES[k] + "Hand")) }
+    /** caminho do quadril até a mão, para saber onde a animação põe ela */
+    private val handPath = Array(2) { k ->
+        val l = ArrayList<Int>(); var i = index(SIDES[k] + "Hand"); while (i >= 0) { l.add(0, i); i = parent[i] }; l.toIntArray()
+    }
+    private val fingers = names.indices.filter { i -> listOf("Fingers", "Index", "Ring", "Pinky", "Thumb").any { f -> names[i] == "Left${f}1" || names[i] == "Left${f}2" || names[i] == "Right${f}1" || names[i] == "Right${f}2" } }.toIntArray()
+    private val handP = FloatArray(3); private val handQ = FloatArray(4); private val elbow = FloatArray(3); private val armQ = FloatArray(4); private val foreQ = FloatArray(4)
+
+    /**
+     * As molas da coluna e dos braços deixavam as mãos escorregando em cima do joelho. Aqui o braço se dobra (ombro e cotovelo) até a
+     * mão ficar onde a animação põe: a direita no joelho e a esquerda em cima dela.
+     */
+    private fun restHands(base: FloatArray) {
+        for (k in 0..1) {
+            val (iS, iE, iH) = armBones[k]; if (iS < 0 || iE < 0 || iH < 0) continue
+            //a mão na pose da animação, sem as molas
+            quatFrom(base, handQ, 0); for (c in 0..2) handP[c] = base[12 + c]
+            for (i in handPath[k]) {
+                for (c in 0..2) tmpA[c] = showT[i * 3 + c] * scale
+                rotate(handQ, 0, tmpA, 0, tmpB, 0); for (c in 0..2) handP[c] += tmpB[c]
+                mul(handQ, 0, showQ, i * 4, rq2, 0); rq2.copyInto(handQ)
+            }
+            for (c in 0..2) handP[c] = wp[iH * 3 + c] + (handP[c] - wp[iH * 3 + c]) * seat
+            nlerp(wq, iH * 4, handQ, 0, seat, rq2); rq2.copyInto(handQ)
+            //braço de dois ossos: comprimento de cada um, distância até a mão e para que lado o cotovelo já aponta
+            val a = dist(wp, iS * 3, wp, iE * 3); val b = dist(wp, iE * 3, wp, iH * 3)
+            for (c in 0..2) { tmpA[c] = handP[c] - wp[iS * 3 + c]; tmpB[c] = wp[iE * 3 + c] - wp[iS * 3 + c] }
+            val far = len(tmpA).coerceAtLeast(1e-5f); val d = far.coerceIn(abs(a - b) + 0.002f, a + b - 0.0005f)
+            for (c in 0..2) tmpA[c] /= far
+            val along = tmpA[0] * tmpB[0] + tmpA[1] * tmpB[1] + tmpA[2] * tmpB[2]
+            for (c in 0..2) tmpC[c] = tmpB[c] - tmpA[c] * along
+            val out = len(tmpC); if (out < 1e-4f) continue
+            val ca = ((a * a + d * d - b * b) / (2f * a * d)).coerceIn(-1f, 1f); val sa = sqrt(max(0f, 1f - ca * ca))
+            for (c in 0..2) { elbow[c] = wp[iS * 3 + c] + tmpA[c] * a * ca + tmpC[c] / out * a * sa; handP[c] = wp[iS * 3 + c] + tmpA[c] * d }
+            //braço, antebraço e mão no mundo e de volta para o espaço de cada pai
+            for (c in 0..2) { tmpB[c] /= a; tmpC[c] = (elbow[c] - wp[iS * 3 + c]) / a }
+            between(tmpB, tmpC, rq); mul(rq, 0, wq, iS * 4, armQ, 0); norm(armQ, 0)
+            for (c in 0..2) { tmpB[c] = (wp[iH * 3 + c] - wp[iE * 3 + c]) / b; tmpC[c] = (handP[c] - elbow[c]) / b }
+            between(tmpB, tmpC, rq); mul(rq, 0, wq, iE * 4, foreQ, 0); norm(foreQ, 0)
+            conj(wq, parent[iS] * 4, rq); mul(rq, 0, armQ, 0, outQ, iS * 4)
+            conj(armQ, 0, rq); mul(rq, 0, foreQ, 0, outQ, iE * 4)
+            conj(foreQ, 0, rq); mul(rq, 0, handQ, 0, outQ, iH * 4)
+        }
+        //os dedos também: apoiados, quase não se mexem sozinhos
+        for (i in fingers) { nlerp(outQ, i * 4, showQ, i * 4, seat * 0.88f, rq2); rq2.copyInto(outQ, i * 4) }
     }
 
     /** posições e rotações no mundo de todos os ossos */
@@ -660,10 +796,21 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         /** folga entre o centro da mão e a fita (meia mão + meia fita) */
         private const val HAND_GAP = 0.043f
         private const val DEG = 0.017453292f
+        /** distância entre os ossos quando a canela de cima encosta na coxa e na canela de baixo (medida na malha dela) */
+        private const val TOUCH_THIGH = 0.1068f
+        private const val TOUCH_CALF = 0.1115f
+        /** quanto o contato entre as pernas cede antes de ficar firme */
+        private const val SQUEEZE = 0.0016f
         private val SIDES = arrayOf("Left", "Right")
 
         private fun sq(x: Float) = x * x
         private fun len(v: FloatArray) = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+        /** direção de a × b em [o] (já com tamanho 1); devolve o tamanho que tinha */
+        private fun cross(a: FloatArray, b: FloatArray, o: FloatArray): Float {
+            val x = a[1] * b[2] - a[2] * b[1]; val y = a[2] * b[0] - a[0] * b[2]; val z = a[0] * b[1] - a[1] * b[0]
+            val l = sqrt(x * x + y * y + z * z); val k = if (l < 1e-9f) 0f else 1f / l
+            o[0] = x * k; o[1] = y * k; o[2] = z * k; return l
+        }
         private fun dist(a: FloatArray, i: Int, b: FloatArray, j: Int) = sqrt(sq(a[i] - b[j]) + sq(a[i + 1] - b[j + 1]) + sq(a[i + 2] - b[j + 2]))
         private fun colLen(m: FloatArray, c: Int) = sqrt(m[c * 4] * m[c * 4] + m[c * 4 + 1] * m[c * 4 + 1] + m[c * 4 + 2] * m[c * 4 + 2]).coerceAtLeast(1e-9f)
 

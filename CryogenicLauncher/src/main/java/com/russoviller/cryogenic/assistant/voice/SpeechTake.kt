@@ -28,6 +28,8 @@ internal class SpeechTake {
     @Volatile var textAt = 0L
     /** a voz da nuvem falhou nesta fala: o resto sai com a do aparelho */
     @Volatile var cloudDown = false
+    /** ela não abre a boca antes deste horário, em ms (a voz entra 1 s depois do texto, ver [ReplyPace]) */
+    @Volatile var notBefore = 0L
 
     fun add(text: String): Piece = Piece(text).also { list += it }
     val complete: Boolean get() = closed && list.all { it.audio != null }
@@ -60,38 +62,45 @@ internal class SynthSpeed(private val start: Float, private val perSec: Float) {
 /**
  * Decide quando ela pode começar a falar. O áudio chega aos pedaços, e começar no primeiro deixava ela muda no meio da resposta
  * quando o próximo demorava (celular ocupado com uma live, internet cheia). Aqui ela só abre a boca se, pelo ritmo medido, cada
- * pedaço que falta fica pronto antes de a fala chegar nele.
+ * pedaço que falta fica pronto antes de a fala chegar nele, ou no máximo com a pausa de quem respira entre duas frases.
  */
 internal object SpeechPacer {
-    /** tamanho comum da próxima frase, quando a IA ainda está escrevendo */
+    /** tamanho comum da próxima frase quando a IA ainda está escrevendo: a segunda da resposta é curta, as outras nem tanto */
+    private const val SECOND_CHARS = 50
     private const val NEXT_CHARS = 80
-    private const val MARGIN = 0.25f
+    /** silêncio que passa por respiração: no fim de uma frase e numa vírgula */
+    private const val BREATH = 0.40f
+    private const val COMMA = 0.18f
+
+    private fun breath(p: SpeechTake.Piece) = if (p.text.trimEnd().lastOrNull() in SENTENCE) BREATH else COMMA
+    private val SENTENCE = setOf('.', '!', '?', '…', '。', '！', '？')
 
     /**
-     * Dá para tocar a partir do pedaço [from] sem parar no meio? [slots] = quantos pedaços são gerados ao mesmo tempo,
-     * [perChar] = segundos de fala por letra.
+     * Segundos até dar para tocar a partir do pedaço [from] sem parar no meio (0 = já; null = o texto dele nem chegou). [slots] =
+     * quantos pedaços são gerados ao mesmo tempo, [perChar] = segundos de fala por letra.
      */
-    fun safe(take: SpeechTake, from: Int, now: Long, speed: SynthSpeed, slots: Int, perChar: Float): Boolean {
+    fun wait(take: SpeechTake, from: Int, now: Long, speed: SynthSpeed, slots: Int, perChar: Float): Float? {
         val all = take.pieces
-        if (from >= all.size || all[from].audio == null) return false
+        if (from >= all.size) return null
         fun spent(p: SpeechTake.Piece) = (now - p.since).coerceAtLeast(0L) / 1000f
         fun left(p: SpeechTake.Piece): Float { val e = spent(p); return max(speed.guess(SpeechText.weight(p.text) * perChar) - e, e * 0.35f) }
         //as vagas de geração: quanto falta para cada uma ficar livre
         val free = FloatArray(slots.coerceAtLeast(1))
         for (j in from until all.size) { val p = all[j]; if (p.audio == null && p.since > 0L) { val i = free.indices.minBy { free[it] }; free[i] = max(free[i], left(p)) } }
-        //até quando a fala vai com o que já existe antes de cada pedaço
-        var until = 0f
+        //[until]: até quando a fala vai com o que existe antes de cada pedaço, contado do instante em que ela começar
+        var until = 0f; var need = 0f
         for (j in from until all.size) {
             val p = all[j]; val a = p.audio
             if (a != null) { until += a.seconds; continue }
             val eta = if (p.since > 0L) left(p) else { val i = free.indices.minBy { free[it] }; free[i] += speed.guess(SpeechText.weight(p.text) * perChar); free[i] }
-            if (eta + MARGIN > until) return false
+            need = max(need, eta - until - if (j == from) 0f else breath(all[j - 1]))
             until += SpeechText.weight(p.text) * perChar
         }
-        if (take.closed) return true
+        if (take.closed) return need
         //a IA ainda está escrevendo: conta também a próxima frase, que nem existe
+        val next = if (all.size < 2) SECOND_CHARS else NEXT_CHARS
         val rate = take.textRate
-        val writing = if (rate <= 0f) 1.2f else max(0f, (NEXT_CHARS - take.textLeft).coerceAtLeast(8) / rate - (now - take.textAt) / 1000f)
-        return writing + free.min() + speed.guess(NEXT_CHARS * perChar) + MARGIN <= until
+        val writing = if (rate <= 0f) 0.8f else max(0f, (next - take.textLeft).coerceAtLeast(8) / rate - (now - take.textAt) / 1000f)
+        return max(need, writing + free.min() + speed.guess(next * perChar) - until - breath(all.last()))
     }
 }

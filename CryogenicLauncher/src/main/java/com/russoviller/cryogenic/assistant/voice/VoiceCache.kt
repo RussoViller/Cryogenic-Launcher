@@ -10,9 +10,6 @@ import java.security.MessageDigest
  * novo no aparelho nem gastar créditos da nuvem. As respostas do chat nunca entram aqui.
  */
 internal class VoiceCache(private val dir: File, private val maxBytes: Long = 24L * 1024 * 1024) {
-    fun key(vararg parts: String): String =
-        MessageDigest.getInstance("SHA-1").digest(parts.joinToString("\u0000").toByteArray()).joinToString("") { "%02x".format(it) }
-
     /** O áudio guardado (null = não tem). [decode] abre o arquivo que veio da nuvem. */
     @Synchronized fun read(key: String, decode: (ByteArray) -> Clip): Clip? {
         val f = File(dir, key)
@@ -56,7 +53,14 @@ internal class VoiceCache(private val dir: File, private val maxBytes: Long = 24
         }
     }
 
+    fun has(key: String): Boolean = File(dir, key).let { it.isFile && it.length() >= 16 }
+
     @Synchronized fun clear() { dir.deleteRecursively() }
 
-    private companion object { const val SOUND: Byte = 1; const val FILE: Byte = 2 }
+    companion object {
+        private const val SOUND: Byte = 1
+        private const val FILE: Byte = 2
+        fun key(vararg parts: String): String =
+            MessageDigest.getInstance("SHA-1").digest(parts.joinToString("\u0000").toByteArray()).joinToString("") { "%02x".format(it) }
+    }
 }

@@ -186,8 +186,6 @@ internal object ZhIntent {
     /** "安装好就直接打开": o pedido de instalar também quer que o jogo abra depois. */
     fun wantsOpenAfter(text: String): Boolean = plain(text).let { q -> q.has(install) && !q.has(no) && q.has(Regex("(然后|再|并|之后|以后|完|好|就|顺便)[^，。]{0,6}(打开|启动|开|进|玩|点开始)")) }
 
-    fun looksLikeOrder(text: String): Boolean = plain(text).let { q -> !q.has(question) && (q.has(open) || q.has(press) || q.has(install)) }
-
     fun aboutVersions(text: String): Boolean = plain(text).has(Regex("版本|整合包|模组包|打开|启动|开始|玩|进入"))
 
     private val promise = Regex("(我|这就|马上|现在|正在|立刻)[^，。！？!?]{0,8}(打开|启动|开启|点开始|按下|进入)|(打开|启动)(中|了|啦)|准备好了吗")

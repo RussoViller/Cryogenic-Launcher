@@ -190,6 +190,7 @@ internal class ZalithErrand(
         withTimeoutOrNull(1_300) { search.join() }
         if (search.isCompleted) refusal(request, search.await().exceptionOrNull())?.let { icon.cancel(); say(it); return }
         val leave = pick(lang.of(leavePt, leaveEn, leaveZh)); val back = pick(lang.of(backPt, backEn, backZh))
+        val happy = pick(lang.of(donePt, doneEn, doneZh)); done = happy
         prepare(leave); prepare(back)
         stage?.onCue = { cue(it).complete(Unit) }
         val acting = stage != null
@@ -233,6 +234,8 @@ internal class ZalithErrand(
                 stage.confirm(); await("confirm", 5_000)
                 last.await(); await("rest", 4_000)
             } else { say(show); say(go) }
+            //a comemoração do fim já fica com a voz pronta: o pulinho e a fala saem juntos
+            prepare(happy)
             install(InstallOrder(pack.version, pack.label, icon.await()))
         } catch (t: Throwable) {
             stage?.finish()
@@ -255,9 +258,12 @@ internal class ZalithErrand(
         return kotlin.Result.failure(last ?: IllegalStateException())
     }
 
+    /** a comemoração sorteada no começo da cena */
+    @Volatile private var done: String? = null
+
     /** O que ela fala quando a instalação acaba. */
     fun ending(result: Result): String = when (result) {
-        Result.DONE -> pick(lang.of(donePt, doneEn, doneZh))
+        Result.DONE -> done ?: pick(lang.of(donePt, doneEn, doneZh))
         Result.FAILED -> pick(lang.of(failPt, failEn, failZh))
         Result.CANCELLED -> pick(lang.of(cancelPt, cancelEn, cancelZh))
     }
@@ -323,8 +329,11 @@ internal class ZalithErrand(
         return lang.of("Com $what não tem na ${pack.game}, então vou pegar a que tem. ", "There's none with $what for ${pack.game}, so I'll take what there is. ", "${pack.game} 没有带$what 的版本，那我就拿现有的啦。")
     }
 
-    private companion object {
+    companion object {
         private val used = ArrayDeque<String>()
+        /** Todas as falas desta cena (ver [HyokaLines.fixed]). */
+        fun lines(lang: Lang): List<String> = lang.of(leavePt + backPt + slowPt + goPt + donePt + failPt + cancelPt, leaveEn + backEn + slowEn + goEn + doneEn + failEn + cancelEn,
+            leaveZh + backZh + slowZh + goZh + doneZh + failZh + cancelZh)
         val leavePt = listOf(
             "Hum, você é um preguiçoso mesmo, hein! Calma aí que eu já volto!",
             "Aff, que preguiça é essa, hein? Espera aí que eu vou lá buscar!",

@@ -2486,7 +2486,11 @@
     <string name="cryo_mg_exception_follow">Следует основному порядку:</string>
     <string name="cryo_mg_cache_custom">Своё значение</string>
     <string name="cryo_phone_media_title">Музыка телефона для модов</string>
-    <string name="cryo_phone_media_summary">Моды вроде Show the Lyrics видят песню, играющую в Spotify. Нажмите, чтобы открыть Spotify, и включите \"Device Broadcast Status\" в его настройках</string>
+    <string name="cryo_phone_media_summary_on">Моды вроде Show the Lyrics видят трек из Spotify, YouTube и других приложений. Нажмите, чтобы управлять доступом</string>
+    <string name="cryo_phone_media_summary_off">Нажмите и разрешите доступ к уведомлениям, чтобы моды вроде Show the Lyrics видели трек из Spotify, YouTube и других приложений</string>
+    <string name="cryo_phone_media_on">Разрешено</string>
+    <string name="cryo_phone_media_off">Не разрешено</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics не видит музыку телефона: разрешите доступ к уведомлениям в Настройки → Игра</string>
     <string name="cryo_ui2_skiphold_title">Без удержания</string>
     <string name="cryo_ui2_skiphold_summary">Включает Жидкое стекло одним нажатием на кнопку в верхней панели.</string>
     <string name="cryo_nav_more">Ещё</string>

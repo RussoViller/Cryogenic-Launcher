@@ -79,11 +79,18 @@ class OllamaProvider(
         return models.firstOrNull { it == suggested() } ?: installedModels().minByOrNull { it.second }?.first
     }
 
+    /** quando ele não respondeu pela última vez, e em qual endereço */
+    private var missedAt = 0L
+    private var missedBase = ""
+
     override suspend fun state(): ProviderState {
+        val gone = ProviderState.Unavailable(Lang.say("Ollama não encontrado em", "Ollama not found at", "找不到 Ollama：") + " ${base()}")
+        //PC desligado na rede: perguntar de novo a cada mensagem atrasava todas as respostas
+        if (missedBase == base() && System.currentTimeMillis() - missedAt < 30_000L) return gone
         val running = withContext(Dispatchers.IO) {
             runCatching { open("${base()}/api/version", "GET", 1200, 2000).let { c -> try { c.responseCode == 200 } finally { c.disconnect() } } }.getOrDefault(false)
         }
-        if (!running) return ProviderState.Unavailable(Lang.say("Ollama não encontrado em", "Ollama not found at", "找不到 Ollama：") + " ${base()}")
+        if (!running) { missedAt = System.currentTimeMillis(); missedBase = base(); return gone }
         val m = pick() ?: return ProviderState.NeedsModel(suggested(), 0)
         return ProviderState.Ready(m)
     }
@@ -146,7 +153,8 @@ class OllamaProvider(
 class CloudProvider(
     private val baseUrl: () -> String,
     private val apiKey: () -> String,
-    private val model: () -> String
+    private val model: () -> String,
+    private val prefs: android.content.SharedPreferences? = null
 ) : AiProvider {
     override val id = "cloud"
     override val displayName get() = Lang.say("Nuvem", "Cloud", "云端")
@@ -159,32 +167,71 @@ class CloudProvider(
         else -> ProviderState.Ready(model())
     }
 
-    override suspend fun reply(history: List<AiMessage>, onPartial: (String) -> Unit): String = withContext(Dispatchers.IO) {
-        try {
-            request(history, onPartial, simple = false)
-        } catch (e: RetrySimple) {
-            //modelos de raciocínio (GPT-5, etc.) recusam temperature/max_tokens: tenta de novo sem eles
-            request(history, onPartial, simple = true)
+    private fun base() = baseUrl().trim().trimEnd('/')
+    @Volatile private var usedAt = 0L
+
+    /** Deixa a conexão segura aberta antes da pergunta (não manda a chave nem texto nenhum). */
+    suspend fun warm() = withContext(Dispatchers.IO) {
+        if (!base().startsWith("https://") || System.currentTimeMillis() - usedAt < 45_000L) return@withContext
+        usedAt = System.currentTimeMillis()
+        runCatching {
+            val c = open(base() + "/", "HEAD", 8_000, 8_000)
+            c.responseCode
+            runCatching { (c.errorStream ?: c.inputStream)?.use { it.readBytes() } }
         }
+        Unit
     }
 
-    private class RetrySimple : Exception()
+    /**
+     * O que este serviço aceita no pedido. [effort] = quanto os modelos de raciocínio pensam antes de escrever (numa conversa, o
+     * mínimo: é essa parte que demora); [plain] = sem temperature nem limite de tamanho, que alguns recusam.
+     */
+    private data class Style(val effort: String?, val plain: Boolean) {
+        /** o próximo jeito a tentar depois de um "não aceito isto" ([err]); null = o problema é outro */
+        fun after(err: String): Style? = when {
+            effort != null && "reasoning" in err -> copy(effort = if (effort == "none") "low" else null)
+            !plain && (err.contains("temperature") || err.contains("max_tokens") || err.contains("max_completion_tokens")) -> copy(plain = true)
+            effort != null -> copy(effort = null)
+            else -> null
+        }
+    }
+    private class Refused(val next: Style) : Exception()
 
-    private suspend fun request(history: List<AiMessage>, onPartial: (String) -> Unit, simple: Boolean): String {
-        val url = baseUrl().trim().trimEnd('/') + "/chat/completions"
+    /** o jeito que deu certo fica guardado: antes, cada mensagem para um modelo de raciocínio começava com um pedido recusado */
+    private fun styleKey() = "cloud_style_" + (base() + "|" + model().trim()).hashCode()
+    private fun style(): Style = prefs?.getString(styleKey(), null)?.split('/')?.takeIf { it.size == 2 }?.let { Style(it[0].ifEmpty { null }, it[1] == "1") }
+        ?: Style(if (THINKS.containsMatchIn(model().lowercase())) "none" else null, false)
+
+    override suspend fun reply(history: List<AiMessage>, onPartial: (String) -> Unit): String = withContext(Dispatchers.IO) {
+        val first = style(); var style = first
+        while (true) {
+            try {
+                val answer = request(history, onPartial, style)
+                if (style != first) prefs?.edit()?.putString(styleKey(), "${style.effort.orEmpty()}/${if (style.plain) 1 else 0}")?.apply()
+                return@withContext answer
+            } catch (e: Refused) { style = e.next }
+        }
+        @Suppress("UNREACHABLE_CODE") ""
+    }
+
+    private suspend fun request(history: List<AiMessage>, onPartial: (String) -> Unit, style: Style): String {
+        val url = base() + "/chat/completions"
         if (!url.startsWith("https://")) throw AssistantException(Lang.say("Use um endereço https:// para a IA na nuvem.", "Use an https:// address for the cloud AI.", "云端 AI 请使用 https:// 开头的地址。"))
         val c = open(url, "POST", 15_000, 120_000, mapOf("Authorization" to "Bearer ${apiKey().trim()}", "Accept" to "text/event-stream"))
         active = c
+        var clean = false
         try {
             c.doOutput = true
             val body = JSONObject().put("model", model().trim()).put("stream", true).put("messages", messagesJson(history))
-            if (!simple) body.put("max_tokens", 700).put("temperature", 0.75)
+            //pensando, o limite conta também o pensamento
+            if (!style.plain) body.put("max_tokens", if (style.effort != null) 1_500 else 700).put("temperature", 0.75)
+            style.effort?.let { body.put("reasoning_effort", it) }
             c.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = c.responseCode
             if (code !in 200..299) {
-                val err = runCatching { c.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull().orEmpty()
+                val err = runCatching { c.errorStream?.bufferedReader()?.use { it.readText() } }.also { clean = it.isSuccess }.getOrNull().orEmpty()
                 val msg = runCatching { JSONObject(err).optJSONObject("error")?.optString("message") }.getOrNull()
-                if (!simple && code == 400 && (err.contains("temperature") || err.contains("max_tokens") || err.contains("max_completion_tokens"))) throw RetrySimple()
+                if (code == 400 || code == 422) style.after(err)?.let { throw Refused(it) }
                 throw AssistantException(when (code) {
                     401, 403 -> Lang.say("Chave da IA na nuvem recusada.", "Cloud AI key refused.", "云端 AI 的密钥被拒绝。")
                     402 -> Lang.say("Os créditos da IA na nuvem acabaram.", "The cloud AI credits ran out.", "云端 AI 的额度用完了。")
@@ -207,11 +254,22 @@ class CloudProvider(
                     if (!delta.isNullOrEmpty() && delta != "null") { sb.append(delta); onPartial(sb.toString()) }
                 }
             }
+            clean = true
+            usedAt = System.currentTimeMillis()
             return sb.toString().replace(Regex("(?s)<think>.*?(</think>|$)"), "").trim()
-        } catch (e: AssistantException) { throw e } catch (e: RetrySimple) { throw e } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+        } catch (e: AssistantException) { throw e } catch (e: Refused) { throw e } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             throw AssistantException(Lang.say("Sem conexão com a IA na nuvem", "No connection to the cloud AI", "无法连接云端 AI") + " (${e.message ?: e.javaClass.simpleName}).", e)
-        } finally { active = null; c.disconnect() }
+        } finally {
+            active = null
+            //lida até o fim, a conexão fica aberta e a próxima mensagem não refaz o aperto de mão
+            if (!clean) c.disconnect()
+        }
     }
 
     override fun cancel() { runCatching { active?.disconnect() } }
+
+    private companion object {
+        /** modelos que pensam antes de responder */
+        val THINKS = Regex("gpt-5|gpt-oss|(^|/)o[1345](-|$)|qwen-?3|deepseek-(r|v[4-9]|v3\\.[1-9]|reasoner)|gemini-(2\\.5|[3-9])|gemma-?4|magistral|grok-(3-mini|[4-9])|glm-?(4\\.[5-9]|[5-9])|kimi|minimax|thinking|reason")
+    }
 }

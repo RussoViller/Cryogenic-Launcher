@@ -2487,7 +2487,11 @@
     <string name="cryo_mg_exception_follow">मुख्य क्रम अपनाता है:</string>
     <string name="cryo_mg_cache_custom">कस्टम</string>
     <string name="cryo_phone_media_title">मॉड के लिए फ़ोन का संगीत</string>
-    <string name="cryo_phone_media_summary">Show the Lyrics जैसे मॉड Spotify पर चल रहा गाना देख सकते हैं। Spotify खोलने के लिए टैप करें और उसकी सेटिंग्स में \"Device Broadcast Status\" चालू करें</string>
+    <string name="cryo_phone_media_summary_on">Show the Lyrics जैसे मॉड Spotify, YouTube और दूसरे ऐप में चल रहा गाना देख सकते हैं। ऐक्सेस मैनेज करने के लिए टैप करें</string>
+    <string name="cryo_phone_media_summary_off">टैप करें और नोटिफ़िकेशन ऐक्सेस दें ताकि Show the Lyrics जैसे मॉड Spotify, YouTube और दूसरे ऐप में चल रहा गाना देख सकें</string>
+    <string name="cryo_phone_media_on">अनुमति है</string>
+    <string name="cryo_phone_media_off">अनुमति नहीं</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics आपके फ़ोन का संगीत नहीं देख सकता: सेटिंग्स → गेम में नोटिफ़िकेशन ऐक्सेस दें</string>
     <string name="cryo_ui2_skiphold_title">दबाए रखने का समय छोड़ें</string>
     <string name="cryo_ui2_skiphold_summary">ऊपर की बार के बटन पर एक टैप से लिक्विड ग्लास चालू करता है।</string>
     <string name="cryo_nav_more">और</string>

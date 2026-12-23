@@ -2487,7 +2487,11 @@
     <string name="cryo_mg_exception_follow">Volgt de hoofdvolgorde:</string>
     <string name="cryo_mg_cache_custom">Aangepast</string>
     <string name="cryo_phone_media_title">Telefoonmuziek voor mods</string>
-    <string name="cryo_phone_media_summary">Mods zoals Show the Lyrics zien het nummer dat op Spotify speelt. Tik om Spotify te openen en zet \"Device Broadcast Status\" aan in de instellingen</string>
+    <string name="cryo_phone_media_summary_on">Mods zoals Show the Lyrics kunnen het nummer zien dat op Spotify, YouTube en andere apps speelt. Tik om de toegang te beheren</string>
+    <string name="cryo_phone_media_summary_off">Tik en geef toegang tot meldingen zodat mods zoals Show the Lyrics het nummer kunnen zien dat op Spotify, YouTube en andere apps speelt</string>
+    <string name="cryo_phone_media_on">Toegestaan</string>
+    <string name="cryo_phone_media_off">Niet toegestaan</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics kan de muziek van je telefoon niet zien: geef toegang tot meldingen in Instellingen → Spel</string>
     <string name="cryo_ui2_skiphold_title">Vasthouden overslaan</string>
     <string name="cryo_ui2_skiphold_summary">Zet Liquid Glass aan met één tik op de knop in de bovenste balk.</string>
     <string name="cryo_nav_more">Meer</string>

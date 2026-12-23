@@ -236,6 +236,9 @@ fun MainScreen(
             }
         }
     }
+    //Hyoka com a voz da nuvem: as falas da próxima entrada na sala ficam baixadas antes (só as que ainda não estão guardadas)
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(4_000); com.russoviller.cryogenic.assistant.AssistantBrain.lookAhead(appContext) }
     //fade preto da sala: anima aqui (a tela da sala some no meio da saída)
     val roomFade = remember { androidx.compose.animation.core.Animatable(0f) }
     val roomScope = rememberCoroutineScope()

@@ -42,7 +42,7 @@ internal class ChatLedger {
             sb.append('\n')
         }
         if (news.isNotEmpty()) {
-            sb.append(lang.of("INFORMAÇÃO DO SISTEMA (confiável, use para responder; a pessoa não vê isto):\n", "SYSTEM INFORMATION (reliable, use it to answer; the person does not see this):\n", "系统信息（可靠，回答时使用；对方看不到）：\n"))
+            sb.append(lang.of("INFORMAÇÃO DO SISTEMA (a pessoa não vê):\n", "SYSTEM INFORMATION (the person can't see it):\n", "系统信息（对方看不到）：\n"))
             news.forEach { sb.append(it).append('\n') }
             sb.append('\n')
         }

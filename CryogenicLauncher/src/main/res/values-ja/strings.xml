@@ -2486,7 +2486,11 @@
     <string name="cryo_mg_exception_follow">メインの順番に従う：</string>
     <string name="cryo_mg_cache_custom">カスタム</string>
     <string name="cryo_phone_media_title">Mod 用のスマホの音楽</string>
-    <string name="cryo_phone_media_summary">Show the LyricsなどのModがSpotifyで再生中の曲を取得できます。タップしてSpotifyを開き、設定で「Device Broadcast Status」をオンにしてください</string>
+    <string name="cryo_phone_media_summary_on">Show the Lyrics などの Mod が Spotify、YouTube などで再生中の曲を取得できます。タップしてアクセスを管理</string>
+    <string name="cryo_phone_media_summary_off">タップして通知へのアクセスを許可すると、Show the Lyrics などの Mod が Spotify、YouTube などで再生中の曲を取得できます</string>
+    <string name="cryo_phone_media_on">許可済み</string>
+    <string name="cryo_phone_media_off">未許可</string>
+    <string name="cryo_phone_media_toast">Show the Lyrics がスマホの音楽を取得できません：設定 → ゲーム で通知へのアクセスを許可してください</string>
     <string name="cryo_ui2_skiphold_title">長押し時間をスキップ</string>
     <string name="cryo_ui2_skiphold_summary">上部バーのボタンを 1 回タップするだけでリキッドグラスをオンにします。</string>
     <string name="cryo_nav_more">その他</string>
