@@ -2203,6 +2203,7 @@
     <string name="cryo_cutscene_device">Gerät</string>
     <string name="cryo_cutscene_mods">Mods</string>
     <string name="cryo_cutscene_free_ram">Freier RAM</string>
+    <string name="cryo_cutscene_temperature">Temperatur</string>
     <string name="cryo_cutscene_resolution">Auflösung</string>
     <string name="cryo_cutscene_tip_label">TIPP</string>
     <string name="cryo_cutscene_tip1">Wenn das Spiel beim Start abstürzt, probiere einen anderen Renderer in den Versionseinstellungen.</string>

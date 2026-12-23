@@ -2204,6 +2204,7 @@
     <string name="cryo_cutscene_device">Appareil</string>
     <string name="cryo_cutscene_mods">Mods</string>
     <string name="cryo_cutscene_free_ram">RAM libre</string>
+    <string name="cryo_cutscene_temperature">Température</string>
     <string name="cryo_cutscene_resolution">Résolution</string>
     <string name="cryo_cutscene_tip_label">ASTUCE</string>
     <string name="cryo_cutscene_tip1">Si le jeu plante au démarrage, essayez un autre moteur de rendu dans les paramètres de la version.</string>

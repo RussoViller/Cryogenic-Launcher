@@ -2203,6 +2203,7 @@
     <string name="cryo_cutscene_device">อุปกรณ์</string>
     <string name="cryo_cutscene_mods">ม็อด</string>
     <string name="cryo_cutscene_free_ram">RAM ว่าง</string>
+    <string name="cryo_cutscene_temperature">อุณหภูมิ</string>
     <string name="cryo_cutscene_resolution">ความละเอียด</string>
     <string name="cryo_cutscene_tip_label">เคล็ดลับ</string>
     <string name="cryo_cutscene_tip1">ถ้าเกมปิดตัวตอนเปิด ลองเปลี่ยนตัวเรนเดอร์ในการตั้งค่าเวอร์ชัน</string>

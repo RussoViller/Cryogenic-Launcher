@@ -2204,6 +2204,7 @@
     <string name="cryo_cutscene_device">Tæki</string>
     <string name="cryo_cutscene_mods">Mods</string>
     <string name="cryo_cutscene_free_ram">Laust vinnsluminni</string>
+    <string name="cryo_cutscene_temperature">Hitastig</string>
     <string name="cryo_cutscene_resolution">Upplausn</string>
     <string name="cryo_cutscene_tip_label">ÁBENDING</string>
     <string name="cryo_cutscene_tip1">Ef leikurinn hrynur við ræsingu skaltu prófa annan teiknara í stillingum útgáfunnar.</string>

@@ -2204,6 +2204,7 @@
     <string name="cryo_cutscene_device">Urządzenie</string>
     <string name="cryo_cutscene_mods">Mody</string>
     <string name="cryo_cutscene_free_ram">Wolna RAM</string>
+    <string name="cryo_cutscene_temperature">Temperatura</string>
     <string name="cryo_cutscene_resolution">Rozdzielczość</string>
     <string name="cryo_cutscene_tip_label">WSKAZÓWKA</string>
     <string name="cryo_cutscene_tip1">Jeśli gra się wysypuje przy starcie, spróbuj innego renderera w ustawieniach wersji.</string>

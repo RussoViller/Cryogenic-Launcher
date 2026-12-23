@@ -2204,6 +2204,7 @@
     <string name="cryo_cutscene_device">기기</string>
     <string name="cryo_cutscene_mods">모드</string>
     <string name="cryo_cutscene_free_ram">여유 RAM</string>
+    <string name="cryo_cutscene_temperature">온도</string>
     <string name="cryo_cutscene_resolution">해상도</string>
     <string name="cryo_cutscene_tip_label">팁</string>
     <string name="cryo_cutscene_tip1">게임이 시작 중 튕기면 버전 설정에서 다른 렌더러를 시도해 보세요.</string>

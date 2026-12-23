@@ -2204,6 +2204,7 @@
     <string name="cryo_cutscene_device">الجهاز</string>
     <string name="cryo_cutscene_mods">المودات</string>
     <string name="cryo_cutscene_free_ram">الذاكرة المتاحة</string>
+    <string name="cryo_cutscene_temperature">الحرارة</string>
     <string name="cryo_cutscene_resolution">الدقة</string>
     <string name="cryo_cutscene_tip_label">نصيحة</string>
     <string name="cryo_cutscene_tip1">إذا تعطلت اللعبة عند البدء، فجرّب مُصيِّرًا آخر في إعدادات الإصدار.</string>

@@ -2204,6 +2204,7 @@
     <string name="cryo_cutscene_device">डिवाइस</string>
     <string name="cryo_cutscene_mods">मॉड</string>
     <string name="cryo_cutscene_free_ram">खाली RAM</string>
+    <string name="cryo_cutscene_temperature">तापमान</string>
     <string name="cryo_cutscene_resolution">रेज़ोल्यूशन</string>
     <string name="cryo_cutscene_tip_label">टिप</string>
     <string name="cryo_cutscene_tip1">अगर गेम शुरू होते ही क्रैश हो, तो वर्ज़न सेटिंग्स में दूसरा रेंडरर आज़माएँ।</string>

@@ -2203,6 +2203,7 @@
     <string name="cryo_cutscene_device">Cihaz</string>
     <string name="cryo_cutscene_mods">Modlar</string>
     <string name="cryo_cutscene_free_ram">Boş RAM</string>
+    <string name="cryo_cutscene_temperature">Sıcaklık</string>
     <string name="cryo_cutscene_resolution">Çözünürlük</string>
     <string name="cryo_cutscene_tip_label">İPUCU</string>
     <string name="cryo_cutscene_tip1">Oyun açılırken kapanıyorsa sürüm ayarlarından başka bir işleyici dene.</string>

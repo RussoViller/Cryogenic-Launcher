@@ -2203,6 +2203,7 @@
     <string name="cryo_cutscene_device">Устройство</string>
     <string name="cryo_cutscene_mods">Моды</string>
     <string name="cryo_cutscene_free_ram">Свободная RAM</string>
+    <string name="cryo_cutscene_temperature">Температура</string>
     <string name="cryo_cutscene_resolution">Разрешение</string>
     <string name="cryo_cutscene_tip_label">СОВЕТ</string>
     <string name="cryo_cutscene_tip1">Если игра вылетает при запуске, попробуйте другой рендерер в настройках версии.</string>

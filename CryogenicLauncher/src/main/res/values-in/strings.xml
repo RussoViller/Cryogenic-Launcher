@@ -2203,6 +2203,7 @@
     <string name="cryo_cutscene_device">Perangkat</string>
     <string name="cryo_cutscene_mods">Mod</string>
     <string name="cryo_cutscene_free_ram">RAM kosong</string>
+    <string name="cryo_cutscene_temperature">Suhu</string>
     <string name="cryo_cutscene_resolution">Resolusi</string>
     <string name="cryo_cutscene_tip_label">TIPS</string>
     <string name="cryo_cutscene_tip1">Jika game tertutup saat dibuka, coba renderer lain di pengaturan versi.</string>

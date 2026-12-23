@@ -2203,6 +2203,7 @@
     <string name="cryo_cutscene_device">设备</string>
     <string name="cryo_cutscene_mods">模组</string>
     <string name="cryo_cutscene_free_ram">可用内存</string>
+    <string name="cryo_cutscene_temperature">温度</string>
     <string name="cryo_cutscene_resolution">分辨率</string>
     <string name="cryo_cutscene_tip_label">提示</string>
     <string name="cryo_cutscene_tip1">如果游戏一打开就闪退，请在版本设置里换一个渲染器试试。</string>

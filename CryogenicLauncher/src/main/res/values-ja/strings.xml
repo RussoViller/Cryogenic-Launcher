@@ -2203,6 +2203,7 @@
     <string name="cryo_cutscene_device">デバイス</string>
     <string name="cryo_cutscene_mods">Mod</string>
     <string name="cryo_cutscene_free_ram">空き RAM</string>
+    <string name="cryo_cutscene_temperature">温度</string>
     <string name="cryo_cutscene_resolution">解像度</string>
     <string name="cryo_cutscene_tip_label">ヒント</string>
     <string name="cryo_cutscene_tip1">起動時にゲームが落ちる場合は、バージョン設定で別のレンダラーを試してください。</string>

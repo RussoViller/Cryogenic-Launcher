@@ -2204,6 +2204,7 @@
     <string name="cryo_cutscene_device">Apparaat</string>
     <string name="cryo_cutscene_mods">Mods</string>
     <string name="cryo_cutscene_free_ram">Vrij RAM</string>
+    <string name="cryo_cutscene_temperature">Temperatuur</string>
     <string name="cryo_cutscene_resolution">Resolutie</string>
     <string name="cryo_cutscene_tip_label">TIP</string>
     <string name="cryo_cutscene_tip1">Crasht het spel bij het starten, probeer dan een andere renderer in de versie-instellingen.</string>

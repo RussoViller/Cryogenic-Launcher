@@ -2204,6 +2204,7 @@
     <string name="cryo_cutscene_device">Enhet</string>
     <string name="cryo_cutscene_mods">Moddar</string>
     <string name="cryo_cutscene_free_ram">Ledigt RAM</string>
+    <string name="cryo_cutscene_temperature">Temperatur</string>
     <string name="cryo_cutscene_resolution">Upplösning</string>
     <string name="cryo_cutscene_tip_label">TIPS</string>
     <string name="cryo_cutscene_tip1">Om spelet kraschar vid start, testa en annan renderare i versionsinställningarna.</string>

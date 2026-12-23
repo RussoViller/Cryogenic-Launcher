@@ -2203,6 +2203,7 @@
     <string name="cryo_cutscene_device">Dispositivo</string>
     <string name="cryo_cutscene_mods">Mods</string>
     <string name="cryo_cutscene_free_ram">RAM libre</string>
+    <string name="cryo_cutscene_temperature">Temperatura</string>
     <string name="cryo_cutscene_resolution">Resolución</string>
     <string name="cryo_cutscene_tip_label">CONSEJO</string>
     <string name="cryo_cutscene_tip1">Si el juego se cierra al abrir, prueba otro renderizador en los ajustes de la versión.</string>

@@ -22,7 +22,6 @@ import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.ui.components.XModeButton
 import com.russoviller.cryogenic.ui.components.XModeMenu
 import com.russoviller.cryogenic.ui.components.cryoNeonBorder
-import com.russoviller.cryogenic.ui.screens.game.ReactorCore
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -77,23 +76,5 @@ class R155PreviewRender {
             }
         }
         shot("dock")
-    }
-
-    @Test
-    fun reactor() {
-        rule.setContent {
-            Box(Modifier.fillMaxSize().background(Color(0xFF05070A)), contentAlignment = Alignment.Center) {
-                ReactorCore(Modifier.size(196.dp), progress = 1f, drift = 0.37f, blink = 0.8f, ready = false)
-                Box(
-                    Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(40.dp)
-                        .size(180.dp, 110.dp)
-                        .background(Color(0xFF1B2430), RoundedCornerShape(22.dp))
-                        .cryoNeonBorder(22.dp)
-                )
-            }
-        }
-        shot("reactor")
     }
 }

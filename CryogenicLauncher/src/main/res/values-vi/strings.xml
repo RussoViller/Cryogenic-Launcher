@@ -2203,6 +2203,7 @@
     <string name="cryo_cutscene_device">Thiết bị</string>
     <string name="cryo_cutscene_mods">Mod</string>
     <string name="cryo_cutscene_free_ram">RAM trống</string>
+    <string name="cryo_cutscene_temperature">Nhiệt độ</string>
     <string name="cryo_cutscene_resolution">Độ phân giải</string>
     <string name="cryo_cutscene_tip_label">MẸO</string>
     <string name="cryo_cutscene_tip1">Nếu game thoát khi mở, hãy thử trình kết xuất khác trong cài đặt phiên bản.</string>
