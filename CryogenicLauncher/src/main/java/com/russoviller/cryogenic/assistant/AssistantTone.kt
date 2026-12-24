@@ -64,23 +64,25 @@ internal class ToneLines(val any: List<String>, val by: Map<Tone, List<String>> 
 
     /**
      * Sorteia sem repetir as que estão em [used]. O clima do pedido manda: com muitas falas próprias ela usa só essas (e as gerais
-     * quando acabarem); com poucas, mistura. As da preguiça nunca saem para quem não falou em preguiça.
+     * quando acabarem); com poucas, mistura. As da preguiça nunca saem para quem não falou em preguiça. [ready] = a voz desta já
+     * está guardada: entre as que servem, sai uma que ela pode falar na hora.
      */
-    fun pick(tone: Tone, used: Collection<String>, random: () -> Double = Math::random): String {
+    fun pick(tone: Tone, used: Collection<String>, random: () -> Double = Math::random, ready: (String) -> Boolean = { true }): String {
         val own = by[tone].orEmpty()
-        if (tone == Tone.LAZY && own.isNotEmpty()) return draw(own, used, random)
-        val fresh = own.filter { it !in used }
+        if (tone == Tone.LAZY && own.isNotEmpty()) return draw(own, used, random, ready)
+        val fresh = own.filter { it !in used }; val general = any.ifEmpty { own }
         val mine = fresh.isNotEmpty() && (own.size >= MANY || any.isEmpty() || random() < MIX)
-        return if (mine) draw(fresh, used, random) else draw(any.ifEmpty { own }, used, random)
+        return if (mine && (fresh.any(ready) || general.none { it !in used && ready(it) })) draw(fresh, used, random, ready) else draw(general, used, random, ready)
     }
 
     companion object {
         private const val MANY = 4
         private const val MIX = 0.6
-        fun draw(l: List<String>, used: Collection<String>, random: () -> Double = Math::random): String {
+        fun draw(l: List<String>, used: Collection<String>, random: () -> Double = Math::random, ready: (String) -> Boolean = { true }): String {
             //todas já saíram há pouco: sorteia entre as que ela falou há mais tempo
             val fresh = l.filter { it !in used }.ifEmpty { val said = used.toList(); l.sortedBy { said.lastIndexOf(it) }.take((l.size + 1) / 2) }
-            return fresh[(random() * fresh.size).toInt().coerceIn(0, fresh.size - 1)]
+            val now = fresh.filter(ready).ifEmpty { fresh }
+            return now[(random() * now.size).toInt().coerceIn(0, now.size - 1)]
         }
     }
 }

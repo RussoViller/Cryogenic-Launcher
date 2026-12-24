@@ -472,7 +472,8 @@ object AssistantBrain {
     } ?: freshInstall?.let { PlayIntent.Topic(offered = it, quiet = true) }
 
     private suspend fun installedGames(): List<Pair<InstalledGame, Version>> {
-        kotlinx.coroutines.withTimeoutOrNull(6_000) { VersionsManager.waitForRefresh() }
+        //com as versões já na lista, não deixa a pessoa esperando uma nova leitura
+        kotlinx.coroutines.withTimeoutOrNull(if (VersionsManager.versions.value.isEmpty()) 6_000L else 1_000L) { VersionsManager.waitForRefresh() }
         return withContext(Dispatchers.IO) {
             VersionsManager.versions.value.filter { it.isValid() }.map { v ->
                 val info = v.getVersionInfo(); val n = v.getVersionName()
@@ -548,7 +549,7 @@ object AssistantBrain {
                 if (name != freshInstall) freshInstall = null
                 //para a IA a cena vira só o que aconteceu: repetindo as falas daqui ela prometia abrir e não abria nada
                 var lines = 0
-                val scene = PlayErrand(lang, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else lang.of("Pronto, abri a versão $name.", "Done, I opened $name.", "好了，我打开了$name。"), started) }, { if (voiceOn) voice.prepareLine(it) }, mood, tone, { !voiceOn || !voice.hasVoice() || voice.isLineDone(it) }) {
+                val scene = PlayErrand(lang, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else lang.of("Pronto, abri a versão $name.", "Done, I opened $name.", "好了，我打开了$name。"), started) }, { if (voiceOn) voice.prepareLine(it) }, mood, tone, { !voiceOn || !voice.hasVoice() || voice.isLineDone(it) }, ::voiceStored) {
                     opening = true
                     playOrder = version
                 }
@@ -565,7 +566,7 @@ object AssistantBrain {
             try {
                 if (order.version == null && !order.latest) {
                     //não disse a versão: mostra as que existem e espera a resposta
-                    val games = kotlinx.coroutines.withTimeoutOrNull(9_000) { runCatching { ZalithFinder.games(order.loader) }.getOrNull() }.orEmpty()
+                    val games = kotlinx.coroutines.withTimeoutOrNull(4_000) { runCatching { ZalithFinder.games(order.loader) }.getOrNull() }.orEmpty()
                     setTopic(AssistantIntent.Topic(extras = order.extras, loader = order.loader, words = order.words, asked = true))
                     val list = games.take(6).joinToString(", ")
                     val kind = order.loader?.takeIf { it != AssistantIntent.FABRIC }?.let { lang.of(" (a $it)", " (the $it one)", " $it 版") }.orEmpty()
@@ -574,7 +575,7 @@ object AssistantBrain {
                         "当然可以帮你安装$kind！不过要哪个 Minecraft 版本呢？" + (if (list.isEmpty()) "" else "有 $list。") + "也可以直接说：最新的。"))
                     return@launch
                 }
-                val e = ZalithErrand(lang, tone, { actor }, { line, started -> sayLine(line, onStart = started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { setTopic(it) }).also { errand = it }
+                val e = ZalithErrand(lang, tone, { actor }, { line, started -> sayLine(line, onStart = started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { setTopic(it) }, ::voiceStored, { if (voiceOn) voice.rushLine(it) }).also { errand = it }
                 e.run(this, order)
                 //"agora instala a 26.3 também": o modpack continua em assunto depois de instalar
                 if (zalithTopic() == null) setTopic(AssistantIntent.Topic(installing = true))
@@ -595,7 +596,7 @@ object AssistantBrain {
         val voiced = voiceOn && voice.hasVoice()
         if (voiced && !voice.isLineReady(text)) {
             //a voz desta ainda está sendo feita: o texto espera um pouquinho, para os dois saírem juntos
-            voice.prepareLine(text)
+            voice.rushLine(text)
             streaming = ""
             try { kotlinx.coroutines.withTimeoutOrNull(LINE_WAIT_MS) { while (!voice.isLineDone(text)) delay(40) } } finally { streaming = null }
         }
@@ -603,14 +604,18 @@ object AssistantBrain {
         lastActivity = System.currentTimeMillis()
         if (!voiced) { onStart(); delay(700L + weight(text) * 45L); return }
         //a que já estava sendo gerada é aproveitada; ela só abre a boca quando dá para ir até o fim sem parar no meio
-        voice.speakLine(text)
+        voice.speakLine(text, LINE_LATE_MS)
         var w = 0L
-        while (!speaking && voice.active && w < 40_000L) { delay(40); w += 40 }
+        while (!speaking && voice.active && w < LINE_LATE_MS) { delay(40); w += 40 }
         onStart()
         speechOver(text, begun = true)
     }
 
     private const val LINE_WAIT_MS = 3_000L
+    /** ...e uma voz que não veio até aqui não vem mais: a cena continua sem ela */
+    private const val LINE_LATE_MS = 9_000L
+    /** a voz desta fala sai na hora (já está guardada no aparelho), ou ela está calada mesmo */
+    private fun voiceStored(text: String): Boolean = !voiceOn || !::app.isInitialized || HyokaVoice.stored(app, cloudVoiceConfig()?.takeIf { it.usable }, lang, text)
 
     /** O tamanho do texto em letras latinas: um caractere chinês é uma sílaba inteira. */
     private fun weight(text: String): Int = SpeechText.weight(text)
@@ -800,8 +805,18 @@ object AssistantBrain {
         if (!prefs.getBoolean("voice", true)) return
         val lang = lang
         val texts = listOf(next("startled_next", HyokaLines.startled(lang)), next("seen_next", HyokaLines.seen(lang)), next("greet_next", HyokaLines.greetings(name, lang)) { it.weight }.text, HyokaLines.count(lang)) + touchMemory.upcoming(lang)
-        scope.launch { HyokaVoice.fetchAhead(app, cfg, lang, texts) { busy || speaking } }
+        scope.launch { HyokaVoice.fetchAhead(app, cfg, lang, texts + withContext(Dispatchers.IO) { sceneStock(cfg, lang) }) { busy || speaking } }
     }
+
+    /**
+     * De cada momento das cenas (sair para buscar, voltar com o botão, "tá pronto?"...) ela guarda algumas falas com a voz da nuvem:
+     * quando a pessoa pede, a resposta sai falada na hora, mesmo com a internet ruim.
+     */
+    private fun sceneStock(cfg: CloudVoiceConfig, lang: Lang): List<String> = (ZalithErrand.groups(lang) + PlayErrand.groups(lang)).flatMap { g ->
+        val missing = g.filterNot { HyokaVoice.stored(app, cfg, lang, it) }
+        missing.shuffled().take((SCENE_STOCK - (g.size - missing.size)).coerceAtLeast(0))
+    }
+    private const val SCENE_STOCK = 3
 
     /** A tela liga isso ao 3D: "look_around", "look_back" ou "angry". */
     @Volatile var onReaction: ((String) -> Unit)? = null
@@ -859,14 +874,9 @@ object AssistantBrain {
         if (voice.isLineReady(countLine())) voice.speakLine(countLine()) else prepareCount()
     }
     private fun prepareCount() { val b = com.russoviller.cryogenic.ui.screens.content.companion.BeatWarp.BEATS; voice.prepareCount(countLine(), floatArrayOf(b[1] - b[0], b[2] - b[0])) }
+
     /** Quando a voz fala cada número (null = ela vai contar calada, ou a fala ainda não está pronta). */
     fun countBeats(): FloatArray? = if (!initialized || !voiceOn || talkingSoon()) null else voice.countAt(countLine())
-
-    fun headPatted() {
-        touch()
-        if (!initialized || !voiceOn || talkingSoon()) return
-        voice.speakLine(HyokaLines.pat(lang), REACTION_MS)
-    }
 
     private val touchMemory = TouchMemory()
     private var touchNow: HyokaLines.Touch? = null

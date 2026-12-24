@@ -68,6 +68,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     class Scene {
         /** velocidade do giro com o dedo (graus/s): a cabeça e o tronco ficam um pouco para trás */
         var yawVel = 0f
+        /** quanto a cintura, o pescoço e a cabeça viram a mais, em graus, para o rosto achar a pessoa */
+        var look = 0f
         /** quanto o corpo girou neste quadro (graus) e o eixo do giro */
         var yawStep = 0f
         var yawZ = 0f
@@ -249,7 +251,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         alive(sc)
         //giro com o dedo: cintura, pescoço e cabeça chegam um pouco depois do quadril
         lag += ((-sc.yawVel * 0.055f).coerceIn(-24f, 24f) - lag) * (1f - exp(-dt * 9f))
-        if (abs(lag) > 0.01f) for (k in iSpine.indices) worldYaw(iSpine[k], lag * spineShare[k] * DEG, base)
+        val turn = lag + sc.look
+        if (abs(turn) > 0.01f) for (k in iSpine.indices) worldYaw(iSpine[k], turn * spineShare[k] * DEG, base)
         spring(dt)
         forward(base)
         if (seat > 0f) { crossedLeg(); restHands(base); forward(base) }

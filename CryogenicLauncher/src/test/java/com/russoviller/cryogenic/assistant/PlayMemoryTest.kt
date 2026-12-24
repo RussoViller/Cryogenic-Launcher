@@ -2,10 +2,15 @@ package com.russoviller.cryogenic.assistant
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 /** "Instala pra mim" e depois "abre pra mim": ela tem que saber que é a que acabou de instalar, sem perguntar. */
 class PlayMemoryTest {
+    private val assets = File("src/main/assets").let { if (it.isDirectory) it else File("CryogenicLauncher/src/main/assets") }
+    @Before fun chinese() { ZhScript.source = { File(assets, "companion/zh/$it").inputStream() } }
+
     private val new = "ZALITH OPTIMIZED 26.4"
     private val games = listOf(
         InstalledGame("ZALITH OPTIMIZED 26.3", "26.3", "Fabric", 10), InstalledGame(new, "26.4", "Fabric", 900),

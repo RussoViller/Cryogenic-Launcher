@@ -29,6 +29,13 @@ class TouchMemoryTest {
         assertEquals("head_who", m.next(head, Lang.PT, 200_000L).scene)
     }
 
+    @Test fun theFirstTimeInTheHairIsAlwaysTheSame() {
+        for (l in Lang.entries) for (seed in 1..6) {
+            val m = TouchMemory(Random(seed)); val hair = HyokaLines.Spot.HAIR; val first = m.next(hair, l, 0L)
+            assertEquals("hair_look", first.scene); assertNotEquals("hair_look", m.next(hair, l, 90_000L).scene)
+        }
+    }
+
     @Test fun everyLanguageHasTheSameScenes() {
         for (spot in HyokaLines.Spot.entries) assertEquals(1, Lang.entries.map { l -> HyokaLines.touches(spot, l).map { it.scene } }.distinct().size)
     }

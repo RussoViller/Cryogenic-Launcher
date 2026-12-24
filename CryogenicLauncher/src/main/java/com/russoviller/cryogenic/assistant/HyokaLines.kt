@@ -77,12 +77,13 @@ internal object HyokaLines {
     fun seen(lang: Lang): List<String> = lang.of(listOf("Calmaê!", "Ah, é você! Calmaê!", "Opa! Calmaê!"), listOf("Hang on!", "Oh, it's you! Hang on!", "Whoops! One second!"), listOf("等等！", "啊，是你呀！等一下！", "有人来啦！等一下！"))
 
     /** Onde a pessoa tocou nela: cada lugar tem as reações dele. */
-    enum class Spot { HEAD, LEFT_FOOT, RIGHT_FOOT }
+    enum class Spot { HEAD, HAIR, LEFT_FOOT, RIGHT_FOOT }
     /** Uma reação ao toque: a fala e a animação ([scene]) que combina com ela. */
     class Touch(val text: String, val scene: String)
 
     /**
      * Cabeça (pela frente): a primeira é a de quem não sabe quem foi; as outras são de quem já se cansou da brincadeira.
+     * Cabelo (ela de costas): vira a cabeça para trás para falar com a pessoa.
      * Pé esquerdo: sacode o pé e fica toda tsundere. Pé direito: pula para trás, sacode o pé e dá a bronca.
      */
     fun touches(spot: Spot, lang: Lang): List<Touch> = lines(spot, lang).map { (scene, line) -> Touch(line, scene) }
@@ -91,6 +92,24 @@ internal object HyokaLines {
             listOf("head_who" to "Oii? Quem tocou na minha cabeça?", "head_stop" to "Ei! Para de catucar minha cabeça!", "head_hide" to "Para de fazer isso, seu chato!"),
             listOf("head_who" to "Huh? Who touched my head?", "head_stop" to "Hey! Stop poking my head!", "head_hide" to "Stop doing that, you meanie!"),
             listOf("head_who" to "咦？谁碰了我的头呀？", "head_stop" to "喂！别再戳我的头啦！", "head_hide" to "别闹了，你好讨厌呀！")
+        )
+        Spot.HAIR -> lang.of(
+            listOf(
+                "hair_look" to "Hummm, eu deixei você tocar no meu cabelo? Se bem que eu gostei!",
+                "hair_fix" to "Ei, eu tinha acabado de arrumar o meu cabelo! Agora eu vou ter que pentear tudo de novo.",
+                "hair_jump" to "Ai, que susto! Avisa antes de mexer no meu cabelo!",
+                "hair_soft" to "É macio, né? Eu cuido muito bem do meu cabelo!"
+            ), listOf(
+                "hair_look" to "Hmm, did I say you could touch my hair? Well, I did like it, though!",
+                "hair_fix" to "Hey, I had just fixed my hair! Now I have to brush it all over again.",
+                "hair_jump" to "Oh, you scared me! Warn me before you touch my hair!",
+                "hair_soft" to "It's soft, right? I take really good care of my hair!"
+            ), listOf(
+                "hair_look" to "嗯？我让你碰我的头发了吗？不过，我还挺喜欢的！",
+                "hair_fix" to "喂，我刚刚才把头发整理好！现在又得重新梳一遍了。",
+                "hair_jump" to "哎呀，吓我一跳！碰我头发之前先说一声嘛！",
+                "hair_soft" to "很柔软吧？我可是很用心地保养头发的！"
+            )
         )
         Spot.LEFT_FOOT -> lang.of(
             listOf(
@@ -113,9 +132,6 @@ internal object HyokaLines {
             listOf("foot_right" to "喂喂喂喂！快点住手！", "foot_right" to "哎哎哎！我的脚可不是玩具！", "foot_right" to "不行不行不行！走开！这只脚是我的！")
         )
     }
-
-    /** carinho na cabeça por trás: ela alisa o próprio cabelo */
-    fun pat(lang: Lang): String = lang.of("Aahh... Isso é tão bom...", "Aahh... That feels so nice...", "啊……好舒服呀……")
 
     /** contando nos dedos quando está à toa */
     fun count(lang: Lang): String = lang.of("1, 2, e 3!", "1, 2, and 3!", "一，二，三！")
@@ -147,6 +163,6 @@ internal object HyokaLines {
 
     /** Todas as falas fixas dela (as que levam um nome de versão no meio ficam de fora). */
     fun fixed(name: String, lang: Lang): List<String> =
-        (startled(lang) + seen(lang) + greetings(name, lang).map { it.text } + Spot.entries.flatMap { s -> touches(s, lang).map { it.text } } + pat(lang) + remarks(lang).map { it.text } + PlayErrand.lines(lang) + ZalithErrand.lines(lang))
+        (startled(lang) + seen(lang) + greetings(name, lang).map { it.text } + Spot.entries.flatMap { s -> touches(s, lang).map { it.text } } + remarks(lang).map { it.text } + PlayErrand.lines(lang) + ZalithErrand.lines(lang))
             .filter { '%' !in it }.distinct()
 }

@@ -46,7 +46,7 @@ import kotlin.random.Random
  * A fluidez (molas, inércia, cabelo e roupa) fica no [CompanionMotion].
  *
  * As animações vêm do próprio GLB (hyoka.glb): sit_idle, stand_up (com o susto), idle, wave,
- * look_around, jump, reações ao toque (cabeça e pés), head_pat e talk. Rosto: texturas trocadas na hora (olhos abertos/fechados,
+ * look_around, jump, reações ao toque (cabeça, cabelo e pés) e talk. Rosto: texturas trocadas na hora (olhos abertos/fechados,
  * boca fechada/meio/aberta e o rostinho feliz).
  */
 /** Movimentos aleatórios de quando ela está parada. */
@@ -130,11 +130,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     @Volatile var onTouchSaid: (() -> Unit)? = null
     /** a reação que está acontecendo (rosto e símbolo de raiva dela) */
     private var touchNow: CompanionTouch? = null
-    /** carinho na cabeça por trás (ela alisa o cabelo e fala) */
-    @Volatile var onHeadPat: (() -> Unit)? = null
+    /** de costas, para que lado ela virou o rosto (1 = a esquerda dela) */
+    private var hairSide = 1
     private var touchSayAt = -1f
     private var lastJump = "jump_b"
-    private var patSayAt = -1f
     /** contando nos dedos: fala "1, 2, 3" */
     @Volatile var onCount: (() -> Unit)? = null
     /** quando a voz fala cada número de "1, 2, e 3!" (segundos no áudio) */
@@ -217,7 +216,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         /** tocar no corpo dela: um pulo de cada vez */
         private val JUMPS = listOf("jump", "jump_b")
         /** cada lugar com reação própria */
-        private val TOUCHED = mapOf(CompanionHit.HEAD to HyokaLines.Spot.HEAD, CompanionHit.LEFT_FOOT to HyokaLines.Spot.LEFT_FOOT, CompanionHit.RIGHT_FOOT to HyokaLines.Spot.RIGHT_FOOT)
+        private val TOUCHED = mapOf(CompanionHit.HEAD to HyokaLines.Spot.HEAD, CompanionHit.HEAD_BACK to HyokaLines.Spot.HAIR, CompanionHit.LEFT_FOOT to HyokaLines.Spot.LEFT_FOOT, CompanionHit.RIGHT_FOOT to HyokaLines.Spot.RIGHT_FOOT)
         /** quanto tempo ela fica distraída depois que a sala termina de clarear, e quanto mais ela espera a voz do susto */
         private const val DISTRACTED = 0.7f
         private const val STARTLED_WAIT = 0.6f
@@ -359,13 +358,14 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private val bm = FloatArray(16)
     private val baseM = FloatArray(16)
     /** Pose da animação → motor de movimento → esqueleto. */
-    private fun applyMotion(dt: Float, onSofa: Boolean) {
+    private fun applyMotion(dt: Float, at: Float, onSofa: Boolean) {
         val mo = motion ?: return
         val tm = engine.transformManager
         for (i in bones.indices) if (!mo.isChain(i)) { tm.getTransform(tm.getInstance(bones[i]), bm); mo.setLocal(i, bm) }
         tm.getWorldTransform(tm.getInstance(bonesParent), baseM)
         motionScene.yawVel = if (phase == Phase.LIVE && !errand.active) yawShown else 0f
         motionScene.yawStep = yawStep
+        motionScene.look = touchNow?.looking(at)?.takeIf { it > 0f }?.let { it * CompanionTouch.extra(yaw, hairSide) } ?: 0f
         motionScene.onSofa = onSofa
         motionScene.seated = phase == Phase.SIT
         motionScene.life = if (phase == Phase.SIT) 0.55f else 1f
@@ -488,7 +488,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         pointRequest.getAndSet(null)?.let { d -> pointAt = t + d }
         heartRequest.getAndSet(null)?.let { d -> heartAt = t + d }
         val now = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
-        val busyBody = now in JUMPS || now == "head_pat" || now in CompanionTouch.SCENES
+        val busyBody = now in JUMPS || now in CompanionTouch.SCENES
         //mãos no peito: sai do alto do aceno (que já deu pelo menos um tchauzinho) direto pro gesto
         if (heartAt in 0f..t && (phase != Phase.WAVE || t - phaseStart > 1.25f)) {
             heartAt = -1f
@@ -564,8 +564,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                     }
                     curName in CompanionTouch.SCENES || curName == "look_back" -> { poked.set(false); if (curDone(t, 0.5f)) play(afterGesture(t), t, 0.8f, true) }
                     //tocou na cabeça ou num pé: cada toque tem a reação dele
-                    hit in TOUCHED && curName != "head_pat" && curName !in JUMPS && touched(TOUCHED.getValue(hit), t) -> Unit
-                    poked.getAndSet(false) && curName !in JUMPS && curName != "head_pat" -> {
+                    hit in TOUCHED && curName !in JUMPS && touched(TOUCHED.getValue(hit), t) -> Unit
+                    poked.getAndSet(false) && curName !in JUMPS -> {
                         //mistura longa: o pulo começa com um instantinho parado, então vem macio de qualquer movimento (falando, olhando...)
                         lastJump = JUMPS.filter { it != lastJump && anims.containsKey(it) }.randomOrNull() ?: "jump"
                         play(lastJump, t, 0.5f, false); happyFrom = t + 0.2f; happyUntil = t + dur(anims[lastJump] ?: 0) - 0.2f
@@ -618,10 +618,6 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             countSayAt = -1f
             if (anims.entries.firstOrNull { it.value == cur }?.key == "count") onCount?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
         }
-        if (patSayAt in 0f..t) {
-            patSayAt = -1f
-            onHeadPat?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
-        }
         if (touchSayAt in 0f..t) { touchSayAt = -1f; tell(onTouchSaid) }
 
         // ---------- corpo inteiro: arrastar gira em volta dela, livre (só de pé) ----------
@@ -629,6 +625,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val yawBefore = yaw
         if (errand.active) {
             yawVel = 0f; yaw = errand.yaw
+        } else if (phase == Phase.LIVE && anims.entries.firstOrNull { it.value == cur }?.key in CompanionTouch.HAIR) {
+            //olhando por cima do ombro para quem mexeu no cabelo: até a animação acabar ninguém gira ela
+            yaw += yawVel * dt; yawVel *= exp(-16f * dt)
         } else if (phase == Phase.LIVE) {
             if (d != 0f) {
                 yaw += d
@@ -662,7 +661,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         if (kotlin.math.abs(yawStep) > 90f) yawStep = 0f
         if (dt > 0f) yawShown += (yawStep / dt - yawShown) * (1f - exp(-dt * 14f))
         motionScene.yawX = rx; motionScene.yawZ = STAND_Z + rz
-        applyMotion(dt, standAt < 0f || t - standAt < OFF_SOFA)
+        applyMotion(dt, clock(t), standAt < 0f || t - standAt < OFF_SOFA)
         a.updateBoneMatrices()
         updateProp(dt)
         frameShot(dt)
@@ -674,7 +673,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     /** Começa a reação de um toque; false = este modelo não tem a animação. */
     private fun touched(spot: HyokaLines.Spot, t: Float): Boolean {
-        val name = runCatching { touchScene(spot) }.getOrDefault(""); val s = CompanionTouch.SCENES[name] ?: return false
+        if (spot == HyokaLines.Spot.HAIR) hairSide = CompanionTouch.side(yaw)
+        val name = runCatching { touchScene(spot) }.getOrDefault("").let { if (spot == HyokaLines.Spot.HAIR) CompanionTouch.sided(it, hairSide) else it }; val s = CompanionTouch.SCENES[name] ?: return false
         if (!anims.containsKey(name)) return false
         play(name, t, 0.35f, false); touchSayAt = t + s.voiceAt; nextLook = t + 9f; markAnger(t)
         return true
@@ -693,7 +693,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val w = FloatArray(16); tm.getWorldTransform(tm.getInstance(headEntity), w)
         val r = rot3(w)
         //testa, do lado direito da tela (lado esquerdo dela), um pouco pra frente
-        val ox = 0.062f; val oy = 0.165f; val oz = 0.07f
+        //(olhando por cima do ombro, do lado que a pessoa está vendo)
+        val ox = if (touchNow != null && touchNow in CompanionTouch.HAIR.values) 0.062f * hairSide else 0.062f; val oy = 0.165f; val oz = 0.07f
         val p = doubleArrayOf(
             (w[12] + r[0] * ox + r[3] * oy + r[6] * oz).toDouble(),
             (w[13] + r[1] * ox + r[4] * oy + r[7] * oz).toDouble(),
@@ -701,12 +702,23 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         )
         val view = DoubleArray(16).also { camera.getViewMatrix(it) }
         val proj = DoubleArray(16).also { camera.getProjectionMatrix(it) }
+        val eye = DoubleArray(3).also { camera.getPosition(it) }
+        //o símbolo é da testa: de lado ele vai sumindo, e de costas a cabeça fica na frente dele
+        val shown = a * facing(doubleArrayOf(p[0] - w[12] - r[3] * 0.14f, p[1] - w[13] - r[4] * 0.14f, p[2] - w[14] - r[5] * 0.14f), doubleArrayOf(eye[0] - p[0], eye[1] - p[1], eye[2] - p[2]))
+        if (shown <= 0f) { if (angerMark.value != null) angerMark.value = null; return }
         val c = toScreen(p, view, proj) ?: run { angerMark.value = null; return }
         val up = toScreen(doubleArrayOf(p[0], p[1] + 0.045, p[2]), view, proj) ?: return
         //pulsando (o "tique" de raiva de anime) e aparecendo com um pulinho
         val pop = if (t - angerFrom < 0.25f) 0.6f + 0.4f * ((t - angerFrom) / 0.25f) else 1f
         val pulse = 1f + 0.16f * sin((t - angerFrom) * 11f)
-        angerMark.value = floatArrayOf(c[0], c[1], kotlin.math.abs(c[1] - up[1]) * pop * pulse, a)
+        angerMark.value = floatArrayOf(c[0], c[1], kotlin.math.abs(c[1] - up[1]) * pop * pulse, shown)
+    }
+
+    /** 1 = virado para a câmera, 0 = escondido atrás da cabeça */
+    private fun facing(out: DoubleArray, eye: DoubleArray): Float {
+        fun len(v: DoubleArray) = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).coerceAtLeast(1e-9)
+        val d = ((out[0] * eye[0] + out[1] * eye[1] + out[2] * eye[2]) / (len(out) * len(eye))).toFloat()
+        val u = ((d - 0.04f) / 0.26f).coerceIn(0f, 1f); return u * u * (3f - 2f * u)
     }
 
     private fun tell(cb: (() -> Unit)?) { if (cb != null) android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
@@ -752,8 +764,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val mad = if (reacting?.mad(rt) == true) 1f else 0f
         val shut = t in eyesShutFrom..eyesShutUntil || reacting?.eyesShut(rt) == true || errand.eyesClosed || greeting?.eyesShut(g) == true ||
             (phase == Phase.STAND && (t - standAt in SHAKE_FROM..SHAKE_TO || startle.eyesShut(t - phaseStart)))
-        val glad = t in happyFrom..happyUntil || errand.glad || greeting?.happy(g) == true
-        val winking = t in winkFrom..winkUntil || errand.aiming || greeting?.winking(g) == true
+        val glad = t in happyFrom..happyUntil || errand.glad || greeting?.happy(g) == true || reacting?.joy(rt) == true
+        val winking = t in winkFrom..winkUntil || errand.aiming || greeting?.winking(g) == true || reacting?.winking(rt) == true
         if (!faceTried && face.ready) {
             faceTried = true
             faceLive = runCatching {
@@ -863,7 +875,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** Recomeça a cena de entrada. */
     fun replay() {
         startNanos = 0L; lastNanos = 0L; greeted = false; startledSaid = false; seenSaid = false; helloUntil = -1f; helloNow = null; helloSayAt = -1f
-        phase = Phase.SIT; phaseStart = 0f; nextCount = 0f; lastTalk = 0f; standAt = -1f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; touchSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
+        phase = Phase.SIT; phaseStart = 0f; nextCount = 0f; lastTalk = 0f; standAt = -1f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; touchSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
         motion?.reset(); yawShown = 0f; near = 0.001f; nearVel = 0f
     }
 

@@ -9,6 +9,9 @@ import com.russoviller.cryogenic.assistant.Lang
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocketFactory
 import java.nio.ByteOrder
 
 /**
@@ -63,6 +66,18 @@ object CloudTts {
     /** Quando a conexão com o serviço foi usada pela última vez. */
     @Volatile private var usedAt = 0L
 
+    /**
+     * Uma conexão parada por um tempo pode ter caído sem avisar ninguém (a rede do celular faz isso): o pedido sai, a resposta nunca
+     * chega e ela ficava muda esperando. As conexões guardadas são separadas por fábrica: com uma nova, o Android abre outra.
+     */
+    @Volatile private var sockets: SSLSocketFactory? = null
+    private const val STALE_MS = 45_000L
+    private fun HttpURLConnection.secure(fresh: Boolean) = apply {
+        if (this !is HttpsURLConnection) return@apply
+        if (fresh || sockets == null || System.currentTimeMillis() - usedAt > STALE_MS) sockets = SSLContext.getInstance("TLS").apply { init(null, null, null) }.socketFactory
+        sslSocketFactory = sockets
+    }
+
     private fun host(p: CloudVoiceProvider) = when (p) {
         CloudVoiceProvider.FISH -> "https://api.fish.audio/"
         CloudVoiceProvider.ELEVENLABS -> "https://api.elevenlabs.io/"
@@ -75,10 +90,10 @@ object CloudTts {
      * levava segundos, e era refeito a cada frase. Não manda a chave nem texto nenhum.
      */
     fun warm(cfg: CloudVoiceConfig) {
-        if (System.currentTimeMillis() - usedAt < 45_000L) return
-        usedAt = System.currentTimeMillis()
+        if (System.currentTimeMillis() - usedAt < STALE_MS) return
         runCatching {
-            val c = URL(host(cfg.provider)).openConnection() as HttpURLConnection
+            val c = (URL(host(cfg.provider)).openConnection() as HttpURLConnection).secure(false)
+            usedAt = System.currentTimeMillis()
             c.requestMethod = "HEAD"; c.connectTimeout = 8_000; c.readTimeout = 8_000
             c.setRequestProperty("User-Agent", AGENT)
             c.responseCode
@@ -88,9 +103,9 @@ object CloudTts {
 
     /**
      * Baixa o áudio de uma frase, como o serviço mandou. Lança IOException com uma mensagem curta se falhar. A conexão fica
-     * aberta para a próxima frase; [onOpen] entrega ela, para quem pediu poder cortar no meio.
+     * aberta para a próxima frase; [onOpen] entrega ela, para quem pediu poder cortar no meio. [fresh] = por uma conexão nova.
      */
-    fun fetch(cfg: CloudVoiceConfig, text: String, lang: Lang, onOpen: (HttpURLConnection) -> Unit = {}): ByteArray {
+    fun fetch(cfg: CloudVoiceConfig, text: String, lang: Lang, fresh: Boolean = false, onOpen: (HttpURLConnection) -> Unit = {}): ByteArray {
         val voice = voiceIdFrom(cfg.voice.ifBlank { cfg.provider.defaultVoice })
         val model = cfg.model.ifBlank { cfg.provider.defaultModel }
         val (url, headers, body) = when (cfg.provider) {
@@ -118,13 +133,13 @@ object CloudTts {
                 JSONObject().put("model", model).put("input", text).put("voice", voice)
             )
         }
-        val c = URL(url).openConnection() as HttpURLConnection
+        val c = (URL(url).openConnection() as HttpURLConnection).secure(fresh)
         onOpen(c)
         var clean = false
         try {
             c.requestMethod = "POST"
-            c.connectTimeout = 15_000
-            c.readTimeout = 45_000
+            c.connectTimeout = 10_000
+            c.readTimeout = 25_000
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json")
             c.setRequestProperty("Accept", "audio/mpeg")

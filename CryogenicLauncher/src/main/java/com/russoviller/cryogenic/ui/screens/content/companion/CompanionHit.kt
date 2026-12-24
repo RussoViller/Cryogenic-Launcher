@@ -41,11 +41,11 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         val hc = doubleArrayOf(head[0], head[1] + 0.14, head[2])
         val c = screen(hc) ?: return NONE
         val rad = pxRad(hc, 0.17); val dx = x - c[0]; val dy = y - c[1]
-        if (dx * dx + dy * dy <= rad * rad) {
-            //frente ou trás: para onde o rosto aponta comparado com a câmera
-            val front = at("headfront") ?: return HEAD
-            return if ((front[0] - head[0]) * (cam[0] - head[0]) + (front[2] - head[2]) * (cam[2] - head[2]) >= 0.0) HEAD else HEAD_BACK
-        }
+        //frente ou trás: para onde o rosto aponta comparado com a câmera
+        val back = at("headfront")?.let { f -> (f[0] - head[0]) * (cam[0] - head[0]) + (f[2] - head[2]) * (cam[2] - head[2]) < 0.0 } == true
+        if (dx * dx + dy * dy <= rad * rad) return if (back) HEAD_BACK else HEAD
+        //de costas o cabelo cobre até o ombro
+        if (back && near(hc, doubleArrayOf(head[0], head[1] + 0.07, head[2]), 0.16, caps = true)) return HEAD_BACK
         //tronco: do pescoço até a cintura (o cinto), sem descer pra saia
         val waist = at("Hips")?.let { doubleArrayOf(it[0], it[1] + 0.02, it[2]) }
         if (near(at("neck") ?: head, waist, 0.14, caps = false)) return BODY
@@ -77,6 +77,7 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         /** tronco, braços e mãos */
         const val BODY = 1
         const val HEAD = 2
+        /** o cabelo, com ela de costas */
         const val HEAD_BACK = 3
         /** os pés são os dela: de frente, o esquerdo aparece do lado direito da tela */
         const val LEFT_FOOT = 4

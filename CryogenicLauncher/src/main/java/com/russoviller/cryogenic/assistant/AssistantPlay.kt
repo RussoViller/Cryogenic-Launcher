@@ -430,6 +430,8 @@ internal class PlayErrand(
     private val tone: Tone = Tone.PLAIN,
     /** a voz de uma linha já está pronta para sair na hora (ou ela vai ficar calada)? */
     private val voiced: (String) -> Boolean = { true },
+    /** a voz desta fala já está guardada no aparelho? */
+    private val stored: (String) -> Boolean = { true },
     private val launch: () -> Unit
 ) {
     /** O que veio antes: nada, a pessoa cancelou esta mesma versão (uma vez ou várias) ou cancelou outra e trocou. */
@@ -486,21 +488,24 @@ internal class PlayErrand(
     /** A pessoa cancelou: o que ela fala. */
     fun giveUp(): String = pick(lang.of(cancelPt, cancelEn, cancelZh) + if (pressed) lang.of(cancelLatePt, cancelLateEn, cancelLateZh) else lang.of(cancelSoonPt, cancelSoonEn, cancelSoonZh))
 
+    /** Sorteia sem repetir as últimas que ela já usou. */
+    private fun pick(l: List<String>): String = synchronized(used) { keep(ToneLines.draw(l, used, ready = stored)) }
+    private fun pick(l: ToneLines, tone: Tone): String = synchronized(used) { keep(l.pick(tone, used, ready = stored)) }
     private fun spoken(name: String) = name.replace(Regex("\\s*[-+_|•]\\s*"), " ").trim()
 
     companion object {
         /** quanto ela espera depois do "tá pronto?", e quanto mais ela espera pela voz do tchau */
         private const val WAIT_MS = 2_000L
         private const val BYE_MS = 6_000L
+        /** As falas de cada momento (as que levam o nome da versão ficam de fora: a voz delas só existe na hora). */
+        fun groups(lang: Lang): List<List<String>> = (lang.of(readyPt, readyEn, readyZh).let { listOf(it.any) + it.by.values } +
+            lang.of(listOf(byePt, backPt, switchedPt, cancelSoonPt), listOf(byeEn, backEn, switchedEn, cancelSoonEn), listOf(byeZh, backZh, switchedZh, cancelSoonZh))).map { g -> g.filter { '%' !in it } }
         /** Todas as falas desta cena (ver [HyokaLines.fixed]). */
         fun lines(lang: Lang): List<String> = lang.of(readyPt.all + backPt + backAgainPt + switchedPt + byePt + cancelPt + cancelSoonPt + cancelLatePt,
             readyEn.all + backEn + backAgainEn + switchedEn + byeEn + cancelEn + cancelSoonEn + cancelLateEn,
             readyZh.all + backZh + backAgainZh + switchedZh + byeZh + cancelZh + cancelSoonZh + cancelLateZh)
         internal fun isKiss(line: String) = line.contains("beij", true) || line.contains("kiss", true) || "亲亲" in line || "么么" in line
         private val used = ArrayDeque<String>()
-        /** Sorteia sem repetir as últimas que ela já usou. */
-        private fun pick(l: List<String>): String = synchronized(used) { keep(ToneLines.draw(l, used)) }
-        private fun pick(l: ToneLines, tone: Tone): String = synchronized(used) { keep(l.pick(tone, used)) }
         private fun keep(line: String) = line.also { used.addLast(it); while (used.size > 24) used.removeFirst() }
         val readyPt = ToneLines(listOf(
             "Tá pronto?",

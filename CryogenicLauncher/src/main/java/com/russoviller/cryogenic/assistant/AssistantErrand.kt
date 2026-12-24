@@ -177,7 +177,11 @@ internal class ZalithErrand(
     private val prepare: (String) -> Unit,
     private val install: (InstallOrder) -> Unit,
     /** ela fez uma pergunta (essa versão não tem, quer outra?): a próxima mensagem é a resposta */
-    private val ask: (AssistantIntent.Topic) -> Unit
+    private val ask: (AssistantIntent.Topic) -> Unit,
+    /** a voz desta fala já está guardada no aparelho? */
+    private val ready: (String) -> Boolean = { true },
+    /** a pessoa já está esperando ouvir esta: passa na frente das outras */
+    private val rush: (String) -> Unit = prepare
 ) {
     private var lastCue = HashMap<String, CompletableDeferred<Unit>>()
     private fun cue(name: String) = synchronized(lastCue) { lastCue.getOrPut(name) { CompletableDeferred() } }
@@ -189,12 +193,13 @@ internal class ZalithErrand(
         val stage = withTimeoutOrNull(14_000) { while (actor()?.standing != true) { if (actor() == null) return@withTimeoutOrNull null; delay(120) }; actor() }
         val search = scope.async { lookUp(request) }
         val icon = scope.async { ZalithFinder.icon() }
+        val leave = pick(lang.of(leavePt, leaveEn, leaveZh)); rush(leave)
         //já dá pra saber que não tem? então nem sai do lugar: fala e oferece o que existe
         withTimeoutOrNull(1_300) { search.join() }
         if (search.isCompleted) refusal(request, search.await().exceptionOrNull())?.let { icon.cancel(); say(it); return }
-        val leave = pick(lang.of(leavePt, leaveEn, leaveZh)); val back = pick(lang.of(backPt, backEn, backZh))
+        val back = pick(lang.of(backPt, backEn, backZh))
         val happy = pick(lang.of(donePt, doneEn, doneZh)); done = happy; home = pick(lang.of(homePt, homeEn, homeZh))
-        prepare(leave); prepare(back)
+        prepare(back)
         stage?.onCue = { cue(it).complete(Unit) }
         val acting = stage != null
         try {
@@ -203,7 +208,7 @@ internal class ZalithErrand(
             val talk = scope.async { speak(leave) { voice.complete(Unit) } }
             if (acting) {
                 //o gesto (o "ai ai ai", a mão no peito, o pulinho...) sai junto com a voz
-                withTimeoutOrNull(10_000) { voice.await() }
+                withTimeoutOrNull(4_500) { voice.await() }
                 walking = stage!!.begin(tone)
                 if (walking) { await("away", 14_000); delay(3_000) }
             }
@@ -279,9 +284,9 @@ internal class ZalithErrand(
     enum class Result { DONE, FAILED, CANCELLED }
 
     /** Sorteia sem repetir as últimas que ela já usou. */
-    private fun pick(l: List<String>): String = synchronized(used) { keep(ToneLines.draw(l, used)) }
+    private fun pick(l: List<String>): String = synchronized(used) { keep(ToneLines.draw(l, used, ready = ready)) }
     /** ...e no clima de quem pediu */
-    private fun pick(l: ToneLines): String = synchronized(used) { keep(l.pick(tone, used)) }
+    private fun pick(l: ToneLines): String = synchronized(used) { keep(l.pick(tone, used, ready = ready)) }
     private fun keep(line: String) = line.also { used.addLast(it); while (used.size > 30) used.removeFirst() }
     private fun spoken(label: String) = label.replace(" - v", lang.of(", versão ", ", version ", "，整合包版本 ")).replace(" + ", lang.of(" com ", " with ", " 加 "))
 
@@ -339,6 +344,9 @@ internal class ZalithErrand(
 
     companion object {
         private val used = ArrayDeque<String>()
+        /** As falas de cada momento: de cada grupo ela sempre tem algumas com a voz guardada. */
+        fun groups(lang: Lang): List<List<String>> = lang.of(listOf(leavePt, backPt, donePt), listOf(leaveEn, backEn, doneEn), listOf(leaveZh, backZh, doneZh)).flatMap { listOf(it.any) + it.by.values } +
+            lang.of(listOf(slowPt, goPt, homePt), listOf(slowEn, goEn, homeEn), listOf(slowZh, goZh, homeZh))
         /** Todas as falas desta cena (ver [HyokaLines.fixed]). */
         fun lines(lang: Lang): List<String> = lang.of(leavePt.all + backPt.all + slowPt + goPt + homePt + donePt.all + failPt + cancelPt, leaveEn.all + backEn.all + slowEn + goEn + homeEn + doneEn.all + failEn + cancelEn,
             leaveZh.all + backZh.all + slowZh + goZh + homeZh + doneZh.all + failZh + cancelZh)

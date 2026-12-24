@@ -74,6 +74,12 @@ class CompanionHitTest {
         assertEquals(CompanionHit.HEAD, tap(b.getValue("Head"), dy = -60f))
         assertEquals(CompanionHit.BODY, tap(mix(b.getValue("neck"), b.getValue("Hips"), 0.6)))
         assertEquals(CompanionHit.BODY, tap(b.getValue("RightHand")))
+        //de costas, a cabeça inteira e o cabelo até o ombro são do cabelo; as costas continuam sendo do corpo
+        val turned = b.mapValues { (_, p) -> doubleArrayOf(-p[0], p[1], 0.68 - p[2]) }; val behind = CompanionHit(turned::get, ::screen, eye)
+        fun back(p: DoubleArray, dx: Float = 0f, dy: Float = 0f) = screen(p).let { behind.test(it[0] + dx, it[1] + dy) }
+        val head = turned.getValue("Head")
+        for (up in listOf(0.26, 0.14, 0.05, -0.04)) for (dx in listOf(-40f, 0f, 40f)) assertEquals("cabelo em $up, $dx", CompanionHit.HEAD_BACK, back(doubleArrayOf(head[0], head[1] + up, head[2]), dx))
+        assertEquals(CompanionHit.BODY, back(mix(turned.getValue("neck"), turned.getValue("Hips"), 0.6)))
         //saia e pernas não têm reação, nem o fundo
         assertEquals(CompanionHit.NONE, tap(mix(b.getValue("Hips"), b.getValue("LeftLeg"), 0.6)))
         assertEquals(CompanionHit.NONE, hit.test(40f, 900f))

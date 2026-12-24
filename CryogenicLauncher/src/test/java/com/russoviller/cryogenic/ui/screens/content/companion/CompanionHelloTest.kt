@@ -30,7 +30,7 @@ class CompanionHelloTest {
 
     /** Toques na cabeça e nos pés, e a bravinha: a animação existe, e o rosto dela termina antes da animação. */
     @Test fun everyTouchHasItsAnimation() {
-        for (l in Lang.entries) for (spot in HyokaLines.Spot.entries) for (r in HyokaLines.touches(spot, l)) assertTrue(r.scene, r.scene in CompanionTouch.SCENES)
+        for (l in Lang.entries) for (spot in HyokaLines.Spot.entries) for (r in HyokaLines.touches(spot, l)) for (n in if (spot == HyokaLines.Spot.HAIR) listOf(1, -1).map { CompanionTouch.sided(r.scene, it) } else listOf(r.scene)) assertTrue(n, n in CompanionTouch.SCENES)
         for ((name, s) in CompanionTouch.SCENES) {
             val long = clips[name] ?: error("sem animação: $name")
             assertTrue(name, s.voiceAt < 1f && s.mark == null || s.mark!!.endInclusive < long - 0.3f)

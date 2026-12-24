@@ -30,6 +30,8 @@ internal class SpeechTake {
     @Volatile var cloudDown = false
     /** ela não abre a boca antes deste horário, em ms (a voz entra 1 s depois do texto, ver [ReplyPace]) */
     @Volatile var notBefore = 0L
+    /** desde quando a pessoa está esperando ouvir esta fala, em ms (0 = ainda é só adiantada) */
+    @Volatile var wantedAt = 0L
 
     fun add(text: String): Piece = Piece(text).also { list += it }
     val complete: Boolean get() = closed && list.all { it.audio != null }
