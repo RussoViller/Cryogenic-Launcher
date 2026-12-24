@@ -365,7 +365,7 @@ fun WardrobeStage(
 }
 
 /**
- * Guarda-roupa novo: só o personagem, grande, à esquerda (sem palco, luz ou botões em volta).
+ * Guarda-roupa: só o personagem, grande, à esquerda (sem palco, luz ou botões em volta).
  * Arraste para girar; toque para ele reagir.
  */
 @Composable
@@ -391,10 +391,10 @@ fun WardrobeCharacter(
             }
         }
     ) {
-        //o personagem ocupa ~84% da altura da coluna
-        val modelH = (maxHeight * 0.845f).coerceAtMost(maxWidth * 1.55f)
+        //o personagem vai dos pés até logo abaixo do nome (44 dp no topo)
+        val feetY = maxHeight * 0.97f
+        val modelH = (feetY - 46.dp).coerceAtMost(maxWidth * 1.55f)
         val viewSize = modelH / MODEL_HEIGHT_FRACTION
-        val feetY = maxHeight * 0.95f
         //Rasterizador na CPU: o buffer fica com no máx. ~760 px de lado e o TextureView amplia
         val density = androidx.compose.ui.platform.LocalDensity.current
         val renderScale = remember(viewSize, density) {

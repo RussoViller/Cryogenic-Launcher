@@ -9,8 +9,22 @@ import java.util.UUID
 object SkinLibrary {
     data class Entry(val file: File, val model: SkinModelType)
 
+    /** As skins salvas e, entre elas, a que a conta está usando agora (se estiver guardada). */
+    data class Shelf(val entries: List<Entry>, val inUse: File?)
+
     private val dir: File
         get() = File(PathManager.DIR_FILES_PRIVATE, "skin_library").apply { mkdirs() }
+
+    /** Skins que o usuário apagou: servem só para a skin em uso não voltar sozinha para a lista. */
+    private val removedDir: File
+        get() = File(dir, "removed")
+
+    private const val MAX_REMOVED = 100
+
+    private fun pngsOf(folder: File): List<File> =
+        folder.listFiles { f -> f.isFile && f.name.endsWith(".png") }?.toList().orEmpty()
+
+    private fun baseOf(file: File) = file.nameWithoutExtension.substringBeforeLast("_")
 
     private fun hashOf(file: File): String {
         val digest = MessageDigest.getInstance("SHA-1")
@@ -26,8 +40,7 @@ object SkinLibrary {
     }
 
     fun list(): List<Entry> {
-        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".png") } ?: return emptyList()
-        return files.sortedByDescending { it.lastModified() }.map { file ->
+        return pngsOf(dir).sortedByDescending { it.lastModified() }.map { file ->
             val model = if (file.nameWithoutExtension.endsWith("_slim")) SkinModelType.ALEX else SkinModelType.STEVE
             Entry(file, model)
         }
@@ -67,20 +80,37 @@ object SkinLibrary {
         return compared > 0 && different * 50 < compared
     }
 
-    private fun findSame(source: File): File? {
+    private fun findSame(source: File, folder: File = dir): File? {
         val pixels = pixelsOf(source) ?: return null
-        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".png") } ?: return null
-        return files.firstOrNull { other -> pixelsOf(other)?.let { sameSkin(pixels, it) } == true }
+        return pngsOf(folder).firstOrNull { other -> pixelsOf(other)?.let { sameSkin(pixels, it) } == true }
     }
 
+    /**
+     * Lista para a tela. A skin da conta entra sozinha na lista, a não ser que o usuário já a tenha apagado:
+     * antes ela era salva de novo a cada leitura, e por isso não dava para apagar.
+     */
     @Synchronized
-    fun save(source: File, model: SkinModelType, touch: Boolean = true) {
+    fun open(current: File?, model: SkinModelType): Shelf {
+        dedupe()
+        val skin = current?.takeIf { it.isFile }
+        if (skin != null && model != SkinModelType.NONE && findSame(skin, removedDir) == null) store(skin, model, touch = false)
+        return Shelf(list(), skin?.let { findSame(it) })
+    }
+
+    /** Guarda uma skin escolhida pelo usuário (baixada, importada ou aplicada). */
+    @Synchronized
+    fun save(source: File, model: SkinModelType) {
         if (!source.isFile) return
+        store(source, model, touch = true)
+        val pixels = pixelsOf(source) ?: return
+        pngsOf(removedDir).filter { old -> pixelsOf(old)?.let { sameSkin(pixels, it) } == true }.forEach { it.delete() }
+    }
+
+    private fun store(source: File, model: SkinModelType, touch: Boolean) {
         val suffix = if (model == SkinModelType.ALEX) "slim" else "wide"
         val existing = findSame(source)
         if (existing != null) {
-            val base = existing.nameWithoutExtension.substringBeforeLast("_")
-            val target = File(dir, "${base}_$suffix.png")
+            val target = File(dir, "${baseOf(existing)}_$suffix.png")
             if (existing != target) existing.renameTo(target)
             if (touch) target.setLastModified(System.currentTimeMillis())
             return
@@ -101,7 +131,7 @@ object SkinLibrary {
 
     @Synchronized
     fun dedupe() {
-        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".png") }?.sortedByDescending { it.lastModified() } ?: return
+        val files = pngsOf(dir).sortedByDescending { it.lastModified() }
         val kept = ArrayList<Pair<Int, IntArray>>()
         files.forEach { file ->
             val pixels = pixelsOf(file) ?: return@forEach
@@ -109,15 +139,30 @@ object SkinLibrary {
         }
     }
 
-    fun delete(entry: Entry) {
-        entry.file.delete()
+    /** @return true se a skin saiu mesmo da lista */
+    @Synchronized
+    fun delete(entry: Entry): Boolean {
+        val base = baseOf(entry.file)
+        removedDir.mkdirs()
+        val now = System.currentTimeMillis()
+        pngsOf(dir).filter { baseOf(it) == base }.forEach { file ->
+            runCatching { file.copyTo(File(removedDir, file.name), overwrite = true).setLastModified(now) }
+            file.delete()
+        }
+        pngsOf(removedDir).sortedByDescending { it.lastModified() }.drop(MAX_REMOVED).forEach { it.delete() }
+        return pngsOf(dir).none { baseOf(it) == base }
     }
 
-    fun prepare(entry: Entry): File {
+    /** O cartão da lista que tem a mesma skin de [source]. */
+    @Synchronized
+    fun find(source: File): File? = findSame(source)
+
+    /** Cópia para mostrar e aplicar sem mexer no arquivo original. */
+    fun copyForPreview(source: File): File {
         val cache = File(PathManager.DIR_IMAGE_CACHE, "skin_pick_${UUID.randomUUID()}")
         cache.parentFile?.mkdirs()
-        entry.file.copyTo(cache, overwrite = true)
-        entry.file.setLastModified(System.currentTimeMillis())
-        return cache
+        return source.copyTo(cache, overwrite = true)
     }
+
+    fun prepare(entry: Entry): File = copyForPreview(entry.file).also { entry.file.setLastModified(System.currentTimeMillis()) }
 }
