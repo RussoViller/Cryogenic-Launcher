@@ -146,6 +146,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.libsdl.app.SDLActivity
+import android.view.MotionEvent
+import com.russoviller.cryogenic.ui.control.input.TouchCharInput
 import org.libsdl.app.SDLSurface
 import org.lwjgl.glfw.CallbackBridge
 import java.io.File
@@ -478,6 +480,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                 runCatching { com.russoviller.cryogenic.cmod.CmodGameHost.dispatchExit(exitCode) }
                 stopAllService()
                 if (exitCode != 0) {
+                    //pode ter sido um arquivo estragado: na próxima abertura tudo é conferido de novo
+                    com.russoviller.cryogenic.utils.file.VerifiedFiles.forgetAll()
                     val logPath = withLauncher {
                         getLogFile().absolutePath
                     }
@@ -826,9 +830,20 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         }
     }
 
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        //tocou no jogo com o teclado aberto: o cursor pode ter ido para outro lugar, e a palavra em montagem não vale mais
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            TouchCharInput.forgetTyped()
+            if (SDLActivity.isUsingSDLTextEdit()) SDLActivity.forgetTypedText()
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (!vmViewModel.keyHandle) return super.dispatchKeyEvent(event)
+        //digitando num campo do Launcher por cima do jogo: as teclas do teclado (apagar, enter...) são do campo, e não do jogo
+        if (com.russoviller.cryogenic.ui.control.input.TypedText.launcherIsTyping(this)) return super.dispatchKeyEvent(event)
 
         val isPressed = event.action == KeyEvent.ACTION_DOWN
 

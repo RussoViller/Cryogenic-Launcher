@@ -48,6 +48,7 @@ import com.russoviller.cryogenic.game.versioninfo.models.GameManifest
 import com.russoviller.cryogenic.ui.activities.runGame
 import com.russoviller.cryogenic.ui.androidText
 import com.russoviller.cryogenic.utils.GSON
+import com.russoviller.cryogenic.utils.file.VerifiedFiles
 import com.russoviller.cryogenic.utils.network.isNetworkAvailable
 import com.russoviller.cryogenic.utils.string.getMessageOrToString
 import com.russoviller.cryogenic.viewmodel.ErrorViewModel
@@ -56,6 +57,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
+import java.io.File
 
 /** 账号凭据已被服务端拒绝 */
 private class LaunchReloginRequired(
@@ -300,13 +302,27 @@ class GameLaunchFlow(scope: CoroutineScope) {
         ).getDownloadTask()
     }
 
+    /** Os mods ligados, sem abrir nenhum arquivo; null = tem algum novo ou trocado, e a pasta precisa ser lida. */
+    private fun knownModIds(modsDir: File): Set<String>? =
+        modsDir.listFiles()?.filter { !it.isDirectory }?.map { f -> (VerifiedFiles.mods.noteOf(f) ?: return null).takeIf { f.isEnabled() } }?.filterNotNull()?.toSet()
+
     /**
      * 扫描模组列表并开启对应功能
      * @return 经过补丁的游戏清单，为 null 则表示没什么补丁
      */
     private suspend fun checkMods(version: Version): GameManifest? {
         val modsDir = VersionFolders.MOD.getDir(version.getGameDir())
+        //mods que não mudaram desde a última abertura: só o nome deles importa aqui, e ele já está anotado
+        VerifiedFiles.mods.load()
+        knownModIds(modsDir)?.let { ids ->
+            version.fpeEmulatorModDetected = ids.any { it in FPE_EMULATOR_MOD_IDS }
+            version.mediaModDetected = ids.any { it in MEDIA_MOD_IDS }
+            if ("touchcontroller" in ids) version.enableTouchProxy = true
+            if ("lwjgl3ify" !in ids) return null
+        }
         val mods = AllModReader(modsDir).readAllLocals()
+        mods.forEach { VerifiedFiles.mods.remember(it.file, it.id) }
+        VerifiedFiles.mods.save()
 
         //模组自带 FPE 模拟时 SFPEW 兼容层会冲突，启动时自动关闭
         val fpeEmulatorIds = mods.filter { it.file.isEnabled() && it.id in FPE_EMULATOR_MOD_IDS }.map { it.id }

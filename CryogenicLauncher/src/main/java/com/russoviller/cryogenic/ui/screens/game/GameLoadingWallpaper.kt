@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.path.PathManager
@@ -30,6 +31,16 @@ import kotlinx.coroutines.withContext
 
 /** Arquivo com a posição do vídeo do wallpaper principal, lido pelo Launcher e pelo jogo. */
 fun mainWallpaperSyncFile(): java.io.File = java.io.File(PathManager.DIR_CACHE, "main_wallpaper_sync")
+
+/** O quadro do vídeo em que a tela inicial parou. */
+private fun stillOf(file: java.io.File): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
+    val at = mainWallpaperSyncFile().takeIf { it.isFile }?.readLines()?.getOrNull(1)?.toLongOrNull() ?: 0L
+    val m = android.media.MediaMetadataRetriever()
+    try {
+        m.setDataSource(file.path); val sync = android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+        (if (android.os.Build.VERSION.SDK_INT >= 27) m.getScaledFrameAtTime(at * 1000L, sync, 1280, 1280) else m.getFrameAtTime(at * 1000L, sync))?.asImageBitmap()
+    } finally { m.release() }
+}.getOrNull()
 
 private enum class LoadingWallpaperKind { Unknown, Image, Video, Default }
 
@@ -58,6 +69,10 @@ fun GameLoadingWallpaper(
         }
     }
     val stamp = remember { file.lastModified() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val modest = remember { com.russoviller.cryogenic.utils.platform.modestDevice(context) }
+    var still by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(kind) { if (modest && kind == LoadingWallpaperKind.Video) still = withContext(Dispatchers.IO) { stillOf(file) } }
     //segurança: se o aviso de "primeiro quadro" não vier (ex.: tela recriada com o jogo já
     //rodando), o contador de FPS do jogo também tira o wallpaper
     var framesSeen by remember { mutableStateOf(false) }
@@ -81,7 +96,10 @@ fun GameLoadingWallpaper(
                     imageFile = file,
                     refreshTrigger = stamp
                 )
-                LoadingWallpaperKind.Video -> VideoPlayer(
+                //aparelho simples: decodificar o vídeo disputava com o Java justo na hora mais pesada; fica a imagem de onde ele parou
+                LoadingWallpaperKind.Video -> if (modest) still?.let {
+                    Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                } else VideoPlayer(
                     videoUri = android.net.Uri.fromFile(file),
                     modifier = Modifier.fillMaxSize(),
                     muted = false,

@@ -58,6 +58,38 @@ class ChineseTest {
 
     @Test fun readsVersionsAloud() {
         assertEquals("一点二十一点十一和二十六点四", SpokenZh.of("1.21.11和26.4"))
-        assertEquals("我叫希优卡", SpokenZh.of("我叫Hyoka"))
+        assertEquals("我叫希优卡", ZhWords.spoken("我叫Hyoka"))
+    }
+
+    @Test fun noEnglishInTheMiddle() {
+        val cases = mapOf(
+            "先装一个 mod loader，比如 Fabric，然后下载 Sodium。" to "先装一个模组加载器，比如 Fabric，然后下载 Sodium。",
+            "光影（Shaders）需要 Iris，FPS 会低一点哦。" to "光影需要 Iris，帧率会低一点哦。",
+            "OK，亲爱的！Minecraft 1.21.11 已经装好了，let's go！" to "好的，亲爱的！我的世界 1.21.11 已经装好了，加油！",
+            "Cryogenic Launcher 是最好的 launcher，Zalith Optimized 是最好的 modpack。" to "Cryogenic 启动器是最好的启动器，Zalith Optimized 是最好的整合包。",
+            "把 Render Distance 调低，给游戏多一点 RAM。" to "把渲染距离调低，给游戏多一点内存。",
+            "文件在 .minecraft/mods/sodium-fabric-0.6.jar 里。" to "文件在 .minecraft/mods/sodium-fabric-0.6.jar 里。",
+            "试试 Complementary Shaders 和 Distant Horizons。" to "试试 Complementary Shaders 和 Distant Horizons。"
+        )
+        for ((raw, good) in cases) {
+            assertEquals(good, ZhWords.written(raw)); assertEquals(good, ZhWords.written(good))
+            //enquanto a IA escreve, o que já apareceu nunca muda
+            var last = ""
+            for (n in 1..raw.length) { val now = ZhWords.written(raw.take(n), open = true); if (now.isEmpty()) continue; assertTrue("$last -> $now", now.startsWith(last)); assertTrue("$now | $good", good.startsWith(now)); last = now }
+        }
+        //em português e em inglês nada muda
+        for (s in listOf("Abre o Minecraft com os mods", "Open the settings menu, okay?")) { assertEquals(s, ZhWords.written(s)); assertEquals(s, ZhWords.spoken(s)) }
+    }
+
+    @Test fun theVoiceStaysInChinese() {
+        assertEquals("你好呀，欢迎来到克莱奥杰尼克！", ZhWords.spoken("你好呀，欢迎来到 Cryogenic！"))
+        assertEquals("扎利斯优化版已经装好了", ZhWords.spoken("Zalith Optimized 已经装好了"))
+        assertEquals("用钠模组就好", ZhWords.spoken("用钠模组（Sodium）就好"))
+        LauncherGuide.label = { "按钮" }
+        val all = HyokaLines.fixed("Hyoka", Lang.ZH) + LauncherGuideZh.entries.values.map { LauncherGuideZh.fill(it.text, LauncherGuide.label) }
+        //sobram só siglas que em mandarim também se dizem letra por letra
+        val letters = Regex("[A-Za-z]+"); val fine = setOf("AI", "LTW", "GL", "ES", "GIF", "API", "HUD", "PVP", "G", "L", "E", "S", "ZIP", "ID", "JVM", "OpenGL", "MobileGL", "Mobile", "IP", "DH")
+        val left = all.flatMap { t -> letters.findAll(SpokenZh.of(ZhWords.spoken(t))).map { it.value }.filter { it !in fine }.map { w -> "$w <- ${t.take(60)}" } }.distinct()
+        assertTrue(left.joinToString("\n"), left.isEmpty())
     }
 }

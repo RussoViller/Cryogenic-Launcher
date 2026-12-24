@@ -108,7 +108,17 @@ class GameLauncher(
         config.account
     }
 
+    private val exited = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** O jar do jogo, as bibliotecas e os mods ligados, na ordem em que são abertos. */
+    private fun warmUpFiles(clientJar: File): List<File> = runCatching {
+        val home = com.russoviller.cryogenic.game.path.getLibrariesHome(version.getGameHome())
+        val libraries = gameManifest.libraries.orEmpty().filter { !it.isNative && GameManifest.Rule.checkRules(it.rules) }.mapNotNull { l -> com.russoviller.cryogenic.game.version.download.artifactToPath(l)?.let { File(home, it) } }
+        val mods = File(version.getGameDir(), "mods").listFiles()?.filter { it.isFile && it.extension.equals("jar", ignoreCase = true) }?.sortedBy { it.name }.orEmpty()
+        libraries + clientJar + mods
+    }.getOrDefault(emptyList())
+
     override fun exit() {
+        exited.set(true)
         offlineServer.stop()
         capeProxy?.stop()
         capeProxy = null
@@ -167,6 +177,9 @@ class GameLauncher(
         }?.takeIf { it.exists() }
 
         CallbackBridge.nativeSetUseInputStackQueue(gameManifest.arguments != null)
+
+        //enquanto o resto é preparado, os jars que o Java vai abrir já vão para a memória do sistema
+        FileWarmUp.start(activity, warmUpFiles(clientJar), exited)
 
         val customArgs = version.getJvmArgs().takeIf { it.isNotBlank() } ?: AllSettings.jvmArgs.getValue()
         val javaRuntime = getRuntime()

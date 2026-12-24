@@ -86,7 +86,7 @@ import com.russoviller.cryogenic.game.support.touch_controller.touchControllerTo
 import com.russoviller.cryogenic.game.version.installed.Version
 import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.setting.enums.isLauncherInDarkTheme
-import com.russoviller.cryogenic.setting.enums.toAction
+import com.russoviller.cryogenic.cmod.GameAim
 import com.russoviller.cryogenic.ui.components.BackgroundCard
 import com.russoviller.cryogenic.ui.components.MenuState
 import com.russoviller.cryogenic.ui.components.rememberBoxSize
@@ -1280,8 +1280,10 @@ private fun MouseControlLayout(
     ) {
 
         val capturedSpeedFactor = AllSettings.mouseCaptureSensitivity.state / 100f
-        val capturedTapMouseAction = AllSettings.gestureTapMouseAction.state.toAction()
-        val capturedLongPressMouseAction = AllSettings.gestureLongPressMouseAction.state.toAction()
+        val capturedTapMouseAction = AllSettings.gestureTapMouseAction.state
+        val capturedLongPressMouseAction = AllSettings.gestureLongPressMouseAction.state
+        //o botão que está sendo segurado: a mira pode mudar no meio, e quem solta é o mesmo que apertou
+        val heldButton = remember { mutableStateOf<Int?>(null) }
 
         SwitchableMouseLayout(
             modifier = Modifier.fillMaxSize(),
@@ -1296,7 +1298,7 @@ private fun MouseControlLayout(
             },
             onCapturedTap = {
                 if (AllSettings.gestureControl.state) {
-                    CallbackBridge.putMouseEvent(capturedTapMouseAction)
+                    CallbackBridge.putMouseEvent(GameAim.tap(capturedTapMouseAction))
                 }
             },
             onLongPress = {
@@ -1307,13 +1309,14 @@ private fun MouseControlLayout(
             },
             onCapturedLongPress = {
                 if (AllSettings.gestureControl.state) {
-                    CallbackBridge.putMouseEvent(capturedLongPressMouseAction, true)
+                    val button = GameAim.hold(capturedLongPressMouseAction)
+                    heldButton.value = button
+                    CallbackBridge.putMouseEvent(button, true)
                 }
             },
             onCapturedLongPressEnd = {
-                if (AllSettings.gestureControl.state) {
-                    CallbackBridge.putMouseEvent(capturedLongPressMouseAction, false)
-                }
+                heldButton.value?.let { CallbackBridge.putMouseEvent(it, false) }
+                heldButton.value = null
             },
             onPointerMove = { pos ->
                 pos.sendPosition(screenSize)

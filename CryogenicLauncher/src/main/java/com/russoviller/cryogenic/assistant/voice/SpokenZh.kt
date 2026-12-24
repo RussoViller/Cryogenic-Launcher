@@ -1,16 +1,16 @@
 package com.russoviller.cryogenic.assistant.voice
 
+import com.russoviller.cryogenic.assistant.ZhWords
+
 /**
- * Como a voz do aparelho deve ler, em mandarim, os nomes em inglês e as versões: "1.21.11" vira "一点二十一点十一", do jeito que se
+ * Como a voz do aparelho deve ler, em mandarim, as siglas e as versões (os nomes em inglês são do [ZhWords]): "1.21.11" vira "一点二十一点十一", do jeito que se
  * fala. Só vale para a voz do aparelho: as vozes da nuvem recebem o texto original.
  */
 internal object SpokenZh {
     private val names = listOf(
         //junto, a voz engole o "亲" ("qí nài de"); a vírgula aqui não vira pausa, só separa as duas sílabas
         "亲爱的" to "亲，爱的",
-        "hyoka" to "希优卡", "zalith" to "扎利斯", "russo ?viller" to "Russo Viller", "gl4es" to "G L 四 E S", "mobile ?glues" to "Mobile Glues", "mobile ?gl" to "Mobile G L",
-        "neo ?forge" to "Neo Forge", "opti ?fine" to "Opti Fine", "curse ?forge" to "Curse Forge", "chunk ?base" to "Chunk Base", "del ?chunk" to "Del Chunk", "cryo ?mods?" to "Cryo Mods",
-        "tik ?tok" to "Tick Tock", "mod ?pack" to "mod pack", "\\.cryoconf" to "cryo conf", "\\.cryo" to "cryo", "\\.cmod" to "C mod"
+        "gl4es" to "G L 四 E S", "mobile ?gl" to "Mobile G L"
     ).map { (from, to) -> Regex("(?i)(?<![a-z\\d])$from(?![a-z\\d])") to to }
 
     private val version = Regex("(?<![\\d.])\\d{1,3}(?:\\.\\d{1,3})+(?![\\d])")

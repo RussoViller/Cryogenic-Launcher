@@ -815,7 +815,7 @@ internal fun CryoSettingsEntryCard(
 
 /** Janela opaca (igual à do Modo inativo) com título, botão de fechar e conteúdo rolável. */
 @Composable
-private fun CryoSettingsDialog(
+internal fun CryoSettingsDialog(
     iconRes: Int,
     title: String,
     onDismiss: () -> Unit,
@@ -903,7 +903,7 @@ private fun CryoSettingsDialog(
 }
 
 @Composable
-private fun CryoSettingsHeader(text: String, modifier: Modifier = Modifier) {
+internal fun CryoSettingsHeader(text: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()

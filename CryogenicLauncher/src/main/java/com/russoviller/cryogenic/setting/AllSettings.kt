@@ -185,7 +185,7 @@ object AllSettings : SettingsRegistry() {
     /**
      * 实体鼠标控制
      */
-    val physicalMouseMode = boolSetting("physicalMouseMode", true)
+    val physicalMouseMode = boolSetting("physicalMouseMode", false)
 
     /**
      * 按键键值，按下按键呼出输入法
@@ -340,12 +340,12 @@ object AllSettings : SettingsRegistry() {
     /**
      * 手势控制点击时触发的鼠标按钮
      */
-    val gestureTapMouseAction = enumSetting("gestureTapMouseAction", GestureActionType.MOUSE_RIGHT)
+    val gestureTapMouseAction = enumSetting("gestureTapMouseAction", GestureActionType.AUTO)
 
     /**
      * 手势控制长按时触发的鼠标按钮
      */
-    val gestureLongPressMouseAction = enumSetting("gestureLongPressMouseAction", GestureActionType.MOUSE_LEFT)
+    val gestureLongPressMouseAction = enumSetting("gestureLongPressMouseAction", GestureActionType.AUTO)
 
     /**
      * 手势控制长按延迟

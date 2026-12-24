@@ -94,8 +94,7 @@ import kotlin.math.roundToInt
  * temperatura). Tudo sai da mesma grade: casas do mesmo tamanho, número em cima, nome embaixo, os dois no centro da casa; o botão é um
  * círculo com a mesma folga dos três lados, concêntrico com a ponta da cápsula.
  *
- * Dá para arrastar pegando em qualquer parte dela; o toque só abre o menu no botão, para um esbarrão nos números não tirar ninguém do
- * jogo. Encostada na lateral da tela, a cápsula fica em pé, rente à borda; e fica um pouco mais transparente depois de um tempinho
+ * Dá para arrastar e para abrir o menu tocando em qualquer parte dela, nos números também. Encostada na lateral da tela, a cápsula fica em pé, rente à borda; e fica um pouco mais transparente depois de um tempinho
  * parada. Nada aqui se anima enquanto se joga: só redesenha quando um número muda.
  */
 
@@ -150,8 +149,8 @@ fun CryoHud(
             val leftward by remember(w, h) { derivedStateOf { at().x > maxX * 0.5f + 1f } }
             val upward by remember(w, h) { derivedStateOf { at().y > maxY * 0.5f } }
 
-            //arrasta de qualquer parte; [tap] = o que um toque sem arrastar faz ali
-            fun grab(tap: (() -> Unit)?) = Modifier.pointerInput(Unit) {
+            //arrasta de qualquer parte, e um toque sem arrastar abre (ou fecha) o menu
+            fun grab() = Modifier.pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val from = at(); var moved = Offset.Zero; var dragging = false
@@ -165,7 +164,7 @@ fun CryoHud(
                     }
                     //soltou: confere se alguém de cima já usou esse toque
                     val used = !completed || (awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id }?.isConsumed ?: true)
-                    if (dragging) { held?.let { move(it) }; held = null; if (!used) save() } else if (!used) tap?.invoke()
+                    if (dragging) { held?.let { move(it) }; held = null; if (!used) save() } else if (!used) click()
                     touches++
                 }
             }
@@ -174,13 +173,13 @@ fun CryoHud(
                 modifier = Modifier.fillMaxSize(),
                 content = {
                     //a parte que segura o dedo é sempre a mesma, mesmo que a cápsula vire de lado no meio do arrasto
-                    Box(grab(null)) { Capsule(upright, leftward, upward, metrics, chart, fps, history) }
+                    Box(grab()) { Capsule(upright, leftward, upward, metrics, chart, fps, history) }
                     Box(
                         modifier = modifier
                             .focusProperties { canFocus = false }
                             .size(THICK)
                             .graphicsLayer { scaleX = press.value; scaleY = press.value }
-                            .then(grab { click() })
+                            .then(grab())
                     ) { MenuButton(opened) }
                 }
             ) { parts, c ->

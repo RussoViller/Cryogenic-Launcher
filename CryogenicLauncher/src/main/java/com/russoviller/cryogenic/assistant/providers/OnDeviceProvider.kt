@@ -16,6 +16,7 @@ import com.russoviller.cryogenic.assistant.AiProvider
 import com.russoviller.cryogenic.assistant.AssistantException
 import com.russoviller.cryogenic.assistant.DeviceHardware
 import com.russoviller.cryogenic.assistant.Lang
+import com.russoviller.cryogenic.assistant.ZhWords
 import com.russoviller.cryogenic.assistant.LocalModel
 import com.russoviller.cryogenic.assistant.LocalModels
 import com.russoviller.cryogenic.assistant.ProviderKind
@@ -200,7 +201,8 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
                         onPartial(clean(sb.toString(), strayHan))
                     }
                     finished = true
-                    val answer = clean(sb.toString(), strayHan)
+                    //o que fica guardado na conversa é igual ao que foi para a tela, senão ela abriria outra a cada pergunta
+                    val answer = clean(sb.toString(), strayHan).let { if (lang == Lang.ZH) ZhWords.written(it) else it }
                     ledger.learned(news, facts, answer)
                     Logger.info("OnDeviceAI", "${model.shortLabel}: first word in ${began - asked} ms, ${answer.length} letters in ${System.currentTimeMillis() - began} ms")
                     return@withContext answer

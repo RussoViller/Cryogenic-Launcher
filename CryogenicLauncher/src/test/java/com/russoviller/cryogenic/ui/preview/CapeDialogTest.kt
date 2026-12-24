@@ -15,8 +15,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import com.russoviller.cryogenic.game.account.Account
@@ -71,9 +71,9 @@ class CapeDialogTest {
         rule.mainClock.autoAdvance = false
         rule.setContent { MaterialTheme { key(opened) { OfflineCapeDialog(account = account, onDismiss = {}, onChanged = {}) } } }
         rule.mainClock.advanceTimeByFrame(); rule.mainClock.advanceTimeByFrame()
-        val first = rule.onAllNodesWithText("Capa", substring = true).fetchSemanticsNodes().size
+        val first = rule.onAllNodesWithContentDescription("Capa", substring = true).fetchSemanticsNodes().size
         settle()
-        for (i in 0 until 61) assertEquals("Capa $i", 1, rule.onAllNodesWithText("Capa $i").fetchSemanticsNodes().size)
+        for (i in 0 until 61) assertEquals("Capa $i", 1, rule.onAllNodesWithContentDescription("Capa $i").fetchSemanticsNodes().size)
         println("CAPAS no primeiro quadro: $first de 61")
         assertTrue("$first", first < 61)
 
@@ -87,7 +87,7 @@ class CapeDialogTest {
         }
         repeat(12) { drag(-300f) }
         System.getProperty("cryo.previewDir")?.let { d -> File(d).mkdirs(); File(d, "capas.png").outputStream().use { rule.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) } }
-        rule.onNodeWithText("Capa 60").performTouchInput { click() }; settle()
+        rule.onNodeWithContentDescription("Capa 60").performTouchInput { click() }; settle()
         assertTrue(account.getCapeFile().isFile)
         assertArrayEquals(cape(0xFF000000.toInt() or (240 shl 16) or 0x60A0), account.getCapeFile().readBytes())
 

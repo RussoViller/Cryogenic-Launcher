@@ -14,7 +14,6 @@ import android.os.SystemClock
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
 import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -71,7 +71,36 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import com.russoviller.cryogenic.R
+import com.russoviller.cryogenic.ui.components.CryoTheme
 import com.russoviller.cryogenic.game.account.Account
 import com.russoviller.cryogenic.game.account.AccountsManager
 import com.russoviller.cryogenic.game.account.wardrobe.OfficialCape
@@ -83,9 +112,7 @@ import com.russoviller.cryogenic.game.account.yggdrasil.getFile
 import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.cryoBackground
-import com.russoviller.cryogenic.ui.components.cryoBorderBrush
 import com.russoviller.cryogenic.ui.components.cryoChamferShape
-import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.cryoGradient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -323,7 +350,7 @@ fun OfflineCapeDialog(
                 .fillMaxWidth(0.9f)
                 .heightIn(max = maxDialogHeight)
                 .fillMaxHeight()
-                .cryoGlass(shape = cryoChamferShape(24.dp), cornerRadius = 24.dp, opaque = true)
+                .wardrobeGlass(RoundedCornerShape(24.dp), 24.dp, com.russoviller.cryogenic.ui.components.cryoLiquid)
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -411,6 +438,7 @@ fun OfflineCapeDialog(
                     list == null -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                     else -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         val spacing = 10.dp
+                        val look = rememberCapeLook()
                         val columns = (((maxWidth - 4.dp) + spacing) / (96.dp + spacing)).toInt().coerceAtLeast(1)
                         val rows = remember(list, columns) { (listOf<CapeEntry?>(null) + list).chunked(columns) }
                         //abre com o que cabe na tela e monta o resto uma fileira por quadro (voltando a um ponto lá embaixo, monta tudo)
@@ -442,6 +470,7 @@ fun OfflineCapeDialog(
                                                 modifier = Modifier.weight(1f),
                                                 entry = entry,
                                                 owned = microsoft && entry?.owned != null,
+                                                look = look,
                                                 preview = { previews[it.key] },
                                                 selected = {
                                                     when {
@@ -452,9 +481,8 @@ fun OfflineCapeDialog(
                                                         else -> false
                                                     }
                                                 },
-                                                loading = {
-                                                    busy == it.key || (!previews.containsKey(it.key) && it.key !in CapeGalleryCache.failedPreviews)
-                                                },
+                                                waiting = { !previews.containsKey(it.key) && it.key !in CapeGalleryCache.failedPreviews },
+                                                applying = { busy == it.key },
                                                 onClick = {
                                                     if (entry == null) clearTarget { if (microsoft) onSelectOwned(EmptyCape) } else applyEntry(entry)
                                                 }
@@ -570,119 +598,107 @@ private fun Modifier.capeTap(onClick: () -> Unit): Modifier {
         }
 }
 
+/** Tudo que os cartões de capa têm em comum, preparado uma vez só. */
+@Immutable
+private class CapeLook(
+    val measurer: TextMeasurer, val style: TextStyle, val badge: TextLayoutResult,
+    val star: Painter, val check: Painter, val none: Painter,
+    val ice: Color, val aurora: Color, val deep: Color, val navy: Color, val frost: Color,
+    /** a altura do cartão: a capa e duas linhas de nome */
+    val height: Dp
+)
+
+@Composable
+private fun rememberCapeLook(): CapeLook {
+    val measurer = rememberTextMeasurer(0)
+    val density = LocalDensity.current
+    val base = LocalTextStyle.current.merge(MaterialTheme.typography.labelMedium).copy(shadow = null, color = Color.White, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+    val badge = stringResource(R.string.cryo_capes_owned_badge)
+    val star = painterResource(R.drawable.ic_star_filled); val check = painterResource(R.drawable.ic_check); val none = painterResource(R.drawable.ic_close)
+    val spec = CryoTheme.spec; val frost = CryoGlassColors.Frost
+    return remember(density, base, badge, star, check, none, spec, frost) {
+        val lines = measurer.measure("A\nA", base, density = density).size.height
+        CapeLook(
+            measurer, base, measurer.measure(badge, base.copy(fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Black), maxLines = 1, density = density),
+            star, check, none, spec.ice, spec.aurora, spec.deep, spec.navy, frost, 96.dp + with(density) { lines.toDp() }
+        )
+    }
+}
+
+/**
+ * Um cartão de capa num desenho só. Eram mais de dez componentes por cartão, com a galeria inteira montada, e cada capa ainda não
+ * baixada girava uma animação própria: dezenas girando ao mesmo tempo é que derrubavam o FPS.
+ */
 @Composable
 private fun CapeCell(
     modifier: Modifier,
     entry: CapeEntry?,
     owned: Boolean,
+    look: CapeLook,
     preview: (CapeEntry) -> ImageBitmap?,
     selected: () -> Boolean,
-    loading: (CapeEntry) -> Boolean,
+    waiting: (CapeEntry) -> Boolean,
+    applying: (CapeEntry) -> Boolean,
     onClick: () -> Unit
 ) {
-    Box(modifier) {
-        CapeTile(
-            name = entry?.name ?: stringResource(R.string.cape_name_none),
-            preview = entry?.let(preview),
-            selected = selected(),
-            loading = entry != null && loading(entry),
-            owned = owned,
-            onClick = onClick
-        )
+    val name = entry?.name ?: stringResource(R.string.cape_name_none)
+    Box(
+        modifier
+            .height(look.height)
+            //guardado como imagem: rolar só desloca o que já está pronto
+            .graphicsLayer { shape = CapeShape; clip = true; compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithCache {
+                val label = look.measurer.measure(name, look.style, TextOverflow.Ellipsis, maxLines = 2, constraints = Constraints.fixedWidth((size.width - 16.dp.toPx()).toInt().coerceAtLeast(1)))
+                val radius = CornerRadius(14.dp.toPx())
+                val fill = Brush.verticalGradient(listOf(look.navy.copy(alpha = 0.85f), look.deep))
+                val chosen = Brush.linearGradient(listOf(look.ice, look.ice.copy(alpha = 0.45f), look.aurora))
+                val stand = Rect(Offset((size.width - 56.dp.toPx()) / 2f, 9.dp.toPx()), Size(56.dp.toPx(), 78.dp.toPx())); val round = CornerRadius(12.dp.toPx())
+                val light = safeRadialGradient(listOf(look.ice.copy(alpha = 0.22f), look.deep), center = stand.center, radius = stand.height * 0.6f)
+                val mark = 9.dp.toPx(); val gap = 3.dp.toPx()
+                val gradient = Brush.linearGradient(listOf(look.ice, look.aurora), Offset(stand.right - gap - mark * 2f, stand.top), Offset(stand.right, stand.top + mark * 2f))
+                fun DrawScope.icon(painter: Painter, at: Offset, side: Float, color: Color) =
+                    translate(at.x - side / 2f, at.y - side / 2f) { with(painter) { draw(Size(side, side), colorFilter = ColorFilter.tint(color)) } }
+                onDrawBehind {
+                    //lido na hora de desenhar: cada capa que chega redesenha só o cartão dela
+                    val on = selected(); val line = (if (on) 2.dp else 1.dp).toPx(); val image = entry?.let(preview)
+                    drawRoundRect(fill, cornerRadius = radius)
+                    drawRoundRect(light, stand.topLeft, stand.size, round)
+                    when {
+                        image != null -> {
+                            val w = 40.dp.roundToPx(); val h = 64.dp.roundToPx()
+                            drawImage(image, dstOffset = IntOffset((stand.center.x - w / 2f).roundToInt(), (stand.center.y - h / 2f).roundToInt()), dstSize = IntSize(w, h), filterQuality = FilterQuality.None)
+                        }
+                        entry != null && waiting(entry) -> for (i in -1..1) drawCircle(look.ice.copy(alpha = 0.45f), 2.5.dp.toPx(), stand.center + Offset(i * 10.dp.toPx(), 0f))
+                        else -> icon(look.none, stand.center, 22.dp.toPx(), look.frost.copy(alpha = 0.5f))
+                    }
+                    if (owned) {
+                        val c = Offset(stand.left + gap + mark, stand.top + gap + mark)
+                        drawCircle(look.aurora, mark, c); drawCircle(Color.White.copy(alpha = 0.8f), mark - 0.5.dp.toPx(), c, style = Stroke(1.dp.toPx())); icon(look.star, c, 11.dp.toPx(), look.deep)
+                        val w = look.badge.size.width + 8.dp.toPx(); val h = look.badge.size.height + 2.dp.toPx(); val at = Offset(stand.center.x - w / 2f, stand.bottom - gap - h)
+                        drawRoundRect(look.aurora, at, Size(w, h), CornerRadius(h / 2f)); drawText(look.badge, look.deep, at + Offset(4.dp.toPx(), 1.dp.toPx()))
+                    }
+                    if (on) {
+                        val c = Offset(stand.right - gap - mark, stand.top + gap + mark)
+                        drawCircle(gradient, mark, c); icon(look.check, c, 12.dp.toPx(), look.deep)
+                    }
+                    drawText(label, topLeft = Offset(8.dp.toPx(), stand.bottom + 4.dp.toPx()))
+                    val inset = Size(size.width - line, size.height - line); val corner = CornerRadius(radius.x - line / 2f)
+                    if (on) drawRoundRect(chosen, Offset(line / 2f, line / 2f), inset, corner, style = Stroke(line))
+                    else drawRoundRect(look.ice.copy(alpha = 0.22f), Offset(line / 2f, line / 2f), inset, corner, style = Stroke(line))
+                }
+            }
+            .focusProperties { canFocus = false }
+            .capeTap(onClick)
+            .semantics {
+                role = Role.Button
+                contentDescription = name
+                this.selected = selected()
+                onClick { onClick(); true }
+            },
+        contentAlignment = Alignment.TopCenter
+    ) {
+        if (entry != null && applying(entry)) CircularProgressIndicator(Modifier.padding(top = 36.dp).size(24.dp), strokeWidth = 2.5.dp, color = look.ice)
     }
 }
 
-@Composable
-private fun CapeTile(
-    name: String,
-    preview: ImageBitmap?,
-    selected: Boolean,
-    loading: Boolean,
-    onClick: () -> Unit,
-    owned: Boolean = false
-) {
-    val shape = cryoChamferShape(12.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(CryoGlassColors.Navy.copy(alpha = 0.85f), CryoGlassColors.Deep)))
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) cryoBorderBrush(1.5f) else cryoBorderBrush(0.5f), shape)
-            .focusProperties { canFocus = false }
-            .capeTap(onClick)
-            .padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 56.dp, height = 80.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(safeRadialGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.22f), CryoGlassColors.Deep))),
-            contentAlignment = Alignment.Center
-        ) {
-            when {
-                preview != null -> Image(
-                    modifier = Modifier.size(width = 40.dp, height = 64.dp),
-                    bitmap = preview,
-                    contentDescription = null,
-                    filterQuality = FilterQuality.None
-                )
-                loading -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                else -> Icon(
-                    modifier = Modifier.size(22.dp),
-                    painter = painterResource(R.drawable.ic_close),
-                    contentDescription = null,
-                    tint = CryoGlassColors.Frost.copy(alpha = 0.5f)
-                )
-            }
-            if (owned) {
-                OwnedMark(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(3.dp)
-                )
-                Text(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 3.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(CryoGlassColors.Aurora)
-                        .padding(horizontal = 4.dp),
-                    text = stringResource(R.string.cryo_capes_owned_badge),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, shadow = null),
-                    fontWeight = FontWeight.Black,
-                    color = CryoGlassColors.Deep
-                )
-            }
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(3.dp)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .cryoBackground(cryoGradient()),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        modifier = Modifier.size(12.dp),
-                        painter = painterResource(R.drawable.ic_check),
-                        contentDescription = null,
-                        tint = CryoGlassColors.Deep
-                    )
-                }
-            }
-        }
-        Text(
-            text = name,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            minLines = 2,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
+private val CapeShape = RoundedCornerShape(14.dp)

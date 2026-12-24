@@ -1903,8 +1903,7 @@ fun ChangeSkinDialog(
                 cape = previewCape,
                 arm = previewArm,
                 frozen = frozen,
-                paused = showMcSkins || showOfflineCapes || showCapeSelector || showMsCapes,
-                busy = skinsGrid.isScrollInProgress
+                paused = showMcSkins || showOfflineCapes || showCapeSelector || showMsCapes
             )
         }
     }

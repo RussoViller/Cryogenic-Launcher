@@ -288,7 +288,8 @@ object AssistantBrain {
                 //voz acompanhando o texto: cada frase vai para a voz assim que a IA termina de escrever ela
                 val talk = if (voiceOn && voice.hasVoice()) VoiceFeeder().also { voice.startStream(held = true) } else null
                 val screen = Teller(talk != null).also { teller = it }
-                val partial = { text: String -> scope.launch { screen.write(text); talk?.feed(text, false) }; Unit }
+                //em chinês, as palavras soltas em inglês que a IA deixou viram chinês antes de aparecer e de virar voz
+                val partial = { text: String -> val said = if (lang == Lang.ZH) ZhWords.written(text, open = true) else text; scope.launch { screen.write(said); talk?.feed(said, false) }; Unit }
                 val answer = (if (local) {
                     //no aparelho a conversa continua aberta: vai só o que é novo, e a resposta começa bem antes
                     onDevice.converse(persona, spoken(), listOfNotNull(guide, excerpt, AssistantKnowledge.factsFor(msg, lang)) + notes.lines().drop(1) + listOfNotNull(owned, brief), lang, partial)
@@ -296,6 +297,7 @@ object AssistantBrain {
                     val system = listOfNotNull(persona, guide, excerpt, notes.ifEmpty { null }, owned, brief).joinToString("\n\n")
                     provider.reply(listOf(AiMessage(AiMessage.Role.SYSTEM, system)) + ChatLedger.merged(spoken().takeLast(recent)), partial)
                 })
+                    .let { if (lang == Lang.ZH) ZhWords.written(it) else it }
                     .ifBlank { lang.of("Hmm, não consegui pensar em nada agora.", "Hmm, I couldn't think of anything right now.", "唔，我现在什么都想不出来呢。") }
                 //o nome vem do modelo que está aberto de verdade, não do que foi pedido
                 val by = if (local) onDevice.loaded?.shortLabel ?: activeModel else activeModel
@@ -411,7 +413,8 @@ object AssistantBrain {
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val memoryLine = Dispatchers.IO.limitedParallelism(1)
     /** Põe a mensagem no chat e na memória. */
-    private fun post(m: AiMessage) {
+    private fun post(said: AiMessage) {
+        val m = if (lang == Lang.ZH && said.role == AiMessage.Role.ASSISTANT) said.copy(text = ZhWords.written(said.text)) else said
         messages += m
         scope.launch(memoryLine) { runCatching { memory.add(m.role == AiMessage.Role.ASSISTANT, m.text) }.onFailure { Logger.warning(TAG, "Memory write failed", it) } }
     }

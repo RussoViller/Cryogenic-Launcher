@@ -156,6 +156,13 @@ final class Link {
         }
     }
 
+    /** What is under the crosshair: only the newest one matters. */
+    void sendAim(String target, boolean holds) {
+        synchronized (frames) {
+            frames.put("\u0001aim", line("A", target, holds ? "1" : "0"));
+        }
+    }
+
     void sendLayerVisible(String modId, String layer, boolean visible) {
         queue.offer(line("V", modId, layer, visible ? "1" : "0"));
     }

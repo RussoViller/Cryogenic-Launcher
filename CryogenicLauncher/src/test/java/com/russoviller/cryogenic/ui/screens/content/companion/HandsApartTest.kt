@@ -47,4 +47,20 @@ class HandsApartTest {
         assertTrue("as mãos pararam de abrir: $most", most > 0.12f)
         assertTrue("tranco: $jump", jump < 0.05f)
     }
+
+    /** palmas juntas (🙏): o corpo balança, as molas dos braços também, e as mãos continuam encostadas como foram desenhadas */
+    @Test fun joinedPalmsStayTogether() {
+        val mo = CompanionMotion(names, parent, rest, base); val sc = CompanionMotion.Scene().also { it.life = 0f }; val dt = 1f / 60f
+        val eL = names.indexOf("LeftForeArm"); val eR = names.indexOf("RightForeArm"); val aL = names.indexOf("LeftArm"); val aR = names.indexOf("RightArm"); val sp = names.indexOf("Spine")
+        fun gap(m: (Int) -> FloatArray): Float { val w = Array(names.size) { FloatArray(16) }; for (i in names.indices) w[i] = mul(if (parent[i] < 0) base else w[parent[i]], m(i)); val a = w[names.indexOf("LeftHand")]; val b = w[names.indexOf("RightHand")]; return sqrt((12..14).map { (a[it] - b[it]) * (a[it] - b[it]) }.sum()) }
+        var worst = 0f
+        for (f in 0 until 200) {
+            val turn = 14f * sin(f * dt * 2.5f * 6.2831855f); val arm = 6f * sin(f * dt * 3.5f * 6.2831855f)
+            val drawn = Array(names.size) { i -> when (i) { eL -> open(i, -3f); eR -> open(i, 3f); sp -> open(i, turn); aL, aR -> open(i, arm); else -> rest[i] } }
+            for (i in names.indices) mo.setLocal(i, drawn[i]); mo.update(dt, base, sc)
+            if (f > 40) worst = maxOf(worst, kotlin.math.abs(gap { i -> FloatArray(16).also { mo.getLocal(i, it) } } - gap { drawn[it] }))
+        }
+        println("palmas: maior diferença %.1f mm".format(worst * 1000))
+        assertTrue("as palmas se soltaram: $worst", worst < 0.006f)
+    }
 }

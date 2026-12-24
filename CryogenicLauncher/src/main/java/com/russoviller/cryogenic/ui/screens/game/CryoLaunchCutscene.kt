@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
@@ -158,6 +159,7 @@ fun CryoLaunchCutscene(
         close()
     }
 
+    val lite = remember { com.russoviller.cryogenic.utils.platform.modestDevice(context) }
     val info = remember(version) { version.getVersionInfo() }
     val loader = info?.primaryLoader
     val rendererName = remember(version) {
@@ -209,7 +211,7 @@ fun CryoLaunchCutscene(
             name = version.getVersionName(),
             minecraft = "MC ${info?.minecraftVersion ?: "?"}",
             loader = loader?.let { "${it.loader.displayName} ${it.version}".trim() } ?: "Vanilla",
-            steps = steps, stage = stage, dials = dials, cells = cells, ready = gameRendering, elapsed = elapsed, onClose = onClose
+            steps = steps, stage = stage, dials = dials, cells = cells, ready = gameRendering, elapsed = elapsed, onClose = onClose, lite = lite
         )
     }
 }
@@ -218,14 +220,14 @@ fun CryoLaunchCutscene(
 @Composable
 internal fun CryoBootScreen(
     name: String, minecraft: String, loader: String, steps: List<BootStep>, stage: Int, dials: List<BootDial>, cells: List<BootCell>,
-    ready: Boolean, elapsed: Int, onClose: () -> Unit
+    ready: Boolean, elapsed: Int, onClose: () -> Unit, lite: Boolean = false
 ) {
     //etapa atual e quanto dela já passou: cada uma se aproxima do fim sem nunca chegar, porque o jogo não diz quanto falta
     val done = if (ready) steps.size else steps.indexOfLast { it.stage.ordinal <= stage }.coerceAtLeast(0)
     val goalDone by rememberUpdatedState(done); val count by rememberUpdatedState(steps.size); val isReady by rememberUpdatedState(ready)
     val since = remember { mutableFloatStateOf(0f) }
     lateinit var turbine: TurbineState
-    turbine = rememberTurbine({ if (isReady) 1f else (goalDone + 0.8f * (1f - exp(-(turbine.time - since.floatValue) / 9f))) / count.coerceAtLeast(1) }, ready)
+    turbine = rememberTurbine({ if (isReady) 1f else (goalDone + 0.8f * (1f - exp(-(turbine.time - since.floatValue) / 9f))) / count.coerceAtLeast(1) }, ready, lite)
     LaunchedEffect(done) { since.floatValue = turbine.time }
     val ice0 = CryoGlassColors.Ice; val aurora0 = CryoGlassColors.Aurora; val deep = CryoGlassColors.Deep
     val tone by animateFloatAsState(if (ready) 1f else 0f, tween(500), label = "tone")
@@ -284,18 +286,23 @@ internal fun BootText(
 /** fundo: escurece o jogo por trás, luz fria vindo da turbina e o vento dela atravessando a tela */
 @Composable
 private fun Backdrop(state: TurbineState, ice: Color, aurora: Color, deep: Color) {
+    //o fundo não muda: os três degradês viram uma imagem pequena esticada, em vez de três passadas na tela inteira a cada quadro
     Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = smooth(state.time, 0f, 0.3f) }.drawWithCache {
         val w = size.width; val h = size.height; val c = Offset(w * 0.20f, h * 0.5f)
         val shade = Brush.horizontalGradient(0f to Color(0xF5020409), 0.45f to lerp(deep, Color.Black, 0.55f).copy(alpha = 0.86f), 1f to Color.Black.copy(alpha = 0.62f))
         val cold = safeRadialGradient(0f to ice.copy(alpha = 0.26f), 0.5f to ice.copy(alpha = 0.08f), 1f to Color.Transparent, center = c, radius = h * 1.05f)
         val glow = safeRadialGradient(0f to aurora.copy(alpha = 0.16f), 1f to Color.Transparent, center = Offset(w * 0.96f, h * 1.05f), radius = h * 0.95f)
-        onDrawBehind { drawRect(shade); drawRect(cold); drawRect(glow) }
+        val bw = (w / 6f).toInt().coerceAtLeast(1); val bh = (h / 6f).toInt().coerceAtLeast(1); val still = androidx.compose.ui.graphics.ImageBitmap(bw, bh)
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(still), Size(bw.toFloat(), bh.toFloat())) {
+            scale(bw / w, bh / h, Offset.Zero) { drawRect(shade, size = Size(w, h)); drawRect(cold, size = Size(w, h)); drawRect(glow, size = Size(w, h)) }
+        }
+        onDrawBehind { drawImage(still, dstSize = androidx.compose.ui.unit.IntSize(kotlin.math.ceil(w).toInt(), kotlin.math.ceil(h).toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.Low) }
     })
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width; val h = size.height; val t = state.time; val on = smooth(t, 0.7f, 1.6f); if (h < 2f) return@Canvas
         val from = Offset(w * 0.20f, h * 0.5f)
         //fiapos de vento gelado
-        for (i in 0 until 22) {
+        for (i in 0 until (if (state.lite) 8 else 18)) {
             val seed = (i * 0.61803f) % 1f; val u = (t * (0.10f + 0.05f * (i % 4)) * (1f + state.rush) + seed) % 1f; val lane = ((i * 0.37f) % 1f) * 2f - 1f
             val x = from.x + w * 0.92f * u; val y = from.y + lane * h * (0.16f + 0.46f * u); val len = w * (0.03f + 0.05f * (i % 3) / 2f + 0.04f * state.rush)
             val a = sin(u * PI.toFloat()) * on * (0.10f + 0.10f * (i % 3) / 2f); val dy = lane * h * 0.46f / (w * 0.92f) * len
@@ -303,7 +310,7 @@ private fun Backdrop(state: TurbineState, ice: Color, aurora: Color, deep: Color
             for (q in 0..2) { val k = 1f - q * 0.34f; drawLine(col.copy(alpha = a * (0.35f + q * 0.10f)), Offset(x - len * k, y - dy * k), Offset(x, y), 1.4.dp.toPx(), StrokeCap.Round) }
         }
         //neve fina
-        for (i in 0 until 30) {
+        for (i in 0 until (if (state.lite) 8 else 22)) {
             val seed = (i * 0.7548f) % 1f; val u = (t * (0.035f + 0.02f * (i % 3)) + seed) % 1f; val x = ((i * 0.5698f) % 1f) * w + sin(t * 0.7f + i) * 12.dp.toPx() + u * w * 0.05f; val a = sin(u * PI.toFloat()) * on
             drawCircle((if (i % 4 == 0) aurora else Color.White).copy(alpha = 0.42f * a), (0.7f + 0.5f * (i % 3)).dp.toPx(), Offset(x, u * h))
         }

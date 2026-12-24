@@ -222,7 +222,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     /** A próxima pose é de outra animação: dissolve a diferença em [dur] segundos. */
     fun transition(dur: Float) { pendingFade = dur }
 
-    fun reset() { frames = 0; simReady = false; pendingFade = -1f; offDur = 0f; lag = 0f; seat = 0f; push.fill(0f) }
+    fun reset() { frames = 0; simReady = false; pendingFade = -1f; offDur = 0f; lag = 0f; seat = 0f; push.fill(0f); hold = 0f }
 
     /** Matriz local final do osso [i]. */
     fun getLocal(i: Int, out: FloatArray) {
@@ -518,6 +518,10 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     // ---------------- uma mão não entra na outra ----------------
     /** quanto as mãos estão sendo afastadas uma da outra (a direita anda metade, a esquerda a outra metade, para o lado contrário) */
     private val push = FloatArray(3)
+    /** 1 = as mãos estão encostadas na animação (palmas juntas): na tela elas ficam encostadas do mesmo jeito, sem as molas abrirem uma fresta */
+    private var hold = 0f
+    private val heldP = Array(2) { FloatArray(3) }; private val heldQ = Array(2) { FloatArray(4) }
+    private val besideP = FloatArray(3); private val besideQ = FloatArray(4)
     private val iTip = IntArray(4) { index(SIDES[it / 2] + "Fingers" + (it % 2 + 1)) }
     /** punho, palma e dedos de cada mão: na tela e como a animação desenhou */
     private val shownHand = Array(2) { FloatArray(PADS * 6) }
@@ -573,7 +577,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     private fun handsApart(dt: Float): Boolean {
         val (sL, eL, hL) = armBones[0]; val (sR, eR, hR) = armBones[1]
         if (sL < 0 || sR < 0 || eL < 0 || eR < 0 || hL < 0 || hR < 0 || iTip.any { it < 0 } || handPath[0].isEmpty() || handPath[0][0] != handPath[1][0]) return false
-        var want = 0f
+        var want = 0f; var touch = 0f; var loose = false
         if (dist(wp, hL * 3, wp, hR * 3) < 0.34f) {
             for (k in 0..1) {
                 val (_, e, h) = armBones[k]
@@ -590,6 +594,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
                     mul(handQ, 0, inQ, i * 4, rq2, 0); rq2.copyInto(handQ)
                 }
                 pads(k, handP, handQ, elbow[0], elbow[1], elbow[2], drawnHand[k], inQ, inQ)
+                handP.copyInto(heldP[k]); handQ.copyInto(heldQ[k])
             }
             val drawn = clearance(drawnHand[0], drawnHand[1], awayDrawn); val near = gapDist
             val shown = clearance(shownHand[0], shownHand[1], awayShown); val d = gapDist
@@ -598,16 +603,37 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             val crossed = same < -0.2f && near < 0.12f && drawn < 0.06f
             val need = if (crossed) d + d - shown + min(drawn, 0f) else min(drawn, 0f) - shown
             if (need > 0f) { want = min(need, 0.08f); if (crossed || d < 0.004f) awayDrawn.copyInto(awayShown) }
+            //como a direita está em relação à esquerda na animação, e quanto isso está longe do que aparece na tela
+            for (c in 0..2) tmpA[c] = heldP[1][c] - heldP[0][c]
+            unrotate(heldQ[0], 0, tmpA, 0, tmpC, 0)
+            //outra animação (ou as mãos se abrindo depressa): solta como estava, sem puxar para o jeito novo
+            loose = hold >= 0.02f && dist(tmpC, 0, besideP, 0) > 0.025f
+            if (!loose) { tmpC.copyInto(besideP); conj(heldQ[0], 0, rq); mul(rq, 0, heldQ[1], 0, besideQ, 0) }
+            rotate(wq, hL * 4, besideP, 0, tmpB, 0); var off = 0f
+            for (c in 0..2) off += sq(wp[hR * 3 + c] - wp[hL * 3 + c] - tmpB[c])
+            if (!loose) touch = ease((0.004f - drawn) / 0.012f) * ease((0.16f - sqrt(off)) / 0.09f)
         }
         val was = len(push)
-        if (want <= 0f && was < 2e-4f) { push.fill(0f); return false }
+        hold += (touch - hold) * (1f - exp(-dt * (if (touch > hold) 28f else if (loose) 40f else 16f))); if (touch <= 0f && hold < 0.004f) hold = 0f
+        if (want <= 0f && was < 2e-4f && hold <= 0f) { push.fill(0f); return false }
         val k = 1f - exp(-dt * (if (want > was) 42f else 14f))
         for (c in 0..2) push[c] += ((if (want > 0f) awayShown[c] * want else 0f) - push[c]) * k
         for (side in 0..1) {
             val h = armBones[side][2]; val sign = if (side == 0) -0.5f else 0.5f
-            for (c in 0..2) handP[c] = wp[h * 3 + c] + push[c] * sign; for (c in 0..3) handQ[c] = wq[h * 4 + c]
-            reach(side)
+            for (c in 0..2) heldP[side][c] = wp[h * 3 + c] + push[c] * sign; for (c in 0..3) heldQ[side][c] = wq[h * 4 + c]
         }
+        if (hold > 0f) {
+            //cada mão cede metade: a rotação do meio, e as duas em volta do ponto em que já estão
+            conj(besideQ, 0, rq); mul(heldQ[1], 0, rq, 0, rq2, 0); nlerp(heldQ[0], 0, rq2, 0, 0.5f, foreQ)
+            rotate(foreQ, 0, besideP, 0, tmpB, 0); mul(foreQ, 0, besideQ, 0, armQ, 0)
+            for (c in 0..2) {
+                val mid = (heldP[0][c] + heldP[1][c]) / 2f
+                heldP[0][c] += (mid - tmpB[c] / 2f - heldP[0][c]) * hold; heldP[1][c] += (mid + tmpB[c] / 2f - heldP[1][c]) * hold
+            }
+            nlerp(heldQ[0], 0, foreQ, 0, hold, rq); rq.copyInto(heldQ[0]); nlerp(heldQ[1], 0, armQ, 0, hold, rq); rq.copyInto(heldQ[1])
+            for (f in iTip) { nlerp(outQ, f * 4, inQ, f * 4, hold, rq); rq.copyInto(outQ, f * 4) }
+        }
+        for (side in 0..1) { heldP[side].copyInto(handP); heldQ[side].copyInto(handQ); reach(side) }
         return true
     }
 
@@ -983,6 +1009,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             for (c in 0..3) o[c] = a[i + c] * (1 - t) + b[j + c] * s * t
             norm(o, 0)
         }
+        /** 0 a 1, saindo e chegando macio */
+        private fun ease(x: Float): Float { val t = x.coerceIn(0f, 1f); return t * t * (3f - 2f * t) }
         /** menor rotação que leva a direção a até b */
         private fun between(a: FloatArray, b: FloatArray, o: FloatArray) {
             val d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]

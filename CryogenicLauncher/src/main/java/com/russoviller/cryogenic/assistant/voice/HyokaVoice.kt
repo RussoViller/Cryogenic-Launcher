@@ -12,6 +12,7 @@ import com.russoviller.cryogenic.assistant.Lang
 import com.russoviller.cryogenic.assistant.HyokaLines
 import com.russoviller.cryogenic.assistant.LocalModels
 import com.russoviller.cryogenic.assistant.ZhScript
+import com.russoviller.cryogenic.assistant.ZhWords
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
@@ -117,8 +118,8 @@ class HyokaVoice(
 
         private fun cacheDir(context: Context) = File(context.cacheDir, "hyoka_falas")
 
-        //o mandarim é um só: o tradicional vira simplificado antes de falar, e a fala sai igual nos dois
-        private fun cleanup(text: String): String = ZhScript.simplified(text)
+        //o mandarim é um só: o tradicional vira simplificado antes de falar, e a fala sai igual nos dois (e sem trocar de idioma no meio)
+        private fun cleanup(text: String): String = ZhWords.spoken(ZhScript.simplified(text))
             .replace(Regex("[*_#`>~|\\[\\]]"), "")
             .replace(Regex("[\\p{So}\\p{Cn}\\x{1F000}-\\x{1FFFF}]"), "")
             .replace(Regex("\\s+"), " ")

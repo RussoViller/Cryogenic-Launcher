@@ -31,9 +31,11 @@ internal class ChatLedger {
 
     /** O texto que vai para o modelo: o que se passou desde a última resposta, o que ela precisa saber e a pergunta. */
     fun compose(missing: List<AiMessage>, facts: List<String>, lang: Lang): String {
-        val ask = missing.last().text
+        val asked = missing.last().text
         val before = missing.dropLast(1)
         val news = facts.map { it.trim() }.filter { it.isNotEmpty() && it !in told }
+        //modelo pequeno mistura inglês no chinês: o lembrete vai junto de cada pergunta
+        val ask = if (lang == Lang.ZH) "$asked\n（请全部用中文回答，不要夹杂英文单词。）" else asked
         if (before.isEmpty() && news.isEmpty()) return ask
         val sb = StringBuilder()
         if (before.isNotEmpty()) {

@@ -25,7 +25,7 @@ object AssistantKnowledge {
     fun launcherGuide(lang: Lang): String = lang.of("""
         O QUE VOCÊ SABE DO CRYOGENIC LAUNCHER (use sempre que a pergunta for sobre isso, com esses nomes de botão):
         - Menu da esquerda: Início, Versões, Download, Contas, Configs, Página Web, Doação, CryoMods, Live TikTok, DelChunk e ChunkBase.
-        - Dentro de Configs ficam as abas: Aparência, Jogo, Launcher, Gráficos, Toque, Gamepad, Layouts de HUD, Java e Sobre.
+        - Dentro de Configs ficam as abas: Aparência, Jogo, Launcher, Gráficos, Toque na tela, Gamepad, Layouts de HUD, Java e Sobre.
         - Dentro do botão Download (no menu da esquerda) ficam as abas: Minecraft (baixar versões do jogo), Otimização, Mods, Shaders, ModPack, Texturas, Schematics, Mundos, Favoritos e Por ID.
         - Onde baixar mods: "Você vai no botão Download, no menu da esquerda, e clica em Mods." Texturas: botão Download e depois Texturas. Shaders: botão Download e depois Shaders. Modpacks: botão Download e depois ModPack. Mundos: botão Download e depois Mundos. Versões do Minecraft: botão Download e depois Minecraft. Schematics: botão Download e depois Schematics.
         - O MELHOR modpack de otimização, de FPS e para celular é o ZALITH OPTIMIZED, feito pelo RussoViller. Sempre que perguntarem qual o melhor modpack de otimização, de desempenho, de FPS ou para celular, a resposta é ZALITH OPTIMIZED.
@@ -39,7 +39,7 @@ object AssistantKnowledge {
     """, """
         WHAT YOU KNOW ABOUT CRYOGENIC LAUNCHER (use it whenever the question is about it, with these button names):
         - Left menu: Home, Versions, Download, Accounts, Settings, WebPage, Donate, CryoMods, TikTok Live, DelChunk and ChunkBase.
-        - Inside Settings are the tabs: Appearance, Game, Launcher, Graphics, Touch, Gamepad, HUD Layouts, Java and About.
+        - Inside Settings are the tabs: Appearance, Game, Launcher, Graphics, Screen Touch, Gamepad, HUD Layouts, Java and About.
         - Inside the Download button (left menu) are the tabs: Minecraft (game versions), Optimization, Mods, Shaders, Modpack, Resource Packs, Schematics, Saves, Favorites and Search by ID.
         - Where to download mods: "Go to the Download button on the left menu and tap Mods." Resource packs: Download, then Resource Packs. Shaders: Download, then Shaders. Modpacks: Download, then Modpack. Worlds: Download, then Saves. Minecraft versions: Download, then Minecraft. Schematics: Download, then Schematics.
         - The BEST optimization, FPS and phone modpack is ZALITH OPTIMIZED, made by RussoViller. Whenever someone asks for the best optimization, performance, FPS or phone modpack, the answer is ZALITH OPTIMIZED.

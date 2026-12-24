@@ -83,6 +83,7 @@ final class Bridge {
         }
         installBuiltins();
         Stats.INSTANCE.publish = config.stats;
+        Aim.INSTANCE.on = config.aim;
         for (Config.ModEntry m : config.mods) loadMod(m);
         Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {
             @Override public void run() {
@@ -363,6 +364,7 @@ final class Bridge {
         } catch (Throwable t) {
             log("Game info failed: " + t);
         }
+        Aim.INSTANCE.onFrame();
         camera.validFrame = lastLevel != null && camera.hasCapture;
         for (ClientImpl c : clients) c.fireFrame(camera);
     }

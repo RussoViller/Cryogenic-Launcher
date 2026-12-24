@@ -234,7 +234,7 @@ fun CryogenicLauncherTheme(
             motionScheme = MotionScheme.expressive(),
             typography = typography,
             shapes = CryoShapes,
-            content = content
+            content = { com.russoviller.cryogenic.ui.control.input.GuardedTyping(content) }
         )
     }
 }

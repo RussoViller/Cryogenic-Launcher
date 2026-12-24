@@ -86,11 +86,7 @@ import com.russoviller.cryogenic.contract.MediaPickerContract
 import com.russoviller.cryogenic.coroutine.Task
 import com.russoviller.cryogenic.coroutine.TaskSystem
 import com.russoviller.cryogenic.setting.AllSettings
-import com.russoviller.cryogenic.setting.enums.GestureActionType
-import com.russoviller.cryogenic.setting.enums.MouseControlMode
-import com.russoviller.cryogenic.setting.enums.MouseTouchBlockMode
 import com.russoviller.cryogenic.setting.unit.ParcelableSettingUnit
-import com.russoviller.cryogenic.setting.unit.floatRange
 import com.russoviller.cryogenic.ui.androidText
 import com.russoviller.cryogenic.ui.base.BaseScreen
 import com.russoviller.cryogenic.ui.components.AnimatedColumn
@@ -99,11 +95,9 @@ import com.russoviller.cryogenic.ui.components.LittleTextLabel
 import com.russoviller.cryogenic.ui.components.MarqueeText
 import com.russoviller.cryogenic.ui.components.SimpleAlertDialog
 import com.russoviller.cryogenic.ui.components.TitleAndSummary
-import com.russoviller.cryogenic.ui.components.TooltipIconButton
 import com.russoviller.cryogenic.ui.components.animated
 import com.russoviller.cryogenic.ui.components.infiniteShimmer
 import com.russoviller.cryogenic.ui.components.verticalScrollWithBar
-import com.russoviller.cryogenic.ui.control.gyroscope.isGyroscopeAvailable
 import com.russoviller.cryogenic.ui.control.mouse.CursorHotspot
 import com.russoviller.cryogenic.ui.control.mouse.MouseHotspotEditorDialog
 import com.russoviller.cryogenic.ui.control.mouse.MousePointer
@@ -119,11 +113,7 @@ import com.russoviller.cryogenic.ui.screens.NestedNavKey
 import com.russoviller.cryogenic.ui.screens.NormalNavKey
 import com.russoviller.cryogenic.ui.screens.TitledNavKey
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.CardPosition
-import com.russoviller.cryogenic.ui.screens.content.settings.layouts.IntSliderSettingsCard
-import com.russoviller.cryogenic.ui.screens.content.settings.layouts.ListSettingsCard
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SettingsCard
-import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SettingsCardColumn
-import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SwitchSettingsCard
 import com.russoviller.cryogenic.utils.formatKeyCode
 import com.russoviller.cryogenic.utils.image.isImageFile
 import com.russoviller.cryogenic.utils.string.getMessageOrToString
@@ -156,366 +146,19 @@ fun ControlSettingsScreen(
             isVisible = isVisible
         ) {
             AnimatedItem { ctx ->
-                SettingsCardColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animated(ctx)
-                ) {
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Top,
-                        unit = AllSettings.physicalMouseMode,
-                        title = stringResource(R.string.settings_control_mouse_physical_mouse_mode_title),
-                        summary = stringResource(R.string.settings_control_mouse_physical_mouse_mode_summary),
-                        trailingIcon = {
-                            TooltipIconButton(
-                                modifier = Modifier
-                                    .align(Alignment.CenterVertically)
-                                    .padding(horizontal = 8.dp),
-                                tooltipTitle = stringResource(R.string.generic_warning),
-                                tooltipMessage = stringResource(R.string.settings_control_mouse_physical_mouse_warning)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_warning_filled),
-                                    contentDescription = stringResource(R.string.generic_warning),
-                                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
-                                )
-                            }
-                        }
-                    )
-
-                    var operation by remember { mutableStateOf<PhysicalKeyOperation>(PhysicalKeyOperation.None) }
-                    SettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
-                        onClick = { operation = PhysicalKeyOperation.Bind }
-                    ) {
-                        PhysicalKeyImeTrigger(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(all = 16.dp),
-                            operation = operation,
-                            changeOperation = { operation = it },
-                            eventViewModel = eventViewModel
-                        )
-                    }
-                }
-            }
-
-            AnimatedItem { ctx ->
-                SettingsCardColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animated(ctx)
-                ) {
-                    val mouseSize = AllSettings.mouseSize.state
-
-                    var showMouseStudio by remember { mutableStateOf(false) }
-                    if (showMouseStudio) {
-                        MouseStyleStudioDialog(
-                            mouseSize = mouseSize,
-                            onDismiss = { showMouseStudio = false },
-                            submitError = submitError
-                        )
-                    }
-                    SettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Top,
-                        onClick = { showMouseStudio = true }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(all = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .cryoBackground(cryoGradient()),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                MousePointer(
-                                    mouseSize = 28.dp,
-                                    cursorShape = CursorShape.Arrow,
-                                    mouseFile = arrowPointerFile,
-                                    centerIcon = true
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.cryo_mouse_studio_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Black,
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = stringResource(R.string.cryo_mouse_studio_summary),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = CryoGlassColors.Frost.copy(alpha = 0.8f)
-                                )
-                            }
-                            Icon(
-                                modifier = Modifier.size(22.dp),
-                                painter = painterResource(R.drawable.ic_keyboard_arrow_right),
-                                contentDescription = null,
-                                tint = CryoGlassColors.Ice
-                            )
-                        }
-                    }
-
-                    IntSliderSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
-                        unit = AllSettings.mouseSize,
-                        title = stringResource(R.string.settings_control_mouse_size_title),
-                        valueRange = AllSettings.mouseSize.floatRange,
-                        suffix = "Dp",
-                        fineTuningControl = true
-                    )
-                }
-            }
-
-            AnimatedItem { ctx ->
-                SettingsCardColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animated(ctx)
-                ) {
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Top,
-                        unit = AllSettings.hideMouse,
-                        title = stringResource(R.string.settings_control_mouse_hide_title),
-                        summary = stringResource(R.string.settings_control_mouse_hide_summary),
-                        enabled = AllSettings.mouseControlMode.state == MouseControlMode.CLICK //仅点击模式下可更改设置
-                    )
-
-                    SwitchSettingsCard(
-                        unit = AllSettings.enableMouseClick,
-                        position = CardPosition.Middle,
-                        title = stringResource(R.string.settings_control_mouse_enable_click_title),
-                        summary = stringResource(R.string.settings_control_mouse_enable_click_summary),
-                        enabled = AllSettings.mouseControlMode.state == MouseControlMode.SLIDE //仅滑动模式下可更改设置
-                    )
-
-                    ListSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.mouseControlMode,
-                        items = MouseControlMode.entries,
-                        title = stringResource(R.string.settings_control_mouse_control_mode_title),
-                        summary = stringResource(R.string.settings_control_mouse_control_mode_summary),
-                        getItemText = { stringResource(it.nameRes) }
-                    )
-
-                    ListSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.mouseTouchBlockMode,
-                        items = MouseTouchBlockMode.entries,
-                        title = stringResource(R.string.settings_control_mouse_block_touch_title),
-                        summary = stringResource(R.string.settings_control_mouse_block_touch_summary),
-                        getItemText = { stringResource(it.nameRes) }
-                    )
-
-                    IntSliderSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.cursorSensitivity,
-                        title = stringResource(R.string.settings_control_mouse_sensitivity_title),
-                        summary = stringResource(R.string.settings_control_mouse_sensitivity_summary),
-                        valueRange = AllSettings.cursorSensitivity.floatRange,
-                        suffix = "%",
-                        fineTuningControl = true
-                    )
-
-                    IntSliderSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.mouseCaptureSensitivity,
-                        title = stringResource(R.string.settings_control_mouse_capture_sensitivity_title),
-                        summary = stringResource(R.string.settings_control_mouse_capture_sensitivity_summary),
-                        valueRange = AllSettings.mouseCaptureSensitivity.floatRange,
-                        suffix = "%",
-                        fineTuningControl = true
-                    )
-
-                    IntSliderSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
-                        unit = AllSettings.mouseLongPressDelay,
-                        title = stringResource(R.string.settings_control_mouse_long_press_delay_title),
-                        summary = stringResource(R.string.settings_control_mouse_long_press_delay_summary),
-                        valueRange = AllSettings.mouseLongPressDelay.floatRange,
-                        suffix = "ms",
-                        fineTuningControl = true
-                    )
-                }
-            }
-
-            AnimatedItem { ctx ->
-                SettingsCardColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animated(ctx)
-                ) {
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Top,
-                        unit = AllSettings.gestureControl,
-                        title = stringResource(R.string.settings_control_gesture_control_title),
-                        summary = stringResource(R.string.settings_control_gesture_control_summary)
-                    )
-
-                    ListSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.gestureTapMouseAction,
-                        items = GestureActionType.entries,
-                        title = stringResource(R.string.settings_control_gesture_tap_action_title),
-                        summary = stringResource(R.string.settings_control_gesture_tap_action_summary),
-                        getItemText = { stringResource(it.nameRes) },
-                        enabled = AllSettings.gestureControl.state
-                    )
-
-                    ListSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.gestureLongPressMouseAction,
-                        items = GestureActionType.entries,
-                        title = stringResource(R.string.settings_control_gesture_long_press_action_title),
-                        summary = stringResource(R.string.settings_control_gesture_long_press_action_summary),
-                        getItemText = { stringResource(it.nameRes) },
-                        enabled = AllSettings.gestureControl.state
-                    )
-
-                    IntSliderSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
-                        unit = AllSettings.gestureLongPressDelay,
-                        title = stringResource(R.string.settings_control_gesture_long_press_delay_title),
-                        summary = stringResource(R.string.settings_control_mouse_long_press_delay_summary),
-                        valueRange = AllSettings.gestureLongPressDelay.floatRange,
-                        suffix = "ms",
-                        enabled = AllSettings.gestureControl.state,
-                        fineTuningControl = true
-                    )
-                }
-            }
-
-            AnimatedItem { ctx ->
-                SettingsCardColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animated(ctx)
-                ) {
-                    //检查陀螺仪是否可用
-                    val context = LocalContext.current
-                    val isGyroscopeAvailable = remember(context) {
-                        isGyroscopeAvailable(context = context)
-                    }
-
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Top,
-                        unit = AllSettings.gyroscopeControl,
-                        title = stringResource(R.string.settings_control_gyroscope_title),
-                        summary = stringResource(R.string.settings_control_gyroscope_summary),
-                        enabled = isGyroscopeAvailable,
-                        trailingIcon = if (!isGyroscopeAvailable) {
-                            @Composable {
-                                TooltipIconButton(
-                                    modifier = Modifier
-                                        .align(Alignment.CenterVertically)
-                                        .padding(horizontal = 8.dp),
-                                    tooltipTitle = stringResource(R.string.generic_warning),
-                                    tooltipMessage = stringResource(R.string.settings_control_gyroscope_unsupported)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_warning_filled),
-                                        contentDescription = stringResource(R.string.generic_warning),
-                                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
-                                    )
-                                }
-                            }
-                        } else null
-                    )
-
-                    IntSliderSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.gyroscopeSensitivity,
-                        title = stringResource(R.string.settings_control_gyroscope_sensitivity_title),
-                        valueRange = AllSettings.gyroscopeSensitivity.floatRange,
-                        suffix = "%",
-                        enabled = isGyroscopeAvailable && AllSettings.gyroscopeControl.state,
-                        fineTuningControl = true
-                    )
-
-                    IntSliderSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.gyroscopeSampleRate,
-                        title = stringResource(R.string.settings_control_gyroscope_sample_rate_title),
-                        summary = stringResource(R.string.settings_control_gyroscope_sample_rate_summary),
-                        valueRange = AllSettings.gyroscopeSampleRate.floatRange,
-                        suffix = "ms",
-                        enabled = isGyroscopeAvailable && AllSettings.gyroscopeControl.state,
-                        fineTuningControl = true
-                    )
-
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.gyroscopeSmoothing,
-                        title = stringResource(R.string.settings_control_gyroscope_smoothing_title),
-                        summary = stringResource(R.string.settings_control_gyroscope_smoothing_summary),
-                        enabled = isGyroscopeAvailable && AllSettings.gyroscopeControl.state
-                    )
-
-                    IntSliderSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.gyroscopeSmoothingWindow,
-                        title = stringResource(R.string.settings_control_gyroscope_smoothing_window_title),
-                        summary = stringResource(R.string.settings_control_gyroscope_smoothing_window_summary),
-                        valueRange = AllSettings.gyroscopeSmoothingWindow.floatRange,
-                        enabled = isGyroscopeAvailable && AllSettings.gyroscopeControl.state && AllSettings.gyroscopeSmoothing.state
-                    )
-
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.gyroscopeInvertX,
-                        title = stringResource(R.string.settings_control_gyroscope_invert_x_title),
-                        summary = stringResource(R.string.settings_control_gyroscope_invert_x_summary),
-                        enabled = isGyroscopeAvailable && AllSettings.gyroscopeControl.state
-                    )
-
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
-                        unit = AllSettings.gyroscopeInvertY,
-                        title = stringResource(R.string.settings_control_gyroscope_invert_y_title),
-                        summary = stringResource(R.string.settings_control_gyroscope_invert_y_summary),
-                        enabled = isGyroscopeAvailable && AllSettings.gyroscopeControl.state
-                    )
-                }
+                TouchSettings(modifier = Modifier.animated(ctx), eventViewModel = eventViewModel, submitError = submitError)
             }
         }
     }
 }
 
-private sealed interface PhysicalKeyOperation {
+internal sealed interface PhysicalKeyOperation {
     data object None: PhysicalKeyOperation
     data object Bind: PhysicalKeyOperation
 }
 
 @Composable
-private fun PhysicalKeyImeTrigger(
+internal fun PhysicalKeyImeTrigger(
     modifier: Modifier = Modifier,
     operation: PhysicalKeyOperation,
     changeOperation: (PhysicalKeyOperation) -> Unit,
@@ -807,7 +450,7 @@ private fun rememberPointerSpecs(): List<PointerSpec> = remember {
 }
 
 @Composable
-private fun MouseStyleStudioDialog(
+internal fun MouseStyleStudioDialog(
     mouseSize: Int,
     onDismiss: () -> Unit,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit

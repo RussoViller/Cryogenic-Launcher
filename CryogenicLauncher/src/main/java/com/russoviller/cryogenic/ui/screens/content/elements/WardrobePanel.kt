@@ -78,6 +78,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -413,7 +414,10 @@ private val TrashTouch = 42.dp
  */
 private fun Modifier.cardArt(
     look: CardLook, selected: Boolean, dimmed: Boolean, tag: TextLayoutResult, tagFilled: Boolean, trash: Boolean, picture: DrawScope.(Rect) -> Unit
-): Modifier = this.graphicsLayer().drawWithCache {
+): Modifier = this.graphicsLayer {
+    //guardado como imagem: rolar só desloca, sem refazer os degradês. O marcado fica de fora: o brilho dele passa da borda
+    compositingStrategy = if (selected) CompositingStrategy.Auto else CompositingStrategy.Offscreen
+}.drawWithCache {
     val corner = CornerRadius(20.dp.toPx())
     val fill = Brush.verticalGradient(
         if (selected) listOf(look.ice.copy(alpha = 0.34f), look.navy) else listOf(Color.White.copy(alpha = 0.09f), look.navy.copy(alpha = 0.55f))

@@ -86,11 +86,13 @@ object CmodClientBridge {
         val wanted = AllSettings.cryoEnabledMods.getValue().toSet()
         val infos = CmodPaths.order(CmodPaths.readInstalled().map { it.first }, wanted).first
             .filter { it.needsBridge && it.apiVersion <= CryoModApi.API_VERSION }
-        if (infos.isEmpty()) return
+        //toque na tela no automático: o jogo conta o que está na mira
+        val aim = GameAim.wanted()
+        if (infos.isEmpty() && !aim) return
         //skins do menu: valores padrão dos módulos e se algum widget de HUD precisa das informações do jogo
-        val wantStats = runCatching { CmodSkins.prepare() }.getOrDefault(false) || infos.any { it.gameInfo }
+        val wantStats = infos.isNotEmpty() && (runCatching { CmodSkins.prepare() }.getOrDefault(false) || infos.any { it.gameInfo })
         //texturas dos itens (ícones dos widgets e do CryoCanvas)
-        runCatching { CmodGameAssets.prepare(version, gameHome) }
+        if (infos.isNotEmpty()) runCatching { CmodGameAssets.prepare(version, gameHome) }
         val agent = LibPath.CRYO_BRIDGE
         if (!agent.isFile) {
             LoggerBridge.appendInfo("CryoMods: CryoBridge.jar missing, client mods are off")
@@ -119,6 +121,7 @@ object CmodClientBridge {
         lines += "ns=$ns"
         lines += "gameDir=${version.getGameDir().absolutePath}"
         if (wantStats) lines += "stats=1"
+        if (aim) lines += "aim=1"
         if (ns != "named") {
             val mojang = mojangMappings(version, gameHome)
             if (mojang != null) lines += "mojang=${mojang.absolutePath}"
@@ -136,7 +139,7 @@ object CmodClientBridge {
             ids += m.id
             runCatching { CmodPaths.gameLogFile(m.id).apply { parentFile?.mkdirs(); appendText("") } }
         }
-        if (ids.isEmpty() && !wantStats && infos.none { it.hasMenu }) {
+        if (ids.isEmpty() && !wantStats && !aim && infos.none { it.hasMenu }) {
             stop()
             return
         }
@@ -144,7 +147,7 @@ object CmodClientBridge {
         val cfg = File(bridgeDir(), "bridge.cfg")
         cfg.writeText(lines.joinToString("\n", postfix = "\n"))
         jvmArgs = listOf("-javaagent:${agent.absolutePath}=${cfg.absolutePath}")
-        LoggerBridge.appendInfo("CryoMods: client bridge for ${infos.joinToString { it.id }} (Minecraft $mc, $loaderName, names: $ns${if (wantStats) ", game info" else ""})")
+        LoggerBridge.appendInfo("CryoMods: client bridge for ${(infos.map { it.id } + if (aim) listOf("touch controls") else emptyList()).joinToString()} (Minecraft $mc, $loaderName, names: $ns${if (wantStats) ", game info" else ""})")
         acceptLoop(srv)
     }
 
@@ -301,6 +304,7 @@ object CmodClientBridge {
                 onFrame?.invoke()
             }
             "S" -> CmodSkins.onStats(p)
+            "A" -> if (p.size >= 3) GameAim.update(p[1], p[2] == "1")
             "STATE" -> if (p.size >= 2 && p[1] == "ready") {
                 LoggerBridge.appendInfo("CryoMods: client side ready")
                 CmodGameHost.bump()
@@ -341,6 +345,7 @@ object CmodClientBridge {
         out = null
         linked = false
         namespace = null
+        GameAim.reset()
         clientMods = emptySet()
         layers.clear()
         hiddenLayers.clear()

@@ -149,14 +149,14 @@ object LauncherGuide {
             "O controle físico se configura em Configs, aba Gamepad: tem Geral, Mapeamento dos botões, zona morta, sensibilidade da câmera e uma aba Testar para ver o que cada botão envia.",
             "Set up a physical controller in Settings, Gamepad tab: General, button Mapping, deadzone, camera sensitivity and a Test tab that shows what each button sends."),
         Topic("mouse", "mouse,setinha,seta do mouse,cursor,ponteiro,sensibilidade",
-            "O mouse virtual e a setinha ficam em Configs, aba Toque: estilo, tamanho, sensibilidade e imagem personalizada da setinha para cada situação.",
-            "The virtual mouse and cursor are in Settings, Touch tab: style, size, sensitivity and a custom cursor image for each situation."),
+            "O mouse virtual e a setinha ficam em Configs, aba Toque na tela: estilo, tamanho, sensibilidade e uma setinha do seu jeito para cada situação.",
+            "The virtual mouse and cursor are in Settings, Screen Touch tab: style, size, sensitivity and a custom cursor image for each situation."),
         Topic("gyro", "giroscopio,gyro,gyroscope,mirar mexendo o celular",
-            "O giroscópio fica em Configs, aba Toque, \"Controle do giroscópio\", com sensibilidade, suavização e inversão dos eixos.",
-            "The gyroscope is in Settings, Touch tab, \"Gyroscope Control\", with sensitivity, smoothing and axis inversion."),
+            "O giroscópio fica em Configs, aba Toque na tela, \"Controle do giroscópio\", com sensibilidade, suavização e inversão dos eixos.",
+            "The gyroscope is in Settings, Screen Touch tab, \"Gyroscope Control\", with sensitivity, smoothing and axis inversion."),
         Topic("gestures", "gesto,toque longo,quebrar bloco no toque,segurar para quebrar,gesture,long press",
-            "Os toques do jogo ficam em Configs, aba Toque, \"Controles por gestos\": o que o toque e o toque longo fazem, e o tempo do toque longo.",
-            "In-game touches are in Settings, Touch tab, \"Gesture Controls\": what a tap and a long press do, and the long press delay."),
+            "Os toques do jogo ficam em Configs, aba Toque na tela, \"Jogar tocando na tela\": ligado, segurar quebra o bloco e tocar bate, coloca ou interage.",
+            "In-game touches are in Settings, Screen Touch tab, \"Play by touching the screen\": when it is on, holding breaks the block and tapping hits, places or interacts."),
         // ----- baixar -----
         Topic("version", "baix versao,instal versao,versao do minecraft,instalar o minecraft,baixar minecraft,baixar o minecraft,fabric,forge,neoforge,quilt,optifine,nova versao do jogo,install version,mod loader",
             "Para instalar uma versão do Minecraft: Download, no menu da esquerda, aba Minecraft. Escolha a versão e, se quiser mods, marque o Fabric, Forge, NeoForge ou Quilt antes de tocar em Instalar.",
@@ -250,7 +250,7 @@ object LauncherGuide {
     /** O texto de um botão do Launcher no idioma da tela (a sala liga; o guia em chinês usa). */
     @Volatile var label: (Int) -> String = { "" }
     private fun text(t: Topic, lang: Lang): String =
-        if (lang == Lang.ZH) LauncherGuideZh.entries[t.id]?.let { LauncherGuideZh.fill(it.text, label) } ?: t.en else lang.of(t.pt, t.en, t.en)
+        if (lang == Lang.ZH) LauncherGuideZh.entries[t.id]?.let { ZhWords.written(LauncherGuideZh.fill(it.text, label)) } ?: t.en else lang.of(t.pt, t.en, t.en)
 
     /** Em chinês não há espaço entre as palavras: procura os trechos dentro da pergunta; o mais comprido vale mais. */
     private fun findZh(question: String, max: Int): List<Topic> {
