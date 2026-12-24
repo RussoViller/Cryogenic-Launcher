@@ -1782,6 +1782,7 @@
     <string name="cryo_setas_assign_title">Kontrollera paketets pekare</string>
     <string name="cryo_setas_assign_summary">Launchern kände igen %1$d av %2$d typer automatiskt. Tryck på rätt bild för varje typ som saknas (eller för att rätta en) och sedan på Använd.</string>
     <string name="cryo_setas_apply">Använd (%1$d)</string>
+    <string name="cryo_unpack_finishing">Slutför…</string>
     <string name="cryo_unpack_subtitle">FÖRSTA INSTÄLLNING</string>
     <string name="cryo_unpack_modules">INSTALLERADE MODULER</string>
     <string name="cryo_unpack_list_title">SYSTEMMODULER</string>

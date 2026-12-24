@@ -1782,6 +1782,7 @@
     <string name="cryo_setas_assign_title">Sprawdź kursory paczki</string>
     <string name="cryo_setas_assign_summary">Launcher automatycznie rozpoznał %1$d z %2$d typów. Dotknij właściwego obrazu dla każdego brakującego typu (lub aby poprawić któryś), a potem Zastosuj.</string>
     <string name="cryo_setas_apply">Zastosuj (%1$d)</string>
+    <string name="cryo_unpack_finishing">Kończenie…</string>
     <string name="cryo_unpack_subtitle">KONFIGURACJA POCZĄTKOWA</string>
     <string name="cryo_unpack_modules">ZAINSTALOWANE MODUŁY</string>
     <string name="cryo_unpack_list_title">MODUŁY SYSTEMU</string>

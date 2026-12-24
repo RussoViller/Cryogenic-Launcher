@@ -18,7 +18,6 @@
 
 package com.russoviller.cryogenic.ui.activities
 
-import com.russoviller.cryogenic.ui.components.CryoBackdrop
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -138,7 +137,6 @@ class SplashActivity : BaseAppCompatActivity() {
                     color = backgroundColor(),
                     contentColor = onBackgroundColor()
                 ) {
-                    CryoBackdrop(modifier = Modifier.fillMaxSize())
                     SplashScreen(
                         startAllTask = { startAllTask() },
                         onWelcomeFinished = {
@@ -313,6 +311,8 @@ class SplashActivity : BaseAppCompatActivity() {
                     //检查并设置默认的Java环境
                     if (getValue().isEmpty()) save(Jre.JRE_8.jreName)
                 }
+                //um instante para ver tudo cheio antes de abrir o Launcher
+                kotlinx.coroutines.delay(700L)
                 finishSplash()
             } else {
                 showUnpackFailed(failures.toList())

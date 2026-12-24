@@ -94,9 +94,9 @@ import kotlin.math.roundToInt
  * temperatura). Tudo sai da mesma grade: casas do mesmo tamanho, número em cima, nome embaixo, os dois no centro da casa; o botão é um
  * círculo com a mesma folga dos três lados, concêntrico com a ponta da cápsula.
  *
- * Para não atrapalhar quem joga no toque: só o botão recebe o dedo (o resto é desenho, e o toque ali vai para o jogo); encostada na
- * lateral da tela, a cápsula fica em pé, rente à borda; e fica um pouco mais transparente depois de um tempinho parada. Nada aqui se
- * anima enquanto se joga: só redesenha quando um número muda.
+ * Dá para arrastar pegando em qualquer parte dela; o toque só abre o menu no botão, para um esbarrão nos números não tirar ninguém do
+ * jogo. Encostada na lateral da tela, a cápsula fica em pé, rente à borda; e fica um pouco mais transparente depois de um tempinho
+ * parada. Nada aqui se anima enquanto se joga: só redesenha quando um número muda.
  */
 
 /** Quais leituras aparecem, além do FPS. */
@@ -150,33 +150,37 @@ fun CryoHud(
             val leftward by remember(w, h) { derivedStateOf { at().x > maxX * 0.5f + 1f } }
             val upward by remember(w, h) { derivedStateOf { at().y > maxY * 0.5f } }
 
+            //arrasta de qualquer parte; [tap] = o que um toque sem arrastar faz ali
+            fun grab(tap: (() -> Unit)?) = Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val from = at(); var moved = Offset.Zero; var dragging = false
+                    touches++
+                    //arrastar que é cancelado não vale como toque nem salva o lugar
+                    val completed = drag(down.id) { change ->
+                        moved += change.positionChange()
+                        if (!dragging && moved.getDistance() > viewConfiguration.touchSlop) dragging = true
+                        if (dragging) held = Offset((from.x + moved.x).coerceIn(0f, maxX), (from.y + moved.y).coerceIn(0f, maxY))
+                        change.consume()
+                    }
+                    //soltou: confere se alguém de cima já usou esse toque
+                    val used = !completed || (awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id }?.isConsumed ?: true)
+                    if (dragging) { held?.let { move(it) }; held = null; if (!used) save() } else if (!used) tap?.invoke()
+                    touches++
+                }
+            }
+
             Layout(
                 modifier = Modifier.fillMaxSize(),
                 content = {
-                    Capsule(upright, leftward, upward, metrics, chart, fps, history)
+                    //a parte que segura o dedo é sempre a mesma, mesmo que a cápsula vire de lado no meio do arrasto
+                    Box(grab(null)) { Capsule(upright, leftward, upward, metrics, chart, fps, history) }
                     Box(
                         modifier = modifier
                             .focusProperties { canFocus = false }
                             .size(THICK)
                             .graphicsLayer { scaleX = press.value; scaleY = press.value }
-                            .pointerInput(Unit) {
-                                awaitEachGesture {
-                                    val down = awaitFirstDown(requireUnconsumed = false)
-                                    val from = at(); var moved = Offset.Zero; var dragging = false
-                                    touches++
-                                    //arrastar que é cancelado não vale como toque nem salva o lugar
-                                    val completed = drag(down.id) { change ->
-                                        moved += change.positionChange()
-                                        if (!dragging && moved.getDistance() > viewConfiguration.touchSlop) dragging = true
-                                        if (dragging) held = Offset((from.x + moved.x).coerceIn(0f, maxX), (from.y + moved.y).coerceIn(0f, maxY))
-                                        change.consume()
-                                    }
-                                    //soltou: confere se alguém de cima já usou esse toque
-                                    val used = !completed || (awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id }?.isConsumed ?: true)
-                                    if (dragging) { held?.let { move(it) }; held = null; if (!used) save() } else if (!used) click()
-                                    touches++
-                                }
-                            }
+                            .then(grab { click() })
                     ) { MenuButton(opened) }
                 }
             ) { parts, c ->

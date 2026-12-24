@@ -1781,6 +1781,7 @@
     <string name="cryo_setas_assign_title">パックのカーソルを確認</string>
     <string name="cryo_setas_assign_summary">ランチャーは %2$d 種類中 %1$d 種類を自動認識しました。足りない種類（または修正したい種類）ごとに正しい画像をタップし、適用をタップしてください。</string>
     <string name="cryo_setas_apply">適用 (%1$d)</string>
+    <string name="cryo_unpack_finishing">仕上げ中…</string>
     <string name="cryo_unpack_subtitle">初期準備</string>
     <string name="cryo_unpack_modules">インストール済みモジュール</string>
     <string name="cryo_unpack_list_title">システムモジュール</string>

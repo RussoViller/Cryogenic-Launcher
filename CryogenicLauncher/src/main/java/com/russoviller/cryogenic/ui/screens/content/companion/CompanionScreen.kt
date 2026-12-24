@@ -398,6 +398,9 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                                 r.onGreeting = { AssistantBrain.greet() }
                                 r.introReady = { AssistantBrain.introReady() }
                                 r.hello = { AssistantBrain.hello().ordinal }
+                                r.helloScene = { AssistantBrain.helloScene }
+                                r.helloBeats = { AssistantBrain.helloBeats() }
+                                r.startleScene = { AssistantBrain.startleScene }
                                 r.onHelloMissed = { AssistantBrain.helloMissed() }
                                 r.onStartled = { AssistantBrain.startled() }
                                 r.onSeen = { AssistantBrain.seen() }

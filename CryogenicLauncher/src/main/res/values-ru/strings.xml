@@ -1781,6 +1781,7 @@
     <string name="cryo_setas_assign_title">Проверка курсоров набора</string>
     <string name="cryo_setas_assign_summary">Лаунчер автоматически распознал %1$d из %2$d типов. Нажмите на нужное изображение для каждого недостающего типа (или чтобы исправить) и затем «Применить».</string>
     <string name="cryo_setas_apply">Применить (%1$d)</string>
+    <string name="cryo_unpack_finishing">Завершение…</string>
     <string name="cryo_unpack_subtitle">ПЕРВОНАЧАЛЬНАЯ НАСТРОЙКА</string>
     <string name="cryo_unpack_modules">УСТАНОВЛЕННЫЕ МОДУЛИ</string>
     <string name="cryo_unpack_list_title">СИСТЕМНЫЕ МОДУЛИ</string>

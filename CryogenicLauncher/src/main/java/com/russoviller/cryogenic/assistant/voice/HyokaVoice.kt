@@ -13,6 +13,7 @@ import com.russoviller.cryogenic.assistant.HyokaLines
 import com.russoviller.cryogenic.assistant.LocalModels
 import com.russoviller.cryogenic.assistant.ZhScript
 import com.russoviller.cryogenic.utils.logging.Logger
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -103,7 +104,7 @@ class HyokaVoice(
         const val LINES_DIR = "companion/voice"
         /** Um susto falado devagar parece um gemido, e as falas curtinhas saem arrastadas em português e em inglês. */
         private fun tempo(text: String, lang: Lang) = when {
-            HyokaLines.startled(lang) == text -> 1.3f
+            text in HyokaLines.startled(lang) -> 1.3f
             lang != Lang.ZH && SpeechText.weight(text) in 7..14 -> 1.15f
             else -> 1f
         }
@@ -340,7 +341,49 @@ class HyokaVoice(
 
     // ------------------- áudio preparado (apresentação e falas com animação) -------------------
     /** Duração de uma fala e onde estão as pausas dela (vírgulas), para os gestos caírem na palavra certa. */
-    class SpeechTiming(val total: Float, private val pauses: List<Pair<Float, Float>>) {
+    class SpeechTiming(val total: Float, private val pauses: List<Pair<Float, Float>>, private val from: Float = 0f, private val to: Float = total, private val hush: List<Float> = emptyList()) {
+        /**
+         * Em que segundo começa cada posição [marks] de [text]. A fala é cortada na pontuação e cada corte é casado com uma pausa do
+         * áudio (sem trocar a ordem); dentro de cada trecho o tempo segue o tamanho das palavras.
+         */
+        fun at(text: String, marks: IntArray): FloatArray {
+            //cortes: a primeira letra depois de cada pontuação no meio da fala
+            val cuts = ArrayList<Int>(); var i = 0
+            while (i < text.length) {
+                if (text[i] in ",.!?…;:，。！？、—") { var j = i; while (j < text.length && !text[j].isLetterOrDigit()) j++; if (j < text.length && (cuts.lastOrNull() ?: 0) != j) cuts += j; i = maxOf(j, i + 1) } else i++
+            }
+            val all = SpeechText.weight(text).coerceAtLeast(1).toFloat(); fun share(k: Int) = SpeechText.weight(text.substring(0, k)) / all
+            val speech = (to - from) - pauses.sumOf { (it.second - it.first).toDouble() }.toFloat()
+            //quanto de voz (sem as pausas) já passou no fim de cada pausa
+            val said = FloatArray(pauses.size); var quiet = 0f
+            for ((k, p) in pauses.withIndex()) { said[k] = p.first - from - quiet; quiet += p.second - p.first }
+            //melhor casamento em ordem: perto do tempo esperado e de preferência numa pausa de silêncio mesmo (dentro de uma palavra a voz
+            //só abaixa, como antes de um "t"); corte sem pausa custa um pouco
+            val n = cuts.size; val m = pauses.size; val cost = Array(n + 1) { FloatArray(m + 1) }; val pick = Array(n + 1) { IntArray(m + 1) }
+            for (a in 1..n) {
+                val want = share(cuts[a - 1]) * speech
+                for (b in 0..m) {
+                    var best = cost[a - 1][b] + NO_PAUSE; var how = -1
+                    if (b > 0) {
+                        val skip = cost[a][b - 1]; if (skip < best) { best = skip; how = -2 }
+                        val p = pauses[b - 1]; val fit = cost[a - 1][b - 1] + abs(said[b - 1] - want) - 0.4f * minOf(p.second - p.first, 0.4f) - 1.6f * minOf(hush.getOrElse(b - 1) { 0f }, 0.25f)
+                        if (fit < best) { best = fit; how = b - 1 }
+                    }
+                    cost[a][b] = best; pick[a][b] = how
+                }
+            }
+            val fixed = java.util.TreeMap<Int, Pair<Float, Float>>(); fixed[0] = from to from; fixed[text.length] = to to to
+            var a = n; var b = m
+            while (a > 0) when (val how = pick[a][b]) { -1 -> a--; -2 -> b--; else -> { fixed[cuts[a - 1]] = pauses[how]; a--; b-- } }
+            return FloatArray(marks.size) { k ->
+                val q = marks[k].coerceIn(0, text.length); val lo = fixed.floorEntry(q)!!
+                if (lo.key == q) lo.value.second else {
+                    val hi = fixed.higherEntry(q)!!; val u = (share(q) - share(lo.key)) / (share(hi.key) - share(lo.key)).coerceAtLeast(1e-4f)
+                    lo.value.second + (hi.value.first - lo.value.second) * u
+                }
+            }
+        }
+
         /** A palavra que vem depois de uma vírgula começa no fim da pausa mais marcada perto de [sec]. */
         fun afterPause(sec: Float, window: Float = 0.7f): Float = pauses
             .filter { kotlin.math.abs(it.second - sec) < window }
@@ -348,6 +391,7 @@ class HyokaVoice(
 
         companion object {
             private const val MIN_PAUSE = 0.09f
+            private const val NO_PAUSE = 0.35f
 
             fun of(chunks: List<Pair<FloatArray, Int>>): SpeechTiming {
                 val step = 0.01f
@@ -364,18 +408,19 @@ class HyokaVoice(
                     }
                 }
                 val quiet = (level.maxOrNull() ?: 0f) * 0.06f
-                val pauses = ArrayList<Pair<Float, Float>>()
+                val pauses = ArrayList<Pair<Float, Float>>(); val hush = ArrayList<Float>()
                 var from = -1
                 for (i in level.indices) {
                     if (level[i] < quiet) { if (from < 0) from = i }
                     else {
                         //pausa no meio da fala (o silêncio do começo não conta)
-                        if (from > 0 && (i - from) * step >= MIN_PAUSE) pauses += from * step to i * step
+                        if (from > 0 && (i - from) * step >= MIN_PAUSE) { pauses += from * step to i * step; hush += (from until i).count { level[it] < quiet / 3f } * step }
                         from = -1
                     }
                 }
                 val total = chunks.sumOf { it.first.size.toDouble() / it.second.coerceAtLeast(1) }.toFloat()
-                return SpeechTiming(total, pauses)
+                val on = level.indexOfFirst { it >= quiet }.coerceAtLeast(0) * step; val off = (level.indexOfLast { it >= quiet } + 1) * step
+                return SpeechTiming(total, pauses, on, if (off > on) off else total, hush)
             }
         }
     }
@@ -390,6 +435,9 @@ class HyokaVoice(
         val take = SpeechTake()
         prepared = Prepared(text, take, make(take, text) ?: return)
     }
+
+    /** A duração e as pausas do áudio preparado de [text] (null = ainda não está todo pronto). */
+    fun timingOf(text: String): SpeechTiming? = prepared?.let { if (it.text == text && it.take.complete && it.take.clips().isNotEmpty()) SpeechTiming.of(it.take.clips()) else null }
 
     /** true quando o áudio preparado de [text] já está todo pronto (dá pra sincronizar uma animação com o início da fala). */
     fun isPrepared(text: String): Boolean = prepared?.let { it.text == text && it.take.complete } == true

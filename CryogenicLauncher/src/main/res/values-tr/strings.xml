@@ -1781,6 +1781,7 @@
     <string name="cryo_setas_assign_title">Paket imleçlerini kontrol et</string>
     <string name="cryo_setas_assign_summary">Başlatıcı %2$d türün %1$d tanesini otomatik olarak tanıdı. Eksik her tür için (veya birini düzeltmek için) doğru resme dokunun, ardından Uygula\'ya dokunun.</string>
     <string name="cryo_setas_apply">Uygula (%1$d)</string>
+    <string name="cryo_unpack_finishing">Tamamlanıyor…</string>
     <string name="cryo_unpack_subtitle">İLK KURULUM</string>
     <string name="cryo_unpack_modules">YÜKLÜ MODÜLLER</string>
     <string name="cryo_unpack_list_title">SİSTEM MODÜLLERİ</string>

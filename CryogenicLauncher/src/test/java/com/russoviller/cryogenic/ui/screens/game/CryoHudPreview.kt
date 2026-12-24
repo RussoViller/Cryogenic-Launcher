@@ -34,7 +34,6 @@ import com.russoviller.cryogenic.ui.screens.game.elements.HudMetrics
 import com.russoviller.cryogenic.ui.screens.game.elements.hudSample
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,7 +42,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** O menu flutuante do jogo: desenha os jeitos dele (cryo.previewDir) e confere que só o botão recebe o toque. */
+/** O menu flutuante do jogo: desenha os jeitos dele (cryo.previewDir) e confere que ele anda pegando em qualquer parte. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "pt-rBR-w927dp-h428dp-land-xhdpi", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
@@ -85,10 +84,9 @@ class CryoHudPreview {
     }
 
     @Test
-    fun onlyTheCoreTakesTheFinger() {
+    fun movesFromAnywhere() {
         hudSample = full
         var clicks = 0; var game = 0; var at by mutableStateOf(Offset(400f, 100f)); var saved = 0
-        System.getProperty("cryo.bootColors")?.split(',')?.map { Color(it.toLong(16)) }?.let { (i, a, d, n) -> com.russoviller.cryogenic.ui.components.CryoTheme.spec = com.russoviller.cryogenic.ui.components.CryoTheme.spec.copy(ice = i, aurora = a, deep = d, navy = n) }
         rule.setContent {
             MaterialTheme {
                 Box(Modifier.fillMaxSize().testTag("tela")) {
@@ -98,14 +96,18 @@ class CryoHudPreview {
             }
         }
         rule.waitForIdle()
-        //em cima das leituras: o toque é do jogo
-        rule.onNodeWithTag("tela").performTouchInput { click(Offset(560f, 132f)) }; rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
-        assertEquals(0, clicks); assertEquals(1, game)
-        //no botão: abre o menu
-        rule.onNodeWithTag("tela").performTouchInput { click(Offset(432f, 132f)) }; rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
-        assertEquals(1, clicks); assertEquals(1, game)
-        //arrastar muda de lugar, salva e não conta como toque
-        rule.onNodeWithTag("tela").performTouchInput { down(Offset(432f, 132f)); repeat(20) { moveBy(Offset(20f, 10f)) }; up() }; rule.waitForIdle()
-        assertEquals(1, clicks); assertEquals(1, saved); assertTrue("$at", at.x > 700f && at.y > 220f)
+        fun touch(x: Float, y: Float) { rule.onNodeWithTag("tela").performTouchInput { click(Offset(x, y)) }; rule.mainClock.advanceTimeBy(500); rule.waitForIdle() }
+        //um toque nos números não abre o menu; no botão, abre; fora da cápsula, é do jogo
+        touch(560f, 132f); assertEquals(0, clicks)
+        touch(432f, 132f); assertEquals(1, clicks)
+        touch(560f, 400f); assertEquals(1, clicks); assertEquals(1, game)
+        //arrastando pelo botão e pelos números: muda de lugar, salva e não conta como toque
+        rule.onNodeWithTag("tela").performTouchInput { down(Offset(432f, 132f)); repeat(20) { moveBy(Offset(5f, 5f)) }; up() }; rule.waitForIdle()
+        assertEquals(1, saved); assertEquals(Offset(500f, 200f).x, at.x, 3f); assertEquals(200f, at.y, 3f)
+        rule.onNodeWithTag("tela").performTouchInput { down(Offset(700f, 232f)); repeat(20) { moveBy(Offset(-10f, 10f)) }; up() }; rule.waitForIdle()
+        assertEquals(2, saved); assertEquals(300f, at.x, 3f); assertEquals(400f, at.y, 3f)
+        //atravessando o meio da tela a cápsula passa pro outro lado do botão sem soltar o dedo
+        rule.onNodeWithTag("tela").performTouchInput { down(Offset(500f, 432f)); repeat(40) { moveBy(Offset(30f, 0f)) }; up() }; rule.waitForIdle()
+        assertEquals(3, saved); assertEquals(1500f, at.x, 3f); assertEquals(1, clicks)
     }
 }

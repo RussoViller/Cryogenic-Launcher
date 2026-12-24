@@ -102,7 +102,7 @@ private const val VISIBLE_SECONDS = 120
 private val Warm = Color(0xFFFFB454)
 
 /** Fonte da tela de abertura (Oxanium, licença OFL). O que ela não tem (chinês, árabe...) sai na fonte do sistema. */
-private val BootFont = FontFamily(Font(R.font.oxanium_semibold, FontWeight.SemiBold), Font(R.font.oxanium_extrabold, FontWeight.ExtraBold))
+internal val BootFont = FontFamily(Font(R.font.oxanium_semibold, FontWeight.SemiBold), Font(R.font.oxanium_extrabold, FontWeight.ExtraBold))
 
 internal class BootCell(val label: String, val value: String, val icon: Int)
 /** [fill] = quanto do mostrador acende; [hot] = passou do ponto (laranja) */
@@ -266,7 +266,7 @@ private fun Modifier.boot(state: TurbineState, order: Int): Modifier = graphicsL
 }
 
 @Composable
-private fun BootText(
+internal fun BootText(
     text: String, size: TextUnit, color: Color, modifier: Modifier = Modifier, strong: Boolean = true, spacing: TextUnit = 0.sp, italic: Boolean = false,
     align: TextAlign = TextAlign.Start, fit: TextUnit = TextUnit.Unspecified, brush: Brush? = null
 ) {
@@ -414,7 +414,7 @@ private fun StageTrack(steps: List<BootStep>, done: Int, ready: Boolean, state: 
 }
 
 /** vidro escuro */
-private fun Modifier.glass(radius: Dp, ice: Color, aurora: Color, deep: Color): Modifier = drawWithCache {
+internal fun Modifier.glass(radius: Dp, ice: Color, aurora: Color, deep: Color): Modifier = drawWithCache {
     val w = size.width; val h = size.height; val cr = CornerRadius(radius.toPx())
     val glass = Brush.linearGradient(listOf(lerp(deep, ice, 0.13f).copy(alpha = 0.80f), deep.copy(alpha = 0.70f), lerp(deep, aurora, 0.10f).copy(alpha = 0.78f)), Offset.Zero, Offset(w, h))
     val top = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.09f), Color.Transparent), 0f, h * 0.45f)

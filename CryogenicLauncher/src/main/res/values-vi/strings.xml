@@ -1781,6 +1781,7 @@
     <string name="cryo_setas_assign_title">Kiểm tra con trỏ trong gói</string>
     <string name="cryo_setas_assign_summary">Launcher đã tự nhận diện %1$d trên %2$d loại. Chạm vào ảnh đúng cho từng loại còn thiếu (hoặc để sửa) rồi chạm Áp dụng.</string>
     <string name="cryo_setas_apply">Áp dụng (%1$d)</string>
+    <string name="cryo_unpack_finishing">Đang hoàn tất…</string>
     <string name="cryo_unpack_subtitle">CHUẨN BỊ BAN ĐẦU</string>
     <string name="cryo_unpack_modules">MÔ-ĐUN ĐÃ CÀI</string>
     <string name="cryo_unpack_list_title">MÔ-ĐUN HỆ THỐNG</string>

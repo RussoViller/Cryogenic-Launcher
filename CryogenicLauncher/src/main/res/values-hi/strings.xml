@@ -1782,6 +1782,7 @@
     <string name="cryo_setas_assign_title">पैक के कर्सर जाँचें</string>
     <string name="cryo_setas_assign_summary">लॉन्चर ने %2$d में से %1$d प्रकार अपने आप पहचाने। हर बचे प्रकार के लिए (या किसी को ठीक करने के लिए) सही तस्वीर पर टैप करें, फिर लागू करें।</string>
     <string name="cryo_setas_apply">लागू करें (%1$d)</string>
+    <string name="cryo_unpack_finishing">पूरा किया जा रहा है…</string>
     <string name="cryo_unpack_subtitle">शुरुआती सेटअप</string>
     <string name="cryo_unpack_modules">इंस्टॉल मॉड्यूल</string>
     <string name="cryo_unpack_list_title">सिस्टम मॉड्यूल</string>

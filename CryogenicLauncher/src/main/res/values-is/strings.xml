@@ -1782,6 +1782,7 @@
     <string name="cryo_setas_assign_title">Athuga bendla pakkans</string>
     <string name="cryo_setas_assign_summary">Ræsiforritið þekkti %1$d af %2$d gerðum sjálfkrafa. Ýttu á rétta mynd fyrir hverja gerð sem vantar (eða til að laga eina) og svo á Nota.</string>
     <string name="cryo_setas_apply">Nota (%1$d)</string>
+    <string name="cryo_unpack_finishing">Lýk við…</string>
     <string name="cryo_unpack_subtitle">FYRSTA UPPSETNING</string>
     <string name="cryo_unpack_modules">UPPSETTIR EININGAR</string>
     <string name="cryo_unpack_list_title">KERFISEININGAR</string>

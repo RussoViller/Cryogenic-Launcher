@@ -1782,6 +1782,7 @@
     <string name="cryo_setas_assign_title">팩 커서 확인</string>
     <string name="cryo_setas_assign_summary">런처가 %2$d개 종류 중 %1$d개를 자동으로 인식했습니다. 빠진 종류마다(또는 고칠 종류에) 맞는 이미지를 누른 뒤 적용을 누르세요.</string>
     <string name="cryo_setas_apply">적용 (%1$d)</string>
+    <string name="cryo_unpack_finishing">마무리하는 중…</string>
     <string name="cryo_unpack_subtitle">초기 설정</string>
     <string name="cryo_unpack_modules">설치된 모듈</string>
     <string name="cryo_unpack_list_title">시스템 모듈</string>

@@ -1781,6 +1781,7 @@
     <string name="cryo_setas_assign_title">Conferir setas do pack</string>
     <string name="cryo_setas_assign_summary">O Launcher reconheceu %1$d de %2$d tipos automaticamente. Toque na imagem certa para cada tipo que faltou (ou para corrigir algum) e depois em Aplicar.</string>
     <string name="cryo_setas_apply">Aplicar (%1$d)</string>
+    <string name="cryo_unpack_finishing">Finalizando…</string>
     <string name="cryo_unpack_subtitle">PREPARAÇÃO INICIAL</string>
     <string name="cryo_unpack_modules">MÓDULOS INSTALADOS</string>
     <string name="cryo_unpack_list_title">MÓDULOS DO SISTEMA</string>

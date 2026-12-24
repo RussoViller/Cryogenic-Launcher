@@ -121,7 +121,7 @@ object AssistantBrain {
         else CloudVoiceConfig(cloudVoiceProvider, cloudVoiceKey, cloudVoiceId, cloudVoiceModel)
 
     /** Toca a apresentação para testar a voz escolhida. */
-    fun testVoice() { if (initialized) { lastError = null; voice.speak(greeting()) } }
+    fun testVoice() { if (initialized) { lastError = null; voice.speak(greeting().text) } }
 
     // ------------------- provedores (adicione novos aqui) -------------------
     private lateinit var onDevice: OnDeviceProvider
@@ -756,17 +756,28 @@ object AssistantBrain {
      * As falas da entrada são sorteadas uma visita antes: assim a voz da nuvem já baixa as da próxima ([lookAhead]). A da visita
      * seguinte nunca é igual à de agora.
      */
-    private fun <T> next(key: String, list: List<T>): T {
-        val i = prefs.getInt(key, -1).takeIf { it in list.indices } ?: Random.nextInt(list.size).also { prefs.edit().putInt(key, it).apply() }
+    private fun <T> next(key: String, list: List<T>, weight: (T) -> Int = { 1 }): T {
+        val i = prefs.getInt(key, -1).takeIf { it in list.indices } ?: pick(list, list.indices.toList(), weight).also { prefs.edit().putInt(key, it).apply() }
         return list[i]
     }
-    private fun <T> draw(key: String, list: List<T>): T {
-        val now = next(key, list)
-        list.indices.filter { list[it] != now }.randomOrNull()?.let { prefs.edit().putInt(key, it).apply() }
+    private fun <T> draw(key: String, list: List<T>, weight: (T) -> Int = { 1 }): T {
+        val now = next(key, list, weight); val others = list.indices.filter { list[it] !== now }
+        if (others.isNotEmpty()) prefs.edit().putInt(key, pick(list, others, weight)).apply()
         return now
     }
-    private var greetingText: String? = null
-    private fun greeting(): String = greetingText ?: draw("greet_next", HyokaLines.greetings(name, lang)).also { greetingText = it }
+    private fun <T> pick(list: List<T>, from: List<Int>, weight: (T) -> Int): Int {
+        var r = Random.nextInt(from.sumOf { weight(list[it]) }); return from.first { r -= weight(list[it]); r < 0 }
+    }
+    private var greetingNow: HyokaLines.Greeting? = null
+    private fun greeting(): HyokaLines.Greeting = greetingNow ?: draw("greet_next", HyokaLines.greetings(name, lang)) { it.weight }.also { greetingNow = it }
+    /** a animação da apresentação de agora (null = o aceno com as mãos no peito e o dedinho) */
+    val helloScene: String? get() = if (initialized) greeting().scene else null
+    /** em que segundo da voz cai cada gesto dela, e quanto ela dura (null = vai se apresentar calada, ou a fala ainda não está pronta) */
+    fun helloBeats(): Pair<FloatArray, Float>? = if (!initialized || !voiceOn) null else greeting().let { g -> voice.timingOf(g.text)?.let { it.at(g.text, g.marks) to it.total } }
+    private var startledText: String? = null
+    private fun startledLine(): String = startledText ?: draw("startled_next", HyokaLines.startled(lang)).also { startledText = it }
+    /** a animação do susto de agora */
+    val startleScene: String get() = if (!initialized) "stand_up" else startledLine().let { line -> HyokaLines.startles(lang).firstOrNull { it.text == line }?.scene ?: "stand_up" }
     private var seenText: String? = null
     private fun seenLine(): String = seenText ?: draw("seen_next", HyokaLines.seen(lang)).also { seenText = it }
 
@@ -780,7 +791,7 @@ object AssistantBrain {
         val cfg = cloudVoiceConfig() ?: return
         if (!prefs.getBoolean("voice", true)) return
         val lang = lang
-        val texts = listOf(HyokaLines.startled(lang), next("seen_next", HyokaLines.seen(lang)), next("greet_next", HyokaLines.greetings(name, lang)), HyokaLines.head(lang), HyokaLines.count(lang))
+        val texts = listOf(next("startled_next", HyokaLines.startled(lang)), next("seen_next", HyokaLines.seen(lang)), next("greet_next", HyokaLines.greetings(name, lang)) { it.weight }.text, HyokaLines.head(lang), HyokaLines.count(lang))
         scope.launch { HyokaVoice.fetchAhead(app, cfg, lang, texts) { busy || speaking } }
     }
 
@@ -816,7 +827,7 @@ object AssistantBrain {
     private var lastRemark: String? = null
 
     /** distraída no sofá, ela leva um sustinho; e, quando vê quem é, pede um instante. Voz que não ficou pronta a tempo não sai. */
-    fun startled() { if (initialized && voiceOn && !busy) voice.speakLine(HyokaLines.startled(lang), 120L) }
+    fun startled() { if (initialized && voiceOn && !busy) voice.speakLine(startledLine(), 120L) }
     fun seen() {
         if (!initialized || !voiceOn || busy) return
         scope.launch {
@@ -827,7 +838,7 @@ object AssistantBrain {
         }
     }
     /** As duas falas do susto já estão prontas (ou ela vai ficar calada)? */
-    fun introReady(): Boolean = !initialized || !voiceOn || !voice.hasVoice() || (voice.isLineReady(HyokaLines.startled(lang)) && voice.isLineReady(seenLine()))
+    fun introReady(): Boolean = !initialized || !voiceOn || !voice.hasVoice() || (voice.isLineReady(startledLine()) && voice.isLineReady(seenLine()))
 
     /** Ela está falando, ou tem uma fala já marcada para sair (a voz entra um segundo depois do texto): uma reação cortaria ela. */
     private fun talkingSoon() = busy || speaking || voice.active
@@ -889,8 +900,8 @@ object AssistantBrain {
         if (initialized) scope.launch { runCatching { noticeFreshInstall() } }
         if (!initialized || !voiceOn) return
         //na ordem em que ela vai falar
-        voice.prepareLine(HyokaLines.startled(lang)); voice.prepareLine(seenLine())
-        voice.prepare(greeting())
+        voice.prepareLine(startledLine()); voice.prepareLine(seenLine())
+        voice.prepare(greeting().text)
         voice.prepareLine(HyokaLines.head(lang))
         prepareCount()
     }
@@ -900,7 +911,7 @@ object AssistantBrain {
     fun hello(): Hello = when {
         !initialized -> Hello.NOW
         busy || messages.isNotEmpty() -> Hello.SKIP
-        !voiceOn || !voice.hasVoice() || voice.isPrepared(greeting()) -> Hello.NOW
+        !voiceOn || !voice.hasVoice() || voice.isPrepared(greeting().text) -> Hello.NOW
         else -> Hello.WAIT
     }
     /** Ela ficou sem se apresentar (a voz demorou demais ou a pessoa falou antes): a sala segue como se tivesse acenado. */
@@ -922,7 +933,7 @@ object AssistantBrain {
 
     fun greet() {
         lastActivity = System.currentTimeMillis()
-        val hello = greeting()
+        val hello = greeting().text; val own = greeting().scene != null
         scope.launch {
             //enquanto ela se apresenta a IA vai ficando pronta; as falas da próxima visita vêm depois de tudo
             delay(400)
@@ -931,6 +942,8 @@ object AssistantBrain {
             lookAhead(app)
         }
         if (voiceOn) voice.speakPrepared(hello) { timing ->
+            //as outras têm uma animação só delas, que já sabe a hora de cada gesto
+            if (own) return@speakPrepared
             val total = timing.total
             val lower = hello.lowercase()
             //"...sou sua assistente pessoal": as duas mãos vão pro peito, logo depois da pausa da vírgula
@@ -1007,7 +1020,7 @@ object AssistantBrain {
     fun onScreenClosed() {
         stop()
         //próxima visita: outra apresentação
-        greetingText = null; seenText = null; typedAt = 0L
+        greetingNow = null; startledText = null; seenText = null; typedAt = 0L
         inRoom = false; preparing?.cancel(); preparing = null
         topic = null; installOrder = null; errand = null; actor = null; playOrder = null
         playScene = null; playName = null; opening = false

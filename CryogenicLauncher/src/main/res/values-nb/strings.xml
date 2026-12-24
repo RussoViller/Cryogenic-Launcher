@@ -1782,6 +1782,7 @@
     <string name="cryo_setas_assign_title">Sjekk pakkens pekere</string>
     <string name="cryo_setas_assign_summary">Launcheren gjenkjente %1$d av %2$d typer automatisk. Trykk på riktig bilde for hver type som mangler (eller for å rette en), og så på Bruk.</string>
     <string name="cryo_setas_apply">Bruk (%1$d)</string>
+    <string name="cryo_unpack_finishing">Fullfører…</string>
     <string name="cryo_unpack_subtitle">FØRSTE OPPSETT</string>
     <string name="cryo_unpack_modules">INSTALLERTE MODULER</string>
     <string name="cryo_unpack_list_title">SYSTEMMODULER</string>

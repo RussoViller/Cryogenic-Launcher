@@ -1781,6 +1781,7 @@
     <string name="cryo_setas_assign_title">ตรวจสอบเคอร์เซอร์ในแพ็ก</string>
     <string name="cryo_setas_assign_summary">ลันเชอร์จดจำได้อัตโนมัติ %1$d จาก %2$d ประเภท แตะรูปที่ถูกต้องสำหรับแต่ละประเภทที่ขาด (หรือเพื่อแก้ไข) แล้วแตะ ใช้</string>
     <string name="cryo_setas_apply">ใช้ (%1$d)</string>
+    <string name="cryo_unpack_finishing">กำลังเสร็จสิ้น…</string>
     <string name="cryo_unpack_subtitle">การตั้งค่าเริ่มต้น</string>
     <string name="cryo_unpack_modules">โมดูลที่ติดตั้ง</string>
     <string name="cryo_unpack_list_title">โมดูลระบบ</string>

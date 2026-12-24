@@ -13,6 +13,9 @@ plugins {
     id("com.movtery.buildkeys")
 }
 
+//Java e LWJGL compactados juntos (ver o arquivo)
+apply(from = "cryopack.gradle.kts")
+
 val cryogenicPackageName = "com.russoviller.cryogenic"
 val cryogenicApplicationId = "com.russoviller.cryogenic"
 val launcherAPPName = project.findProperty("launcher_app_name") as? String ?: error("The \"launcher_app_name\" property is not set in gradle.properties.")
@@ -125,6 +128,8 @@ android {
             useLegacyPackaging = true
             pickFirsts += listOf("**/libbytehook.so")
         }
+        //tabelas de conversão entre codificações do jcodings: o destaque de código só usa as de leitura
+        resources { excludes += "tables/Transcoder_*" }
     }
 
     compileOptions {
@@ -169,20 +174,19 @@ androidComponents {
                 afterEvaluate {
                     val task = tasks.named("merge${variantName}Assets").get() as MergeSourceSetFolders
                     task.inputs.property("lwjglArch", projectArch)
+                    val lwjglPacked = layout.buildDirectory.dir("cryopack/lwjgl-$projectAbi")
+                    task.dependsOn("packLwjgl"); task.inputs.dir(lwjglPacked)
                     task.doLast {
                         val assetsDir = task.outputDir.get().asFile
                         val tag = "JREAssetsCleanup"
                         logger.lifecycle("[$tag] arch: $projectArch")
-                        val jreList = listOf("jre-8", "jre-17", "jre-21", "jre-25")
-                        jreList.forEach { jreVersion ->
-                            val runtimeDir = File("$assetsDir/runtimes/$jreVersion")
-                            logger.lifecycle("[$tag] runtimeDir: ${runtimeDir.absolutePath}")
-                            runtimeDir.listFiles()?.forEach {
-                                if (projectArch != "all" && it.name != "version" && !it.name.contains("universal") && it.name != "bin-$projectArch.tar.xz") {
-                                    logger.lifecycle("[$tag] delete: $it : ${it.delete()}")
-                                }
-                            }
+                        File(assetsDir, "runtimes/java").listFiles()?.forEach {
+                            if (it.name.startsWith("bin-") && it.name != "bin-$projectArch.xz") logger.lifecycle("[$tag] delete: $it : ${it.delete()}")
                         }
+                        //o LWJGL vai dentro do pacote; na pasta de cada versão fica só o arquivo "version"
+                        val lwjglDir = File(assetsDir, "app_runtime/lwjgl")
+                        lwjglDir.listFiles()?.filter { it.isDirectory }?.forEach { v -> v.listFiles()?.forEach { if (it.name != "version") it.deleteRecursively() } }
+                        lwjglPacked.get().asFile.listFiles()!!.forEach { it.copyTo(File(lwjglDir, it.name), overwrite = true) }
 
                         if (projectArch == "all") return@doLast
                         val abi = when (projectArch) {
@@ -191,22 +195,6 @@ androidComponents {
                             "x86" -> "x86"
                             "x86_64" -> "x86_64"
                             else -> return@doLast
-                        }
-                        val lwjglVersions = file("libs").listFiles { f ->
-                            f.name.matches(Regex("lwjgl-\\d+\\.\\d+\\.\\d+-natives-release\\.aar"))
-                        }
-                            ?.map { Regex("lwjgl-(\\d+\\.\\d+\\.\\d+)-natives-release\\.aar").find(it.name)!!.groupValues[1] }
-                            ?: emptyList()
-                        lwjglVersions.forEach { version ->
-                            val nativesDir = File(assetsDir, "app_runtime/lwjgl/$version/natives")
-                            if (nativesDir.isDirectory) {
-                                nativesDir.listFiles()?.forEach { dir ->
-                                    if (dir.isDirectory && dir.name != abi) {
-                                        logger.lifecycle("Removing non-target-arch natives: $dir")
-                                        dir.deleteRecursively()
-                                    }
-                                }
-                            }
                         }
                         File(assetsDir, "runtimes/jna").listFiles()?.forEach { versionDir ->
                             val nativesDir = File(versionDir, "natives")

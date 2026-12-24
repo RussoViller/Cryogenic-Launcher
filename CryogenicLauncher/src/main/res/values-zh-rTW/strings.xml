@@ -1781,6 +1781,7 @@
     <string name="cryo_setas_assign_title">核對游標包</string>
     <string name="cryo_setas_assign_summary">啟動器已自動識別 %2$d 種型別中的 %1$d 種。請為每個缺失的型別（或需要修正的型別）點選正確的圖片，然後點選應用。</string>
     <string name="cryo_setas_apply">應用 (%1$d)</string>
+    <string name="cryo_unpack_finishing">正在收尾…</string>
     <string name="cryo_unpack_subtitle">初始準備</string>
     <string name="cryo_unpack_modules">已安裝模組</string>
     <string name="cryo_unpack_list_title">系統模組</string>

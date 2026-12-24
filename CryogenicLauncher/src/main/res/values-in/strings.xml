@@ -1781,6 +1781,7 @@
     <string name="cryo_setas_assign_title">Periksa kursor paket</string>
     <string name="cryo_setas_assign_summary">Launcher mengenali %1$d dari %2$d jenis secara otomatis. Ketuk gambar yang tepat untuk setiap jenis yang kurang (atau untuk memperbaikinya), lalu Terapkan.</string>
     <string name="cryo_setas_apply">Terapkan (%1$d)</string>
+    <string name="cryo_unpack_finishing">Menyelesaikan…</string>
     <string name="cryo_unpack_subtitle">PENYIAPAN AWAL</string>
     <string name="cryo_unpack_modules">MODUL TERPASANG</string>
     <string name="cryo_unpack_list_title">MODUL SISTEM</string>

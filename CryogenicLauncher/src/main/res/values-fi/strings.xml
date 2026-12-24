@@ -1782,6 +1782,7 @@
     <string name="cryo_setas_assign_title">Tarkista paketin osoittimet</string>
     <string name="cryo_setas_assign_summary">Käynnistin tunnisti automaattisesti %1$d/%2$d tyyppiä. Napauta oikeaa kuvaa jokaiselle puuttuvalle tyypille (tai korjataksesi jonkin) ja sitten Käytä.</string>
     <string name="cryo_setas_apply">Käytä (%1$d)</string>
+    <string name="cryo_unpack_finishing">Viimeistellään…</string>
     <string name="cryo_unpack_subtitle">ALKUASETUKSET</string>
     <string name="cryo_unpack_modules">ASENNETUT MODUULIT</string>
     <string name="cryo_unpack_list_title">JÄRJESTELMÄMODUULIT</string>

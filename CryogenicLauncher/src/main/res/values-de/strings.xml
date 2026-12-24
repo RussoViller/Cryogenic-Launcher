@@ -1781,6 +1781,7 @@
     <string name="cryo_setas_assign_title">Cursor des Pakets prüfen</string>
     <string name="cryo_setas_assign_summary">Der Launcher hat %1$d von %2$d Typen automatisch erkannt. Tippe für jeden fehlenden Typ (oder zum Korrigieren) auf das richtige Bild und dann auf Anwenden.</string>
     <string name="cryo_setas_apply">Anwenden (%1$d)</string>
+    <string name="cryo_unpack_finishing">Wird abgeschlossen…</string>
     <string name="cryo_unpack_subtitle">ERSTEINRICHTUNG</string>
     <string name="cryo_unpack_modules">INSTALLIERTE MODULE</string>
     <string name="cryo_unpack_list_title">SYSTEMMODULE</string>

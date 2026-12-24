@@ -1781,6 +1781,7 @@
     <string name="cryo_setas_assign_title">Revisar cursores del pack</string>
     <string name="cryo_setas_assign_summary">El Launcher reconoció %1$d de %2$d tipos automáticamente. Toca la imagen correcta para cada tipo que faltó (o para corregir alguno) y luego Aplicar.</string>
     <string name="cryo_setas_apply">Aplicar (%1$d)</string>
+    <string name="cryo_unpack_finishing">Terminando…</string>
     <string name="cryo_unpack_subtitle">PREPARACIÓN INICIAL</string>
     <string name="cryo_unpack_modules">MÓDULOS INSTALADOS</string>
     <string name="cryo_unpack_list_title">MÓDULOS DEL SISTEMA</string>

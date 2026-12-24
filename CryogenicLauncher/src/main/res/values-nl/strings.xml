@@ -1782,6 +1782,7 @@
     <string name="cryo_setas_assign_title">Cursors van pakket controleren</string>
     <string name="cryo_setas_assign_summary">De launcher heeft %1$d van %2$d types automatisch herkend. Tik op de juiste afbeelding voor elk ontbrekend type (of om er een te corrigeren) en daarna op Toepassen.</string>
     <string name="cryo_setas_apply">Toepassen (%1$d)</string>
+    <string name="cryo_unpack_finishing">Bezig met afronden…</string>
     <string name="cryo_unpack_subtitle">EERSTE INSTALLATIE</string>
     <string name="cryo_unpack_modules">GEÏNSTALLEERDE MODULES</string>
     <string name="cryo_unpack_list_title">SYSTEEMMODULES</string>

@@ -25,9 +25,12 @@ class RecordedLinesTest {
     }
 
     @Test fun theStartleIsARealWord() {
-        for (l in Lang.entries) {
-            val word = HyokaLines.startled(l).lowercase()
-            assertTrue(word, word.trimEnd('!').none { it == '?' } && Regex("^(h+[uoaã]*m+|h[aã]+|u+h*|[嗯唔啊])").find(word) == null)
-        }
+        for (l in Lang.entries) for (word in HyokaLines.startled(l).map { it.lowercase() })
+            assertTrue(word, word.length >= 3 && Regex("^(h+[uoaã]*m+|h[aã]+|u+h*|[嗯唔啊])").find(word) == null)
+        //a fala de cada visita é guardada pela posição: as três línguas têm a mesma quantidade, com as mesmas animações
+        assertEquals(1, Lang.entries.map { l -> HyokaLines.startles(l).map { it.scene } }.distinct().size)
+        assertEquals(1, Lang.entries.map { l -> HyokaLines.greetings("Hyoka", l).map { it.scene } }.distinct().size)
+        //e toda apresentação com animação própria marca a palavra de cada gesto dela
+        for (l in Lang.entries) for (g in HyokaLines.greetings("Hyoka", l)) if (g.scene != null) assertTrue(g.text, g.marks.isNotEmpty() && g.marks[0] == 0 && '¦' !in g.text)
     }
 }

@@ -1781,6 +1781,7 @@
     <string name="cryo_setas_assign_title">Check pack cursors</string>
     <string name="cryo_setas_assign_summary">The Launcher recognized %1$d of %2$d types automatically. Tap the right image for each missing type (or to fix one) and then Apply.</string>
     <string name="cryo_setas_apply">Apply (%1$d)</string>
+    <string name="cryo_unpack_finishing">Finishing up…</string>
     <string name="cryo_unpack_subtitle">INITIAL SETUP</string>
     <string name="cryo_unpack_modules">INSTALLED MODULES</string>
     <string name="cryo_unpack_list_title">SYSTEM MODULES</string>

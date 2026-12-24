@@ -10,35 +10,68 @@ internal object HyokaLines {
     /** Fala solta + a animação que vai junto (null = só olha em volta antes). Peso maior = mais comum. */
     class Remark(val text: String, val weight: Int, val anim: String?)
 
-    /** Apresentações: uma diferente a cada visita (nunca repete a da visita anterior). */
-    fun greetings(name: String, lang: Lang): List<String> = lang.of(listOf(
-        "Olá querido, bem vindo ao Cryogenic, meu nome é $name e eu serei sua assistente pessoal.",
-        "Olá meu bem, eu me chamo $name, no que posso te ajudar?",
-        "Eai manooo!! Eu me chamo $name, e tô aqui pra te ajudar no que você precisar.",
-        "Olá querido, eu sou a $name, prazer em te conhecer.",
-        "Ohh, bem vindo a minha sala meu bem, eu sou a $name, tô aqui pra te ajudar!",
-        "Oiiieee, eu me chamo $name, sou sua assistente pessoal e sou todinha sua!"
-    ), listOf(
-        "Hello dear, welcome to Cryogenic, my name is $name and I will be your personal assistant.",
-        "Hi sweetie, my name is $name, how can I help you?",
-        "Heyyy buddy!! I'm $name, and I'm here to help you with whatever you need.",
-        "Hello dear, I'm $name, nice to meet you.",
-        "Ohh, welcome to my room sweetie, I'm $name, I'm here to help!",
-        "Hiiiii, my name is $name, I'm your personal assistant and I'm all yours!"
-    ), listOf(
-        "你好呀，亲爱的，欢迎来到 Cryogenic！我叫$name，以后我就是你的私人助手啦。",
-        "你好呀，亲爱的，我叫$name，有什么可以帮你的吗？",
-        "嗨嗨！我叫$name，不管你需要什么，我都会来帮你的！",
-        "你好，我是$name，很高兴认识你。",
-        "哦，欢迎来到我的小房间，亲爱的！我是$name，我来帮你啦！",
-        "嗨——我叫$name，是你的私人助手，我全都是你的哦！"
-    ))
-
     /**
-     * Distraída no sofá, ela leva um sustinho. Tem que ser uma palavra de verdade, com uma consoante no meio: um "hum" sai na voz
-     * como um gemido.
+     * Uma apresentação: a fala e a animação feita só para ela ([scene]; null = o aceno com as mãos no peito e o dedinho apontando).
+     * [marks] = onde começam, na fala, as palavras em que cada gesto da animação cai.
      */
-    fun startled(lang: Lang): String = lang.of("Eita!", "Oh my!", "哎呀！")
+    class Greeting(val text: String, val scene: String?, val marks: IntArray, val weight: Int)
+
+    /** Apresentações: uma diferente a cada visita (nunca repete a da visita anterior). O ¦ marca a palavra de cada gesto. */
+    fun greetings(name: String, lang: Lang): List<Greeting> = lang.of(listOf(
+        "hi_curtsy" to "¦Olá querido, ¦bem vindo ao Cryogenic, ¦meu nome é $name e eu serei ¦sua assistente pessoal.",
+        "hi_sweet" to "¦Olá meu bem, ¦eu me chamo $name, ¦no que posso te ajudar?",
+        "hi_bro" to "¦Eai manooo!! ¦Eu me chamo $name, e tô aqui ¦pra te ajudar ¦no que você precisar.",
+        "hi_shake" to "¦Olá querido, ¦eu sou a $name, ¦prazer em te conhecer.",
+        "hi_room" to "¦Ohh, ¦bem vindo a minha sala meu bem, ¦eu sou a $name, ¦tô aqui pra te ajudar!",
+        null to "Oiiieee, eu me chamo $name, sou sua assistente pessoal e sou todinha sua!",
+        "hi_angel" to "¦Oiiii meu anjinho! ¦Eu me chamo $name, tá bom? ¦E eu tô aqui pra te ajudar ¦no que você precisar!",
+        "hi_hug" to "¦Oii, meu amorzinho! ¦Vem cá me dar um abraço! ¦Eu sou a $name, ¦e vou cuidar direitinho de você!",
+        "hi_happy" to "¦Que bom que você chegou! ¦Eu sou a $name, ¦e tava aqui te esperando!"
+    ), listOf(
+        "hi_curtsy" to "¦Hello dear, ¦welcome to Cryogenic, ¦my name is $name and I will be ¦your personal assistant.",
+        "hi_sweet" to "¦Hi sweetie, ¦my name is $name, ¦how can I help you?",
+        "hi_bro" to "¦Heyyy buddy!! ¦I'm $name, and I'm here ¦to help you ¦with whatever you need.",
+        "hi_shake" to "¦Hello dear, ¦I'm $name, ¦nice to meet you.",
+        "hi_room" to "¦Ohh, ¦welcome to my room sweetie, ¦I'm $name, ¦I'm here to help!",
+        null to "Hiiiii, my name is $name, I'm your personal assistant and I'm all yours!",
+        "hi_angel" to "¦Hiiii my little angel! ¦My name is $name, okay? ¦And I'm here to help you ¦with anything you need!",
+        "hi_hug" to "¦Hiii, sweetheart! ¦Come here and give me a hug! ¦I'm $name, ¦and I'll take good care of you!",
+        "hi_happy" to "¦Yay, I'm so glad you're here! ¦I'm $name, ¦and I was waiting for you!"
+    ), listOf(
+        "hi_curtsy" to "¦你好呀，亲爱的，¦欢迎来到 Cryogenic！¦我叫$name，以后我就是¦你的私人助手啦。",
+        "hi_sweet" to "¦你好呀，亲爱的，¦我叫$name，¦有什么可以帮你的吗？",
+        "hi_bro" to "¦嗨嗨！¦我叫$name，¦不管你需要什么，¦我都会来帮你的！",
+        "hi_shake" to "¦你好，¦我是$name，¦很高兴认识你。",
+        "hi_room" to "¦哦，¦欢迎来到我的小房间，亲爱的！¦我是$name，¦我来帮你啦！",
+        null to "嗨——我叫$name，是你的私人助手，我全都是你的哦！",
+        "hi_angel" to "¦嗨呀，我的小天使！¦我叫$name，好不好？¦我会一直在这里，¦你需要什么我都帮你！",
+        "hi_hug" to "¦嗨，我的小宝贝！¦快过来，让我抱一下！¦我是$name，¦我会好好照顾你的！",
+        "hi_happy" to "¦太好了，你终于来啦！¦我是$name，¦我一直在等你呢！"
+    )).map { (scene, line) ->
+        val marks = ArrayList<Int>(); val text = StringBuilder()
+        for (c in line) if (c == '¦') marks += text.length else text.append(c)
+        //a do "Oiiieee" é a preferida: sai em mais ou menos 1 de cada 3 visitas, e as outras dividem o resto por igual
+        Greeting(text.toString(), scene, marks.toIntArray(), if (scene == null) FAVORITE else 10)
+    }
+    private const val FAVORITE = 90
+
+    /** Um susto: a palavra e a animação que combina com ela. */
+    class Startle(val text: String, val scene: String)
+    /**
+     * Distraída no sofá, ela leva um sustinho, e cada vez de um jeito. Tem que ser uma palavra de verdade, com uma consoante no meio:
+     * um "hum" sai na voz como um gemido.
+     */
+    fun startles(lang: Lang): List<Startle> = lang.of(listOf(
+        "stand_up" to "Eita!", "startle_b" to "Ai, que susto!", "startle_c" to "Caramba!", "startle_d" to "Vixe!", "stand_up" to "Nossa!",
+        "startle_b" to "Ai, meu coração!", "startle_c" to "Minha nossa!", "startle_d" to "Que isso?!", "stand_up" to "Oxente!", "startle_d" to "Socorro!"
+    ), listOf(
+        "stand_up" to "Oh my!", "startle_b" to "You scared me!", "startle_c" to "Goodness!", "startle_d" to "Yikes!", "stand_up" to "Whoa!",
+        "startle_b" to "Oh, my heart!", "startle_c" to "No way!", "startle_d" to "What was that?!", "stand_up" to "Oh dear!", "startle_d" to "Help!"
+    ), listOf(
+        "stand_up" to "哎呀！", "startle_b" to "吓我一跳！", "startle_c" to "我的天！", "startle_d" to "妈呀！", "stand_up" to "哇塞！",
+        "startle_b" to "吓死我了！", "startle_c" to "天哪！", "startle_d" to "谁呀？！", "stand_up" to "哎哟！", "startle_d" to "救命呀！"
+    )).map { (scene, line) -> Startle(line, scene) }
+    fun startled(lang: Lang): List<String> = startles(lang).map { it.text }
 
     /** ...e, quando vê quem é, pede um instante para se levantar */
     fun seen(lang: Lang): List<String> = lang.of(listOf("Calmaê!", "Ah, é você! Calmaê!", "Opa! Calmaê!"), listOf("Hang on!", "Oh, it's you! Hang on!", "Whoops! One second!"), listOf("等等！", "啊，是你呀！等一下！", "有人来啦！等一下！"))
@@ -79,6 +112,6 @@ internal object HyokaLines {
 
     /** Todas as falas fixas dela (as que levam um nome de versão no meio ficam de fora). */
     fun fixed(name: String, lang: Lang): List<String> =
-        (listOf(startled(lang)) + seen(lang) + greetings(name, lang) + head(lang) + pat(lang) + remarks(lang).map { it.text } + PlayErrand.lines(lang) + ZalithErrand.lines(lang))
+        (startled(lang) + seen(lang) + greetings(name, lang).map { it.text } + head(lang) + pat(lang) + remarks(lang).map { it.text } + PlayErrand.lines(lang) + ZalithErrand.lines(lang))
             .filter { '%' !in it }.distinct()
 }

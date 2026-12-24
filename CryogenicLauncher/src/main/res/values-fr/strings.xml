@@ -1782,6 +1782,7 @@
     <string name="cryo_setas_assign_title">Vérifier les curseurs du pack</string>
     <string name="cryo_setas_assign_summary">Le launcher a reconnu automatiquement %1$d types sur %2$d. Appuyez sur la bonne image pour chaque type manquant (ou pour en corriger un), puis sur Appliquer.</string>
     <string name="cryo_setas_apply">Appliquer (%1$d)</string>
+    <string name="cryo_unpack_finishing">Finalisation…</string>
     <string name="cryo_unpack_subtitle">CONFIGURATION INITIALE</string>
     <string name="cryo_unpack_modules">MODULES INSTALLÉS</string>
     <string name="cryo_unpack_list_title">MODULES DU SYSTÈME</string>

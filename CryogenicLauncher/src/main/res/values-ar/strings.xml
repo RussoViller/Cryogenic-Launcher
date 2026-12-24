@@ -1782,6 +1782,7 @@
     <string name="cryo_setas_assign_title">مراجعة مؤشرات الحزمة</string>
     <string name="cryo_setas_assign_summary">تعرّف المشغّل تلقائيًا على %1$d من %2$d نوع. اضغط على الصورة الصحيحة لكل نوع ناقص (أو لتصحيح أحدها) ثم تطبيق.</string>
     <string name="cryo_setas_apply">تطبيق (%1$d)</string>
+    <string name="cryo_unpack_finishing">جارٍ الإنهاء…</string>
     <string name="cryo_unpack_subtitle">الإعداد الأولي</string>
     <string name="cryo_unpack_modules">الوحدات المثبتة</string>
     <string name="cryo_unpack_list_title">وحدات النظام</string>
