@@ -28,6 +28,16 @@ class CompanionHelloTest {
         assertEquals(1, CompanionStartle.SCENES.keys.map { "%.2f".format(clips.getValue(it)) }.distinct().size)
     }
 
+    /** Toques na cabeça e nos pés, e a bravinha: a animação existe, e o rosto dela termina antes da animação. */
+    @Test fun everyTouchHasItsAnimation() {
+        for (l in Lang.entries) for (spot in HyokaLines.Spot.entries) for (r in HyokaLines.touches(spot, l)) assertTrue(r.scene, r.scene in CompanionTouch.SCENES)
+        for ((name, s) in CompanionTouch.SCENES) {
+            val long = clips[name] ?: error("sem animação: $name")
+            assertTrue(name, s.voiceAt < 1f && s.mark == null || s.mark!!.endInclusive < long - 0.3f)
+            for (t in listOf(long - 0.25f, long)) assertTrue("$name $t", !s.mad(t) && !s.eyesShut(t) && !s.wide(t))
+        }
+    }
+
     @Test fun gesturesFollowTheVoice() {
         val voices = mapOf("hi_angel" to (floatArrayOf(0.03f, 1.30f, 3.06f, 4.56f) to 5.82f), "hi_bro" to (floatArrayOf(0.07f, 1.12f, 2.78f, 3.54f) to 4.80f), "hi_shake" to (floatArrayOf(0.05f, 0.77f, 1.42f) to 2.56f), "hi_hug" to (floatArrayOf(0.04f, 1.84f, 4.04f, 5.30f) to 6.92f))
         val marks = mapOf("hi_angel" to floatArrayOf(0.50f, 2.00f, 3.65f, 4.95f), "hi_bro" to floatArrayOf(0.45f, 1.50f, 3.16f, 3.92f), "hi_shake" to floatArrayOf(0.45f, 1.35f, 2.45f), "hi_hug" to floatArrayOf(0.45f, 1.75f, 3.70f, 4.75f))

@@ -4,7 +4,7 @@
 
 ### A modern, futuristic and gamer-focused Minecraft launcher experience for Android.
 
-**Release:** `r2.0.7` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
+**Release:** `r2.0.8` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
 
 [RussoViller WebPage](https://russoviller.github.io/RussoViller-WebPage/index.html#inicio)
 
@@ -41,7 +41,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **In-game menu:** music player, ChunkBase, textures, shaders and schematics without leaving the game.
 - **Quick version switch:** long-press the version card on the home screen to switch versions.
 - **Clean main card:** double tap the home main card to hide its info and show only the wallpaper (remembered).
-- **Hyoka (v1.3):** the launcher's animated 3D assistant (sofa button): sits on her armchair, stands up, waves, blinks, talks with lip movement and jumps when touched, can be turned 360°, breathes, gestures while talking and makes random remarks while idle. She teaches the launcher step by step, checks the Minecraft Wiki for game questions and can install the Zalith Optimized modpack (Fabric, Forge or NeoForge) when asked (she fetches the button and the standard modpack installation runs), opens the game on any installed version (the Play button appears in her palm) and remembers the conversation until the chat is cleared or the room is closed. Chat with a natural offline neural voice or realistic cloud voices (Fish Audio, ElevenLabs, OpenAI, Pollinations), in Portuguese, Mandarin Chinese or English following the launcher language, using local AI (Gemma 4 / Qwen 3 / Qwen 3.5 on device, including the Gemma 4 12B "Super Intelligent" option for devices with 12 GB of RAM, or Ollama), cloud AI (Gemini, Groq, Pollinations, OpenAI or any OpenAI-compatible service) or automatic selection based on the device's hardware.
+- **Hyoka (v1.4):** the launcher's animated 3D assistant (sofa button): sits on her armchair, stands up, waves, blinks, talks with lip movement, jumps when touched and reacts when you poke her head or either foot, can be turned 360°, breathes, gestures while talking and makes random remarks while idle. She teaches the launcher step by step, checks the Minecraft Wiki for game questions and can install the Zalith Optimized modpack (Fabric, Forge or NeoForge) when asked (she fetches the button and the standard modpack installation runs), opens the game on any installed version (the Play button appears in her palm) and remembers the conversation until the chat is cleared or the room is closed. Chat with a natural offline neural voice or realistic cloud voices (Fish Audio, ElevenLabs, OpenAI, Pollinations), in Portuguese, Mandarin Chinese or English following the launcher language, using local AI (Gemma 4 / Qwen 3 / Qwen 3.5 on device, including the Gemma 4 12B "Super Intelligent" option for devices with 12 GB of RAM, or Ollama), cloud AI (Gemini, Groq, Pollinations, OpenAI or any OpenAI-compatible service) or automatic selection based on the device's hardware.
 - **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor (launcher style with Liquid Glass), including a special mouse action to turn the virtual mouse on/off in game.
 - **Secondary Version:** play a second version in a floating window over the game.
 - **Gamepad support**
@@ -78,9 +78,9 @@ Other credits: the game loading screen uses the **[Oxanium](https://github.com/s
 | Item | Details |
 |---|---|
 | Application | Cryogenic Launcher |
-| Version | `r2.0.7` |
-| APK filename | `CryogenicLauncher-r2.0.7-arm64-v8a.apk/CryogenicLauncher-r2.0.7-armeabi-v7a.apk` |
-| APK filename (IS) | `CryogenicLauncher-r2.0.7-arm64-v8a-IS.apk/CryogenicLauncher-r2.0.7-armeabi-v7a-IS.apk` |
+| Version | `r2.0.8` |
+| APK filename | `CryogenicLauncher-r2.0.8-arm64-v8a.apk/CryogenicLauncher-r2.0.8-armeabi-v7a.apk` |
+| APK filename (IS) | `CryogenicLauncher-r2.0.8-arm64-v8a-IS.apk/CryogenicLauncher-r2.0.8-armeabi-v7a-IS.apk` |
 | Package architecture | ARM64/ARM32 (`arm64-v8a/armeabi-v7a`) |
 | Platform | Android |
 | Project identity | RussoViller |
@@ -140,7 +140,7 @@ See [`RVCLapk1.0.md`](RVCLapk1.0.md) (**RVCLapk1.1**) for the full terms.
 
 <div align="center">
 
-**Cryogenic Launcher r2.0.7**
+**Cryogenic Launcher r2.0.8**
 
 *Freeze the limits. Play beyond.*
 

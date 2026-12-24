@@ -19,7 +19,8 @@ import kotlin.math.sqrt
  * 2. Molas nos ossos: cabeça, braços, mãos e dedos seguem a animação com um pouco de atraso, passam do ponto e assentam.
  * 3. Vida: microbalanços que nunca se repetem, para ela nunca ficar congelada.
  * 4. Cadeias (cabelo, franja, fita, abas, saia): vários segmentos com mola, vento, inércia e colisão.
- * 5. Sentada de pernas cruzadas: a canela de cima é um pêndulo que encosta na perna de baixo em vez de entrar nela, e as mãos
+ * 5. Mãos: uma nunca entra na outra, nem quando as molas ou a troca de animação levariam para lá ([handsApart]).
+ * 6. Sentada de pernas cruzadas: a canela de cima é um pêndulo que encosta na perna de baixo em vez de entrar nela, e as mãos
  *    continuam no joelho (uma em cima dele, a outra em cima da primeira) por mais que o corpo se mexa.
  *
  * Não depende de Android nem do Filament (matrizes 4x4 coluna-maior), então dá para testar fora do aparelho.
@@ -84,7 +85,11 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         val hz: Float, val hzTip: Float, val damping: Float, val hang: Float, val wind: Float,
         val maxAngle: Float, val head: Boolean = false, val legs: Boolean = false, val sofa: Boolean = false, val carry: Float = 0f,
         /** quanto da virada do corpo (girar com o dedo) a peça acompanha junto: 1 = gira colada, 0 = inércia toda */
-        val spin: Float = 0f
+        val spin: Float = 0f,
+        /** quanto o ar levanta a peça quando ela sobe ou cai (pulos), e quanto disso é para fora */
+        val loft: Float = 0f, val flare: Float = 0f,
+        /** o mesmo que [carry], para cima e para baixo: a saia abre no pulo sem virar */
+        val rise: Float = carry
     )
     private class Chain(val kind: Kind, val nodes: IntArray, val phase: Float) {
         val n = nodes.size - 1
@@ -144,13 +149,13 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
 
     private fun kindOf(n: String) = when {
         //cabelo solto: raiz mais firme, ponta mais mole e atrasada
-        n.startsWith("Hair") -> Kind(2.2f, 1.75f, 0.40f, 0.42f, 0.085f, 0.50f, head = true, carry = 0.56f)
-        n.startsWith("Bang") -> Kind(2.6f, 2.6f, 0.32f, 0.12f, 0.050f, 0.20f, carry = 0.50f)
+        n.startsWith("Hair") -> Kind(2.2f, 1.75f, 0.40f, 0.42f, 0.085f, 0.50f, head = true, carry = 0.56f, loft = 0.18f, flare = 0.30f)
+        n.startsWith("Bang") -> Kind(2.6f, 2.6f, 0.32f, 0.12f, 0.050f, 0.20f, carry = 0.50f, loft = 0.05f, flare = 0.06f)
         n.startsWith("Ahoge") -> Kind(3.1f, 3.1f, 0.17f, 0.0f, 0.075f, 0.50f, carry = 0.40f)
-        n.startsWith("Ribbon") -> Kind(1.9f, 1.6f, 0.34f, 0.55f, 0.080f, 0.60f, carry = 0.40f)
-        n.startsWith("Fin") -> Kind(2.3f, 1.9f, 0.36f, 0.25f, 0.050f, 0.55f, legs = true, sofa = true, carry = 0.45f, spin = 0.84f)
-        n.startsWith("Tail") -> Kind(1.6f, 1.35f, 0.33f, 0.70f, 0.085f, 1.05f, legs = true, sofa = true, carry = 0.35f, spin = 0.72f)
-        n.startsWith("Skirt") -> Kind(2.5f, 2.0f, 0.36f, 0.10f, 0.045f, 0.85f, legs = true, sofa = true, carry = 0.45f, spin = 0.93f)
+        n.startsWith("Ribbon") -> Kind(1.9f, 1.6f, 0.34f, 0.55f, 0.080f, 0.60f, carry = 0.40f, loft = 0.22f, flare = 0.24f)
+        n.startsWith("Fin") -> Kind(2.3f, 1.9f, 0.36f, 0.25f, 0.050f, 0.55f, legs = true, sofa = true, carry = 0.45f, spin = 0.84f, loft = 0.20f, flare = 0.10f)
+        n.startsWith("Tail") -> Kind(1.6f, 1.35f, 0.33f, 0.70f, 0.085f, 1.05f, legs = true, sofa = true, carry = 0.35f, spin = 0.72f, loft = 0.30f, flare = 0.12f)
+        n.startsWith("Skirt") -> Kind(2.5f, 2.0f, 0.36f, 0.10f, 0.045f, 0.85f, legs = true, sofa = true, carry = 0.45f, spin = 0.93f, loft = 0.04f, flare = 0.09f, rise = 0.68f)
         else -> null
     }
 
@@ -217,7 +222,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     /** A próxima pose é de outra animação: dissolve a diferença em [dur] segundos. */
     fun transition(dur: Float) { pendingFade = dur }
 
-    fun reset() { frames = 0; simReady = false; pendingFade = -1f; offDur = 0f; lag = 0f; seat = 0f }
+    fun reset() { frames = 0; simReady = false; pendingFade = -1f; offDur = 0f; lag = 0f; seat = 0f; push.fill(0f) }
 
     /** Matriz local final do osso [i]. */
     fun getLocal(i: Int, out: FloatArray) {
@@ -248,6 +253,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         spring(dt)
         forward(base)
         if (seat > 0f) { crossedLeg(); restHands(base); forward(base) }
+        if (seat < 1f && handsApart(dt)) forward(base)
+        airflow(dt)
         simulate(dt, sc)
         frames++
     }
@@ -479,27 +486,129 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             }
             for (c in 0..2) handP[c] = wp[iH * 3 + c] + (handP[c] - wp[iH * 3 + c]) * seat
             nlerp(wq, iH * 4, handQ, 0, seat, rq2); rq2.copyInto(handQ)
-            //braço de dois ossos: comprimento de cada um, distância até a mão e para que lado o cotovelo já aponta
-            val a = dist(wp, iS * 3, wp, iE * 3); val b = dist(wp, iE * 3, wp, iH * 3)
-            for (c in 0..2) { tmpA[c] = handP[c] - wp[iS * 3 + c]; tmpB[c] = wp[iE * 3 + c] - wp[iS * 3 + c] }
-            val far = len(tmpA).coerceAtLeast(1e-5f); val d = far.coerceIn(abs(a - b) + 0.002f, a + b - 0.0005f)
-            for (c in 0..2) tmpA[c] /= far
-            val along = tmpA[0] * tmpB[0] + tmpA[1] * tmpB[1] + tmpA[2] * tmpB[2]
-            for (c in 0..2) tmpC[c] = tmpB[c] - tmpA[c] * along
-            val out = len(tmpC); if (out < 1e-4f) continue
-            val ca = ((a * a + d * d - b * b) / (2f * a * d)).coerceIn(-1f, 1f); val sa = sqrt(max(0f, 1f - ca * ca))
-            for (c in 0..2) { elbow[c] = wp[iS * 3 + c] + tmpA[c] * a * ca + tmpC[c] / out * a * sa; handP[c] = wp[iS * 3 + c] + tmpA[c] * d }
-            //braço, antebraço e mão no mundo e de volta para o espaço de cada pai
-            for (c in 0..2) { tmpB[c] /= a; tmpC[c] = (elbow[c] - wp[iS * 3 + c]) / a }
-            between(tmpB, tmpC, rq); mul(rq, 0, wq, iS * 4, armQ, 0); norm(armQ, 0)
-            for (c in 0..2) { tmpB[c] = (wp[iH * 3 + c] - wp[iE * 3 + c]) / b; tmpC[c] = (handP[c] - elbow[c]) / b }
-            between(tmpB, tmpC, rq); mul(rq, 0, wq, iE * 4, foreQ, 0); norm(foreQ, 0)
-            conj(wq, parent[iS] * 4, rq); mul(rq, 0, armQ, 0, outQ, iS * 4)
-            conj(armQ, 0, rq); mul(rq, 0, foreQ, 0, outQ, iE * 4)
-            conj(foreQ, 0, rq); mul(rq, 0, handQ, 0, outQ, iH * 4)
+            reach(k)
         }
         //os dedos também: apoiados, quase não se mexem sozinhos
         for (i in fingers) { nlerp(outQ, i * 4, showQ, i * 4, seat * 0.88f, rq2); rq2.copyInto(outQ, i * 4) }
+    }
+
+    /** dobra o ombro e o cotovelo do braço [k] até a mão chegar em handP, na rotação handQ */
+    private fun reach(k: Int) {
+        val (iS, iE, iH) = armBones[k]
+        //braço de dois ossos: comprimento de cada um, distância até a mão e para que lado o cotovelo já aponta
+        val a = dist(wp, iS * 3, wp, iE * 3); val b = dist(wp, iE * 3, wp, iH * 3)
+        for (c in 0..2) { tmpA[c] = handP[c] - wp[iS * 3 + c]; tmpB[c] = wp[iE * 3 + c] - wp[iS * 3 + c] }
+        val far = len(tmpA).coerceAtLeast(1e-5f); val d = far.coerceIn(abs(a - b) + 0.002f, a + b - 0.0005f)
+        for (c in 0..2) tmpA[c] /= far
+        val along = tmpA[0] * tmpB[0] + tmpA[1] * tmpB[1] + tmpA[2] * tmpB[2]
+        for (c in 0..2) tmpC[c] = tmpB[c] - tmpA[c] * along
+        val out = len(tmpC); if (out < 1e-4f) return
+        val ca = ((a * a + d * d - b * b) / (2f * a * d)).coerceIn(-1f, 1f); val sa = sqrt(max(0f, 1f - ca * ca))
+        for (c in 0..2) { elbow[c] = wp[iS * 3 + c] + tmpA[c] * a * ca + tmpC[c] / out * a * sa; handP[c] = wp[iS * 3 + c] + tmpA[c] * d }
+        //braço, antebraço e mão no mundo e de volta para o espaço de cada pai
+        for (c in 0..2) { tmpB[c] /= a; tmpC[c] = (elbow[c] - wp[iS * 3 + c]) / a }
+        between(tmpB, tmpC, rq); mul(rq, 0, wq, iS * 4, armQ, 0); norm(armQ, 0)
+        for (c in 0..2) { tmpB[c] = (wp[iH * 3 + c] - wp[iE * 3 + c]) / b; tmpC[c] = (handP[c] - elbow[c]) / b }
+        between(tmpB, tmpC, rq); mul(rq, 0, wq, iE * 4, foreQ, 0); norm(foreQ, 0)
+        conj(wq, parent[iS] * 4, rq); mul(rq, 0, armQ, 0, outQ, iS * 4)
+        conj(armQ, 0, rq); mul(rq, 0, foreQ, 0, outQ, iE * 4)
+        conj(foreQ, 0, rq); mul(rq, 0, handQ, 0, outQ, iH * 4)
+    }
+
+    // ---------------- uma mão não entra na outra ----------------
+    /** quanto as mãos estão sendo afastadas uma da outra (a direita anda metade, a esquerda a outra metade, para o lado contrário) */
+    private val push = FloatArray(3)
+    private val iTip = IntArray(4) { index(SIDES[it / 2] + "Fingers" + (it % 2 + 1)) }
+    /** punho, palma e dedos de cada mão: na tela e como a animação desenhou */
+    private val shownHand = Array(2) { FloatArray(PADS * 6) }
+    private val drawnHand = Array(2) { FloatArray(PADS * 6) }
+    private val awayShown = FloatArray(3); private val awayDrawn = FloatArray(3)
+
+    private fun pads(k: Int, hand: FloatArray, q: FloatArray, elbowX: Float, elbowY: Float, elbowZ: Float, o: FloatArray, bend1: FloatArray, bend2: FloatArray) {
+        //punho: os últimos 6 cm do antebraço
+        val ex = elbowX - hand[0]; val ey = elbowY - hand[1]; val ez = elbowZ - hand[2]; val el = sqrt(ex * ex + ey * ey + ez * ez).coerceAtLeast(1e-5f)
+        o[0] = hand[0] + ex / el * 0.06f; o[1] = hand[1] + ey / el * 0.06f; o[2] = hand[2] + ez / el * 0.06f
+        for (c in 0..2) { o[3 + c] = hand[c]; o[6 + c] = hand[c] }
+        val f1 = iTip[k * 2]; val f2 = iTip[k * 2 + 1]
+        for (c in 0..2) tmpA[c] = showT[f1 * 3 + c] * scale
+        rotate(q, 0, tmpA, 0, tmpB, 0); for (c in 0..2) { o[9 + c] = hand[c] + tmpB[c]; o[12 + c] = o[9 + c] }
+        mul(q, 0, bend1, f1 * 4, rq, 0)
+        for (c in 0..2) tmpA[c] = showT[f2 * 3 + c] * scale
+        rotate(rq, 0, tmpA, 0, tmpB, 0); mul(rq, 0, bend2, f2 * 4, rq2, 0); rotate(rq2, 0, tmpA, 0, tmpC, 0)
+        //o segundo osso tem quase o tamanho do primeiro
+        for (c in 0..2) o[15 + c] = o[12 + c] + tmpB[c] + tmpC[c] * 0.8f
+    }
+
+    /** a menor folga entre as duas mãos (negativa = uma dentro da outra); [away] = da esquerda para a direita, tamanho 1; devolve também a distância em gapDist */
+    private var gapDist = 0f
+    private fun clearance(l: FloatArray, r: FloatArray, away: FloatArray): Float {
+        var best = 9f
+        for (i in 0 until PADS) for (j in 0 until PADS) {
+            if (i == 0 && j == 0) continue
+            val d = segments(l, i * 6, r, j * 6); val c = d - PAD_R[i] - PAD_R[j]
+            if (c < best) { best = c; gapDist = d; for (n in 0..2) away[n] = if (d > 1e-5f) (onB[n] - onA[n]) / d else 0f }
+        }
+        return best
+    }
+
+    /** distância entre o segmento em [i] de a e o em [j] de b; onA e onB = os pontos mais perto */
+    private fun segments(a: FloatArray, i: Int, b: FloatArray, j: Int): Float {
+        var aa = 0f; var ee = 0f; var f = 0f; var cc = 0f; var bb = 0f
+        for (c in 0..2) {
+            val d1 = a[i + 3 + c] - a[i + c]; val d2 = b[j + 3 + c] - b[j + c]; val r = a[i + c] - b[j + c]
+            aa += d1 * d1; ee += d2 * d2; f += d2 * r; cc += d1 * r; bb += d1 * d2
+        }
+        val den = aa * ee - bb * bb
+        var u = if (den > 1e-12f) ((bb * f - cc * ee) / den).coerceIn(0f, 1f) else 0f
+        var v = (bb * u + f) / max(ee, 1e-9f)
+        if (v < 0f) { v = 0f; u = (-cc / max(aa, 1e-9f)).coerceIn(0f, 1f) } else if (v > 1f) { v = 1f; u = ((bb - cc) / max(aa, 1e-9f)).coerceIn(0f, 1f) }
+        for (c in 0..2) { onA[c] = a[i + c] + (a[i + 3 + c] - a[i + c]) * u; onB[c] = b[j + c] + (b[j + 3 + c] - b[j + c]) * v }
+        return dist(onA, 0, onB, 0)
+    }
+
+    /**
+     * Na animação as mãos no máximo se encostam. O que as molas, o balanço ou a passagem de uma animação para outra puserem a mais
+     * é desfeito aqui: as duas se afastam pelo lado em que a animação as desenhou, macio, dobrando os braços.
+     */
+    private fun handsApart(dt: Float): Boolean {
+        val (sL, eL, hL) = armBones[0]; val (sR, eR, hR) = armBones[1]
+        if (sL < 0 || sR < 0 || eL < 0 || eR < 0 || hL < 0 || hR < 0 || iTip.any { it < 0 } || handPath[0].isEmpty() || handPath[0][0] != handPath[1][0]) return false
+        var want = 0f
+        if (dist(wp, hL * 3, wp, hR * 3) < 0.34f) {
+            for (k in 0..1) {
+                val (_, e, h) = armBones[k]
+                for (c in 0..2) handP[c] = wp[h * 3 + c]; for (c in 0..3) handQ[c] = wq[h * 4 + c]
+                pads(k, handP, handQ, wp[e * 3], wp[e * 3 + 1], wp[e * 3 + 2], shownHand[k], outQ, outQ)
+                //as mesmas mãos como a animação deste instante desenhou, no lugar em que o quadril está
+                val root = handPath[k][0]
+                for (c in 0..3) handQ[c] = wq[root * 4 + c]; for (c in 0..2) handP[c] = wp[root * 3 + c]
+                for ((n, i) in handPath[k].withIndex()) {
+                    if (n == 0) continue
+                    if (i == h) for (c in 0..2) elbow[c] = handP[c]
+                    for (c in 0..2) tmpA[c] = inT[i * 3 + c] * scale
+                    rotate(handQ, 0, tmpA, 0, tmpB, 0); for (c in 0..2) handP[c] += tmpB[c]
+                    mul(handQ, 0, inQ, i * 4, rq2, 0); rq2.copyInto(handQ)
+                }
+                pads(k, handP, handQ, elbow[0], elbow[1], elbow[2], drawnHand[k], inQ, inQ)
+            }
+            val drawn = clearance(drawnHand[0], drawnHand[1], awayDrawn); val near = gapDist
+            val shown = clearance(shownHand[0], shownHand[1], awayShown); val d = gapDist
+            val same = awayShown[0] * awayDrawn[0] + awayShown[1] * awayDrawn[1] + awayShown[2] * awayDrawn[2]
+            //já trocaram de lado: o caminho de volta passa pela mão inteira
+            val crossed = same < -0.2f && near < 0.12f && drawn < 0.06f
+            val need = if (crossed) d + d - shown + min(drawn, 0f) else min(drawn, 0f) - shown
+            if (need > 0f) { want = min(need, 0.08f); if (crossed || d < 0.004f) awayDrawn.copyInto(awayShown) }
+        }
+        val was = len(push)
+        if (want <= 0f && was < 2e-4f) { push.fill(0f); return false }
+        val k = 1f - exp(-dt * (if (want > was) 42f else 14f))
+        for (c in 0..2) push[c] += ((if (want > 0f) awayShown[c] * want else 0f) - push[c]) * k
+        for (side in 0..1) {
+            val h = armBones[side][2]; val sign = if (side == 0) -0.5f else 0.5f
+            for (c in 0..2) handP[c] = wp[h * 3 + c] + push[c] * sign; for (c in 0..3) handQ[c] = wq[h * 4 + c]
+            reach(side)
+        }
+        return true
     }
 
     /** posições e rotações no mundo de todos os ossos */
@@ -652,6 +761,22 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             for (c in 0..2) goal[c] = cdir[c] * (1 - k.hang) + legA[c] * k.hang
         }
         val l = max(1e-5f, len(goal)); for (c in 0..2) goal[c] /= l
+        if (k.loft > 0f && abs(air) > 0.05f) {
+            //o ar passando por ela no pulo: caindo levanta (e abre) o tecido e o cabelo, subindo gruda um pouco
+            val axis = (if (k.head) iHead else iHips) * 3
+            val ox = piv[0] - wp[axis]; val oz = piv[2] - wp[axis + 2]; val ol = sqrt(ox * ox + oz * oz).coerceAtLeast(1e-4f)
+            val up = if (air < 0f) -air else -0.45f * air; val out = k.flare * abs(air)
+            goal[0] += ox / ol * out; goal[1] += k.loft * up; goal[2] += oz / ol * out
+            val n = max(1e-5f, len(goal)); for (c in 0..2) goal[c] /= n
+        }
+    }
+    /** velocidade para cima do quadril (m/s), suavizada */
+    private var air = 0f
+    private var hipsY = 0f
+    private fun airflow(dt: Float) {
+        val y = if (iHips >= 0) wp[iHips * 3 + 1] else 0f
+        val v = if (frames == 0) 0f else ((y - hipsY) / dt).coerceIn(-2.2f, 2.2f)
+        hipsY = y; air += (v - air) * (1f - exp(-dt * 34f)); if (frames == 0) air = 0f
     }
 
     private fun bodyYaw(node: Int, qa: FloatArray, qo: Int) {
@@ -687,7 +812,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
                 for (c in 0..2) {
                     old[c] = ch.x[o + c]
                     val gp = piv[c] + goal[c] * L; val gv = (gp - ch.goalPrev[o + c]) / h; ch.goalPrev[o + c] = gp
-                    val a = w * w * (gp - old[c]) - d * (ch.v[o + c] - k.carry * gv) + (if (c == 0) wx else if (c == 2) wz else 0f)
+                    val a = w * w * (gp - old[c]) - d * (ch.v[o + c] - (if (c == 1) k.rise else k.carry) * gv) + (if (c == 0) wx else if (c == 2) wz else 0f)
                     ch.v[o + c] += a * h
                     ch.x[o + c] = old[c] + ch.v[o + c] * h
                 }
@@ -802,6 +927,9 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         /** quanto o contato entre as pernas cede antes de ficar firme */
         private const val SQUEEZE = 0.0016f
         private val SIDES = arrayOf("Left", "Right")
+        /** pedaços de cada mão (punho, palma, dedos) e a meia grossura de cada um */
+        private const val PADS = 3
+        private val PAD_R = floatArrayOf(0.027f, 0.015f, 0.011f)
 
         private fun sq(x: Float) = x * x
         private fun len(v: FloatArray) = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])

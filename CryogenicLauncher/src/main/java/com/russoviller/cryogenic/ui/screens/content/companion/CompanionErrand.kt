@@ -1,5 +1,6 @@
 package com.russoviller.cryogenic.ui.screens.content.companion
 
+import com.russoviller.cryogenic.assistant.Tone
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
@@ -24,7 +25,7 @@ import kotlin.math.sqrt
  * (no ritmo da voz); quem desenha é o [CompanionRenderer]. Não depende do Android.
  */
 internal class CompanionErrand {
-    enum class Stage { OFF, SCOLD, EXIT, AWAY, ENTER, PLACE, READY, PRESS, HOVER, CONFIRM, REST, BACK, OFFER, HOLD, TAP, BYE, CLOSE }
+    enum class Stage { OFF, ANSWER, EXIT, AWAY, ENTER, PLACE, READY, PRESS, HOVER, CONFIRM, REST, BACK, OFFER, HOLD, TAP, BYE, CLOSE }
 
     var stage = Stage.OFF; private set
     val active: Boolean get() = stage != Stage.OFF
@@ -83,6 +84,10 @@ internal class CompanionErrand {
     private var yawVel = 0f
     private var yawTo = 0f
     private var withButton = false
+    /** a resposta ao pedido, antes de sair: o gesto e quanto dele aparece */
+    private class Reply(val clip: String, val time: Float)
+    private var reply = Reply("talk", 1.75f)
+    private var replies = 0
     private var tapped = false
     private var out = 1.6f
     /** jeito de clicar desta vez: 0 = perninha pra trás, 1 = na ponta dos pés, 2 = mirando */
@@ -91,7 +96,7 @@ internal class CompanionErrand {
     /** mirando com um olho fechado */
     val aiming: Boolean get() = (stage == Stage.BYE && kiss && t - at in 1.14f..2.03f) || style == 2 && ((stage == Stage.PRESS && t - at in 0.45f..1.32f) || (stage == Stage.CONFIRM && t - at in 0.02f..0.72f))
     /** carinha feliz (o pulinho de alegria, as mãos na cintura) */
-    val glad: Boolean get() = (stage == Stage.BYE && clip != "bye_kiss" && t - at > (if (kiss) 2.70f else 0.55f)) || (stage == Stage.OFFER && t - at in 3.35f..4.15f) || stage == Stage.CONFIRM && ((style == 1 && t - at in 1.75f..2.60f) || (style == 0 && t - at in 1.35f..2.30f))
+    val glad: Boolean get() = (stage == Stage.ANSWER && ((clip == "jump" && t - at > 0.25f) || (clip == "heart" && t - at in 1.00f..2.70f))) || (stage == Stage.BYE && clip != "bye_kiss" && t - at > (if (kiss) 2.70f else 0.55f)) || (stage == Stage.OFFER && t - at in 3.35f..4.15f) || stage == Stage.CONFIRM && ((style == 1 && t - at in 1.75f..2.60f) || (style == 0 && t - at in 1.35f..2.30f))
 
     /** olhos fechados: mandando o beijinho, ou concentrada juntando o frio entre as mãos */
     val eyesClosed: Boolean get() = (stage == Stage.BYE && kiss && t - at in 0.44f..1.07f) || (stage == Stage.OFFER && t - at in 1.12f..2.02f)
@@ -127,12 +132,21 @@ internal class CompanionErrand {
     }
 
     // ---------------- ordens ----------------
-    fun start(yawNow: Float) {
+    fun start(yawNow: Float, tone: Tone = Tone.PLAIN) {
         yaw = yawNow; yawVel = 0f; yawTo = 0f; x = 0f; z = 0f; stepTime = 0f
         withButton = false; button.reset()
         //nunca o mesmo jeito duas vezes seguidas
         style = if (style < 0) (Math.random() * 3).toInt().coerceIn(0, 2) else (style + 1 + (Math.random() * 2).toInt().coerceIn(0, 1)) % 3
-        go(Stage.SCOLD); play("talk_d", 0.45f, false)
+        //o gesto combina com o jeito do pedido; o dedinho de "ai ai ai" ficou só para a preguiça
+        reply = when (tone) {
+            Tone.LAZY -> Reply("talk_d", 1.75f)
+            Tone.SWEET -> Reply("heart", 3.50f)
+            Tone.PUMPED -> Reply("jump", 2.10f)
+            Tone.HURRY -> Reply("talk_b", 1.55f)
+            Tone.ASK -> Reply("talk", 1.75f)
+            Tone.PLAIN -> Reply(PLAIN_REPLIES[replies++ % PLAIN_REPLIES.size], 1.75f)
+        }
+        go(Stage.ANSWER); play(reply.clip, 0.45f, false)
     }
     /** Volta pra tela; [button] = trazendo o botão. Só vale depois de sair. */
     fun comeBack(button: Boolean) {
@@ -200,7 +214,7 @@ internal class CompanionErrand {
         out = max(1.15f, halfWidth) + 0.55f
         val u = t - at
         when (stage) {
-            Stage.SCOLD -> { yawTo = 0f; if (u > 1.75f) { homing = false; go(Stage.EXIT); play("walk_out", 0.25f, false) } }
+            Stage.ANSWER -> { yawTo = 0f; if (u > reply.time) { homing = false; go(Stage.EXIT); play("walk_out", 0.25f, false) } }
             Stage.EXIT -> {
                 //vira e dá os primeiros passos; a animação termina bem no começo do laço de andar, com a mesma velocidade
                 val d = dur("walk_out")
@@ -577,7 +591,8 @@ internal class CompanionErrand {
         private const val CHARGE_LIFT = 0.070f
         private const val FLAKE_REST = 0.20f
         /** as animações de cada jeito de clicar */
-        val CLIPS = listOf("walk", "carry", "place", "walk_out", "carry_stop", "walk_stop") + WAYS + SUFFIX.flatMap { listOf("press$it", "hover$it", "press2$it") }
+        private val PLAIN_REPLIES = listOf("talk_c", "talk", "talk_b")
+        val CLIPS = listOf("talk", "talk_b", "talk_c", "talk_d", "heart", "jump", "walk", "carry", "place", "walk_out", "carry_stop", "walk_stop") + WAYS + SUFFIX.flatMap { listOf("press$it", "hover$it", "press2$it") }
 
         /** medidas do botão (metros); as mesmas da malha e das animações */
         const val W = 0.450f

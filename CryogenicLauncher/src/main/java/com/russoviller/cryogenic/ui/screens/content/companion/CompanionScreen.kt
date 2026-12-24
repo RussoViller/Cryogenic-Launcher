@@ -206,7 +206,7 @@ private class CompanionActor(private val context: android.content.Context, priva
         r.errand.onBye = { onCue?.invoke("bye") }
     }
     override val standing: Boolean get() = r.standing
-    override fun begin() = r.startErrand()
+    override fun begin(tone: com.russoviller.cryogenic.assistant.Tone) = r.startErrand(tone)
     override fun comeBack(withButton: Boolean) = r.errand.comeBack(withButton)
     override fun press() = r.errand.press()
     override fun confirm() = r.errand.confirm()
@@ -384,7 +384,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                         ) { _, dx -> renderer?.dragBy(dx) }
                     }
                     .pointerInput(Unit) {
-                        //tocar no tronco/braços: pulinhos felizes; cabeça pela frente: olha pra cima
+                        //tocar no tronco/braços: pulinhos felizes; cabeça pela frente e pés: cada um com as reações dele
                         detectTapGestures { pos ->
                             AssistantBrain.touch()
                             renderer?.tap(pos.x, pos.y)
@@ -404,7 +404,8 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                                 r.onHelloMissed = { AssistantBrain.helloMissed() }
                                 r.onStartled = { AssistantBrain.startled() }
                                 r.onSeen = { AssistantBrain.seen() }
-                                r.onHeadTouch = { AssistantBrain.headTouched() }
+                                r.touchScene = { AssistantBrain.touchScene(it) }
+                                r.onTouchSaid = { AssistantBrain.touchSaid() }
                                 r.onCount = { AssistantBrain.counted() }
                                 r.countBeats = { AssistantBrain.countBeats() }
                                 AssistantBrain.onPointAt = { d -> r.pointIn(d) }
@@ -458,7 +459,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                 Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(12.dp), tint = CryoGlassColors.Deep)
             }
             Text(
-                text = "${AssistantBrain.name} - v1.3",
+                text = "${AssistantBrain.name} - v1.4",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 0.5.sp),
                 color = Color.White
             )

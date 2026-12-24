@@ -236,6 +236,9 @@ object AssistantBrain {
         post(AiMessage(AiMessage.Role.USER, msg))
         //pedido que ela cumpre com as próprias mãos: instalar o ZALITH OPTIMIZED
         val before = zalithTopic()
+        //"26.4", "sim": a resposta de uma pergunta dela continua no clima do pedido
+        val said = Tone.of(msg)
+        if (said != Tone.PLAIN || (before?.asked != true && playTopic()?.asked != true)) tone = said
         //"aperta também", "entra na versão que você acabou de instalar", "abre a 26.4"
         val names = VersionsManager.versions.value.map { it.getVersionName() }
         val play = PlayIntent.understand(msg, playTopic(), names, asked)
@@ -387,6 +390,8 @@ object AssistantBrain {
     /** Instalação confirmada por ela: a tela abre a instalação padrão de modpack do Launcher. */
     var installOrder by mutableStateOf<InstallOrder?>(null); private set
     private var errand: ZalithErrand? = null
+    /** o jeito como a pessoa pediu (com carinho, com pressa, animada...): as falas das cenas seguem ele */
+    private var tone = Tone.PLAIN
     /** O modpack está em assunto? Vale por alguns minutos e algumas mensagens. */
     private var topic: AssistantIntent.Topic? = null
     private var topicAt = 0L
@@ -486,7 +491,7 @@ object AssistantBrain {
         }
     }
 
-    private suspend fun openGame(scope: CoroutineScope, play: PlayIntent.Play, choices: List<String>, lang: Lang) {
+    private suspend fun openGame(scope: CoroutineScope, play: PlayIntent.Play, choices: List<String>, lang: Lang, tone: Tone = this.tone) {
         val games = installedGames(); val list = games.map { it.first }
         val last = installedHere ?: withContext(memoryLine) { runCatching { memory.recall("instalou").lastOrNull() }.getOrNull() } ?: freshInstall
         fun names(l: List<InstalledGame>) = l.take(5).map { it.name }.let { if (it.size < 2) it.joinToString() else it.dropLast(1).joinToString(lang.of(", ", ", ", "、")) + lang.of(" e ", " and ", "和") + it.last() }
@@ -540,7 +545,7 @@ object AssistantBrain {
                 if (name != freshInstall) freshInstall = null
                 //para a IA a cena vira só o que aconteceu: repetindo as falas daqui ela prometia abrir e não abria nada
                 var lines = 0
-                val scene = PlayErrand(lang, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else lang.of("Pronto, abri a versão $name.", "Done, I opened $name.", "好了，我打开了$name。"), started) }, { if (voiceOn) voice.prepareLine(it) }, mood, { !voiceOn || !voice.hasVoice() || voice.isLineDone(it) }) {
+                val scene = PlayErrand(lang, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else lang.of("Pronto, abri a versão $name.", "Done, I opened $name.", "好了，我打开了$name。"), started) }, { if (voiceOn) voice.prepareLine(it) }, mood, tone, { !voiceOn || !voice.hasVoice() || voice.isLineDone(it) }) {
                     opening = true
                     playOrder = version
                 }
@@ -566,7 +571,7 @@ object AssistantBrain {
                         "当然可以帮你安装$kind！不过要哪个 Minecraft 版本呢？" + (if (list.isEmpty()) "" else "有 $list。") + "也可以直接说：最新的。"))
                     return@launch
                 }
-                val e = ZalithErrand(lang, { actor }, { line, started -> sayLine(line, onStart = started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { setTopic(it) }).also { errand = it }
+                val e = ZalithErrand(lang, tone, { actor }, { line, started -> sayLine(line, onStart = started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { setTopic(it) }).also { errand = it }
                 e.run(this, order)
                 //"agora instala a 26.3 também": o modpack continua em assunto depois de instalar
                 if (zalithTopic() == null) setTopic(AssistantIntent.Topic(installing = true))
@@ -644,7 +649,7 @@ object AssistantBrain {
                 }
                 if (open) {
                     //"instala e já abre pra mim": emenda direto no botão Jogar
-                    openGame(this, PlayIntent.Play(name = name), emptyList(), lang)
+                    openGame(this, PlayIntent.Play(name = name), emptyList(), lang, e.tone)
                 } else {
                     //daqui pra frente "aperta também", "abre ela" ou "sim" (se ela perguntou) abre a que acabou de instalar
                     if (name != null) setPlayTopic(PlayIntent.Topic(offered = name, asked = '?' in line))
@@ -791,7 +796,7 @@ object AssistantBrain {
         val cfg = cloudVoiceConfig() ?: return
         if (!prefs.getBoolean("voice", true)) return
         val lang = lang
-        val texts = listOf(next("startled_next", HyokaLines.startled(lang)), next("seen_next", HyokaLines.seen(lang)), next("greet_next", HyokaLines.greetings(name, lang)) { it.weight }.text, HyokaLines.head(lang), HyokaLines.count(lang))
+        val texts = listOf(next("startled_next", HyokaLines.startled(lang)), next("seen_next", HyokaLines.seen(lang)), next("greet_next", HyokaLines.greetings(name, lang)) { it.weight }.text, HyokaLines.count(lang)) + touchMemory.upcoming(lang)
         scope.launch { HyokaVoice.fetchAhead(app, cfg, lang, texts) { busy || speaking } }
     }
 
@@ -860,12 +865,20 @@ object AssistantBrain {
         voice.speakLine(HyokaLines.pat(lang), REACTION_MS)
     }
 
-    fun headTouched() {
-        touch()
+    private val touchMemory = TouchMemory()
+    private var touchNow: HyokaLines.Touch? = null
+    /** Tocaram nela em [spot]: a animação desta vez. A fala dela sai depois, no gesto certo ([touchSaid]). */
+    internal fun touchScene(spot: HyokaLines.Spot): String { touch(); return touchMemory.next(spot, lang, System.currentTimeMillis()).also { touchNow = it }.scene }
+    fun touchSaid() {
+        val line = touchNow ?: return
+        touchNow = null
         if (!initialized || !voiceOn || talkingSoon()) return
-        //áudio já gerado antes: sai na hora em que ela olha pra cima, sem travar
-        voice.speakLine(HyokaLines.head(lang), REACTION_MS)
+        //áudio já gerado antes: sai na hora do gesto, sem travar
+        voice.speakLine(line.text, REACTION_MS)
+        prepareTouches()
     }
+    /** as reações que podem vir a seguir já ficam com a voz pronta */
+    private fun prepareTouches() { for (l in touchMemory.upcoming(lang)) voice.prepareLine(l) }
     /** uma reação que chega depois disto já perdeu a hora: fica para a próxima (o áudio continua sendo guardado) */
     private const val REACTION_MS = 500L
     /**
@@ -902,7 +915,7 @@ object AssistantBrain {
         //na ordem em que ela vai falar
         voice.prepareLine(startledLine()); voice.prepareLine(seenLine())
         voice.prepare(greeting().text)
-        voice.prepareLine(HyokaLines.head(lang))
+        prepareTouches()
         prepareCount()
     }
 

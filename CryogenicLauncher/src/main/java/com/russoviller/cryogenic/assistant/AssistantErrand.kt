@@ -20,7 +20,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 interface StageActor {
     /** Ela está de pé e livre para sair. */
     val standing: Boolean
-    fun begin(): Boolean
+    /** Faz o gesto que combina com o jeito do pedido e sai da tela. */
+    fun begin(tone: Tone): Boolean
     fun comeBack(withButton: Boolean)
     fun press()
     fun confirm()
@@ -162,11 +163,13 @@ object ZalithFinder {
 class InstallOrder(val version: PlatformVersion, val label: String, val icon: String?)
 
 /**
- * "Instala o Zalith Optimized pra mim": ela reclama da preguiça, sai da tela, volta com o botão Otimização, põe do lado,
+ * "Instala o Zalith Optimized pra mim": ela responde no clima do pedido ([Tone]), sai da tela, volta com o botão Otimização, põe do lado,
  * clica, mostra a versão mais nova, confirma e aí começa a instalação padrão. A cena anda no ritmo da voz.
  */
 internal class ZalithErrand(
     private val lang: Lang,
+    /** o jeito como a pessoa pediu: as falas e o gesto da saída seguem ele */
+    val tone: Tone,
     private val actor: () -> StageActor?,
     /** fala (e escreve no chat) uma linha e volta quando ela terminou; o segundo parâmetro é chamado quando a voz começa */
     private val speak: suspend (String, () -> Unit) -> Unit,
@@ -199,9 +202,9 @@ internal class ZalithErrand(
             val voice = CompletableDeferred<Unit>()
             val talk = scope.async { speak(leave) { voice.complete(Unit) } }
             if (acting) {
-                //o gesto de "ai ai ai" sai junto com a voz
+                //o gesto (o "ai ai ai", a mão no peito, o pulinho...) sai junto com a voz
                 withTimeoutOrNull(10_000) { voice.await() }
-                walking = stage!!.begin()
+                walking = stage!!.begin(tone)
                 if (walking) { await("away", 14_000); delay(3_000) }
             }
             talk.await()
@@ -276,10 +279,10 @@ internal class ZalithErrand(
     enum class Result { DONE, FAILED, CANCELLED }
 
     /** Sorteia sem repetir as últimas que ela já usou. */
-    private fun pick(l: List<String>): String = synchronized(used) {
-        val fresh = l.filter { it !in used }.ifEmpty { l }
-        fresh[(Math.random() * fresh.size).toInt().coerceIn(0, fresh.size - 1)].also { used.addLast(it); while (used.size > 24) used.removeFirst() }
-    }
+    private fun pick(l: List<String>): String = synchronized(used) { keep(ToneLines.draw(l, used)) }
+    /** ...e no clima de quem pediu */
+    private fun pick(l: ToneLines): String = synchronized(used) { keep(l.pick(tone, used)) }
+    private fun keep(line: String) = line.also { used.addLast(it); while (used.size > 30) used.removeFirst() }
     private fun spoken(label: String) = label.replace(" - v", lang.of(", versão ", ", version ", "，整合包版本 ")).replace(" + ", lang.of(" com ", " with ", " 加 "))
 
     /** O pedido não existe no CurseForge: o que ela fala, já deixando a pergunta no ar (null = o erro foi outro). */
@@ -337,54 +340,265 @@ internal class ZalithErrand(
     companion object {
         private val used = ArrayDeque<String>()
         /** Todas as falas desta cena (ver [HyokaLines.fixed]). */
-        fun lines(lang: Lang): List<String> = lang.of(leavePt + backPt + slowPt + goPt + homePt + donePt + failPt + cancelPt, leaveEn + backEn + slowEn + goEn + homeEn + doneEn + failEn + cancelEn,
-            leaveZh + backZh + slowZh + goZh + homeZh + doneZh + failZh + cancelZh)
-        val leavePt = listOf(
-            "Hum, você é um preguiçoso mesmo, hein! Calma aí que eu já volto!",
-            "Aff, que preguiça é essa, hein? Espera aí que eu vou lá buscar!",
-            "Ai, ai... tudo eu, tudo eu! Fica aí quietinho, seu preguiçoso, que eu já volto!",
-            "Nossa, nem pra apertar um botãozinho? Que preguiçoso! Tá bom, eu vou lá.",
-            "Seu preguiçoso! São só três toques, sabia? Mas tá, deixa que eu pego.",
-            "Olha o folgado! Se preguiça desse FPS, seu jogo rodava liso. Já volto!",
-            "Atenção: preguiçoso nível máximo detectado! Fica aí que eu resolvo rapidinho.",
-            "Hmpf! Até um bicho-preguiça tem mais pique que você. Espera que eu já venho!",
-            "Você quer que eu jogue por você também, seu preguiçoso? Tá, tá, eu vou buscar!",
-            "Que preguiça, hein? Eu devia cobrar por isso... Já volto!",
-            "Ah, pronto! O preguiçoso chamou e lá vou eu de novo. Segura aí!",
-            "Preguiçoso, preguiçoso, preguiçoso! Pronto, falei. Agora espera que eu vou pegar.",
-            "Deixa eu adivinhar... você tá deitado, né? Preguiçoso! Fica aí que eu busco.",
-            "Se preguiça fosse minério, você era um bloco de diamante! Já volto, tá?",
-            "Eu sabia que ia sobrar pra mim, seu preguiçoso! Não sai daí, hein?",
-            "Tá com o dedo cansado, é? Preguiçoso! Deixa comigo, eu já volto.")
-        val leaveEn = listOf(
-            "Hmm, you really are lazy, huh! Hold on, I'll be right back!",
-            "Ugh, so lazy! Wait there, I'll go get it!",
-            "Oh my... it's always me! Stay right there, lazybones, I'll be back in a sec!",
-            "Wow, you can't even press one little button? So lazy! Fine, I'll go.",
-            "You lazybones! It's only three taps, you know? But okay, I'll get it.",
-            "If laziness gave FPS, your game would run perfectly. Be right back!",
-            "Warning: maximum laziness detected! Stay there, I'll sort it out.",
-            "Hmph! Even a sloth has more energy than you. Wait, I'm coming!",
-            "Want me to play for you too, lazy? Fine, fine, I'll go get it!",
-            "So lazy! I should charge for this... Be right back!",
-            "Lazy, lazy, lazy! There, I said it. Now wait while I get it.",
-            "Let me guess... you're lying down, right? Lazybones! I'll fetch it.",
-            "If laziness were an ore, you'd be a diamond block! Be right back, okay?")
-        val backPt = listOf(
-            "Olha, não é pra ser assim, viu? Enfim, só porque eu sou boazinha, eu vou fazer isso pra você, tá bom, meu bem?",
-            "Voltei! Ó, você tá ficando muito mal acostumado comigo... mas tá bom, eu faço, só porque é você!",
-            "Prontinho, achei o botão! Da próxima vez é você que vai buscar, combinado?",
-            "Voltei, seu preguiçoso! Esse botão é pesado, sabia? Agora fica olhando como se faz.",
-            "Cheguei! E você nem se mexeu, né, preguiçoso? Deixa que eu aperto também...",
-            "Ufa, trouxe! Olha o trabalho que a sua preguiça me dá. Mas eu faço com carinho, tá?",
-            "Aqui, ó! Presta atenção, preguiçoso, que da próxima vez vai ser você, hein?")
-        val backEn = listOf(
-            "Look, it's not supposed to be like this, you know? Anyway, just because I'm nice, I'll do it for you, okay sweetie?",
-            "I'm back! You're getting way too used to this... but fine, I'll do it, just because it's you!",
-            "There, I found the button! Next time you go get it, deal?",
-            "I'm back, lazybones! This button is heavy, you know? Now watch how it's done.",
-            "Here I am! And you didn't even move, did you, lazy? Let me press it too...",
-            "Phew, got it! Look at the work your laziness gives me. But I do it with love, okay?")
+        fun lines(lang: Lang): List<String> = lang.of(leavePt.all + backPt.all + slowPt + goPt + homePt + donePt.all + failPt + cancelPt, leaveEn.all + backEn.all + slowEn + goEn + homeEn + doneEn.all + failEn + cancelEn,
+            leaveZh.all + backZh.all + slowZh + goZh + homeZh + doneZh.all + failZh + cancelZh)
+        val leavePt = ToneLines(listOf(
+            "Deixa comigo! Eu vou lá pegar e já volto, tá?",
+            "É pra já, meu bem! Só um segundinho que eu vou buscar.",
+            "Pode deixar! Fica à vontade aí que eu já volto com ele.",
+            "Boa escolha! Espera só um pouquinho que eu vou buscar pra você.",
+            "Combinado! Eu pego tudo lá e instalo rapidinho.",
+            "Hihi, adoro quando você me pede as coisas! Já volto, tá?",
+            "Missão aceita! Vou ali buscar e volto num instante.",
+            "Opa, serviço pra mim! Guarda o meu lugar que eu já volto.",
+            "Tá bom! Eu sei direitinho onde ele tá guardado. Já volto!",
+            "Certinho! Relaxa aí, que dessa parte eu cuido."),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "Awn, pedindo assim eu faço qualquer coisa! Já volto, meu amor.",
+                    "Ai, que fofo! Com um pedido desses não tem como dizer não. Espera aí!",
+                    "Claro, meu anjo! Você pede com tanto carinho que eu vou até correndo.",
+                    "Com esse jeitinho, eu busco até um diamante pra você! Já volto, tá?",
+                    "Que educação, hein? Assim eu fico toda boba! Já volto, meu bem.",
+                    "Por você eu faço, meu amorzinho! Me espera só um pouquinho."),
+                Tone.ASK to listOf(
+                    "Mas é claro que eu consigo, meu bem! Olha só, já volto.",
+                    "Posso sim, com todo prazer! Espera só um pouquinho, tá?",
+                    "Claro que sim! É pra isso que eu tô aqui, né? Já volto!",
+                    "Hihi, é claro que eu consigo! Eu sou muito boa nisso, viu? Já volto.",
+                    "Posso, posso sim! Eu vou buscar e instalo pra você."),
+                Tone.HURRY to listOf(
+                    "Já vou, já vou! Nem deu tempo de arrumar o cabelo... Volto num pulo!",
+                    "Calma, calma! Eu sou rapidinha, quer ver? Já volto!",
+                    "Eita, que pressa! Tá bom, tá bom, eu vou correndo.",
+                    "Opa, modo turbo ligado! Conta até dez que eu já tô de volta.",
+                    "Tô indo, tô indo! Pisca o olho que eu já voltei."),
+                Tone.PUMPED to listOf(
+                    "Bora! Adorei a animação! Segura aí que eu vou buscar.",
+                    "Partiu! Hoje o jogo vai rodar lisinho, você vai ver! Já volto.",
+                    "Eba, é disso que eu gosto! Espera aí que eu já trago.",
+                    "Vamos nessa! Eu também já fiquei animada! Volto num instante.",
+                    "Aí sim! Vai preparando a picareta que eu já volto."),
+                Tone.LAZY to listOf(
+                    "Hum, você é um preguiçoso mesmo, hein! Calma aí que eu já volto!",
+                    "Aff, que preguiça é essa, hein? Espera aí que eu vou lá buscar!",
+                    "Ai, ai... tudo eu, tudo eu! Fica aí quietinho, seu preguiçoso, que eu já volto!",
+                    "Nossa, nem pra apertar um botãozinho? Que preguiçoso! Tá bom, eu vou lá.",
+                    "Seu preguiçoso! São só três toques, sabia? Mas tá, deixa que eu pego.",
+                    "Olha o folgado! Se preguiça desse FPS, seu jogo rodava liso. Já volto!",
+                    "Atenção: preguiçoso nível máximo detectado! Fica aí que eu resolvo rapidinho.",
+                    "Hmpf! Até um bicho-preguiça tem mais pique que você. Espera que eu já venho!",
+                    "Você quer que eu jogue por você também, seu preguiçoso? Tá, tá, eu vou buscar!",
+                    "Que preguiça, hein? Eu devia cobrar por isso... Já volto!",
+                    "Ah, pronto! O preguiçoso chamou e lá vou eu de novo. Segura aí!",
+                    "Preguiçoso, preguiçoso, preguiçoso! Pronto, falei. Agora espera que eu vou pegar.",
+                    "Deixa eu adivinhar... você tá deitado, né? Preguiçoso! Fica aí que eu busco.",
+                    "Se preguiça fosse minério, você era um bloco de diamante! Já volto, tá?",
+                    "Eu sabia que ia sobrar pra mim, seu preguiçoso! Não sai daí, hein?",
+                    "Tá com o dedo cansado, é? Preguiçoso! Deixa comigo, eu já volto.")))
+        val leaveEn = ToneLines(listOf(
+            "Leave it to me! I'll go get it and be right back, okay?",
+            "Right away, sweetie! Just a second while I fetch it.",
+            "You got it! Make yourself comfortable, I'll be back with it.",
+            "Good choice! Wait just a little while I go get it for you.",
+            "Hehe, I love it when you ask me for things! Be right back!",
+            "Mission accepted! I'll grab it and be back in a moment.",
+            "Okay! I know exactly where it is. Be right back!"),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "Aww, when you ask like that I'd do anything! Be right back, my love.",
+                    "Oh, how sweet! I can't say no to that. Wait right there!",
+                    "Of course, my angel! You ask so nicely that I'll even run.",
+                    "Asking like that, I'd even bring you a diamond! Be right back, okay?"),
+                Tone.ASK to listOf(
+                    "Of course I can, sweetie! Just watch, I'll be right back.",
+                    "Sure, with pleasure! Wait just a little, okay?",
+                    "Of course! That's what I'm here for, right? Be right back!",
+                    "Hehe, of course I can! I'm really good at this, you know? Be right back."),
+                Tone.HURRY to listOf(
+                    "I'm going, I'm going! I didn't even get to fix my hair... Back in a flash!",
+                    "Easy, easy! I'm quick, wanna see? Be right back!",
+                    "Whoa, what a rush! Okay, okay, I'm running.",
+                    "Turbo mode on! Count to ten and I'll be back."),
+                Tone.PUMPED to listOf(
+                    "Let's go! I love the energy! Hold on while I get it.",
+                    "Yay, that's what I like! Wait there, I'll bring it.",
+                    "Let's do this! Now I'm excited too! Back in a moment.",
+                    "That's the spirit! Get your pickaxe ready, I'll be right back."),
+                Tone.LAZY to listOf(
+                    "Hmm, you really are lazy, huh! Hold on, I'll be right back!",
+                    "Ugh, so lazy! Wait there, I'll go get it!",
+                    "Oh my... it's always me! Stay right there, lazybones, I'll be back in a sec!",
+                    "Wow, you can't even press one little button? So lazy! Fine, I'll go.",
+                    "You lazybones! It's only three taps, you know? But okay, I'll get it.",
+                    "If laziness gave FPS, your game would run perfectly. Be right back!",
+                    "Warning: maximum laziness detected! Stay there, I'll sort it out.",
+                    "Hmph! Even a sloth has more energy than you. Wait, I'm coming!",
+                    "Want me to play for you too, lazy? Fine, fine, I'll go get it!",
+                    "So lazy! I should charge for this... Be right back!",
+                    "Lazy, lazy, lazy! There, I said it. Now wait while I get it.",
+                    "Let me guess... you're lying down, right? Lazybones! I'll fetch it.",
+                    "If laziness were an ore, you'd be a diamond block! Be right back, okay?")))
+        val leaveZh = ToneLines(listOf(
+            "交给我吧！我去拿，马上就回来哦。",
+            "马上就办，亲爱的！等我一小会儿，我去拿。",
+            "没问题！你先休息一下，我很快就带着它回来。",
+            "选得真好！稍等一下，我去帮你拿。",
+            "嘿嘿，我最喜欢你找我帮忙啦！马上回来！",
+            "任务收到！我去拿一下，很快就回来。",
+            "好呀！我知道它放在哪里。马上回来！"),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "哇，你这样说，我什么都愿意做！马上回来，亲爱的。",
+                    "哎呀，你好温柔呀！这样我怎么能拒绝呢？等我一下！",
+                    "当然可以，我的小天使！你这么有礼貌，我跑着去拿！",
+                    "你这么会说话，我连钻石都给你找来！马上回来哦！"),
+                Tone.ASK to listOf(
+                    "当然可以啦，亲爱的！看我的，马上回来。",
+                    "可以呀，我很乐意！稍等一下哦。",
+                    "当然行！我就是来帮你的嘛。马上回来！",
+                    "嘿嘿，这个我可拿手了！等着看吧，马上回来。"),
+                Tone.HURRY to listOf(
+                    "来了来了！我连头发都还没整理好呢……马上回来！",
+                    "别急别急！我动作可快了，马上就回来！",
+                    "哇，这么着急呀？好啦好啦，我跑着去！",
+                    "加速模式启动！数到十，我就回来啦。"),
+                Tone.PUMPED to listOf(
+                    "走起！我喜欢你这股劲儿！等着，我去拿。",
+                    "太好啦，我就喜欢这样！等我把它拿过来。",
+                    "出发！连我都跟着兴奋起来了！马上回来。",
+                    "这就对啦！先把镐子准备好，我马上回来。"),
+                Tone.LAZY to listOf(
+                    "唔，你可真是个小懒虫呀！等一下，我马上就回来！",
+                    "哎哟，怎么这么懒呀？在这儿等着，我去给你拿！",
+                    "唉……什么都要我来做！乖乖待着，小懒虫，我马上回来！",
+                    "天哪，连一个小按钮都不想按？好懒哦！行吧，我去。",
+                    "你这个懒虫！明明只要点三下而已，知道吗？算啦，我来拿。",
+                    "要是懒能换成帧率，你的游戏早就流畅得飞起来了。马上回来！",
+                    "警告：检测到最高等级的懒虫！待着别动，我来搞定。",
+                    "哼！连树懒都比你有精神。等着，我这就去！",
+                    "是不是还想让我替你玩呀，懒虫？好啦好啦，我去拿！",
+                    "好懒哦！我真该收你跑腿费……马上回来！",
+                    "懒虫，懒虫，大懒虫！好了，说完了。你等着，我去拿。",
+                    "让我猜猜……你现在是躺着的，对吧？懒虫！我去帮你拿。",
+                    "要是懒也算矿石，你就是一整块钻石！马上回来哦！")))
+        val backPt = ToneLines(listOf(
+            "Voltei, meu bem! Olha só o que eu trouxe pra você.",
+            "Prontinho, achei o botão! Agora deixa que eu aperto.",
+            "Cheguei! Sentiu saudade de mim? Olha, tá aqui o botão.",
+            "Tcharam! Trouxe o botão certinho. Olha só como é fácil!",
+            "Ufa, voltei! Ele tava lá no fundo, mas eu achei.",
+            "Olha ele aqui! Agora é só apertar, presta atenção.",
+            "Voltei! Demorei? Eu vim o mais rápido que eu pude."),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "Voltei, meu amor! Trouxe com todo carinho, só pra você.",
+                    "Aqui, meu anjo! Pra quem pede com jeitinho, eu trago sorrindo."),
+                Tone.ASK to listOf(
+                    "Viu só? Eu falei que conseguia! Olha o botão aqui."),
+                Tone.HURRY to listOf(
+                    "Voltei! Viu como eu fui rápida? Nem deu tempo de piscar."),
+                Tone.PUMPED to listOf(
+                    "Cheguei com tudo! Olha ele aqui, bora instalar!"),
+                Tone.LAZY to listOf(
+                    "Olha, não é pra ser assim, viu? Enfim, só porque eu sou boazinha, eu vou fazer isso pra você, tá bom, meu bem?",
+                    "Voltei! Ó, você tá ficando muito mal acostumado comigo... mas tá bom, eu faço, só porque é você!",
+                    "Prontinho, achei o botão! Da próxima vez é você que vai buscar, combinado?",
+                    "Voltei, seu preguiçoso! Esse botão é pesado, sabia? Agora fica olhando como se faz.",
+                    "Cheguei! E você nem se mexeu, né, preguiçoso? Deixa que eu aperto também...",
+                    "Ufa, trouxe! Olha o trabalho que a sua preguiça me dá. Mas eu faço com carinho, tá?",
+                    "Aqui, ó! Presta atenção, preguiçoso, que da próxima vez vai ser você, hein?")))
+        val backEn = ToneLines(listOf(
+            "I'm back, sweetie! Look what I brought you.",
+            "There, I found the button! Now let me press it.",
+            "I'm here! Did you miss me? Look, here's the button.",
+            "Ta-da! I brought the right button. See how easy it is!",
+            "Phew, I'm back! It was way in the back, but I found it."),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "I'm back, my love! I brought it with lots of care, just for you."),
+                Tone.ASK to listOf(
+                    "See? I told you I could do it! Here's the button."),
+                Tone.HURRY to listOf(
+                    "I'm back! See how fast I was? You didn't even have time to blink."),
+                Tone.PUMPED to listOf(
+                    "Here I am! Look, I've got it, let's install it!"),
+                Tone.LAZY to listOf(
+                    "Look, it's not supposed to be like this, you know? Anyway, just because I'm nice, I'll do it for you, okay sweetie?",
+                    "I'm back! You're getting way too used to this... but fine, I'll do it, just because it's you!",
+                    "There, I found the button! Next time you go get it, deal?",
+                    "I'm back, lazybones! This button is heavy, you know? Now watch how it's done.",
+                    "Here I am! And you didn't even move, did you, lazy? Let me press it too...",
+                    "Phew, got it! Look at the work your laziness gives me. But I do it with love, okay?")))
+        val backZh = ToneLines(listOf(
+            "我回来啦，亲爱的！看看我给你带了什么。",
+            "好啦，按钮找到了！让我来按吧。",
+            "到啦！有没有想我呀？你看，按钮在这里。",
+            "锵锵！按钮拿来啦。你看，多简单！",
+            "呼，回来啦！它放在最里面，不过还是被我找到了。"),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "我回来啦，亲爱的！这是我特意为你拿来的哦。"),
+                Tone.ASK to listOf(
+                    "你看吧？我就说我可以的！按钮在这里。"),
+                Tone.HURRY to listOf(
+                    "回来啦！我是不是很快？你都来不及眨眼呢。"),
+                Tone.PUMPED to listOf(
+                    "我来啦！你看，就是它，我们开始安装吧！"),
+                Tone.LAZY to listOf(
+                    "我跟你说哦，本来不应该这样的。不过看在我这么善良的份上，就帮你这一次，好不好，亲爱的？",
+                    "我回来啦！你都快被我惯坏了……算啦，谁让是你呢，我来弄！",
+                    "你看，按钮找到啦！下次换你去拿，说好了哦？",
+                    "我回来了，小懒虫！这个按钮可重了，知道吗？好好看着我是怎么做的。",
+                    "到啦！你一动都没动，对吧，懒虫？那我也顺便帮你按了吧……",
+                    "呼，拿来啦！你看你的懒给我添了多少活儿。不过我是心甘情愿的哦！")))
+        val donePt = ToneLines(listOf(
+            "Prontinho, meu bem! O Zalith Optimized tá instalado. Agora é só escolher ele em Versões e jogar!",
+            "Viu como eu sou eficiente? É só escolher ele em Versões e tocar em Jogar.",
+            "Tudo pronto! O Zalith Optimized já tá nas suas Versões, te esperando.",
+            "Instaladinho! Quer que eu aperte Jogar pra você também?",
+            "Tarefa concluída! Ele já tá em Versões. Se quiser, é só pedir que eu abro.",
+            "Deu tudo certo! Agora é só entrar e se divertir, meu bem."),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "Prontinho, meu amor! Instalei com todo carinho. Quer que eu abra pra você?"),
+                Tone.HURRY to listOf(
+                    "Pronto, num piscar de olhos! Já pode jogar. Quer que eu abra?"),
+                Tone.PUMPED to listOf(
+                    "Tá instalado! Bora jogar? É só falar que eu aperto o botão!"),
+                Tone.LAZY to listOf(
+                    "Pronto, preguiçoso! Instalei tudinho. Agora só falta você apertar Jogar... ou quer que eu aperte também?",
+                    "Tá na mão! O Zalith Optimized tá nas suas Versões. Pelo menos jogar você joga, né?")))
+        val doneEn = ToneLines(listOf(
+            "All done, sweetie! Zalith Optimized is installed. Just pick it in Versions and play!",
+            "See how efficient I am? Pick it in Versions and tap Play.",
+            "Everything's ready! Zalith Optimized is in your Versions, waiting for you.",
+            "Installed! Want me to press Play for you too?",
+            "It all worked out! Now just go in and have fun, sweetie."),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "All done, my love! I installed it with lots of care. Want me to open it for you?"),
+                Tone.HURRY to listOf(
+                    "Done, in the blink of an eye! You can play now. Want me to open it?"),
+                Tone.PUMPED to listOf(
+                    "It's installed! Shall we play? Just say so and I'll press the button!"),
+                Tone.LAZY to listOf(
+                    "There you go, lazybones! All installed. Now you just have to tap Play... or should I do that too?")))
+        val doneZh = ToneLines(listOf(
+            "搞定啦，亲爱的！Zalith Optimized 已经装好了。在版本里选中它就可以玩啦！",
+            "看我多能干？在版本里选中它，再点开始游戏就行。",
+            "全部搞定！Zalith Optimized 已经在你的版本里等着你啦。",
+            "装好啦！要不要我也帮你点开始游戏？",
+            "一切顺利！现在进去好好玩吧，亲爱的。"),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "好啦，亲爱的！我可是很用心地装好的哦。要我帮你打开吗？"),
+                Tone.HURRY to listOf(
+                    "眨眼间就好啦！现在就能玩了。要我打开吗？"),
+                Tone.PUMPED to listOf(
+                    "装好啦！开始玩吧？说一声，我就帮你按按钮！"),
+                Tone.LAZY to listOf(
+                    "好啦，小懒虫！全都装好了。现在只差你点一下开始游戏……还是说，这个也要我来？")))
         val slowPt = listOf("Só um minutinho, tô procurando aqui!", "Calma aí, tá demorando um pouquinho pra achar!")
         val slowEn = listOf("Just a minute, I'm still looking for it!", "Hold on, it's taking a little while to find!")
         val showPt = listOf("Deixa eu ver a mais nova... achei! É a %.", "Hum, a mais recente é essa aqui: %.", "Olha só, já tem a %!")
@@ -397,35 +611,10 @@ internal class ZalithErrand(
         val homeEn = listOf("It's done! Let me go back to my spot here.", "All set! Now I'm going back to my little corner.", "Finished, finished! Excuse me, coming through to the middle.",
             "Everything's good here! Let me get back to my place.", "Mission accomplished! Make room, I'm coming back.", "Done! Watch how I get back to my spot.")
         val homeZh = listOf("装好啦！让我回到我的位置上去。", "搞定！我要回我的小角落啦。", "完成啦！借过借过，我要回中间去。", "这边都好了！让我站回我的位置吧。", "任务完成！让一让，我回来啦。", "好啦！看我怎么回到我的位置。")
-        val donePt = listOf("Prontinho, meu bem! O Zalith Optimized tá instalado. Agora é só escolher ele em Versões e jogar!", "Viu como eu sou eficiente? É só escolher ele em Versões e tocar em Jogar.",
-            "Pronto, preguiçoso! Instalei tudinho. Agora só falta você apertar Jogar... ou quer que eu aperte também?", "Tá na mão! O Zalith Optimized tá nas suas Versões. Pelo menos jogar você joga, né?")
-        val doneEn = listOf("All done, sweetie! Zalith Optimized is installed. Just pick it in Versions and play!", "See how efficient I am? Pick it in Versions and tap Play.",
-            "There you go, lazybones! All installed. Now you just have to tap Play... or should I do that too?")
         val failPt = listOf("Ih, deu um probleminha na instalação. Dá uma olhada no aviso e depois me pede de novo, tá?")
         val failEn = listOf("Oops, something went wrong with the install. Check the message and ask me again later, okay?")
         val cancelPt = listOf("Ué, desistiu? Depois de todo esse meu trabalho? Tá bom, quando quiser é só pedir.")
         val cancelEn = listOf("Huh, you gave up? After all my work? Fine, just ask whenever you want.")
-        val leaveZh = listOf(
-            "唔，你可真是个小懒虫呀！等一下，我马上就回来！",
-            "哎哟，怎么这么懒呀？在这儿等着，我去给你拿！",
-            "唉……什么都要我来做！乖乖待着，小懒虫，我马上回来！",
-            "天哪，连一个小按钮都不想按？好懒哦！行吧，我去。",
-            "你这个懒虫！明明只要点三下而已，知道吗？算啦，我来拿。",
-            "要是懒能换成帧率，你的游戏早就流畅得飞起来了。马上回来！",
-            "警告：检测到最高等级的懒虫！待着别动，我来搞定。",
-            "哼！连树懒都比你有精神。等着，我这就去！",
-            "是不是还想让我替你玩呀，懒虫？好啦好啦，我去拿！",
-            "好懒哦！我真该收你跑腿费……马上回来！",
-            "懒虫，懒虫，大懒虫！好了，说完了。你等着，我去拿。",
-            "让我猜猜……你现在是躺着的，对吧？懒虫！我去帮你拿。",
-            "要是懒也算矿石，你就是一整块钻石！马上回来哦！")
-        val backZh = listOf(
-            "我跟你说哦，本来不应该这样的。不过看在我这么善良的份上，就帮你这一次，好不好，亲爱的？",
-            "我回来啦！你都快被我惯坏了……算啦，谁让是你呢，我来弄！",
-            "你看，按钮找到啦！下次换你去拿，说好了哦？",
-            "我回来了，小懒虫！这个按钮可重了，知道吗？好好看着我是怎么做的。",
-            "到啦！你一动都没动，对吧，懒虫？那我也顺便帮你按了吧……",
-            "呼，拿来啦！你看你的懒给我添了多少活儿。不过我是心甘情愿的哦！")
         val slowZh = listOf(
             "再等一小会儿，我还在找呢！",
             "别急别急，找起来有点花时间！")
@@ -437,10 +626,6 @@ internal class ZalithErrand(
             "现在只要确认一下……好啦，正在安装！",
             "然后……点一下！接下来它会自己装好的。",
             "确认……搞定！现在稍微等一下就好。")
-        val doneZh = listOf(
-            "搞定啦，亲爱的！Zalith Optimized 已经装好了。在版本里选中它就可以玩啦！",
-            "看我多能干？在版本里选中它，再点开始游戏就行。",
-            "好啦，小懒虫！全都装好了。现在只差你点一下开始游戏……还是说，这个也要我来？")
         val failZh = listOf(
             "哎呀，安装的时候出了点小问题。看一下提示，然后再叫我一次，好不好？")
         val cancelZh = listOf(

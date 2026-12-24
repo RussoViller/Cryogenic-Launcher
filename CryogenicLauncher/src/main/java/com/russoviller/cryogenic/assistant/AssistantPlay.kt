@@ -426,6 +426,8 @@ internal class PlayErrand(
     private val speak: suspend (String, () -> Unit) -> Unit,
     private val prepare: (String) -> Unit,
     private val mood: Mood = Mood.FIRST,
+    /** o jeito como a pessoa pediu */
+    private val tone: Tone = Tone.PLAIN,
     /** a voz de uma linha já está pronta para sair na hora (ou ela vai ficar calada)? */
     private val voiced: (String) -> Boolean = { true },
     private val launch: () -> Unit
@@ -439,7 +441,7 @@ internal class PlayErrand(
 
     suspend fun run(scope: CoroutineScope, name: String) {
         val stage = withTimeoutOrNull(14_000) { while (actor()?.standing != true) { if (actor() == null) return@withTimeoutOrNull null; delay(120) }; actor() }
-        val ready = pick(opening()).replace("%", spoken(name)); val bye = pick(lang.of(byePt, byeEn, byeZh))
+        val ready = opening().replace("%", spoken(name)); val bye = pick(lang.of(byePt, byeEn, byeZh))
         prepare(ready); prepare(bye)
         val offered = CompletableDeferred<Unit>(); val tapped = CompletableDeferred<Unit>(); val waving = CompletableDeferred<Unit>()
         stage?.onCue = { when (it) { "offer" -> offered.complete(Unit); "tap" -> tapped.complete(Unit); "bye" -> waving.complete(Unit) } }
@@ -474,11 +476,11 @@ internal class PlayErrand(
     }
 
     /** O que ela fala com o botão na mão; se a pessoa tinha cancelado, ela brinca com isso. */
-    private fun opening(): List<String> = when (mood) {
-        Mood.FIRST -> lang.of(readyPt, readyEn, readyZh)
-        Mood.BACK -> lang.of(backPt, backEn, backZh)
-        Mood.BACK_AGAIN -> lang.of(backAgainPt, backAgainEn, backAgainZh)
-        Mood.SWITCHED -> lang.of(switchedPt, switchedEn, switchedZh)
+    private fun opening(): String = when (mood) {
+        Mood.FIRST -> pick(lang.of(readyPt, readyEn, readyZh), tone)
+        Mood.BACK -> pick(lang.of(backPt, backEn, backZh))
+        Mood.BACK_AGAIN -> pick(lang.of(backAgainPt, backAgainEn, backAgainZh))
+        Mood.SWITCHED -> pick(lang.of(switchedPt, switchedEn, switchedZh))
     }
 
     /** A pessoa cancelou: o que ela fala. */
@@ -491,17 +493,16 @@ internal class PlayErrand(
         private const val WAIT_MS = 2_000L
         private const val BYE_MS = 6_000L
         /** Todas as falas desta cena (ver [HyokaLines.fixed]). */
-        fun lines(lang: Lang): List<String> = lang.of(readyPt + backPt + backAgainPt + switchedPt + byePt + cancelPt + cancelSoonPt + cancelLatePt,
-            readyEn + backEn + backAgainEn + switchedEn + byeEn + cancelEn + cancelSoonEn + cancelLateEn,
-            readyZh + backZh + backAgainZh + switchedZh + byeZh + cancelZh + cancelSoonZh + cancelLateZh)
+        fun lines(lang: Lang): List<String> = lang.of(readyPt.all + backPt + backAgainPt + switchedPt + byePt + cancelPt + cancelSoonPt + cancelLatePt,
+            readyEn.all + backEn + backAgainEn + switchedEn + byeEn + cancelEn + cancelSoonEn + cancelLateEn,
+            readyZh.all + backZh + backAgainZh + switchedZh + byeZh + cancelZh + cancelSoonZh + cancelLateZh)
         internal fun isKiss(line: String) = line.contains("beij", true) || line.contains("kiss", true) || "亲亲" in line || "么么" in line
         private val used = ArrayDeque<String>()
         /** Sorteia sem repetir as últimas que ela já usou. */
-        private fun pick(l: List<String>): String = synchronized(used) {
-            val fresh = l.filter { it !in used }.ifEmpty { l }
-            fresh[(Math.random() * fresh.size).toInt().coerceIn(0, fresh.size - 1)].also { used.addLast(it); while (used.size > 20) used.removeFirst() }
-        }
-        val readyPt = listOf(
+        private fun pick(l: List<String>): String = synchronized(used) { keep(ToneLines.draw(l, used)) }
+        private fun pick(l: ToneLines, tone: Tone): String = synchronized(used) { keep(l.pick(tone, used)) }
+        private fun keep(line: String) = line.also { used.addLast(it); while (used.size > 24) used.removeFirst() }
+        val readyPt = ToneLines(listOf(
             "Tá pronto?",
             "Deixa comigo! Tá pronto?",
             "Olha só o que eu tenho aqui na mão... Tá pronto?",
@@ -509,15 +510,74 @@ internal class PlayErrand(
             "É pra já! Separei a % pra você. Tá pronto?",
             "Prontinho, a % tá aqui na minha mão. Tá pronto?",
             "Hihi, essa parte eu adoro! Tá pronto?",
-            "Tá na mão, literalmente! Tá pronto?")
-        val readyEn = listOf(
+            "Tá na mão, literalmente! Tá pronto?",
+            "Deixa que eu aperto pra você, meu bem! Tá pronto?",
+            "Um botão fresquinho, saindo agora! Tá pronto?",
+            "Eba, vamos abrir o jogo! Tá pronto?",
+            "Hora de jogar! Eu abro a porta e você entra. Tá pronto?"),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "Claro, meu amor! Com esse carinho todo, eu até capricho mais. Tá pronto?",
+                    "Awn, assim eu derreto! Olha o botão aqui. Tá pronto, meu anjo?",
+                    "Por você eu aperto quantas vezes quiser! Tá pronto?",
+                    "Pedindo com jeitinho assim, é claro que eu abro! Tá pronto?"),
+                Tone.ASK to listOf(
+                    "Claro que eu posso! Olha ele aqui na minha mão. Tá pronto?",
+                    "Posso sim, meu bem! É só eu tocar aqui. Tá pronto?",
+                    "Com todo prazer! Eu adoro apertar esse botão. Tá pronto?",
+                    "Consigo sim! Olha só como eu faço. Tá pronto?"),
+                Tone.HURRY to listOf(
+                    "Já vai, já vai! Olha o botão aqui. Tá pronto?",
+                    "Calma, que o gelo tem que juntar primeiro! Prontinho. Tá pronto?",
+                    "Rapidinho, do jeito que você gosta! Tá pronto?",
+                    "Eita, que vontade de jogar! Tá na mão. Tá pronto?"),
+                Tone.PUMPED to listOf(
+                    "Bora! O jogo tá te esperando! Tá pronto?",
+                    "Partiu Minecraft! Segura firme! Tá pronto?",
+                    "É hoje que você acha diamante! Tá pronto?",
+                    "Vamos nessa! Eu já tô torcendo por você! Tá pronto?"),
+                Tone.LAZY to listOf(
+                    "Nem o botão de jogar, preguiçoso? Hihi, tá bom, eu aperto! Tá pronto?",
+                    "Que preguicinha gostosa, hein? Deixa que eu aperto pra você. Tá pronto?",
+                    "Fica aí deitadinho, que eu trouxe o botão até você. Tá pronto?",
+                    "Preguiça de apertar um botão? Sorte sua que eu tô aqui! Tá pronto?")))
+        val readyEn = ToneLines(listOf(
             "Are you ready?",
             "Leave it to me! Are you ready?",
             "Look what I've got in my hand... Are you ready?",
             "Ta-da! The play button! Are you ready, sweetie?",
             "Right away! I picked % for you. Are you ready?",
             "Here it is, % is right here in my hand. Are you ready?",
-            "Hehe, I love this part! Are you ready?")
+            "Hehe, I love this part! Are you ready?",
+            "Let me press it for you, sweetie! Are you ready?",
+            "One fresh button, coming right up! Are you ready?",
+            "Yay, let's open the game! Are you ready?"),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "Of course, my love! When you're this sweet I try even harder. Are you ready?",
+                    "Aww, you're melting me! Here's the button. Are you ready, my angel?",
+                    "For you, I'd press it as many times as you like! Are you ready?",
+                    "Asking so nicely, of course I'll open it! Are you ready?"),
+                Tone.ASK to listOf(
+                    "Of course I can! Look, it's right here in my hand. Are you ready?",
+                    "Sure, sweetie! I just have to tap here. Are you ready?",
+                    "With pleasure! I love pressing this button. Are you ready?",
+                    "Yes, I can! Watch how I do it. Are you ready?"),
+                Tone.HURRY to listOf(
+                    "Coming, coming! Here's the button. Are you ready?",
+                    "Easy, the ice has to gather first! There we go. Are you ready?",
+                    "Nice and quick, just how you like it! Are you ready?",
+                    "Wow, you really want to play! Here it is. Are you ready?"),
+                Tone.PUMPED to listOf(
+                    "Let's go! The game is waiting for you! Are you ready?",
+                    "Off to Minecraft! Hold on tight! Are you ready?",
+                    "Today's the day you find diamonds! Are you ready?",
+                    "Let's do this! I'm already cheering for you! Are you ready?"),
+                Tone.LAZY to listOf(
+                    "Not even the play button, lazybones? Hehe, fine, I'll press it! Are you ready?",
+                    "Feeling cozy and lazy, huh? Let me press it for you. Are you ready?",
+                    "Stay right there, I brought the button to you. Are you ready?",
+                    "Too lazy to press one button? Lucky you, I'm here! Are you ready?")))
         //a pessoa tinha cancelado e pediu a mesma versão de novo
         val backPt = listOf(
             "Humm, voltou atrás, é? Tá bom, vamos de novo!",
@@ -602,7 +662,7 @@ internal class PlayErrand(
             "Ué, desistiu? Depois de todo esse meu show com o botão? Tá bom, quando quiser é só pedir.",
             "Ué, não vai mais jogar? Tudo bem, então fica aqui comigo mais um pouquinho.",
             "Hum, mudou de ideia, é? Tá bom, meu bem, quando der vontade é só me chamar.",
-            "Desistiu, preguiçoso? Nem jogar você quer mais? Hihi, tá bom, quando quiser eu abro.",
+            "Desistiu? Nem jogar você quer mais? Hihi, tá bom, quando quiser eu abro.",
             "Cancelou? Poxa, e eu caprichei tanto! Tudo bem, quando quiser é só pedir.",
             "Ué, voltou atrás? Foi saudade de mim, né? Pode falar! Quando quiser jogar é só pedir.")
         val cancelSoonPt = listOf(
@@ -619,7 +679,7 @@ internal class PlayErrand(
             "Huh, you gave up? After my whole show with the button? Fine, just ask whenever you want.",
             "Huh, not playing anymore? That's okay, stay here with me a little longer then.",
             "Hmm, changed your mind? Okay sweetie, just call me whenever you feel like it.",
-            "Gave up, lazybones? You don't even want to play now? Hehe, fine, I'll open it whenever you want.",
+            "Gave up? You don't even want to play now? Hehe, fine, I'll open it whenever you want.",
             "Cancelled? Aw, and I did my best! It's okay, just ask whenever you want.",
             "Huh, you came back? You missed me, didn't you? Just ask whenever you want to play.")
         val cancelSoonEn = listOf(
@@ -630,14 +690,43 @@ internal class PlayErrand(
             "Huh, you gave up? I had already said goodbye! Fine, just ask whenever you want.",
             "Huh, back already? I didn't even have time to miss you! Just tell me when you want to play, okay?",
             "You made me wave goodbye for nothing? That's okay, I like it when you stay.")
-        val readyZh = listOf(
+        val readyZh = ToneLines(listOf(
             "准备好了吗？",
             "交给我吧！准备好了吗？",
             "看看我手里拿着什么……准备好了吗？",
             "锵锵！开始游戏的按钮！准备好了吗，亲爱的？",
             "马上就来！我帮你选好了%。准备好了吗？",
             "好啦，%就在我手里。准备好了吗？",
-            "嘿嘿，我最喜欢这个环节啦！准备好了吗？")
+            "嘿嘿，我最喜欢这个环节啦！准备好了吗？",
+            "我来帮你按，亲爱的！准备好了吗？",
+            "新鲜出炉的按钮来啦！准备好了吗？",
+            "太好啦，我们打开游戏吧！准备好了吗？"),
+            mapOf(
+                Tone.SWEET to listOf(
+                    "当然啦，亲爱的！你这么温柔，我会更用心的。准备好了吗？",
+                    "哎呀，我的心都要化了！按钮在这里。准备好了吗，我的小天使？",
+                    "只要是你，让我按多少次都行！准备好了吗？",
+                    "你这么有礼貌，我当然帮你打开啦！准备好了吗？"),
+                Tone.ASK to listOf(
+                    "当然可以！你看，它就在我手里。准备好了吗？",
+                    "可以呀，亲爱的！我点一下就好。准备好了吗？",
+                    "非常乐意！我最喜欢按这个按钮了。准备好了吗？",
+                    "没问题！看看我是怎么做的。准备好了吗？"),
+                Tone.HURRY to listOf(
+                    "来了来了！按钮在这里。准备好了吗？",
+                    "别急，冰雪要先聚起来嘛！好啦。准备好了吗？",
+                    "动作很快吧，就是你喜欢的那样！准备好了吗？",
+                    "哇，你真的很想玩呀！给你拿来啦。准备好了吗？"),
+                Tone.PUMPED to listOf(
+                    "走起！游戏正等着你呢！准备好了吗？",
+                    "出发去我的世界！抓稳啦！准备好了吗？",
+                    "今天你一定能找到钻石！准备好了吗？",
+                    "我们开始吧！我已经在为你加油啦！准备好了吗？"),
+                Tone.LAZY to listOf(
+                    "连开始按钮都不想按呀，小懒虫？嘿嘿，好吧，我来按！准备好了吗？",
+                    "懒洋洋的也很舒服，对吧？我来帮你按。准备好了吗？",
+                    "你躺着就好，我把按钮给你拿来啦。准备好了吗？",
+                    "懒得按按钮？还好有我在呀！准备好了吗？")))
         val backZh = listOf(
             "哦？又改变主意啦？好吧，那我们再来一次！",
             "咦，刚才不是不玩了吗？嘿嘿，好呀，再来一次！准备好了吗？",
@@ -677,7 +766,7 @@ internal class PlayErrand(
             "咦，不玩了？我刚才变按钮变得那么辛苦呢！好吧，想玩的时候再叫我。",
             "咦，不玩啦？没关系，那就再陪我待一会儿吧。",
             "唔，改主意了？好的亲爱的，想玩的时候叫我就好。",
-            "放弃啦，小懒虫？连玩都不想玩了？嘿嘿，好吧，想玩了我再帮你开。",
+            "放弃啦？连玩都不想玩了？嘿嘿，好吧，想玩了我再帮你开。",
             "取消啦？唉，我可是很用心的呢！没事，想玩的时候说一声就好。",
             "咦，你又回来啦？是不是想我了？想玩的时候跟我说哦。")
         val cancelSoonZh = listOf(

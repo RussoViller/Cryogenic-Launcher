@@ -21,6 +21,7 @@ import com.google.android.filament.gltfio.FilamentAsset
 import com.google.android.filament.gltfio.Gltfio
 import com.google.android.filament.gltfio.ResourceLoader
 import com.google.android.filament.gltfio.UbershaderProvider
+import com.russoviller.cryogenic.assistant.HyokaLines
 import com.russoviller.cryogenic.utils.logging.Logger
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -45,7 +46,7 @@ import kotlin.random.Random
  * A fluidez (molas, inércia, cabelo e roupa) fica no [CompanionMotion].
  *
  * As animações vêm do próprio GLB (hyoka.glb): sit_idle, stand_up (com o susto), idle, wave,
- * look_around, jump, head_touch, head_pat e talk. Rosto: texturas trocadas na hora (olhos abertos/fechados,
+ * look_around, jump, reações ao toque (cabeça e pés), head_pat e talk. Rosto: texturas trocadas na hora (olhos abertos/fechados,
  * boca fechada/meio/aberta e o rostinho feliz).
  */
 /** Movimentos aleatórios de quando ela está parada. */
@@ -124,10 +125,14 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** toque na tela (pixels da view): o quadro decide se foi na cabeça, no corpo ou fora dela */
     private val pendingTap = java.util.concurrent.atomic.AtomicReference<FloatArray?>(null)
     fun tap(x: Float, y: Float) { pendingTap.set(floatArrayOf(x, y)) }
-    @Volatile var onHeadTouch: (() -> Unit)? = null
+    /** tocaram na cabeça (pela frente) ou num pé: qual animação ela faz desta vez, e a hora em que a fala dela entra */
+    @Volatile internal var touchScene: (HyokaLines.Spot) -> String = { "" }
+    @Volatile var onTouchSaid: (() -> Unit)? = null
+    /** a reação que está acontecendo (rosto e símbolo de raiva dela) */
+    private var touchNow: CompanionTouch? = null
     /** carinho na cabeça por trás (ela alisa o cabelo e fala) */
     @Volatile var onHeadPat: (() -> Unit)? = null
-    private var headSayAt = -1f
+    private var touchSayAt = -1f
     private var patSayAt = -1f
     /** contando nos dedos: fala "1, 2, 3" */
     @Volatile var onCount: (() -> Unit)? = null
@@ -208,6 +213,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var headEntity = 0
 
     companion object {
+        /** o que o hitTest devolve para cada lugar com reação própria */
+        private val TOUCHED = mapOf(2 to HyokaLines.Spot.HEAD, 4 to HyokaLines.Spot.LEFT_FOOT, 5 to HyokaLines.Spot.RIGHT_FOOT)
+        private val FEET = listOf("Left" to 4, "Right" to 5)
         /** quanto tempo ela fica distraída depois que a sala termina de clarear, e quanto mais ela espera a voz do susto */
         private const val DISTRACTED = 0.7f
         private const val STARTLED_WAIT = 0.6f
@@ -444,7 +452,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     /**
      * 0 = fora dela, 1 = tronco/braços/mãos (do pescoço até a cintura, sem saia nem pernas),
-     * 2 = cabeça pela frente (vendo o rosto), 3 = cabeça por trás.
+     * 2 = cabeça pela frente (vendo o rosto), 3 = cabeça por trás, 4 = pé esquerdo dela, 5 = pé direito dela.
      * Usa a posição real dos ossos no quadro atual, então funciona com ela girada, pulando etc.
      */
     private fun hitTest(x: Float, y: Float): Int {
@@ -501,7 +509,16 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 if (near(wr, tip, 0.05, caps = true)) return 1
             }
         }
-        return 0
+        //pés: a bota inteira, do tornozelo até o bico; vale o mais perto do dedo e, com um na frente do outro, o que está na frente
+        val cam = DoubleArray(3).also { camera.getPosition(it) }
+        return FEET.mapNotNull { (side, id) ->
+            val ankle = boneWorld(side + "Foot") ?: return@mapNotNull null; val toe = boneWorld(side + "ToeBase") ?: return@mapNotNull null
+            val tip = DoubleArray(3) { k -> toe[k] + (toe[k] - ankle[k]) * 0.6 }
+            if (!near(ankle, toe, 0.10, caps = true) && !near(toe, tip, 0.085, caps = true)) return@mapNotNull null
+            val mid = DoubleArray(3) { k -> (ankle[k] + tip[k]) / 2 }; val on = toScreen(mid, view, proj) ?: return@mapNotNull null
+            val far = sqrt((0..2).sumOf { (mid[it] - cam[it]) * (mid[it] - cam[it]) })
+            id to kotlin.math.abs(x - on[0]) / pxRad(mid, 0.10).coerceAtLeast(1f) + (far * 8.0).toFloat()
+        }.minByOrNull { it.second }?.first ?: 0
     }
 
     private fun dur(i: Int): Float = character?.instance?.animator?.getAnimationDuration(i) ?: 0f
@@ -511,7 +528,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val i = anims[name] ?: return
         if (i == cur) return
         if (cur >= 0 && fade > 0f) motion?.transition(fade.coerceIn(0.16f, if (errand.active) 0.75f else 0.55f))
-        cur = i; curStart = now; curLoop = loop; helloNow = null
+        cur = i; curStart = now; curLoop = loop; helloNow = null; touchNow = CompanionTouch.SCENES[name]
     }
 
     private fun animTime(i: Int, local: Float, loop: Boolean): Float {
@@ -535,7 +552,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         pointRequest.getAndSet(null)?.let { d -> pointAt = t + d }
         heartRequest.getAndSet(null)?.let { d -> heartAt = t + d }
         val now = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
-        val busyBody = now == "jump" || now == "head_pat" || now == "head_touch"
+        val busyBody = now == "jump" || now == "head_pat" || now in CompanionTouch.SCENES
         //mãos no peito: sai do alto do aceno (que já deu pelo menos um tchauzinho) direto pro gesto
         if (heartAt in 0f..t && (phase != Phase.WAVE || t - phaseStart > 1.25f)) {
             heartAt = -1f
@@ -605,17 +622,13 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 if (hit == 1) poked.set(true)
                 when {
                     //reação de uma fala (bravinha, olhar o plano de fundo...)
-                    reaction != null && curName != "jump" && curName != "head_touch" -> {
+                    reaction != null && curName != "jump" && curName !in CompanionTouch.SCENES -> {
                         val rn = reaction!!; reaction = null
-                        play(rn, t, 0.6f, false); nextLook = t + 9f
-                        if (rn == "angry") { angerFrom = t + 0.35f; angerUntil = t + dur(anims[rn] ?: 0) - 0.6f }
+                        play(rn, t, 0.45f, false); nextLook = t + 9f; markAnger(t)
                     }
-                    curName == "angry" || curName == "look_back" -> { poked.set(false); if (curDone(t, 0.6f)) play(afterGesture(t), t, 0.8f, true) }
-                    hit == 2 && curName != "head_touch" && curName != "head_pat" && curName != "jump" && anims.containsKey("head_touch") -> {
-                        //tocou na cabeça: olha pra cima procurando o que foi
-                        play("head_touch", t, 0.45f, false); headSayAt = t + 0.6f
-                    }
-                    curName == "head_touch" -> if (curDone(t, 0.45f)) play(afterGesture(t), t, 0.7f, true)
+                    curName in CompanionTouch.SCENES || curName == "look_back" -> { poked.set(false); if (curDone(t, 0.5f)) play(afterGesture(t), t, 0.8f, true) }
+                    //tocou na cabeça ou num pé: cada toque tem a reação dele
+                    hit in TOUCHED && curName != "head_pat" && curName != "jump" && touched(TOUCHED.getValue(hit), t) -> Unit
                     poked.getAndSet(false) && curName != "jump" && curName != "head_pat" -> {
                         //mistura longa: o pulo começa com um instantinho parado, então vem macio de qualquer movimento (falando, olhando...)
                         play("jump", t, 0.5f, false); happyFrom = t + 0.2f; happyUntil = t + dur(anims["jump"] ?: 0)
@@ -672,10 +685,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             patSayAt = -1f
             onHeadPat?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
         }
-        if (headSayAt in 0f..t) {
-            headSayAt = -1f
-            onHeadTouch?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
-        }
+        if (touchSayAt in 0f..t) { touchSayAt = -1f; tell(onTouchSaid) }
 
         // ---------- corpo inteiro: arrastar gira em volta dela, livre (só de pé) ----------
         val d = pendingDrag.getAndSet(0f) * 0.4f
@@ -724,6 +734,15 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         snow.update(engine, scene, if (standAt < 0f || t < standAt) -1f else t - standAt)
         updateAnger(t)
     }
+
+    /** Começa a reação de um toque; false = este modelo não tem a animação. */
+    private fun touched(spot: HyokaLines.Spot, t: Float): Boolean {
+        val name = runCatching { touchScene(spot) }.getOrDefault(""); val s = CompanionTouch.SCENES[name] ?: return false
+        if (!anims.containsKey(name)) return false
+        play(name, t, 0.35f, false); touchSayAt = t + s.voiceAt; nextLook = t + 9f; markAnger(t)
+        return true
+    }
+    private fun markAnger(t: Float) { touchNow?.mark?.let { angerFrom = t + it.start; angerUntil = t + it.endInclusive } }
 
     private fun updateAnger(t: Float) {
         val a = when {
@@ -791,7 +810,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         //o botão se abriu na frente dela: um "ó" de encanto
         if (errand.gasp > 0f) { voiceMouth[0] = max(voiceMouth[0], 0.42f * errand.gasp); if (!talking) voiceMouth[1] = -0.6f }
         val greeting = helloNow; val g = if (greeting != null) clock(t) else 0f
-        val shut = t in eyesShutFrom..eyesShutUntil || errand.eyesClosed || greeting?.eyesShut(g) == true ||
+        val reacting = touchNow; val rt = if (reacting != null) clock(t) else 0f
+        if (reacting?.wide(rt) == true) scared = max(scared, 0.8f)
+        val mad = if (reacting?.mad(rt) == true) 1f else 0f
+        val shut = t in eyesShutFrom..eyesShutUntil || reacting?.eyesShut(rt) == true || errand.eyesClosed || greeting?.eyesShut(g) == true ||
             (phase == Phase.STAND && (t - standAt in SHAKE_FROM..SHAKE_TO || startle.eyesShut(t - phaseStart)))
         val glad = t in happyFrom..happyUntil || errand.glad || greeting?.happy(g) == true
         val winking = t in winkFrom..winkUntil || errand.aiming || greeting?.winking(g) == true
@@ -807,10 +829,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             }
         }
         if (faceLive) {
-            val smile = if (errand.aiming || greeting != null || (winkUntil >= 0f && t in winkFrom - 0.2f..winkUntil + 0.8f)) 0.9f else if (phase == Phase.LIVE) 0.45f else 0.2f
+            val smile = if (mad > 0f) -1f else if (errand.aiming || greeting != null || (winkUntil >= 0f && t in winkFrom - 0.2f..winkUntil + 0.8f)) 0.9f else if (phase == Phase.LIVE) 0.45f else 0.2f
             face.update(engine, t, dt, voiceMouth[0], voiceMouth[1], glad, shut, winking, smile,
                 //no tchauzinho, calada, é só um sorriso aberto: a boca parada bem aberta parecia fala sem som
-                if (errand.glad) 0.34f else 0.62f, talking, scared, if (phase == Phase.SIT) 1f else 0f)
+                if (errand.glad) 0.34f else 0.62f, talking, scared, if (phase == Phase.SIT) 1f else 0f, mad)
             return
         }
         // ---------- reserva: uma malha por expressão ----------
@@ -839,10 +861,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private fun halfWidth(): Float = 0.249f * 3.86f * vpW / max(1, vpH)
 
     /** Começa a cena (só se ela já estiver de pé e à toa). */
-    fun startErrand(): Boolean {
+    fun startErrand(tone: com.russoviller.cryogenic.assistant.Tone): Boolean {
         if (phase != Phase.LIVE || errand.active || !prop.ready || errand.paths.isEmpty() || !CompanionErrand.CLIPS.all { anims.containsKey(it) }) return false
         yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f
-        errandClip = ""; errand.start(yaw)
+        errandClip = ""; errand.start(yaw, tone)
         return true
     }
     /** Abre a palma da mão com o botão Jogar (só se ela já estiver de pé e à toa). */
@@ -904,7 +926,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** Recomeça a cena de entrada. */
     fun replay() {
         startNanos = 0L; lastNanos = 0L; greeted = false; startledSaid = false; seenSaid = false; helloUntil = -1f; helloNow = null; helloSayAt = -1f
-        phase = Phase.SIT; phaseStart = 0f; nextCount = 0f; lastTalk = 0f; standAt = -1f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; headSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
+        phase = Phase.SIT; phaseStart = 0f; nextCount = 0f; lastTalk = 0f; standAt = -1f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; patSayAt = -1f; touchSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
         motion?.reset(); yawShown = 0f; near = 0.001f; nearVel = 0f
     }
 
