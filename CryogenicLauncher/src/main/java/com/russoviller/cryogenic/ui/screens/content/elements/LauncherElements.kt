@@ -658,6 +658,8 @@ fun Background(
                             videoUri = Uri.fromFile(viewModel.backgroundFile),
                             modifier = Modifier.fillMaxSize(),
                             refreshTrigger = viewModel.refreshTrigger,
+                            //guarda-roupa aberto: o vídeo mudo espera parado atrás da janela (com som ele continua)
+                            autoPlay = !com.russoviller.cryogenic.ui.components.CryoTheme.quiet || AllSettings.videoBackgroundVolume.state > 0,
                             volume = AllSettings.videoBackgroundVolume.state / 100f,
                             useSurfaceView = onSurface,
                             //mesma posição na tela de carregamento do jogo (e de volta)
@@ -731,6 +733,7 @@ fun BackgroundImage(
             //Só redesenha o GIF com o Launcher visível e fora do jogo: em segundo plano não gasta CPU/GPU
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (isActive) {
+                    com.russoviller.cryogenic.ui.components.CryoTheme.awaitMotion()
                     withFrameNanos { }
                     //Com o Launcher em primeiro plano (RESUMED) o GIF anda mesmo que a marcação de
                     //"jogo aberto" tenha ficado presa: antes ele congelava até reabrir o Launcher

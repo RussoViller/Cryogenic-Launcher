@@ -108,6 +108,7 @@ import kotlin.random.Random
 @Composable
 fun WardrobeWindowBackdrop() {
     val view = LocalView.current
+    com.russoviller.cryogenic.ui.components.CryoTheme.QuietWhileOpen()
     DisposableEffect(view) {
         val window = (view.parent as? DialogWindowProvider)?.window
         if (window != null) {

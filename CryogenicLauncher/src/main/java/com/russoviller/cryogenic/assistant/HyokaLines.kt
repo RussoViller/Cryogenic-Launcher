@@ -62,13 +62,13 @@ internal object HyokaLines {
      * um "hum" sai na voz como um gemido.
      */
     fun startles(lang: Lang): List<Startle> = lang.of(listOf(
-        "stand_up" to "Eita!", "startle_b" to "Ai, que susto!", "startle_c" to "Caramba!", "startle_d" to "Vixe!", "stand_up" to "Nossa!",
+        "stand_up" to "Eita!", "startle_b" to "Ai, que susto!", "startle_c" to "Caramba!", "stand_up" to "Nossa!",
         "startle_b" to "Ai, meu coração!", "startle_c" to "Minha nossa!", "startle_d" to "Que isso?!", "stand_up" to "Oxente!", "startle_d" to "Socorro!"
     ), listOf(
-        "stand_up" to "Oh my!", "startle_b" to "You scared me!", "startle_c" to "Goodness!", "startle_d" to "Yikes!", "stand_up" to "Whoa!",
+        "stand_up" to "Oh my!", "startle_b" to "You scared me!", "startle_c" to "Goodness!", "stand_up" to "Whoa!",
         "startle_b" to "Oh, my heart!", "startle_c" to "No way!", "startle_d" to "What was that?!", "stand_up" to "Oh dear!", "startle_d" to "Help!"
     ), listOf(
-        "stand_up" to "哎呀！", "startle_b" to "吓我一跳！", "startle_c" to "我的天！", "startle_d" to "妈呀！", "stand_up" to "哇塞！",
+        "stand_up" to "哎呀！", "startle_b" to "吓我一跳！", "startle_c" to "我的天！", "stand_up" to "哇塞！",
         "startle_b" to "吓死我了！", "startle_c" to "天哪！", "startle_d" to "谁呀？！", "stand_up" to "哎哟！", "startle_d" to "救命呀！"
     )).map { (scene, line) -> Startle(line, scene) }
     fun startled(lang: Lang): List<String> = startles(lang).map { it.text }

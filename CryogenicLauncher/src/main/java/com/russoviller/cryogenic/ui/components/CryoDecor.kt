@@ -219,6 +219,7 @@ fun CryoAnimatedLogo(modifier: Modifier = Modifier) {
     LaunchedEffect(frames) {
         var start = -1L
         while (true) {
+            CryoTheme.awaitMotion()
             val now = withFrameNanos { it }
             if (start < 0L) start = now
             if (!CryoTheme.inGame) {

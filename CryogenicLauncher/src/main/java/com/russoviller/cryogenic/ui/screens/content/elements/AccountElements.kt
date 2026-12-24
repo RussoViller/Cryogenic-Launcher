@@ -40,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import com.russoviller.cryogenic.game.account.wardrobe.SkinLibrary
 import com.russoviller.cryogenic.ui.components.CryoTonalButton
 import com.russoviller.cryogenic.ui.components.CryoButton
@@ -1714,7 +1715,9 @@ fun ChangeSkinDialog(
         }
 
     // 皮肤状态变化时重载预览皮肤
-    val previewSkin by produceState<ByteArray?>(null, skinState) {
+    //já começa com a skin da conta: sem isso o personagem era montado duas vezes ao abrir (primeiro o Steve)
+    val firstSkin = remember(account.uniqueUUID) { runCatching { account.getSkinFile().takeIf { it.exists() }?.readBytes() }.getOrNull() }
+    val previewSkin by produceState(firstSkin, skinState) {
         value = withContext(Dispatchers.IO) {
             when (skinState) {
                 ChangeSkin.None -> account.getSkinFile()
@@ -1743,6 +1746,7 @@ fun ChangeSkinDialog(
     LaunchedEffect(shelfVersion) {
         shelf = withContext(Dispatchers.IO) {
             runCatching { SkinLibrary.open(account.getSkinFile(), account.skinModelType) }.getOrDefault(SkinLibrary.Shelf(emptyList(), null))
+                .also { warmSkinFronts(it.entries) }
         }
     }
     var selectedLibraryFile by remember { mutableStateOf<File?>(null) }
@@ -1804,6 +1808,61 @@ fun ChangeSkinDialog(
     }
 
     val frozen = AllSettings.cryoWardrobeFrozen.state
+    val now by rememberUpdatedState(
+        WardrobeActions(
+            onDownload = { showMcSkins = true },
+            onCapes = { if (account.isLocalAccount()) showOfflineCapes = true else showMsCapes = true },
+            onImport = { skinPicker.launch(arrayOf("image/png")) },
+            onArm = { model ->
+                if (skinState is ChangeSkin.ChangeSkinData) onSkinStateChange(skinState.copy(data = ChangeSkin.SkinModel.Model(model)))
+                else tryOn({ SkinLibrary.copyForPreview(account.getSkinFile()) }, model, shelf?.inUse)
+            },
+            onToggleFrozen = { AllSettings.cryoWardrobeFrozen.save(!frozen) },
+            onPick = { entry -> tryOn({ SkinLibrary.prepare(entry) }, entry.model, entry.file) },
+            onDelete = { entry ->
+                scope.launch {
+                    val gone = withContext(Dispatchers.IO) { runCatching { SkinLibrary.delete(entry) }.getOrDefault(false) }
+                    if (!gone) {
+                        shelfVersion++
+                        return@launch
+                    }
+                    shelf = shelf?.let { old ->
+                        old.copy(entries = old.entries.filter { it.file != entry.file }, inUse = old.inUse.takeIf { it != entry.file })
+                    }
+                    //a skin apagada estava no personagem: volta para a que a conta usa
+                    if (selectedLibraryFile == entry.file) {
+                        selectedLibraryFile = null
+                        onSkinStateChange(ChangeSkin.None)
+                    }
+                }
+            },
+            onDefault = {
+                selectedLibraryFile = null
+                onSkinStateChange(ChangeSkin.ResetSkin)
+            },
+            onCancel = onDismissRequest,
+            onApply = {
+                when (skinState) {
+                    is ChangeSkin.ChangeSkinData -> onApplySkin(skinState.cacheFile, skinState.data.getModelType())
+                    is ChangeSkin.ResetSkin -> onResetSkin()
+                    ChangeSkin.None -> {}
+                }
+                if (capeState is ChangeCape.ChangeCapeData) {
+                    onApplyCape(capeState.cape)
+                }
+                onDismissRequest()
+            }
+        )
+    )
+    //sempre o mesmo objeto: escolher uma skin não remonta os outros cartões
+    val actions = remember {
+        WardrobeActions(
+            onDownload = { now.onDownload() }, onCapes = { now.onCapes() }, onImport = { now.onImport() }, onArm = { now.onArm(it) },
+            onToggleFrozen = { now.onToggleFrozen() }, onPick = { now.onPick(it) }, onDelete = { now.onDelete(it) },
+            onDefault = { now.onDefault() }, onCancel = { now.onCancel() }, onApply = { now.onApply() }
+        )
+    }
+    val hasSkin = remember(account.uniqueUUID, shelf) { account.hasSkinFile }
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -1824,7 +1883,7 @@ fun ChangeSkinDialog(
                 //o cartão marcado é sempre a skin que está no personagem
                 selected = if (skinState == ChangeSkin.None) shelf?.inUse else selectedLibraryFile,
                 arm = when (skinState) {
-                    ChangeSkin.None -> account.skinModelType.takeIf { it != SkinModelType.NONE && account.hasSkinFile }
+                    ChangeSkin.None -> account.skinModelType.takeIf { it != SkinModelType.NONE && hasSkin }
                     is ChangeSkin.ChangeSkinData -> skinState.data.getModelType()
                     ChangeSkin.ResetSkin -> null
                 },
@@ -1832,53 +1891,10 @@ fun ChangeSkinDialog(
                 frozen = frozen,
                 importing = isImportingSkin,
                 capesLoading = if (account.isMicrosoftAccount() || account.isLocalAccount()) isFetchingCapes else null,
-                defaultSelected = if (account.isLocalAccount() && account.hasSkinFile) skinState == ChangeSkin.ResetSkin else null,
+                defaultSelected = if (account.isLocalAccount() && hasSkin) skinState == ChangeSkin.ResetSkin else null,
                 canApply = skinState != ChangeSkin.None || capeState != ChangeCape.None
             ),
-            actions = WardrobeActions(
-                onDownload = { showMcSkins = true },
-                onCapes = { if (account.isLocalAccount()) showOfflineCapes = true else showMsCapes = true },
-                onImport = { skinPicker.launch(arrayOf("image/png")) },
-                onArm = { model ->
-                    if (skinState is ChangeSkin.ChangeSkinData) onSkinStateChange(skinState.copy(data = ChangeSkin.SkinModel.Model(model)))
-                    else tryOn({ SkinLibrary.copyForPreview(account.getSkinFile()) }, model, shelf?.inUse)
-                },
-                onToggleFrozen = { AllSettings.cryoWardrobeFrozen.save(!frozen) },
-                onPick = { entry -> tryOn({ SkinLibrary.prepare(entry) }, entry.model, entry.file) },
-                onDelete = { entry ->
-                    scope.launch {
-                        val gone = withContext(Dispatchers.IO) { runCatching { SkinLibrary.delete(entry) }.getOrDefault(false) }
-                        if (!gone) {
-                            shelfVersion++
-                            return@launch
-                        }
-                        shelf = shelf?.let { old ->
-                            old.copy(entries = old.entries.filter { it.file != entry.file }, inUse = old.inUse.takeIf { it != entry.file })
-                        }
-                        //a skin apagada estava no personagem: volta para a que a conta usa
-                        if (selectedLibraryFile == entry.file) {
-                            selectedLibraryFile = null
-                            onSkinStateChange(ChangeSkin.None)
-                        }
-                    }
-                },
-                onDefault = {
-                    selectedLibraryFile = null
-                    onSkinStateChange(ChangeSkin.ResetSkin)
-                },
-                onCancel = onDismissRequest,
-                onApply = {
-                    when (skinState) {
-                        is ChangeSkin.ChangeSkinData -> onApplySkin(skinState.cacheFile, skinState.data.getModelType())
-                        is ChangeSkin.ResetSkin -> onResetSkin()
-                        ChangeSkin.None -> {}
-                    }
-                    if (capeState is ChangeCape.ChangeCapeData) {
-                        onApplyCape(capeState.cape)
-                    }
-                    onDismissRequest()
-                }
-            ),
+            actions = actions,
             grid = skinsGrid
         ) { modifier ->
             WardrobeCharacter(

@@ -108,6 +108,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.russoviller.cryogenic.ui.components.rememberCryoClock
 import com.russoviller.cryogenic.ui.components.safeRadialGradient
 
 class AccountPanelDrag {
@@ -264,14 +265,8 @@ fun OperatorSkinStage(
     headInset: Dp = 2.dp,
     feetInset: Dp = 22.dp
 ) {
-    //uma única animação lenta: girar a luz do pedestal e subir as partículas
-    val transition = rememberInfiniteTransition(label = "stage")
-    val time by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(12000, easing = LinearEasing)),
-        label = "time"
-    )
+    //uma única animação lenta: girar a luz do pedestal e subir as partículas (30 quadros por segundo; para com o guarda-roupa aberto)
+    val time by rememberCryoClock(12_000, enabled = !paused, ambient = true)
     val ice = CryoGlassColors.Ice
     val aurora = CryoGlassColors.Aurora
 

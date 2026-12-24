@@ -26,7 +26,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 
 - **Customization:** themes, custom colors, home screen wallpapers, rest mode and the theme studio.
 - **Liquid Glass**
-- **Skins:** install skins and capes from skin sites right inside the launcher.
+- **Skins:** save your skins in the Wardrobe and install new skins and capes from skin sites right inside the launcher.
 - **Download center:** mods, shaders, modpacks, textures, schematics and worlds.
 - **Schematics:** search and download builds, farms and machines from The Schematic Index straight into your version's `schematics` folder, also from the in-game menu.
 - **TikTok Live:** stream your game to TikTok straight from the launcher.

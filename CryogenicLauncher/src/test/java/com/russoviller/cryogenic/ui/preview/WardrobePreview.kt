@@ -26,7 +26,11 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -64,7 +68,7 @@ class WardrobePreview {
     @Test fun phone() = shots("celular") {
         ui = state(5); shot("5"); ui = state(23); shot("23")
         kotlinx.coroutines.runBlocking { grid.scrollToItem(12) }; shot("rolado"); kotlinx.coroutines.runBlocking { grid.scrollToItem(0) }; shot("volta")
-        rule.onAllNodesWithContentDescription("Apagar")[1].performClick(); shot("apagar")
+        rule.onAllNodes(hasRole())[1].performTouchInput { click(topRight + Offset(-40f, 40f)) }; shot("apagar")
         val before = ui!!.shelf!!.entries
         rule.onNodeWithText("Apagar").performClick(); rule.mainClock.advanceTimeBy(600)
         assertEquals(before - before[1], ui!!.shelf!!.entries)
@@ -112,6 +116,7 @@ class WardrobePreview {
     }
 
     private lateinit var prefix: String
+    private fun hasRole() = SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)
 
     private fun shot(name: String) {
         //as miniaturas são lidas fora da tela

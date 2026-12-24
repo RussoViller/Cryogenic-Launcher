@@ -272,6 +272,7 @@ fun McSkinsDialog(
         },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        com.russoviller.cryogenic.ui.components.CryoTheme.QuietWhileOpen()
         Column(
             modifier = Modifier
                 .padding(10.dp)

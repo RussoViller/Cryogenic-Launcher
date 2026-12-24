@@ -1,19 +1,23 @@
 package com.russoviller.cryogenic.game.account.wardrobe
 
 import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.runtime.Immutable
 import com.russoviller.cryogenic.path.PathManager
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
 
 object SkinLibrary {
+    @Immutable
     data class Entry(val file: File, val model: SkinModelType)
 
     /** As skins salvas e, entre elas, a que a conta está usando agora (se estiver guardada). */
+    @Immutable
     data class Shelf(val entries: List<Entry>, val inUse: File?)
 
     private val dir: File
-        get() = File(PathManager.DIR_FILES_PRIVATE, "skin_library").apply { mkdirs() }
+        get() = File(PathManager.DIR_FILES_PRIVATE, "skin_library")
 
     /** Skins que o usuário apagou: servem só para a skin em uso não voltar sozinha para a lista. */
     private val removedDir: File
@@ -46,7 +50,19 @@ object SkinLibrary {
         }
     }
 
+    /** Pixels já lidos: comparar as skins não decodifica cada PNG de novo (a chave muda se o arquivo mudar). */
+    private val pixelCache = object : LruCache<String, Pair<Int, IntArray>>(4 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Pair<Int, IntArray>) = value.second.size * 4
+    }
+
     private fun pixelsOf(file: File): Pair<Int, IntArray>? {
+        //sem a data: usar uma skin só muda a data dela, e o nome já leva o hash do conteúdo
+        val key = if (file.parentFile == dir || file.parentFile == removedDir) "${baseOf(file)}:${file.length()}" else null
+        key?.let { pixelCache.get(it) }?.let { return it }
+        return readPixels(file)?.also { if (key != null) pixelCache.put(key, it) }
+    }
+
+    private fun readPixels(file: File): Pair<Int, IntArray>? {
         val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return null
         val w = bitmap.width
         val h = bitmap.height
@@ -75,7 +91,8 @@ object SkinLibrary {
             val dr = kotlin.math.abs(((x shr 16) and 0xFF) - ((y shr 16) and 0xFF))
             val dg = kotlin.math.abs(((x shr 8) and 0xFF) - ((y shr 8) and 0xFF))
             val db = kotlin.math.abs((x and 0xFF) - (y and 0xFF))
-            if (dr > 8 || dg > 8 || db > 8) different++
+            //já passou de 2% de tudo que ainda poderia ser comparado: são skins diferentes
+            if ((dr > 8 || dg > 8 || db > 8) && ++different * 50 >= limit) return false
         }
         return compared > 0 && different * 50 < compared
     }
@@ -93,8 +110,12 @@ object SkinLibrary {
     fun open(current: File?, model: SkinModelType): Shelf {
         dedupe()
         val skin = current?.takeIf { it.isFile }
-        if (skin != null && model != SkinModelType.NONE && findSame(skin, removedDir) == null) store(skin, model, touch = false)
-        return Shelf(list(), skin?.let { findSame(it) })
+        var inUse = skin?.let { findSame(it) }
+        if (skin != null && model != SkinModelType.NONE && (inUse != null || findSame(skin, removedDir) == null)) {
+            store(skin, model, touch = false)
+            inUse = findSame(skin)
+        }
+        return Shelf(list(), inUse)
     }
 
     /** Guarda uma skin escolhida pelo usuário (baixada, importada ou aplicada). */
@@ -115,8 +136,8 @@ object SkinLibrary {
             if (touch) target.setLastModified(System.currentTimeMillis())
             return
         }
-        val hash = hashOf(source)
-        val target = File(dir, "${hash}_$suffix.png")
+        dir.mkdirs()
+        val target = File(dir, "${hashOf(source)}_$suffix.png")
         source.copyTo(target, overwrite = true)
         target.setLastModified(System.currentTimeMillis())
     }

@@ -52,6 +52,7 @@ import com.russoviller.cryogenic.setting.enums.BackgroundBlur
 import com.russoviller.cryogenic.ui.screens.content.elements.backgroundGlass
 import com.russoviller.cryogenic.ui.theme.ColorThemeType
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
@@ -320,6 +321,23 @@ fun cryoSpecFor(type: ColorThemeType, scheme: ColorScheme, customColor: Color? =
 object CryoTheme {
     var spec by mutableStateOf(CryogenicSpec)
     @Volatile var inGame: Boolean = false
+
+    /**
+     * Janelas pesadas abertas (guarda-roupa, capas). Enquanto houver uma, tudo que se mexe só de enfeite para: o degradê, o neon,
+     * a neve, o GIF e o vídeo do fundo. Sem isso a tela inteira de trás, já escurecida, era redesenhada junto com a janela.
+     */
+    private val quietWindows = androidx.compose.runtime.mutableIntStateOf(0)
+    val quiet: Boolean get() = quietWindows.intValue > 0
+
+    /** Só retoma quando a última janela fecha. */
+    suspend fun awaitMotion() { if (quiet) androidx.compose.runtime.snapshotFlow { quiet }.first { !it } }
+
+    @Composable
+    fun QuietWhileOpen() = androidx.compose.runtime.DisposableEffect(Unit) {
+        quietWindows.intValue++
+        onDispose { quietWindows.intValue-- }
+    }
+
     val gradientPhase = mutableFloatStateOf(0f)
 }
 
@@ -473,6 +491,11 @@ fun CryoGradientTicker() {
                 base = CryoTheme.gradientPhase.floatValue
                 continue
             }
+            if (CryoTheme.quiet) {
+                CryoTheme.awaitMotion()
+                start = -1L
+                base = CryoTheme.gradientPhase.floatValue
+            }
             val now = withFrameNanos { it }
             if (start < 0) start = now
             val elapsed = (now - start) / 1_000_000L
@@ -502,8 +525,10 @@ fun CryoNeonTicker() {
                 start = -1L
                 continue
             }
+            CryoTheme.awaitMotion()
             val now = withFrameNanos { it }
-            if (start < 0) start = now
+            //recomeça de onde parou, sem o feixe de luz dar um salto
+            if (start < 0) start = now - (CryoNeon.phase.floatValue * 3600f).toLong() * 1_000_000L
             CryoNeon.phase.floatValue = ((now - start) / 1_000_000L % 3600L) / 3600f
             ambientPause(now)
         }
@@ -920,8 +945,13 @@ fun rememberCryoClock(periodMillis: Int, enabled: Boolean = true, ambient: Boole
         if (!enabled) return@produceState
         var start = -1L
         while (true) {
+            if (ambient && CryoTheme.quiet) {
+                CryoTheme.awaitMotion()
+                start = -1L
+            }
             val now = withFrameNanos { it }
-            if (start < 0) start = now
+            //ligado de novo, continua do ponto em que parou
+            if (start < 0) start = now - (value * periodMillis).toLong() * 1_000_000L
             value = (((now - start) / 1_000_000L) % periodMillis) / periodMillis.toFloat()
             if (ambient) ambientPause(now)
         }

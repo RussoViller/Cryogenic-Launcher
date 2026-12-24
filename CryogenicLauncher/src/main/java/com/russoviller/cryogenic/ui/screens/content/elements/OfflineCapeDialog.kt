@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -315,6 +316,7 @@ fun OfflineCapeDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        com.russoviller.cryogenic.ui.components.CryoTheme.QuietWhileOpen()
         Column(
             modifier = Modifier
                 .padding(12.dp)
@@ -411,6 +413,14 @@ fun OfflineCapeDialog(
                         val spacing = 10.dp
                         val columns = (((maxWidth - 4.dp) + spacing) / (96.dp + spacing)).toInt().coerceAtLeast(1)
                         val rows = remember(list, columns) { (listOf<CapeEntry?>(null) + list).chunked(columns) }
+                        //abre com o que cabe na tela e monta o resto uma fileira por quadro (voltando a um ponto lá embaixo, monta tudo)
+                        var shown by remember(rows) { mutableIntStateOf(if (anchor > 0) rows.size else minOf(rows.size, 4)) }
+                        LaunchedEffect(rows) {
+                            while (shown < rows.size) {
+                                androidx.compose.runtime.withFrameNanos { }
+                                shown++
+                            }
+                        }
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -419,46 +429,36 @@ fun OfflineCapeDialog(
                                 .padding(2.dp),
                             verticalArrangement = Arrangement.spacedBy(spacing)
                         ) {
-                            rows.forEach { row ->
+                            rows.take(shown).forEach { row ->
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    //uma camada por fileira: rolar só desloca as que aparecem
+                                    modifier = Modifier.fillMaxWidth().graphicsLayer(),
                                     horizontalArrangement = Arrangement.spacedBy(spacing)
                                 ) {
                                     row.forEach { entry ->
                                         key(entry?.key ?: "none") {
-                                            Box(modifier = Modifier.weight(1f)) {
-                                                if (entry == null) {
-                                                    CapeTile(
-                                                        name = stringResource(R.string.cape_name_none),
-                                                        preview = null,
-                                                        selected = when {
-                                                            hasTarget -> false
-                                                            microsoft -> selectedOwned == null || selectedOwned.id.isEmpty()
-                                                            else -> true
-                                                        },
-                                                        loading = false,
-                                                        onClick = {
-                                                            clearTarget { if (microsoft) onSelectOwned(EmptyCape) }
-                                                        }
-                                                    )
-                                                } else {
-                                                    val selected = when {
+                                            //lido dentro do cartão: cada capa que chega redesenha só o cartão dela, não a lista toda
+                                            CapeCell(
+                                                modifier = Modifier.weight(1f),
+                                                entry = entry,
+                                                owned = microsoft && entry?.owned != null,
+                                                preview = { previews[it.key] },
+                                                selected = {
+                                                    when {
+                                                        entry == null -> !hasTarget && (!microsoft || selectedOwned == null || selectedOwned.id.isEmpty())
                                                         hasTarget -> activeKey == entry.key
                                                         microsoft -> entry.owned != null && selectedOwned != null &&
                                                             selectedOwned.id.isNotEmpty() && selectedOwned.id == entry.owned.id
                                                         else -> false
                                                     }
-                                                    CapeTile(
-                                                        name = entry.name,
-                                                        preview = previews[entry.key],
-                                                        selected = selected,
-                                                        loading = busy == entry.key ||
-                                                            (!previews.containsKey(entry.key) && entry.key !in CapeGalleryCache.failedPreviews),
-                                                        owned = microsoft && entry.owned != null,
-                                                        onClick = { applyEntry(entry) }
-                                                    )
+                                                },
+                                                loading = {
+                                                    busy == it.key || (!previews.containsKey(it.key) && it.key !in CapeGalleryCache.failedPreviews)
+                                                },
+                                                onClick = {
+                                                    if (entry == null) clearTarget { if (microsoft) onSelectOwned(EmptyCape) } else applyEntry(entry)
                                                 }
-                                            }
+                                            )
                                         }
                                     }
                                     repeat(columns - row.size) {
@@ -568,6 +568,28 @@ private fun Modifier.capeTap(onClick: () -> Unit): Modifier {
                 }
             }
         }
+}
+
+@Composable
+private fun CapeCell(
+    modifier: Modifier,
+    entry: CapeEntry?,
+    owned: Boolean,
+    preview: (CapeEntry) -> ImageBitmap?,
+    selected: () -> Boolean,
+    loading: (CapeEntry) -> Boolean,
+    onClick: () -> Unit
+) {
+    Box(modifier) {
+        CapeTile(
+            name = entry?.name ?: stringResource(R.string.cape_name_none),
+            preview = entry?.let(preview),
+            selected = selected(),
+            loading = entry != null && loading(entry),
+            owned = owned,
+            onClick = onClick
+        )
+    }
 }
 
 @Composable
