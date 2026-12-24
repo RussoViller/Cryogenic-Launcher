@@ -141,7 +141,7 @@ internal class CompanionErrand {
         reply = when (tone) {
             Tone.LAZY -> Reply("talk_d", 1.75f)
             Tone.SWEET -> Reply("heart", 3.50f)
-            Tone.PUMPED -> Reply("jump", 2.10f)
+            Tone.PUMPED -> Reply("jump", 2.45f)
             Tone.HURRY -> Reply("talk_b", 1.55f)
             Tone.ASK -> Reply("talk", 1.75f)
             Tone.PLAIN -> Reply(PLAIN_REPLIES[replies++ % PLAIN_REPLIES.size], 1.75f)

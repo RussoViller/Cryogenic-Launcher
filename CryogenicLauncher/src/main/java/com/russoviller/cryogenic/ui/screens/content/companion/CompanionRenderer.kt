@@ -133,6 +133,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** carinho na cabeça por trás (ela alisa o cabelo e fala) */
     @Volatile var onHeadPat: (() -> Unit)? = null
     private var touchSayAt = -1f
+    private var lastJump = "jump_b"
     private var patSayAt = -1f
     /** contando nos dedos: fala "1, 2, 3" */
     @Volatile var onCount: (() -> Unit)? = null
@@ -213,9 +214,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var headEntity = 0
 
     companion object {
-        /** o que o hitTest devolve para cada lugar com reação própria */
-        private val TOUCHED = mapOf(2 to HyokaLines.Spot.HEAD, 4 to HyokaLines.Spot.LEFT_FOOT, 5 to HyokaLines.Spot.RIGHT_FOOT)
-        private val FEET = listOf("Left" to 4, "Right" to 5)
+        /** tocar no corpo dela: um pulo de cada vez */
+        private val JUMPS = listOf("jump", "jump_b")
+        /** cada lugar com reação própria */
+        private val TOUCHED = mapOf(CompanionHit.HEAD to HyokaLines.Spot.HEAD, CompanionHit.LEFT_FOOT to HyokaLines.Spot.LEFT_FOOT, CompanionHit.RIGHT_FOOT to HyokaLines.Spot.RIGHT_FOOT)
         /** quanto tempo ela fica distraída depois que a sala termina de clarear, e quanto mais ela espera a voz do susto */
         private const val DISTRACTED = 0.7f
         private const val STARTLED_WAIT = 0.6f
@@ -311,8 +313,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         faceEntities.forEach { (k, e) -> if (k != "e0m0") scene.remove(e) }
         faceKey = "e0m0"
         Logger.info(tag, "Face expressions: ${faceEntities.keys}")
-        for (n in listOf("Head", "headfront", "neck", "Hips", "Spine02", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm",
-                "LeftHand", "RightHand", "RightIndex2", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")) {
+        for (n in CompanionHit.BONES + listOf("Spine02", "RightIndex2", "LeftUpLeg", "RightUpLeg")) {
             ch.getFirstEntityByName(n).takeIf { it != 0 }?.let { hitBones[n] = it }
         }
         //o tamanho que o motor calcula para a malha com ossos não acompanha a pose: sem isso o corpo podia sumir
@@ -450,75 +451,10 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         return doubleArrayOf(w[12].toDouble(), w[13].toDouble(), w[14].toDouble())
     }
 
-    /**
-     * 0 = fora dela, 1 = tronco/braços/mãos (do pescoço até a cintura, sem saia nem pernas),
-     * 2 = cabeça pela frente (vendo o rosto), 3 = cabeça por trás, 4 = pé esquerdo dela, 5 = pé direito dela.
-     * Usa a posição real dos ossos no quadro atual, então funciona com ela girada, pulando etc.
-     */
     private fun hitTest(x: Float, y: Float): Int {
         val view = DoubleArray(16).also { camera.getViewMatrix(it) }
         val proj = DoubleArray(16).also { camera.getProjectionMatrix(it) }
-        val head = boneWorld("Head") ?: return 0
-        val hc = doubleArrayOf(head[0], head[1] + 0.14, head[2])
-        val c = toScreen(hc, view, proj) ?: return 0
-        val up = toScreen(doubleArrayOf(hc[0], hc[1] + 0.17, hc[2]), view, proj) ?: return 0
-        val rad = kotlin.math.abs(c[1] - up[1])
-        val dxh = x - c[0]; val dyh = y - c[1]
-        if (dxh * dxh + dyh * dyh <= rad * rad) {
-            //frente ou trás: para onde o rosto aponta comparado com a câmera
-            val front = boneWorld("headfront") ?: return 2
-            val cam = DoubleArray(3).also { camera.getPosition(it) }
-            val fx = front[0] - head[0]; val fz = front[2] - head[2]
-            val tx = cam[0] - head[0]; val tz = cam[2] - head[2]
-            return if (fx * tx + fz * tz >= 0.0) 2 else 3
-        }
-        /** raio em pixels de r metros na profundidade de p */
-        fun pxRad(p: DoubleArray, r: Double): Float {
-            val a = toScreen(p, view, proj) ?: return 0f
-            val b = toScreen(doubleArrayOf(p[0], p[1] + r, p[2]), view, proj) ?: return 0f
-            return kotlin.math.abs(a[1] - b[1])
-        }
-        /** distância do toque até o segmento a-b na tela; caps=false: só a faixa entre as pontas */
-        fun near(a: DoubleArray?, b: DoubleArray?, r: Double, caps: Boolean): Boolean {
-            if (a == null || b == null) return false
-            val sa = toScreen(a, view, proj) ?: return false
-            val sb = toScreen(b, view, proj) ?: return false
-            val vx = sb[0] - sa[0]; val vy = sb[1] - sa[1]
-            val l2 = (vx * vx + vy * vy).coerceAtLeast(1e-4f)
-            var u = ((x - sa[0]) * vx + (y - sa[1]) * vy) / l2
-            if (!caps && (u < 0f || u > 1f)) return false
-            u = u.coerceIn(0f, 1f)
-            val px = sa[0] + vx * u - x; val py = sa[1] + vy * u - y
-            val mid = DoubleArray(3) { k -> a[k] * (1 - u) + b[k] * u }
-            val rp = pxRad(mid, r)
-            return px * px + py * py <= rp * rp
-        }
-        //tronco: do pescoço até a cintura (o cinto), sem descer pra saia
-        val neck = boneWorld("neck") ?: head
-        val hips = boneWorld("Hips")
-        val waist = hips?.let { doubleArrayOf(it[0], it[1] + 0.02, it[2]) }
-        if (near(neck, waist, 0.14, caps = false)) return 1
-        //braços e mãos (as mangas são fofas: raio maior em cima)
-        for (sd in listOf("Left", "Right")) {
-            val sh = boneWorld(sd + "Arm"); val el = boneWorld(sd + "ForeArm"); val wr = boneWorld(sd + "Hand")
-            if (near(sh, el, 0.08, caps = true) || near(el, wr, 0.07, caps = true)) return 1
-            if (el != null && wr != null) {
-                val dx = wr[0] - el[0]; val dy = wr[1] - el[1]; val dz = wr[2] - el[2]
-                val l = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-6)
-                val tip = doubleArrayOf(wr[0] + dx / l * 0.10, wr[1] + dy / l * 0.10, wr[2] + dz / l * 0.10)
-                if (near(wr, tip, 0.05, caps = true)) return 1
-            }
-        }
-        //pés: a bota inteira, do tornozelo até o bico; vale o mais perto do dedo e, com um na frente do outro, o que está na frente
-        val cam = DoubleArray(3).also { camera.getPosition(it) }
-        return FEET.mapNotNull { (side, id) ->
-            val ankle = boneWorld(side + "Foot") ?: return@mapNotNull null; val toe = boneWorld(side + "ToeBase") ?: return@mapNotNull null
-            val tip = DoubleArray(3) { k -> toe[k] + (toe[k] - ankle[k]) * 0.6 }
-            if (!near(ankle, toe, 0.10, caps = true) && !near(toe, tip, 0.085, caps = true)) return@mapNotNull null
-            val mid = DoubleArray(3) { k -> (ankle[k] + tip[k]) / 2 }; val on = toScreen(mid, view, proj) ?: return@mapNotNull null
-            val far = sqrt((0..2).sumOf { (mid[it] - cam[it]) * (mid[it] - cam[it]) })
-            id to kotlin.math.abs(x - on[0]) / pxRad(mid, 0.10).coerceAtLeast(1f) + (far * 8.0).toFloat()
-        }.minByOrNull { it.second }?.first ?: 0
+        return CompanionHit(::boneWorld, { toScreen(it, view, proj) }, DoubleArray(3).also { camera.getPosition(it) }).test(x, y)
     }
 
     private fun dur(i: Int): Float = character?.instance?.animator?.getAnimationDuration(i) ?: 0f
@@ -552,7 +488,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         pointRequest.getAndSet(null)?.let { d -> pointAt = t + d }
         heartRequest.getAndSet(null)?.let { d -> heartAt = t + d }
         val now = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
-        val busyBody = now == "jump" || now == "head_pat" || now in CompanionTouch.SCENES
+        val busyBody = now in JUMPS || now == "head_pat" || now in CompanionTouch.SCENES
         //mãos no peito: sai do alto do aceno (que já deu pelo menos um tchauzinho) direto pro gesto
         if (heartAt in 0f..t && (phase != Phase.WAVE || t - phaseStart > 1.25f)) {
             heartAt = -1f
@@ -619,21 +555,22 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 reactRequest.getAndSet(null)?.let { if (anims.containsKey(it)) reaction = it }
                 val tapAt = pendingTap.getAndSet(null)
                 val hit = tapAt?.let { hitTest(it[0], it[1]) } ?: 0
-                if (hit == 1) poked.set(true)
+                if (hit == CompanionHit.BODY) poked.set(true)
                 when {
                     //reação de uma fala (bravinha, olhar o plano de fundo...)
-                    reaction != null && curName != "jump" && curName !in CompanionTouch.SCENES -> {
+                    reaction != null && curName !in JUMPS && curName !in CompanionTouch.SCENES -> {
                         val rn = reaction!!; reaction = null
                         play(rn, t, 0.45f, false); nextLook = t + 9f; markAnger(t)
                     }
                     curName in CompanionTouch.SCENES || curName == "look_back" -> { poked.set(false); if (curDone(t, 0.5f)) play(afterGesture(t), t, 0.8f, true) }
                     //tocou na cabeça ou num pé: cada toque tem a reação dele
-                    hit in TOUCHED && curName != "head_pat" && curName != "jump" && touched(TOUCHED.getValue(hit), t) -> Unit
-                    poked.getAndSet(false) && curName != "jump" && curName != "head_pat" -> {
+                    hit in TOUCHED && curName != "head_pat" && curName !in JUMPS && touched(TOUCHED.getValue(hit), t) -> Unit
+                    poked.getAndSet(false) && curName !in JUMPS && curName != "head_pat" -> {
                         //mistura longa: o pulo começa com um instantinho parado, então vem macio de qualquer movimento (falando, olhando...)
-                        play("jump", t, 0.5f, false); happyFrom = t + 0.2f; happyUntil = t + dur(anims["jump"] ?: 0)
+                        lastJump = JUMPS.filter { it != lastJump && anims.containsKey(it) }.randomOrNull() ?: "jump"
+                        play(lastJump, t, 0.5f, false); happyFrom = t + 0.2f; happyUntil = t + dur(anims[lastJump] ?: 0) - 0.2f
                     }
-                    curName == "jump" -> if (curDone(t, 0.4f)) play(afterGesture(t), t, 0.65f, true)
+                    curName in JUMPS -> if (curDone(t, 0.4f)) play(afterGesture(t), t, 0.65f, true)
                     curName == "heart" -> if (curDone(t, 0.45f)) play(afterGesture(t), t, 0.7f, true)
                     curName == "point" -> if (curDone(t, 0.45f)) play(afterGesture(t), t, 0.7f, true)
                     //contando nos dedos: a fala "1, 2, 3" é dela mesma, não troca pra animação de falar
