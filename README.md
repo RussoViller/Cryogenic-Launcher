@@ -18,9 +18,9 @@
 
 Its visual identity combines dark panels, translucent surfaces, glowing outlines, and shades of ice blue, cyan and turquoise. The goal is to create the feeling of a futuristic, frozen system while keeping navigation and features organized.
 
-> **Cryogenic Launcher — created by RussoViller.** Any copy, modified or not, must keep the creator's credits, and no one may claim to be its creator or owner (see [RVCLapk1.1](RVCLapk1.0.md)).
+> **Cryogenic Launcher — created by RussoViller.** The code is under [GNU GPL-3.0](LICENSE). The mascot, logo, artwork and other original materials have their own terms ([RVCLapk1.2](RVCLapk1.2.md)).
 >
-> **Cryogenic Launcher is an independent project, and its official version is developed and published by RussoViller.** It is not an official Zalith Launcher 2 product, is not endorsed by the Zalith Launcher 2 developers, and must not be represented as the original project.
+> **Cryogenic Launcher is an independent project and an unofficial modified version of Zalith Launcher 2.** Its official version is developed and published by RussoViller. It is not an official Zalith Launcher 2 product and is not endorsed by the Zalith Launcher 2 developers.
 
 ## ✨ Features
 
@@ -33,7 +33,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Streamer mode:** widgets, images, GIFs and texts on your live, inside and outside the game, with an Overlay editor for 16:9 and 9:16.
 - **ChunkBase**
 - **Delete Chunks:** erase unwanted chunks from your world to free up space!
-- **Multiplayer (Terracotta):** create or join a room with friends over the internet, right from the in-game menu.
+- **Multiplayer (Terracotta):** create or join a room with friends over the internet, right from the in-game menu. CrossPlay with Cryogenic on PC, and the room shows who is on PC and who is on mobile.
 - **CryoMods API 4:** launcher mods that run inside Minecraft Java like a client (any version and loader), client style menus and a customizable Cryo-Mode menu.
 - **Menu skins:** a CryoMod can change the whole Cryo-Mode menu by itself when it is turned on (cards, sidebar or click GUI columns), with its own modules, settings, buttons and HUD widgets (keystrokes, CPS, armor durability, coordinates, effects, compass), without any Minecraft mod.
 - **World effects for CryoMods:** game info, entities, player events (hits, damage, jumps, steps) and drawing in the world (trails, rings, hitboxes, cosmetics).
@@ -68,7 +68,7 @@ The ChunkBase tab uses **[cubiomes](https://github.com/Cubitect/cubiomes)** (MIT
 
 Hyoka's voice uses **[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)** (Apache-2.0) with the **[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)** model (Apache-2.0, downloaded only with the user's permission; her fixed lines ship already recorded with it, so the animations never wait for the voice) and **[espeak-ng](https://github.com/espeak-ng/espeak-ng)** phoneme data (GPL-3.0); Simplified/Traditional Chinese conversion uses the **[OpenCC](https://github.com/BYVoid/OpenCC)** dictionaries (Apache-2.0). Her 3D view uses **[Filament](https://github.com/google/filament)** (Apache-2.0), and on-device AI uses **[LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM)** (Apache-2.0).
 
-Other credits: the game loading screen uses the **[Oxanium](https://github.com/sevmeyer/oxanium)** font (SIL Open Font License 1.1); the TikTok live uses **[RootEncoder](https://github.com/pedroSG94/RootEncoder)** (Apache-2.0); the scroll effect comes from **[Miuix](https://github.com/compose-miuix-ui/miuix)** (Apache-2.0); the multiplayer uses **[Terracotta](https://github.com/burningtnt/Terracotta)** by Burning_TNT (AGPL-3.0), integrated the same way as in Zalith Launcher 2; the FCL HUD system ships the default HUD of **[Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher)** (GPL-3.0); the PojaRush HUD icon and the PojaRush Bedrock HUD system come from **[PojaRush](https://github.com/WandersTest3/Pojarush_Test3)** by WandersTest3, used with the author's permission.
+Other credits: the game loading screen uses the **[Oxanium](https://github.com/sevmeyer/oxanium)** font (SIL Open Font License 1.1); the TikTok live uses **[RootEncoder](https://github.com/pedroSG94/RootEncoder)** (Apache-2.0); the scroll effect comes from **[Miuix](https://github.com/compose-miuix-ui/miuix)** (Apache-2.0); the multiplayer uses **[Terracotta](https://github.com/burningtnt/Terracotta)** by Burning_TNT (AGPL-3.0), integrated the same way as in Zalith Launcher 2 (Android core built from [MovTery's fork](https://github.com/MovTery/Terracotta)); the FCL HUD system ships the default HUD of **[Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher)** (GPL-3.0); the PojaRush HUD icon and the PojaRush Bedrock HUD system come from **[PojaRush](https://github.com/WandersTest3/Pojarush_Test3)** by WandersTest3, used with the author's permission.
 
 **References:**
 - [Zalith Launcher 2 — official repository](https://github.com/ZalithLauncher/ZalithLauncher2)
@@ -115,20 +115,23 @@ The full launcher source code is in this repository. Build instructions are in [
 
 ## ⚖️ Licensing
 
-Cryogenic Launcher includes third-party components and code based on Zalith Launcher 2. **A single proprietary license cannot replace the licenses that apply to those components.**
+Cryogenic Launcher has two parts, with different rules:
 
-- **Inherited or derivative code covered by GPL-3.0:** remains under GPL-3.0 and its applicable terms.
-- **Third-party libraries and components:** remain under their respective licenses.
-- **Original Cryogenic materials:** the name, branding, logo, original artwork, visual identity and original project materials are covered by `RVCLapk1.0.md` only to the extent that they are owned by this project and are not subject to another license.
+**Code — [GNU GPL-3.0](LICENSE)**
 
-See [`RVCLapk1.0.md`](RVCLapk1.0.md) (**RVCLapk1.1**) for the full terms.
+- Covers all the source code and the compiled program, including everything derived from Zalith Launcher 2.
+- Anyone may use, modify, redistribute and sell it, following GPL-3.0: keep the notices, state the changes, publish the source code and keep the same license.
+- Author attribution and origin notices follow Section 7 of GPL-3.0 (Section 3 of RVCLapk1.2). Modified versions can be published under another name.
 
-### Attribution required (GPL-3.0, Section 7)
+**Original materials — [RVCLapk1.2](RVCLapk1.2.md)**
 
-- Every copy, modified or not, must keep visible in the app: **"Cryogenic Launcher — created by RussoViller"**, the official repository link and the creator credits.
-- No one may claim to be the creator or owner of Cryogenic Launcher or present a copy as the official release. Modified versions must state: **"Based on Cryogenic Launcher by RussoViller."**
-- Republishing the Launcher under another name while removing these credits is prohibited and terminates the right to distribute it.
-- Official APKs are signed with RussoViller's certificate (SHA-256 `c73a7377aa07507b2f215291c91f0e2f88e16e3b88219affcef56518ac30aa56`). Copies signed with another certificate show an **unofficial copy** warning inside the Launcher.
+- Covers the Hyoka mascot, the logo, the artwork and the original documentation that belong to RussoViller.
+- They can be redistributed inside complete, unmodified copies of the launcher. Using them in other projects or selling them separately needs written permission.
+- These terms do not change any right granted by GPL-3.0, which prevails for the code it covers.
+
+Third-party components and Minecraft artwork keep their own licenses and owners. See [`NOTICE`](NOTICE).
+
+Official APKs are signed with RussoViller's certificate (SHA-256 `c73a7377aa07507b2f215291c91f0e2f88e16e3b88219affcef56518ac30aa56`). Copies signed with another certificate show an **unofficial copy** notice inside the launcher.
 
 ## ⚠️ Notices
 

@@ -8,7 +8,7 @@ import java.security.MessageDigest
 
 /**
  * Cryogenic Launcher — criado por RussoViller.
- * https://github.com/RussoViller/Cryogenic-Launcher (licença RVCLapk1.1 + GPL-3.0)
+ * https://github.com/RussoViller/Cryogenic-Launcher (código: GPL-3.0; materiais originais: RVCLapk1.2)
  *
  * Confere se o APK foi assinado com o certificado oficial de RussoViller. Uma cópia
  * recompilada (com outro nome ou não) tem outro certificado e passa a mostrar o aviso

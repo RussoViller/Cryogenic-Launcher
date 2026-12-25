@@ -124,7 +124,7 @@ fun CryoLicenseCard(modifier: Modifier = Modifier, openLink: (String) -> Unit) {
     if (showLicense) {
         val text = remember { CryoIntegrity.readLicense(context) }
         CryoAlertDialog(
-            title = "RVCLapk1.1",
+            title = "RVCLapk1.2",
             onDismissRequest = { showLicense = false },
             confirmText = stringResource(R.string.generic_close),
             onConfirm = { showLicense = false }
