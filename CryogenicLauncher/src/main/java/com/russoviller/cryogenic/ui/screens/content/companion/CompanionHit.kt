@@ -20,6 +20,7 @@
 package com.russoviller.cryogenic.ui.screens.content.companion
 
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.sqrt
 
 /**
@@ -38,6 +39,10 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         return abs(a[1] - b[1])
     }
 
+    /** onde o último toque aceito por [near] caiu: o ponto do meio, no mundo, e quanto o dedo está para o lado dele (-1 a 1, à direita na tela) */
+    private var mid = DoubleArray(3)
+    private var side = 0.0
+
     /** o toque está a menos de r metros do segmento a-b? caps=false: só a faixa entre as pontas */
     private fun near(a: DoubleArray?, b: DoubleArray?, r: Double, caps: Boolean): Boolean {
         if (a == null || b == null) return false
@@ -49,16 +54,26 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         if (!caps && (u < 0f || u > 1f)) return false
         u = u.coerceIn(0f, 1f)
         val px = sa[0] + vx * u - x; val py = sa[1] + vy * u - y
-        val rp = pxRad(along(a, b, u.toDouble()), r)
-        return px * px + py * py <= rp * rp
+        val at = along(a, b, u.toDouble()); val rp = pxRad(at, r)
+        if (px * px + py * py > rp * rp) return false
+        mid = at; side = (-px / rp).toDouble().coerceIn(-0.9, 0.9)
+        return true
     }
     private fun along(a: DoubleArray, b: DoubleArray, u: Double) = DoubleArray(3) { a[it] + (b[it] - a[it]) * u }
 
-    /** a câmera está vendo as costas dela? (o peito aponta para onde a linha dos ombros está virada) */
-    private fun fromBehind(): Boolean {
+    /**
+     * O último toque caiu nas costas? O peito aponta para onde a linha dos ombros está virada: de frente nada é costas, de costas tudo é.
+     * De lado, o corpo é redondo: vale para que lado aponta a pele no ponto tocado (a metade de trás é costas, a da frente não).
+     */
+    private fun onTheBack(): Boolean {
         val l = at("LeftArm") ?: return false; val r = at("RightArm") ?: return false
-        val fx = -(l[2] - r[2]); val fz = l[0] - r[0]; val ex = cam[0] - (l[0] + r[0]) / 2; val ez = cam[2] - (l[2] + r[2]) / 2
-        return fx * ex + fz * ez < 0.0
+        val fl = hypot(l[2] - r[2], l[0] - r[0]).coerceAtLeast(1e-6); val fx = -(l[2] - r[2]) / fl; val fz = (l[0] - r[0]) / fl
+        val el = hypot(cam[0] - mid[0], cam[2] - mid[2]).coerceAtLeast(1e-6); val ex = (cam[0] - mid[0]) / el; val ez = (cam[2] - mid[2]) / el
+        val seen = fx * ex + fz * ez
+        if (seen > SIDEWAYS) return false
+        if (seen < -SIDEWAYS) return true
+        //(ez, -ex) = a direita da tela, vista daqui
+        return side * (ez * fx - ex * fz) + sqrt(1 - side * side) * seen < 0.0
     }
 
     fun test(px: Float, py: Float): Int {
@@ -72,18 +87,18 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         if (dx * dx + dy * dy <= rad * rad) return if (back) HEAD_BACK else HEAD
         //de costas o cabelo cobre até o ombro
         if (back && near(hc, doubleArrayOf(head[0], head[1] + 0.07, head[2]), 0.16, caps = true)) return HEAD_BACK
-        //tronco e braços só respondem pela frente: as costas dela são outra coisa. Vale para onde o peito aponta, não o rosto
-        val body = if (fromBehind()) BACK else BODY
-        //tronco: do pescoço até a cintura (o cinto), sem descer pra saia
+        //tronco: do pescoço até a cintura (o cinto), sem descer pra saia. As costas vão só até a altura da cintura
         val waist = at("Hips")?.let { doubleArrayOf(it[0], it[1] + 0.02, it[2]) }
-        if (near(at("neck") ?: head, waist, 0.14, caps = false)) return body
+        if (near(at("neck") ?: head, waist, 0.14, caps = false)) return if (!onTheBack()) BODY else if (waist != null && mid[1] > waist[1] + 0.07) BACK else NONE
         //braços e mãos (as mangas são fofas: raio maior em cima)
         for (sd in SIDES) {
             val el = at(sd + "ForeArm"); val wr = at(sd + "Hand")
-            if (near(at(sd + "Arm"), el, 0.08, caps = true) || near(el, wr, 0.07, caps = true)) return body
+            //por trás, o ombro ainda é costas; o antebraço e a mão, não
+            if (near(at(sd + "Arm"), el, 0.08, caps = true)) return if (onTheBack()) BACK else BODY
+            if (near(el, wr, 0.07, caps = true)) return if (onTheBack()) NONE else BODY
             if (el != null && wr != null) {
                 val l = sqrt((0..2).sumOf { (wr[it] - el[it]) * (wr[it] - el[it]) }).coerceAtLeast(1e-6)
-                if (near(wr, along(wr, DoubleArray(3) { wr[it] + (wr[it] - el[it]) / l }, 0.10), 0.05, caps = true)) return body
+                if (near(wr, along(wr, DoubleArray(3) { wr[it] + (wr[it] - el[it]) / l }, 0.10), 0.05, caps = true)) return if (onTheBack()) NONE else BODY
             }
         }
         //pés: a bota inteira, do cano até o bico; vale o mais perto do dedo e, com um na frente do outro, o que está na frente
@@ -110,7 +125,7 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         /** os pés são os dela: de frente, o esquerdo aparece do lado direito da tela */
         const val LEFT_FOOT = 4
         const val RIGHT_FOOT = 5
-        /** as costas (e os braços vistos por trás): ela não faz nada */
+        /** as costas e os ombros vistos por trás, com ela de costas ou de lado */
         const val BACK = 6
         /**
          * O toque em (x, y) caiu num retângulo do espaço? [c] = o meio dele na tela, [r] e [u] = o meio da borda direita e da de cima.
@@ -123,6 +138,8 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
             val px = x - c[0]; val py = y - c[1]; val s = (px * by - py * bx) / d; val t = (ax * py - ay * px) / d
             return if (abs(s) <= 1.15f && abs(t) <= 1.45f) s.coerceIn(-0.9f, 0.9f) to t.coerceIn(-0.8f, 0.8f) else null
         }
+        /** (cosseno) até uns 60 graus de frente é frente, e de costas é costas; no meio, depende de que metade do corpo foi tocada */
+        private const val SIDEWAYS = 0.5
         private val SIDES = listOf("Left", "Right")
         val BONES: Set<String> = setOf("Head", "headfront", "neck", "Hips") + SIDES.flatMap { s -> listOf("Arm", "ForeArm", "Hand", "Leg", "Foot", "ToeBase").map { s + it } }
     }

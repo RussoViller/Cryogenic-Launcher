@@ -96,13 +96,14 @@ internal object HyokaLines {
     fun seen(lang: Lang): List<String> = lang.of(listOf("Calmaê!", "Ah, é você! Calmaê!", "Opa! Calmaê!"), listOf("Hang on!", "Oh, it's you! Hang on!", "Whoops! One second!"), listOf("等等！", "啊，是你呀！等一下！", "有人来啦！等一下！"))
 
     /** Onde a pessoa tocou nela: cada lugar tem as reações dele. */
-    enum class Spot { HEAD, HAIR, LEFT_FOOT, RIGHT_FOOT }
+    enum class Spot { HEAD, HAIR, BACK, LEFT_FOOT, RIGHT_FOOT }
     /** Uma reação ao toque: a fala e a animação ([scene]) que combina com ela. */
     class Touch(val text: String, val scene: String)
 
     /**
      * Cabeça (pela frente): a primeira é a de quem não sabe quem foi; as outras são de quem já se cansou da brincadeira.
      * Cabelo (ela de costas): vira a cabeça para trás para falar com a pessoa.
+     * Costas (de costas ou de lado): cutucada no ombro, empurrão, "tem um bicho aqui?" e a postura; também fala por cima do ombro.
      * Pé esquerdo: sacode o pé e fica toda tsundere. Pé direito: pula para trás, sacode o pé e dá a bronca.
      */
     fun touches(spot: Spot, lang: Lang): List<Touch> = lines(spot, lang).map { (scene, line) -> Touch(line, scene) }
@@ -128,6 +129,24 @@ internal object HyokaLines {
                 "hair_fix" to "喂，我刚刚才把头发整理好！现在又得重新梳一遍了。",
                 "hair_jump" to "哎呀，吓我一跳！碰我头发之前先说一声嘛！",
                 "hair_soft" to "很柔软吧？我可是很用心地保养头发的！"
+            )
+        )
+        Spot.BACK -> lang.of(
+            listOf(
+                "back_who" to "Oi? Me chamou? Era só falar o meu nome, bobinho!",
+                "back_push" to "Opa, opa, opa! Sem empurrar! Eu quase caí, viu?",
+                "back_bug" to "Ai! Tem um bicho nas minhas costas? Tira, tira, tira! Ah, era só você.",
+                "back_straight" to "Tá bom, tá bom, já arrumei a postura! Melhor assim?"
+            ), listOf(
+                "back_who" to "Huh? Did you call me? You could have just said my name, silly!",
+                "back_push" to "Whoa, whoa, whoa! No pushing! I almost fell, you know?",
+                "back_bug" to "Oh no! Is there a bug on my back? Get it off, get it off! Oh, it was just you.",
+                "back_straight" to "Okay, okay, I'm standing up straight! Is that better?"
+            ), listOf(
+                "back_who" to "咦？你叫我吗？直接喊我的名字就好啦，小笨蛋！",
+                "back_push" to "哎哎哎！别推我呀！我差点就摔倒了，知道吗？",
+                "back_bug" to "哎呀！我背上有虫子吗？快拿走，快拿走！啊，原来是你呀。",
+                "back_straight" to "好啦好啦，我站直了！这样可以了吧？"
             )
         )
         Spot.LEFT_FOOT -> lang.of(

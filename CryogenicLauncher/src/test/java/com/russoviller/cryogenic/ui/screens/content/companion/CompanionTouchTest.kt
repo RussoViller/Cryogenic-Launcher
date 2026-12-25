@@ -56,7 +56,7 @@ class CompanionTouchTest {
         val file = ByteBuffer.wrap(File("src/main/assets/companion/hyoka.glb").readBytes()).order(ByteOrder.LITTLE_ENDIAN); val size = file.getInt(12)
         val json = JsonParser.parseString(String(file.array(), 20, size, Charsets.UTF_8)).asJsonObject; val accessors = json.getAsJsonArray("accessors")
         val length = json.getAsJsonArray("animations").map { it.asJsonObject }.associate { a -> a["name"].asString to accessors[a.getAsJsonArray("samplers")[0].asJsonObject["input"].asInt].asJsonObject.getAsJsonArray("max")[0].asFloat }
-        for (l in Lang.entries) for (spot in HyokaLines.Spot.entries) for (t in HyokaLines.touches(spot, l)) for (n in if (spot == HyokaLines.Spot.HAIR) listOf(CompanionTouch.sided(t.scene, 1), CompanionTouch.sided(t.scene, -1)) else listOf(t.scene)) {
+        for (l in Lang.entries) for (spot in HyokaLines.Spot.entries) for (t in HyokaLines.touches(spot, l)) for (n in if (spot == HyokaLines.Spot.HAIR || spot == HyokaLines.Spot.BACK) listOf(CompanionTouch.sided(t.scene, 1), CompanionTouch.sided(t.scene, -1)) else listOf(t.scene)) {
             assertTrue("$n sem animação", n in length); val s = CompanionTouch.SCENES[n]; assertTrue("$n sem rosto", s != null)
             //o rosto volta para a frente antes de a próxima animação entrar
             assertEquals(n, 0f, s!!.looking(length.getValue(n) - 0.5f), 0f)
@@ -64,6 +64,7 @@ class CompanionTouchTest {
         //as falas soltas que têm uma animação só delas
         for (l in Lang.entries) for (n in HyokaLines.remarks(l).mapNotNull { it.anim }) assertTrue("$n sem animação", n in length)
         assertTrue("secret" in CompanionTouch.SCENES)
-        for (n in CompanionTouch.HAIR.keys) { var last = 0f; for (i in 0..700) { val v = CompanionTouch.HAIR.getValue(n).looking(i / 100f); assertTrue(abs(v - last) < 0.05f); last = v } }
+        assertEquals("cabelo e costas: quatro reações cada, para os dois lados", 16, CompanionTouch.BEHIND.size)
+        for (n in CompanionTouch.BEHIND.keys) { var last = 0f; for (i in 0..700) { val v = CompanionTouch.BEHIND.getValue(n).looking(i / 100f); assertTrue(abs(v - last) < 0.05f); last = v } }
     }
 }

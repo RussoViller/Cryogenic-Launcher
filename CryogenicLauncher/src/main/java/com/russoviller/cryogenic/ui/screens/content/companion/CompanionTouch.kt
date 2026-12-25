@@ -61,16 +61,20 @@ internal class CompanionTouch(
             return side * ((need.coerceIn(80f, 200f) - DRAWN) * SHARE).coerceIn(-MOST, MOST)
         }
 
-        /** com ela de costas: durante estas ninguém gira ela */
-        val HAIR = mapOf(
+        /** tocaram no cabelo ou nas costas dela: fala por cima do ombro, e durante estas ninguém gira ela */
+        val BEHIND = mapOf(
             "hair_look" to CompanionTouch(0.62f, joy = 3.05f..4.95f, look = 0.30f..5.35f),
             "hair_fix" to CompanionTouch(0.42f, mad = listOf(0.35f..4.70f), mark = 0.80f..3.00f, look = 0.25f..3.30f),
             "hair_jump" to CompanionTouch(0.10f, shut = listOf(0.05f..0.40f), wide = 0.40f..1.25f, mad = listOf(1.25f..4.20f), mark = 1.40f..3.80f, look = 0.55f..4.30f),
-            "hair_soft" to CompanionTouch(0.40f, joy = 1.55f..2.45f, wink = 2.95f..3.65f, look = 1.00f..4.45f)
+            "hair_soft" to CompanionTouch(0.40f, joy = 1.55f..2.45f, wink = 2.95f..3.65f, look = 1.00f..4.45f),
+            "back_who" to CompanionTouch(0.50f, wide = 0.05f..0.70f, joy = 4.05f..4.50f, wink = 3.42f..4.02f, look = 0.32f..4.60f),
+            "back_push" to CompanionTouch(0.24f, wide = 0.05f..1.55f, mad = listOf(1.62f..4.95f), mark = 1.85f..4.10f, look = 1.62f..5.15f),
+            "back_bug" to CompanionTouch(0.20f, shut = listOf(0.05f..0.28f, 2.78f..4.10f), wide = 0.28f..2.70f, joy = 4.95f..6.20f, look = 4.20f..6.65f),
+            "back_straight" to CompanionTouch(0.42f, wide = 0.05f..0.62f, wink = 3.10f..3.85f, look = 1.28f..4.70f)
         ).flatMap { (n, s) -> listOf(sided(n, 1) to s, sided(n, -1) to s) }.toMap()
 
         /** nome da animação no hyoka.glb */
-        val SCENES = HAIR + mapOf(
+        val SCENES = BEHIND + mapOf(
             "head_who" to CompanionTouch(0.42f, wide = 0.06f..0.62f),
             "head_stop" to CompanionTouch(0.46f, shut = listOf(0.05f..0.44f), mad = listOf(0.44f..3.55f), mark = 0.62f..3.30f),
             "head_hide" to CompanionTouch(0.40f, shut = listOf(0.10f..1.86f), mad = listOf(1.80f..4.15f), mark = 2.05f..3.90f),

@@ -150,7 +150,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** a reação que está acontecendo (rosto e símbolo de raiva dela) */
     private var touchNow: CompanionTouch? = null
     /** de costas, para que lado ela virou o rosto (1 = a esquerda dela) */
-    private var hairSide = 1
+    private var overSide = 1
     private var touchSayAt = -1f
     private var lastJump = "jump_b"
     /** contando nos dedos: fala "1, 2, 3" */
@@ -235,7 +235,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         /** tocar no corpo dela: um pulo de cada vez */
         private val JUMPS = listOf("jump", "jump_b")
         /** cada lugar com reação própria */
-        private val TOUCHED = mapOf(CompanionHit.HEAD to HyokaLines.Spot.HEAD, CompanionHit.HEAD_BACK to HyokaLines.Spot.HAIR, CompanionHit.LEFT_FOOT to HyokaLines.Spot.LEFT_FOOT, CompanionHit.RIGHT_FOOT to HyokaLines.Spot.RIGHT_FOOT)
+        private val TOUCHED = mapOf(CompanionHit.HEAD to HyokaLines.Spot.HEAD, CompanionHit.HEAD_BACK to HyokaLines.Spot.HAIR, CompanionHit.BACK to HyokaLines.Spot.BACK, CompanionHit.LEFT_FOOT to HyokaLines.Spot.LEFT_FOOT, CompanionHit.RIGHT_FOOT to HyokaLines.Spot.RIGHT_FOOT)
         /** quanto tempo ela fica distraída depois que a sala termina de clarear, e quanto mais ela espera a voz do susto */
         private const val DISTRACTED = 0.7f
         private const val STARTLED_WAIT = 0.6f
@@ -384,7 +384,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         tm.getWorldTransform(tm.getInstance(bonesParent), baseM)
         motionScene.yawVel = if (phase == Phase.LIVE && !errand.active) yawShown else 0f
         motionScene.yawStep = yawStep
-        motionScene.look = touchNow?.looking(at)?.takeIf { it > 0f }?.let { it * CompanionTouch.extra(yaw, hairSide) } ?: 0f
+        motionScene.look = touchNow?.looking(at)?.takeIf { it > 0f }?.let { it * CompanionTouch.extra(yaw, overSide) } ?: 0f
         motionScene.onSofa = onSofa
         motionScene.seated = phase == Phase.SIT
         motionScene.life = if (phase == Phase.SIT) 0.55f else 1f
@@ -646,8 +646,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val yawBefore = yaw
         if (errand.active) {
             yawVel = 0f; yaw = errand.yaw
-        } else if (phase == Phase.LIVE && anims.entries.firstOrNull { it.value == cur }?.key in CompanionTouch.HAIR) {
-            //olhando por cima do ombro para quem mexeu no cabelo: até a animação acabar ninguém gira ela
+        } else if (phase == Phase.LIVE && anims.entries.firstOrNull { it.value == cur }?.key in CompanionTouch.BEHIND) {
+            //olhando por cima do ombro para quem mexeu no cabelo ou nas costas: até a animação acabar ninguém gira ela
             yaw += yawVel * dt; yawVel *= exp(-16f * dt)
         } else if (phase == Phase.LIVE) {
             if (d != 0f) {
@@ -694,8 +694,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     /** Começa a reação de um toque; false = este modelo não tem a animação. */
     private fun touched(spot: HyokaLines.Spot, t: Float): Boolean {
-        if (spot == HyokaLines.Spot.HAIR) hairSide = CompanionTouch.side(yaw)
-        val name = runCatching { touchScene(spot) }.getOrDefault("").let { if (spot == HyokaLines.Spot.HAIR) CompanionTouch.sided(it, hairSide) else it }; val s = CompanionTouch.SCENES[name] ?: return false
+        val behind = spot == HyokaLines.Spot.HAIR || spot == HyokaLines.Spot.BACK
+        if (behind) overSide = CompanionTouch.side(yaw)
+        val name = runCatching { touchScene(spot) }.getOrDefault("").let { if (behind) CompanionTouch.sided(it, overSide) else it }; val s = CompanionTouch.SCENES[name] ?: return false
         if (!anims.containsKey(name)) return false
         play(name, t, 0.35f, false); touchSayAt = t + s.voiceAt; nextLook = t + 9f; markAnger(t)
         return true
@@ -715,7 +716,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val r = rot3(w)
         //testa, do lado direito da tela (lado esquerdo dela), um pouco pra frente
         //(olhando por cima do ombro, do lado que a pessoa está vendo)
-        val ox = if (touchNow != null && touchNow in CompanionTouch.HAIR.values) 0.062f * hairSide else 0.062f; val oy = 0.165f; val oz = 0.07f
+        val ox = if (touchNow != null && touchNow in CompanionTouch.BEHIND.values) 0.062f * overSide else 0.062f; val oy = 0.165f; val oz = 0.07f
         val p = doubleArrayOf(
             (w[12] + r[0] * ox + r[3] * oy + r[6] * oz).toDouble(),
             (w[13] + r[1] * ox + r[4] * oy + r[7] * oz).toDouble(),

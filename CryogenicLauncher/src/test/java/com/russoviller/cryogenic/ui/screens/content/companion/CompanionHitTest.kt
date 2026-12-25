@@ -98,14 +98,24 @@ class CompanionHitTest {
         fun back(p: DoubleArray, dx: Float = 0f, dy: Float = 0f) = screen(p).let { behind.test(it[0] + dx, it[1] + dy) }
         val head = turned.getValue("Head")
         for (up in listOf(0.26, 0.14, 0.05, -0.04)) for (dx in listOf(-40f, 0f, 40f)) assertEquals("cabelo em $up, $dx", CompanionHit.HEAD_BACK, back(doubleArrayOf(head[0], head[1] + up, head[2]), dx))
-        for (u in listOf(0.3, 0.5, 0.6, 0.8)) assertEquals("costas em $u", CompanionHit.BACK, back(mix(turned.getValue("neck"), turned.getValue("Hips"), u)))
-        for (n in listOf("LeftForeArm", "RightForeArm", "LeftHand", "RightHand")) assertEquals("$n por trás", CompanionHit.BACK, back(turned.getValue(n)))
+        for (u in listOf(0.3, 0.5, 0.6)) assertEquals("costas em $u", CompanionHit.BACK, back(mix(turned.getValue("neck"), turned.getValue("Hips"), u)))
+        for (n in listOf("LeftArm", "RightArm")) assertEquals("$n por trás", CompanionHit.BACK, back(turned.getValue(n), dy = 20f))
+        for (n in listOf("LeftHand", "RightHand")) assertEquals("$n por trás", CompanionHit.NONE, back(turned.getValue(n)))
+        //da cintura para baixo não é mais costas
+        for (u in listOf(0.93, 0.99, 1.1, 1.3)) assertEquals("abaixo da cintura em $u", CompanionHit.NONE, back(mix(turned.getValue("neck"), turned.getValue("Hips"), u)))
         //girando: o tronco responde enquanto a pessoa vê a frente dela, e para de responder quando só vê as costas
         for (deg in 0..355 step 5) {
             val c = kotlin.math.cos(Math.toRadians(deg.toDouble())); val q = kotlin.math.sin(Math.toRadians(deg.toDouble()))
             val r = b.mapValues { (_, p) -> doubleArrayOf(p[0] * c + (p[2] - 0.34) * q, p[1], 0.34 - p[0] * q + (p[2] - 0.34) * c) }
             val got = CompanionHit(r::get, ::screen, eye).let { h -> screen(mix(r.getValue("neck"), r.getValue("Hips"), 0.6)).let { h.test(it[0], it[1]) } }
             if (deg <= 80 || deg >= 280) assertEquals("giro $deg", CompanionHit.BODY, got) else if (deg in 100..260) assertEquals("giro $deg", CompanionHit.BACK, got)
+        }
+        //de lado, a metade de trás do corpo é costas e a da frente não: vale para os dois lados
+        for ((deg, front) in listOf(90 to 1, 100 to 1, 80 to 1, 270 to -1, 260 to -1, 280 to -1)) {
+            val c = kotlin.math.cos(Math.toRadians(deg.toDouble())); val q = kotlin.math.sin(Math.toRadians(deg.toDouble()))
+            val r = b.mapValues { (_, p) -> doubleArrayOf(p[0] * c + (p[2] - 0.34) * q, p[1], 0.34 - p[0] * q + (p[2] - 0.34) * c) }
+            val h = CompanionHit(r::get, ::screen, eye); val m = screen(mix(r.getValue("neck"), r.getValue("Hips"), 0.5))
+            assertEquals("de lado $deg, atrás", CompanionHit.BACK, h.test(m[0] - front * 34f, m[1])); assertEquals("de lado $deg, na frente", CompanionHit.BODY, h.test(m[0] + front * 34f, m[1]))
         }
         //saia e pernas não têm reação, nem o fundo
         assertEquals(CompanionHit.NONE, tap(mix(b.getValue("Hips"), b.getValue("LeftLeg"), 0.6)))
