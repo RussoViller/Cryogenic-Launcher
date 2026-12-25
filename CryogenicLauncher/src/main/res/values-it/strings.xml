@@ -2216,6 +2216,8 @@
     <string name="cryo_license_title">Licenza e paternità</string>
     <string name="cryo_license_owner">Cryogenic Launcher è stato creato da RussoViller. Ogni copia, modificata o no, deve mantenere i crediti del creatore; nessuno può dichiararsi suo creatore o proprietario.</string>
     <string name="cryo_license_base">Si basa su Zalith Launcher 2 (GNU GPL v3), quindi è identificato come una sua versione modificata non ufficiale. Non è affiliato ai suoi sviluppatori.</string>
+    <string name="cryo_entry_notice">Versione modificata non ufficiale di Zalith Launcher 2</string>
+    <string name="cryo_entry_original">Non è una semplice copia: contenuti, idee e design originali di RussoViller</string>
     <string name="cryo_license_read">Leggi la licenza RVCL</string>
     <string name="cryo_unofficial_build">Copia non ufficiale: il Cryogenic Launcher originale è stato creato da RussoViller. Tocca per scaricarlo dal GitHub ufficiale.</string>
     <string name="cryo_mcskins_source_all">Tutti</string>

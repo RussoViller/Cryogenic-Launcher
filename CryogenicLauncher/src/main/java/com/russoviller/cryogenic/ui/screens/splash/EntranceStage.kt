@@ -34,9 +34,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +69,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,6 +84,7 @@ import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.CryoLogo
 import com.russoviller.cryogenic.ui.components.safeRadialGradient
+import com.russoviller.cryogenic.ui.screens.game.BootFont
 import com.russoviller.cryogenic.ui.screens.game.BootText
 import com.russoviller.cryogenic.ui.screens.game.overshoot
 import com.russoviller.cryogenic.ui.screens.game.smooth
@@ -207,7 +218,25 @@ internal fun EntranceStage(state: EntranceState, modifier: Modifier = Modifier) 
                 }
             }
         })
+        EntranceFrame { EntranceNotice(Modifier.align(Alignment.BottomCenter)) }
     }
+}
+
+/**
+ * De onde o Launcher veio e o que ele tem de próprio, no rodapé de todas as telas da entrada. A primeira parte é a identificação que os
+ * termos do Zalith Launcher 2 pedem das versões modificadas: não tirar.
+ */
+@Composable
+internal fun EntranceNotice(modifier: Modifier = Modifier) {
+    val text = buildAnnotatedString {
+        withStyle(SpanStyle(color = Color.White.copy(alpha = 0.92f))) { append(stringResource(R.string.cryo_entry_notice)) }
+        withStyle(SpanStyle(color = CryoGlassColors.Ice.copy(alpha = 0.85f))) { append("  \u2022  "); append(stringResource(R.string.cryo_entry_original)) }
+    }
+    Text(
+        text, modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+        style = TextStyle(fontFamily = BootFont, fontWeight = FontWeight.SemiBold, fontSize = 9.5.sp, lineHeight = 11.sp, textAlign = TextAlign.Center),
+        autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 9.5.sp, stepSize = 0.25.sp)
+    )
 }
 private const val RINGS = 13
 private const val SNOW = 74
