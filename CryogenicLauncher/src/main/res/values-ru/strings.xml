@@ -1968,6 +1968,8 @@
     <string name="cryo_nick_summary">Показывает значок лаунчера рядом с ником всех, кто играет через Cryogenic Launcher</string>
     <string name="cryo_nick_own">Видеть свой ник</string>
     <string name="cryo_nick_own_summary">Показывает ваш ник от третьего лица. Обе настройки действуют со следующего запуска игры.</string>
+    <string name="terracotta_device_pc">ПК</string>
+    <string name="terracotta_device_mobile">Телефон</string>
     <string name="cryo_touch_auto">Автоматически</string>
     <string name="cryo_touch_play_title">Игра касаниями экрана</string>
     <string name="cryo_touch_play_summary">Удерживайте, чтобы ломать. Касайтесь, чтобы бить, ставить блоки или взаимодействовать.</string>

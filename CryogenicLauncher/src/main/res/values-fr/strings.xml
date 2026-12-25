@@ -1969,6 +1969,8 @@
     <string name="cryo_nick_summary">Affiche l\'icône du launcher à côté du pseudo de ceux qui jouent avec Cryogenic Launcher</string>
     <string name="cryo_nick_own">Voir mon propre pseudo</string>
     <string name="cryo_nick_own_summary">Affiche votre pseudo à la troisième personne. Les deux options s\'appliquent à la prochaine ouverture du jeu.</string>
+    <string name="terracotta_device_pc">PC</string>
+    <string name="terracotta_device_mobile">Mobile</string>
     <string name="cryo_touch_auto">Automatique</string>
     <string name="cryo_touch_play_title">Jouer en touchant l\'écran</string>
     <string name="cryo_touch_play_summary">Maintenez pour casser. Touchez pour frapper, poser des blocs ou interagir.</string>

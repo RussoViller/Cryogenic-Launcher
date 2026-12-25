@@ -1969,6 +1969,8 @@
     <string name="cryo_nick_summary">Cryogenic Launcher로 플레이하는 사람의 이름 옆에 런처 아이콘을 표시합니다</string>
     <string name="cryo_nick_own">내 이름 보기</string>
     <string name="cryo_nick_own_summary">3인칭 시점에서 내 이름을 표시합니다. 두 옵션 모두 다음에 게임을 열 때부터 적용됩니다.</string>
+    <string name="terracotta_device_pc">PC</string>
+    <string name="terracotta_device_mobile">모바일</string>
     <string name="cryo_touch_auto">자동</string>
     <string name="cryo_touch_play_title">화면을 터치해서 플레이</string>
     <string name="cryo_touch_play_summary">길게 누르면 부수고, 탭하면 때리기, 블록 놓기, 상호작용을 합니다.</string>

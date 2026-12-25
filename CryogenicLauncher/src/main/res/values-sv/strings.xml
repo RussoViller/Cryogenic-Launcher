@@ -1969,6 +1969,8 @@
     <string name="cryo_nick_summary">Visar launcherns ikon bredvid namnet på alla som spelar med Cryogenic Launcher</string>
     <string name="cryo_nick_own">Se mitt eget namn</string>
     <string name="cryo_nick_own_summary">Visar ditt namn i tredje person. Båda gäller från nästa gång spelet öppnas.</string>
+    <string name="terracotta_device_pc">Dator</string>
+    <string name="terracotta_device_mobile">Mobil</string>
     <string name="cryo_touch_auto">Automatiskt</string>
     <string name="cryo_touch_play_title">Spela genom att trycka på skärmen</string>
     <string name="cryo_touch_play_summary">Håll för att bryta. Tryck för att slå, placera block eller använda.</string>

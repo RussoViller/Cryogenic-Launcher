@@ -164,7 +164,7 @@
     <!-- Note in the multiplayer tutorial: offline accounts are supported -->
     <string name="terracotta_tutorial_step_offline_account_support">- This software supports offline accounts</string>
     <!-- Note in the multiplayer tutorial: works with FCL, HMCL and PCL CE via the Scaffolding protocol -->
-    <string name="terracotta_tutorial_step_interoperability">- This software supports interoperability with software such as FCL, HMCL, and PCL CE (Terracotta) that support the Scaffolding protocol</string>
+    <string name="terracotta_tutorial_step_interoperability">- This software supports interoperability with software such as Cryogenic Launcher for PC (CrossPlay), FCL, HMCL, and PCL CE (Terracotta) that support the Scaffolding protocol</string>
     <!-- Step in the host tutorial: tap the host card and scan the game port -->
     <string name="terracotta_tutorial_host_step_become_host">- Tap "I want to host a session" and scan the game port</string>
     <!-- Step in the host tutorial: open the world to LAN from the game pause menu -->

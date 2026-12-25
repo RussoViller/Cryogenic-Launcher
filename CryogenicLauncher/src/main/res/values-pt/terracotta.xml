@@ -68,8 +68,8 @@
     <string name="terracotta_permission_vpn">Por favor, conceda permissão de VPN ao aplicativo primeiro.</string>
     <string name="terracotta_player_list">Lista de jogadores</string>
     <string name="terracotta_player_anonymous">Jogador Anônimo</string>
-    <string name="terracotta_player_kind_host">Hospedar</string>
-    <string name="terracotta_player_kind_local">Você mesmo</string>
+    <string name="terracotta_player_kind_host">Anfitrião</string>
+    <string name="terracotta_player_kind_local">Você</string>
     <string name="terracotta_player_kind_guest">Convidado</string>
     <string name="terracotta_tutorial_host_tab">Tutorial para anfitriões</string>
     <string name="terracotta_tutorial_guest_tab">Tutorial para Convidados</string>
@@ -78,7 +78,7 @@
     <string name="terracotta_tutorial_step_open_multiplayer_menu">- Inicie o jogo e, em seguida, encontre e abra o menu multijogador no jogo</string>
     <string name="terracotta_tutorial_step_vpn_permission">- Se solicitado a conceder permissão à VPN, permita; caso contrário, não funcionará corretamente</string>
     <string name="terracotta_tutorial_step_offline_account_support">- Este software suporta offline contas</string>
-    <string name="terracotta_tutorial_step_interoperability">- Este software suporta interoperabilidade com softwares como FCL, HMCL e PCL CE (Terracota) que suportam o protocolo Scaffolding</string>
+    <string name="terracotta_tutorial_step_interoperability">- Este software suporta interoperabilidade com o Cryogenic Launcher de PC (CrossPlay) e com softwares como FCL, HMCL e PCL CE (Terracotta) que suportam o protocolo Scaffolding</string>
     <string name="terracotta_tutorial_host_step_become_host">- Toque em \"Quero hospedar uma sessão\" e escaneie a porta do jogo</string>
     <string name="terracotta_tutorial_host_step_open_lan">- Entre no seu mundo e habilite Abrir para LAN no menu de pausa</string>
     <string name="terracotta_tutorial_host_step_copy_invite">- Aguarde um momento para que o código de convite seja copiado automaticamente; caso contrário, você pode copiá-lo do menu multijogador</string>

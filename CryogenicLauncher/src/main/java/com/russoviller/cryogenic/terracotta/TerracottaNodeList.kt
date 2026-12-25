@@ -24,17 +24,18 @@ import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.utils.isChinaMainland
 import com.russoviller.cryogenic.utils.logging.Logger
 import com.russoviller.cryogenic.utils.network.safeBodyAsJson
-import com.russoviller.cryogenic.utils.string.isNotEmptyOrBlank
 import io.ktor.client.request.get
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.net.URI
 import java.net.URISyntaxException
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "TerracottaNodeList"
 
@@ -57,6 +58,9 @@ private data class TerracottaNode(
     }
 }
 
+/** Mais que isso e é melhor seguir só com os nós que já vêm no núcleo. */
+private const val NODE_LIST_TIMEOUT_MS = 6000L
+
 @Volatile
 private var nodeList: List<URI>? = null
 
@@ -66,29 +70,34 @@ private val fetchMutex = Mutex()
  * [Reference HMCL](https://github.com/HMCL-dev/HMCL/blob/a70b8d7/HMCL/src/main/java/org/jackhuang/hmcl/terracotta/TerracottaNodeList.java)
  */
 suspend fun fetchNodes(): List<URI> {
+    if (AllSettings.enableTerracottaNodes.getValue()) {
+        // 使用自定义的 EasyTier 服务器节点 (lidos na hora: mudar a configuração vale já na próxima sala)
+        val custom = parseCustomNodes(AllSettings.terracottaNodes.getValue())
+        if (custom.isNotEmpty()) return custom
+        // 为空则继续使用默认的节点逻辑
+    }
+
     nodeList?.let { return it }
 
     return fetchMutex.withLock {
         nodeList?.let { return it }
 
-        if (AllSettings.enableTerracottaNodes.getValue()) {
-            // 使用自定义的 EasyTier 服务器节点
-            val url = AllSettings.terracottaNodes.getValue()
-            if (url.isNotEmptyOrBlank()) {
-                val tempList = listOf(URI(url))
-                nodeList = tempList
-                return tempList
-            }
-            // 为空则继续使用默认的节点逻辑
-        }
-
-        withContext(Dispatchers.IO) {
-            fetchNodesFromRemote()
-        }.also { result ->
-            nodeList = result
-        }
+        val nodes = withContext(Dispatchers.IO) {
+            withTimeoutOrNull(NODE_LIST_TIMEOUT_MS.milliseconds) { fetchNodesFromRemote() }
+        }.orEmpty()
+        //sem internet na hora: não guarda a lista vazia, a próxima sala tenta de novo
+        if (nodes.isNotEmpty()) nodeList = nodes
+        nodes
     }
 }
+
+/** Um ou mais nós, separados por vírgula, ponto e vírgula, espaço ou linha (igual à versão de PC, para usar os mesmos nós nos dois). */
+internal fun parseCustomNodes(text: String): List<URI> =
+    text.split(',', ';', ' ', '\n', '\t')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .mapNotNull { url -> runCatching { URI(url) }.getOrNull()?.takeIf { it.scheme != null && !it.rawAuthority.isNullOrEmpty() } }
+        .distinct()
 
 private suspend fun fetchNodesFromRemote(): List<URI> {
     return runCatching {

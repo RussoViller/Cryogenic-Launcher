@@ -1968,6 +1968,8 @@
     <string name="cryo_nick_summary">Mostra o ícone do Launcher ao lado do nick de quem joga com o Cryogenic Launcher</string>
     <string name="cryo_nick_own">Ver meu próprio nick</string>
     <string name="cryo_nick_own_summary">Mostra o seu nick em terceira pessoa. As duas opções valem a partir da próxima vez que o jogo abrir.</string>
+    <string name="terracotta_device_pc">PC</string>
+    <string name="terracotta_device_mobile">Celular</string>
     <string name="cryo_touch_auto">Automático</string>
     <string name="cryo_touch_play_title">Jogar tocando na tela</string>
     <string name="cryo_touch_play_summary">Segure para quebrar. Toque para bater, colocar blocos ou interagir.</string>

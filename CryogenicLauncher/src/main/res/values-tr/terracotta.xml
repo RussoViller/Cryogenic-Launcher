@@ -78,7 +78,7 @@
     <string name="terracotta_tutorial_step_open_multiplayer_menu">- Oyunu başlatın, ardından oyun içindeki çok oyunculu menüsünü bulun ve açın.</string>
     <string name="terracotta_tutorial_step_vpn_permission">- Eğer bir açılır pencere VPN izinleri istemenizi isterse, lütfen izin verin; aksi takdirde düzgün çalışmayacaktır.</string>
     <string name="terracotta_tutorial_step_offline_account_support">- Bu yazılım çevrimdışı hesapları desteklemektedir.</string>
-    <string name="terracotta_tutorial_step_interoperability">- Bu yazılım, FCL, HMCL ve PCL CE (Terracotta) gibi Scaffolding protokolünü destekleyen yazılımlarla ara bağlantıyı destekler.</string>
+    <string name="terracotta_tutorial_step_interoperability">- Bu yazılım, PC için Cryogenic Launcher (CrossPlay), FCL, HMCL ve PCL CE (Terracotta) gibi Scaffolding protokolünü destekleyen yazılımlarla ara bağlantıyı destekler.</string>
     <string name="terracotta_tutorial_host_step_become_host">- Oyun portunu taramak için \"Oturum başlatmak istiyorum\" seçeneğine tıklayın.</string>
     <string name="terracotta_tutorial_host_step_open_lan">- Kendi dünyanıza girin ve duraklatma menüsünde Yerel Ağa Aç seçeneğini etkinleştirin.</string>
     <string name="terracotta_tutorial_host_step_copy_invite">- Davet kodunun otomatik olarak kopyalanması için bir süre bekleyin; kopyalanmazsa, çok oyunculu menüsünden kopyalayabilirsiniz.</string>

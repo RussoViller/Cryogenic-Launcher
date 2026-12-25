@@ -18,6 +18,7 @@
 
 package com.russoviller.cryogenic.ui.screens.game.multiplayer
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
@@ -39,9 +40,11 @@ import com.russoviller.cryogenic.terracotta.TerracottaState
 import com.russoviller.cryogenic.terracotta.TerracottaVPNService
 import com.russoviller.cryogenic.terracotta.profile.TerracottaProfile
 import com.russoviller.cryogenic.utils.copyText
+import com.russoviller.cryogenic.utils.logging.Logger
 import com.russoviller.cryogenic.viewmodel.EventViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
@@ -50,6 +53,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import net.burningtnt.terracotta.TerracottaAndroidAPI
+import kotlin.time.Duration.Companion.milliseconds
+
+private const val TAG = "TerracottaViewModel"
 
 class TerracottaViewModel(
     val gameHandler: GameHandler,
@@ -107,6 +114,56 @@ class TerracottaViewModel(
         if (allJobs.isEmpty()) initJobs()
 
         operation = TerracottaOperation.ShowMenu
+    }
+
+    /**
+     * Sai da sala. O EasyTier leva alguns segundos para parar, então o menu mostra que está carregando até a lista de opções voltar.
+     */
+    fun leaveRoom() {
+        dialogState = null
+        Terracotta.setWaiting(true)
+        viewModelScope.launch {
+            //a sala já tinha fechado sozinha: nenhum estado novo vai chegar
+            delay(500.milliseconds)
+            val now = Terracotta.state.value
+            if (dialogState == null && now is TerracottaState.Waiting) dialogState = now
+        }
+    }
+
+    /** A pessoa não deu a permissão da VPN: não pergunta de novo nesta sala. */
+    private var vpnDenied = false
+
+    fun denyVpn() {
+        vpnDenied = true
+        rejectVpnRequest()
+    }
+
+    private fun rejectVpnRequest() {
+        try {
+            TerracottaAndroidAPI.getPendingVpnServiceRequest().reject()
+        } catch (e: IllegalStateException) {
+            //o pedido já tinha vencido (30 s)
+            Logger.warning(TAG, "No pending VPN request to reject: ${e.message}")
+        }
+    }
+
+    private fun startVpn(activity: Activity) {
+        if (vpnDenied) return rejectVpnRequest()
+        try {
+            val intent = VpnService.prepare(activity)
+            if (intent != null) {
+                val launcher = vpnLauncher ?: return rejectVpnRequest()
+                launcher.launch(intent)
+            } else {
+                val vpnIntent = Intent(activity, TerracottaVPNService::class.java)
+                    .setAction(TerracottaVPNService.ACTION_START)
+                activity.startForegroundService(vpnIntent)
+            }
+        } catch (e: Exception) {
+            //aparelho sem a tela de VPN, ou o jogo em segundo plano: segue sem o túnel
+            Logger.warning(TAG, "Cannot ask for the VPN, going on without it", e)
+            rejectVpnRequest()
+        }
     }
 
     private val logMutex = Mutex()
@@ -209,6 +266,7 @@ class TerracottaViewModel(
                         if (old !is TerracottaState.Waiting) {
                             //首次或再次进入等待大厅
                             isWaitingInteractive = true
+                            vpnDenied = false
                         }
                     }
                     is TerracottaState.HostOK -> {
@@ -252,14 +310,7 @@ class TerracottaViewModel(
                     when (event) {
                         is EventViewModel.Event.Terracotta.RequestVPN -> {
                             withContext(Dispatchers.Main) {
-                                val intent = VpnService.prepare(activity)
-                                if (intent != null) {
-                                    vpnLauncher?.launch(intent)
-                                } else {
-                                    val vpnIntent = Intent(activity, TerracottaVPNService::class.java)
-                                        .setAction(TerracottaVPNService.ACTION_START)
-                                    activity.startForegroundService(vpnIntent)
-                                }
+                                startVpn(activity)
                             }
                         }
                         is EventViewModel.Event.Terracotta.VPNUpdateState -> {

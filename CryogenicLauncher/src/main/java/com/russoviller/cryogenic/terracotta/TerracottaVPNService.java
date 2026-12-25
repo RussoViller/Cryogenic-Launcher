@@ -64,6 +64,12 @@ public class TerracottaVPNService extends VpnService {
 
     private ParcelFileDescriptor vpnInterface;
 
+    /**
+     * A VPN não abriu (outra VPN fixa no celular, por exemplo). A sala não depende dela: o núcleo segue sem o túnel,
+     * então o serviço sai sem fechar a sala.
+     */
+    private boolean roomGoesOn = false;
+
     private static boolean running = false;
 
     public static boolean isRunning() {
@@ -104,6 +110,7 @@ public class TerracottaVPNService extends VpnService {
                     TerracottaAndroidAPI.getPendingVpnServiceRequest().reject();
                 } catch (IllegalStateException ignored) {
                 }
+                roomGoesOn = true;
                 stopSelf();
                 return Service.START_NOT_STICKY;
             }
@@ -133,10 +140,22 @@ public class TerracottaVPNService extends VpnService {
             request = TerracottaAndroidAPI.getPendingVpnServiceRequest();
         } catch (IllegalStateException e) {
             //原生侧已无挂起的联机请求（如等待授权超时），无需建立隧道
+            roomGoesOn = true;
             stopSelf();
             return Service.START_NOT_STICKY;
         }
-        vpnInterface = request.startVpnService(vpnBuilder);
+
+        try {
+            vpnInterface = request.startVpnService(vpnBuilder);
+            roomGoesOn = false;
+        } catch (Exception e) {
+            //隧道建立失败时不能让异常崩溃游戏进程
+            Log.w(TAG, "Cannot establish VPN connection, going on without it.", e);
+            request.reject();
+            roomGoesOn = true;
+            stopSelf();
+            return Service.START_NOT_STICKY;
+        }
 
         return Service.START_STICKY;
     }
@@ -155,7 +174,7 @@ public class TerracottaVPNService extends VpnService {
     public void onDestroy() {
         Log.d(TAG, "onDestroy(): vpn service finished");
         isStopping = true;
-        Terracotta.INSTANCE.setWaiting(false);
+        if (!roomGoesOn) Terracotta.INSTANCE.setWaiting(false);
         cleanup();
         super.onDestroy();
     }

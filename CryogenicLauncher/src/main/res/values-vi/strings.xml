@@ -1968,6 +1968,8 @@
     <string name="cryo_nick_summary">Hiện biểu tượng của launcher cạnh tên của những ai chơi bằng Cryogenic Launcher</string>
     <string name="cryo_nick_own">Xem tên của tôi</string>
     <string name="cryo_nick_own_summary">Hiện tên của bạn ở góc nhìn thứ ba. Cả hai có hiệu lực từ lần mở trò chơi tiếp theo.</string>
+    <string name="terracotta_device_pc">PC</string>
+    <string name="terracotta_device_mobile">Điện thoại</string>
     <string name="cryo_touch_auto">Tự động</string>
     <string name="cryo_touch_play_title">Chơi bằng cách chạm màn hình</string>
     <string name="cryo_touch_play_summary">Giữ để phá. Chạm để đánh, đặt khối hoặc tương tác.</string>

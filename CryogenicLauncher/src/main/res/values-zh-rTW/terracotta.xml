@@ -78,7 +78,7 @@
     <string name="terracotta_tutorial_step_open_multiplayer_menu">- 啟動遊戲，在遊戲內的選單中找到連線選單並開啟</string>
     <string name="terracotta_tutorial_step_vpn_permission">- 若彈出提示要求申請 VPN 許可權，請授予，否則無法正常使用</string>
     <string name="terracotta_tutorial_step_offline_account_support">- 該軟體支持離線帳戶</string>
-    <string name="terracotta_tutorial_step_interoperability">- 該軟體支持與 FCL 和 HMCL 和 PCL CE (Terracotta) 等支持 Scaffolding 協議的軟體互聯</string>
+    <string name="terracotta_tutorial_step_interoperability">- 該軟體支持與電腦版 Cryogenic Launcher（跨平台連線）、FCL、HMCL 和 PCL CE (Terracotta) 等支持 Scaffolding 協議的軟體互聯</string>
     <string name="terracotta_tutorial_host_step_become_host">- 點選“我想當房主”，掃描遊戲埠</string>
     <string name="terracotta_tutorial_host_step_open_lan">- 進入存檔，在遊戲暫停選單中開啟“對區域網開放”選項</string>
     <string name="terracotta_tutorial_host_step_copy_invite">- 稍等片刻將自動複製邀請碼，若沒有自動複製，也可以前往連線選單複製</string>

@@ -1969,6 +1969,8 @@
     <string name="cryo_nick_summary">Näyttää käynnistimen kuvakkeen kaikkien Cryogenic Launcherilla pelaavien nimen vieressä</string>
     <string name="cryo_nick_own">Näe oma nimeni</string>
     <string name="cryo_nick_own_summary">Näyttää nimesi kolmannessa persoonassa. Molemmat tulevat voimaan, kun peli avataan seuraavan kerran.</string>
+    <string name="terracotta_device_pc">PC</string>
+    <string name="terracotta_device_mobile">Puhelin</string>
     <string name="cryo_touch_auto">Automaattinen</string>
     <string name="cryo_touch_play_title">Pelaa näyttöä koskettamalla</string>
     <string name="cryo_touch_play_summary">Pidä painettuna rikkoaksesi. Napauta lyödäksesi, asettaaksesi kuution tai käyttääksesi.</string>

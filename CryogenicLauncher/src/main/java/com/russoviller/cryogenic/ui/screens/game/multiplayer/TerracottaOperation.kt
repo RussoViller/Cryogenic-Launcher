@@ -41,7 +41,6 @@ import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.burningtnt.terracotta.TerracottaAndroidAPI
 
 private const val TAG = "TerracottaOperation"
 
@@ -74,9 +73,8 @@ fun TerracottaOperation(
             }
             ContextCompat.startForegroundService(context, vpnIntent)
         } else {
-            TerracottaAndroidAPI.getPendingVpnServiceRequest().reject()
-            Terracotta.setWaiting(true)
-            onShowToast(androidText(R.string.terracotta_permission_vpn), Toast.LENGTH_SHORT)
+            //sem a VPN a sala continua: o núcleo conversa com os outros jogadores sem o túnel
+            viewModel.denyVpn()
         }
     }
 
@@ -147,6 +145,7 @@ fun TerracottaOperation(
                             val success = Terracotta.setGuesting(roomCode, userName, nodeList)
                             viewModel.isWaitingInteractive = false
                             if (!success) {
+                                viewModel.isWaitingInteractive = true
                                 onShowToast(androidText(R.string.terracotta_status_waiting_guest_prompt_invalid), Toast.LENGTH_SHORT)
                             }
                         }.onFailure { e ->
@@ -158,9 +157,7 @@ fun TerracottaOperation(
                 onGuestCopyUrl = { state ->
                     viewModel.copyServerAddress(state)
                 },
-                onBack = {
-                    Terracotta.setWaiting(true)
-                },
+                onBack = { viewModel.leaveRoom() },
                 onShowToast = { text -> onShowToast(androidText(text), Toast.LENGTH_SHORT) }
             )
         }

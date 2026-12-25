@@ -1968,6 +1968,8 @@
     <string name="cryo_nick_summary">Cryogenic Launcher ile oynayan herkesin takma adının yanında başlatıcının simgesini gösterir</string>
     <string name="cryo_nick_own">Kendi adımı gör</string>
     <string name="cryo_nick_own_summary">Üçüncü şahıs görünümünde adını gösterir. İkisi de oyunun bir sonraki açılışında geçerli olur.</string>
+    <string name="terracotta_device_pc">PC</string>
+    <string name="terracotta_device_mobile">Mobil</string>
     <string name="cryo_touch_auto">Otomatik</string>
     <string name="cryo_touch_play_title">Ekrana dokunarak oyna</string>
     <string name="cryo_touch_play_summary">Kırmak için basılı tut. Vurmak, blok koymak veya etkileşmek için dokun.</string>

@@ -76,7 +76,7 @@
     <string name="terracotta_tutorial_step_open_multiplayer_menu">- Vào game, tìm menu "Chơi mạng" trong ESC</string>
     <string name="terracotta_tutorial_step_vpn_permission">- Nó hỏi quyền VPN thì ấn cho, không thì chịu chơi kiểu gì</string>
     <string name="terracotta_tutorial_step_offline_account_support">- Hỗ trợ tài khoản offline</string>
-    <string name="terracotta_tutorial_step_interoperability">- Tương thích với FCL, HMCL, PCL CE (Terracotta) có hỗ trợ giao thức Scaffolding</string>
+    <string name="terracotta_tutorial_step_interoperability">- Tương thích với Cryogenic Launcher trên PC (CrossPlay), FCL, HMCL, PCL CE (Terracotta) có hỗ trợ giao thức Scaffolding</string>
     <string name="terracotta_tutorial_host_step_become_host">- Bấm \"Tôi muốn làm chủ phòng\", hệ thống sẽ quét cổng game</string>
     <string name="terracotta_tutorial_host_step_open_lan">- Vào world, ESC, chọn "Mở cửa sổ LAN"</string>
     <string name="terracotta_tutorial_host_step_copy_invite">- Tự động copy mã, nếu không thì tự vào menu chơi mạng mà copy</string>

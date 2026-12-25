@@ -19,6 +19,8 @@
 package com.russoviller.cryogenic.ui.screens.game.multiplayer
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +28,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +39,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -58,17 +61,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.russoviller.cryogenic.BuildKeys
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.terracotta.TerracottaState
+import com.russoviller.cryogenic.terracotta.profile.PlayerDevice
+import com.russoviller.cryogenic.terracotta.profile.PlayerDevices
 import com.russoviller.cryogenic.terracotta.profile.TerracottaProfile
 import com.russoviller.cryogenic.ui.AndroidStringText
 import com.russoviller.cryogenic.ui.components.BackgroundCard
+import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.MarqueeText
 import com.russoviller.cryogenic.ui.components.rememberDialogMaxHeight
 import com.russoviller.cryogenic.ui.components.verticalScrollWithBar
@@ -521,19 +533,37 @@ private fun OkRoomUI(
 
 /**
  * 通用房间玩家列表
+ *
+ * No Cryogenic: cada pessoa aparece com o aparelho em que está (PC ou celular), e o título avisa quando a sala é CrossPlay.
  */
 @Composable
-private fun ProfileListPanel(
+internal fun ProfileListPanel(
     title: String,
     profiles: List<TerracottaProfile>,
     modifier: Modifier
 ) {
+    val devices = remember(profiles) { profiles.map { PlayerDevices.of(it) } }
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(text = title)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(modifier = Modifier.weight(1f, fill = false), text = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (PlayerDevice.PC in devices && PlayerDevice.MOBILE in devices) CrossPlayChip()
+        }
         HorizontalDivider()
+        if (devices.any { it != null }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PlayerDevice.entries.forEach { device ->
+                    val count = devices.count { it == device }
+                    if (count > 0) DeviceCount(device, count)
+                }
+            }
+        }
 
         val scrollState = rememberLazyListState()
         LazyColumn(
@@ -543,7 +573,7 @@ private fun ProfileListPanel(
                     state = scrollState.scrollIndicatorState!!,
                     orientation = Orientation.Vertical,
                 ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             state = scrollState,
         ) {
             items(items = profiles, key = { it.toString() }) { profile ->
@@ -556,27 +586,98 @@ private fun ProfileListPanel(
     }
 }
 
+/** A cor de cada aparelho: gelo no celular, aurora no PC. */
+private fun PlayerDevice.color(): Color = when (this) {
+    PlayerDevice.MOBILE -> CryoGlassColors.Ice
+    PlayerDevice.PC -> CryoGlassColors.Aurora
+}
+
+@Composable
+private fun CrossPlayChip() {
+    Text(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(Brush.horizontalGradient(listOf(CryoGlassColors.Ice, CryoGlassColors.Aurora)))
+            .padding(horizontal = 10.dp, vertical = 2.dp),
+        text = "CrossPlay",
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = CryoGlassColors.Deep,
+        maxLines = 1
+    )
+}
+
+@Composable
+private fun DeviceCount(device: PlayerDevice, count: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(
+            modifier = Modifier.size(14.dp),
+            painter = painterResource(device.iconRes),
+            contentDescription = null,
+            tint = device.color()
+        )
+        Text(
+            text = "${stringResource(device.textRes)}: $count",
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1
+        )
+    }
+}
+
 @Composable
 private fun TerracottaProfileLayout(
     profile: TerracottaProfile,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            maxLines = 2
+    val device = remember(profile) { PlayerDevices.of(profile) }
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(itemColor(false))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        val color = device?.color() ?: onItemColor().copy(alpha = 0.6f)
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(color.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center
         ) {
+            Icon(
+                modifier = Modifier.size(18.dp),
+                painter = painterResource(device?.iconRes ?: R.drawable.ic_group_filled),
+                contentDescription = null,
+                tint = color
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
             //玩家名字
             MarqueeText(text = profile.name ?: stringResource(R.string.terracotta_player_anonymous))
-            //身份/类别
-            Text(text = stringResource(profile.type.textRes))
+            //身份/类别 · launcher (ou a versão do núcleo, para quem joga por outro)
+            val launcher = if (PlayerDevices.isCryogenic(profile)) BuildKeys.LAUNCHER_NAME else profile.vendor
+            MarqueeText(
+                modifier = Modifier.alpha(0.7f),
+                text = "${stringResource(profile.type.textRes)} · $launcher",
+                style = MaterialTheme.typography.labelSmall
+            )
         }
-        MarqueeText(
-            modifier = Modifier.alpha(0.7f),
-            text = profile.vendor,
-            style = MaterialTheme.typography.labelSmall
-        )
+        if (device != null) {
+            Text(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = 0.18f))
+                    .border(1.dp, color.copy(alpha = 0.55f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                text = stringResource(device.textRes),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = color,
+                maxLines = 1
+            )
+        }
     }
 }
 

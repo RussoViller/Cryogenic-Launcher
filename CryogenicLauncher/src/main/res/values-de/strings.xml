@@ -1968,6 +1968,8 @@
     <string name="cryo_nick_summary">Zeigt das Launcher-Symbol neben dem Namen aller, die mit Cryogenic Launcher spielen</string>
     <string name="cryo_nick_own">Meinen eigenen Namen sehen</string>
     <string name="cryo_nick_own_summary">Zeigt deinen Namen in der dritten Person. Beides gilt ab dem nächsten Start des Spiels.</string>
+    <string name="terracotta_device_pc">PC</string>
+    <string name="terracotta_device_mobile">Handy</string>
     <string name="cryo_touch_auto">Automatisch</string>
     <string name="cryo_touch_play_title">Durch Berühren spielen</string>
     <string name="cryo_touch_play_summary">Halten zum Abbauen. Tippen zum Schlagen, Bauen oder Benutzen.</string>

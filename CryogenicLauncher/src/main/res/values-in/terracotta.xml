@@ -78,7 +78,7 @@
     <string name="terracotta_tutorial_step_open_multiplayer_menu">- Jalankan game, lalu cari dan buka menu multipemain di dalam game</string>
     <string name="terracotta_tutorial_step_vpn_permission">- Jika diminta memberikan izin VPN, izinkan; jika tidak, fitur ini tidak akan berfungsi dengan baik</string>
     <string name="terracotta_tutorial_step_offline_account_support">- Perangkat lunak ini mendukung akun luring</string>
-    <string name="terracotta_tutorial_step_interoperability">- Perangkat lunak ini mendukung interoperabilitas dengan perangkat lunak seperti FCL, HMCL, dan PCL CE (Terracotta) yang mendukung protokol Scaffolding</string>
+    <string name="terracotta_tutorial_step_interoperability">- Perangkat lunak ini mendukung interoperabilitas dengan perangkat lunak seperti Cryogenic Launcher untuk PC (CrossPlay), FCL, HMCL, dan PCL CE (Terracotta) yang mendukung protokol Scaffolding</string>
     <string name="terracotta_tutorial_host_step_become_host">- Ketuk Saya ingin menjadi host sesi, lalu pindai port game</string>
     <string name="terracotta_tutorial_host_step_copy_invite">- Tunggu sebentar hingga kode undangan disalin secara otomatis; jika tidak, Anda dapat menyalinnya dari menu multipemain</string>
     <string name="terracotta_tutorial_host_step_send_invite">- Kirim kode undangan kepada teman-teman Anda</string>

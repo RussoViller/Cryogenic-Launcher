@@ -22,20 +22,28 @@ import com.google.gson.JsonParseException
 import com.google.gson.reflect.TypeToken
 import com.russoviller.cryogenic.coroutine.MutableTransitionStateFlow
 import com.russoviller.cryogenic.path.PathManager
+import com.russoviller.cryogenic.terracotta.profile.PlayerDevices
 import com.russoviller.cryogenic.utils.logging.Logger
 import com.russoviller.cryogenic.viewmodel.EventViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import net.burningtnt.terracotta.TerracottaAndroidAPI
+import java.io.File
 import java.io.IOException
 import java.io.StringWriter
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "Terracotta"
+
+/** De quanto em quanto tempo o estado da sala é lido. */
+private const val POLL_MS = 150L
 
 /**
  * [Reference FCL](https://github.com/FCL-Team/FoldCraftLauncher/blob/52f0542/FCL/src/main/java/com/tungsten/fcl/terracotta/Terracotta.java)
@@ -67,12 +75,23 @@ object Terracotta {
 
     private val stateRef = AtomicReference<TerracottaState.Ready?>(null)
 
+    /**
+     * Os comandos do núcleo, um de cada vez e fora da tela: fechar uma sala espera o EasyTier parar, o que leva uns 4 a 6 segundos
+     * (e congelava o jogo inteiro quando era feito na thread da tela).
+     */
+    private val commandThread = Dispatchers.IO.limitedParallelism(1)
+    private val commands = CoroutineScope(SupervisorJob() + commandThread)
+
     fun initialize(
         lifecycleScope: CoroutineScope,
         eventViewModel: EventViewModel
     ) {
         if (initialized) return
         this.eventViewModel = eventViewModel
+
+        //o núcleo guarda o número desta máquina em rs/machine-id e lê uma vez só: a marca do celular entra antes
+        runCatching { PlayerDevices.markThisPhone(File(PathManager.DIR_TERRACOTTA, "rs/machine-id")) }
+            .onFailure { Logger.warning(TAG, "Cannot mark this device as mobile", it) }
 
         metadata = TerracottaAndroidAPI.initialize(
             PathManager.DIR_TERRACOTTA.absolutePath,
@@ -83,21 +102,31 @@ object Terracotta {
         }
 
         lifecycleScope.launch(Dispatchers.Default) {
+            var lastJson: String? = null
             while (true) {
-                val current = stateRef.get()
-                val index = current?.index ?: -1
+                try {
+                    val stateJson = TerracottaAndroidAPI.getState()
+                    //só interpreta quando algo mudou na sala
+                    if (stateJson != lastJson) {
+                        lastJson = stateJson
+                        val current = stateRef.get()
+                        val obj = TerracottaState.TerracottaStateGson.fromJson<TerracottaState.Ready>(
+                            stateJson,
+                            object : TypeToken<TerracottaState.Ready>() {}.type
+                        ) ?: throw JsonParseException("Json object cannot be null.")
 
-                val stateJson = TerracottaAndroidAPI.getState()
-                val obj = TerracottaState.TerracottaStateGson.fromJson<TerracottaState.Ready>(
-                    stateJson,
-                    object : TypeToken<TerracottaState.Ready>() {}.type
-                ) ?: throw JsonParseException("Json object cannot be null.")
-
-                if (obj.index > index) {
-                    compareAndSet(current, obj)
+                        if (obj.index > (current?.index ?: -1)) {
+                            compareAndSet(current, obj)
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    //um estado que não deu para ler não pode derrubar o jogo: espera o próximo
+                    Logger.warning(TAG, "Cannot read the room state", e)
                 }
 
-                delay(1L.milliseconds)
+                delay(POLL_MS.milliseconds)
             }
         }
 
@@ -109,25 +138,32 @@ object Terracotta {
 
         stopNotificationJob()
         if (manual) this.eventViewModel?.sendEvent(EventViewModel.Event.Terracotta.StopVPN)
-        TerracottaAndroidAPI.setWaiting()
+        commands.launch {
+            runCatching { TerracottaAndroidAPI.setWaiting() }
+                .onFailure { Logger.warning(TAG, "Cannot leave the room", it) }
+        }
     }
 
-    fun setScanning(room: String?, player: String?, extraNodes: List<String>?) {
+    suspend fun setScanning(room: String?, player: String?, extraNodes: List<String>?) {
         checkInitialized()
         if (_state.value !is TerracottaState.Waiting)
             throw Exception("reset state to waiting first!")
 
         mode = Mode.Host
-        TerracottaAndroidAPI.setScanning(room, player, extraNodes)
+        withContext(commandThread) {
+            TerracottaAndroidAPI.setScanning(room, player, extraNodes)
+        }
     }
 
-    fun setGuesting(room: String, player: String?, extraNodes: List<String>?): Boolean {
+    suspend fun setGuesting(room: String, player: String?, extraNodes: List<String>?): Boolean {
         checkInitialized()
         if (_state.value !is TerracottaState.Waiting)
             throw Exception("reset state to waiting first!")
 
         mode = Mode.Guest
-        return TerracottaAndroidAPI.setGuesting(room, player, extraNodes)
+        return withContext(commandThread) {
+            TerracottaAndroidAPI.setGuesting(room, player, extraNodes)
+        }
     }
 
     fun parseRoomCode(room: String?): TerracottaAndroidAPI.RoomType? {

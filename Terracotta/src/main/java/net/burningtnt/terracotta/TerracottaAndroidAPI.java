@@ -445,9 +445,16 @@ public final class TerracottaAndroidAPI {
             if (value == FD_PENDING) {
                 if (System.currentTimeMillis() - timestamp >= 30000) {
                     Log.wtf("TerracottaAndroidAPI", "VpnService Request hasn't been fulfilled in 30s.");
+                    pendingRequest = null;
                     throw new IllegalStateException();
                 }
-                Thread.yield();
+                try {
+                    //a pessoa pode ficar um tempo lendo o pedido da VPN: esperar sem ocupar um núcleo do processador
+                    Thread.sleep(20L);
+                } catch (InterruptedException e) {
+                    pendingRequest = null;
+                    throw new IllegalStateException(e);
+                }
             } else if (value == FD_REJECT) {
                 pendingRequest = null;
                 throw new IllegalStateException();

@@ -1969,6 +1969,8 @@
     <string name="cryo_nick_summary">تعرض أيقونة اللانشر بجانب اسم كل من يلعب عبر Cryogenic Launcher</string>
     <string name="cryo_nick_own">رؤية اسمي</string>
     <string name="cryo_nick_own_summary">تعرض اسمك في منظور الشخص الثالث. يسري الخياران عند فتح اللعبة في المرة القادمة.</string>
+    <string name="terracotta_device_pc">حاسوب</string>
+    <string name="terracotta_device_mobile">هاتف</string>
     <string name="cryo_touch_auto">تلقائي</string>
     <string name="cryo_touch_play_title">اللعب بلمس الشاشة</string>
     <string name="cryo_touch_play_summary">اضغط مطولًا للكسر. المس للضرب أو وضع المكعبات أو التفاعل.</string>

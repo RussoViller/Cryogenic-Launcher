@@ -76,7 +76,7 @@
     <string name="terracotta_tutorial_step_open_multiplayer_menu">- 게임을 실행한 후, 게임 내 멀티플레이 메뉴를 찾아 열어주세요</string>
     <string name="terracotta_tutorial_step_vpn_permission">- VPN 권한 요청 시 반드시 허용을 선택하세요. 미허용 시 기능 이용이 제한됩니다</string>
     <string name="terracotta_tutorial_step_offline_account_support">- 이 소프트웨어는 오프라인 계정을 지원합니다</string>
-    <string name="terracotta_tutorial_step_interoperability">- 이 소프트웨어는 Scaffolding 프로토콜을 지원하는 FCL, HMCL, PCL CE(Terracotta) 등의 소프트웨어와 상호 호환됩니다</string>
+    <string name="terracotta_tutorial_step_interoperability">- 이 소프트웨어는 Scaffolding 프로토콜을 지원하는 PC용 Cryogenic Launcher(CrossPlay), FCL, HMCL, PCL CE(Terracotta) 등의 소프트웨어와 상호 호환됩니다</string>
     <string name="terracotta_tutorial_host_step_become_host">- 세션 호스트하기를 누른 다음 게임 포트를 스캔하세요</string>
     <string name="terracotta_tutorial_host_step_open_lan">- 월드에 입장한 후, 일시 정지 메뉴에서 \'랜 서버 열기\'를 활성화하세요</string>
     <string name="terracotta_tutorial_host_step_copy_invite">- 초대 코드가 자동으로 복사될 때까지 잠시 기다려 주세요. 만약 복사되지 않는다면 멀티플레이 메뉴에서 직접 복사하실 수 있습니다</string>

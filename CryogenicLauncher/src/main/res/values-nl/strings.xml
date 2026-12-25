@@ -1969,6 +1969,8 @@
     <string name="cryo_nick_summary">Toont het launcher-icoon naast de naam van iedereen die met Cryogenic Launcher speelt</string>
     <string name="cryo_nick_own">Mijn eigen naam zien</string>
     <string name="cryo_nick_own_summary">Toont je naam in de derde persoon. Beide gelden vanaf de volgende keer dat het spel opent.</string>
+    <string name="terracotta_device_pc">PC</string>
+    <string name="terracotta_device_mobile">Mobiel</string>
     <string name="cryo_touch_auto">Automatisch</string>
     <string name="cryo_touch_play_title">Spelen door het scherm aan te raken</string>
     <string name="cryo_touch_play_summary">Houd vast om te breken. Tik om te slaan, blokken te plaatsen of te gebruiken.</string>

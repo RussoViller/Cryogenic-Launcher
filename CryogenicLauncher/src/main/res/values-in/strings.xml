@@ -1968,6 +1968,8 @@
     <string name="cryo_nick_summary">Menampilkan ikon launcher di samping nama semua orang yang bermain dengan Cryogenic Launcher</string>
     <string name="cryo_nick_own">Lihat namaku sendiri</string>
     <string name="cryo_nick_own_summary">Menampilkan namamu dalam sudut pandang orang ketiga. Keduanya berlaku saat game dibuka berikutnya.</string>
+    <string name="terracotta_device_pc">PC</string>
+    <string name="terracotta_device_mobile">Ponsel</string>
     <string name="cryo_touch_auto">Otomatis</string>
     <string name="cryo_touch_play_title">Bermain dengan menyentuh layar</string>
     <string name="cryo_touch_play_summary">Tahan untuk menghancurkan. Ketuk untuk memukul, menaruh balok, atau berinteraksi.</string>
