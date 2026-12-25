@@ -159,7 +159,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     @Volatile var countBeats: () -> FloatArray? = { null }
     private var countSayAt = -1f
     private var countWarp: BeatWarp? = null
-    /** reação de uma fala: "look_around", "look_back" (olha o plano de fundo) ou "angry" (bravinha) */
+    /** reação de uma fala: "look_around", "look_back" (olha o plano de fundo), "angry" (bravinha) ou "secret" (cochicha) */
     private val reactRequest = java.util.concurrent.atomic.AtomicReference<String?>(null)
     private var reaction: String? = null
     fun react(name: String) { if (name == "look_around") lookRequest.set(true) else reactRequest.set(name) }
@@ -800,7 +800,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             val smile = if (mad > 0f) -1f else if (errand.aiming || greeting != null || (winkUntil >= 0f && t in winkFrom - 0.2f..winkUntil + 0.8f)) 0.9f else if (phase == Phase.LIVE) 0.45f else 0.2f
             face.update(engine, t, dt, voiceMouth[0], voiceMouth[1], glad, shut, winking, smile,
                 //no tchauzinho, calada, é só um sorriso aberto: a boca parada bem aberta parecia fala sem som
-                if (errand.glad) 0.34f else 0.62f, talking, scared, if (phase == Phase.SIT) 1f else 0f, mad)
+                if (errand.glad) 0.34f else 0.62f, talking, scared, if (phase == Phase.SIT) 1f else 0f, mad, if (reacting?.sly(rt) == true) 1f else 0f)
             return
         }
         // ---------- reserva: uma malha por expressão ----------

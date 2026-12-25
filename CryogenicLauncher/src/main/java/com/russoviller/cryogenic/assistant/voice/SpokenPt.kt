@@ -32,6 +32,7 @@ internal object SpokenPt {
         "krypton" to "Crípton",
         "minecraft" to "Maincráft",
         "launcher" to "lóntcher",
+        "launchers" to "lóntchers",
         "snapdragon" to "Esnépi drégon",
         "sodium" to "Sódium",
         "iris" to "Íris",

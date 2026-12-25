@@ -145,6 +145,7 @@ internal class CompanionFace(private val context: Context) {
     private val wide = Spring(30f)
     private val down = Spring(13f)
     private val cross = Spring(18f)
+    private val suspect = Spring(12f)
     private val open = Spring(34f)
     private val form = Spring(20f)
     private var squintAt = 3f
@@ -155,10 +156,10 @@ internal class CompanionFace(private val context: Context) {
      * [winkNow]: piscadela com o olho esquerdo dela. [smile]: sorrisinho com a boca fechada (0..1).
      * [grin]: quanto a carinha feliz abre a boca quando ela está calada; falando, a boca é sempre da voz.
      * [scared]: olho arregalado de susto (0..1). [lookDown]: olhando para alguma coisa mais embaixo (0..1). [mad]: brava, com a pálpebra
-     * descendo na direção do nariz (0..1); com [smile] negativo a boca fechada vira um bico.
+     * descendo na direção do nariz (0..1); com [smile] negativo a boca fechada vira um bico. [sly]: olhar desconfiado, meio fechado (0..1).
      */
     fun update(engine: Engine, t: Float, dt: Float, voiceOpen: Float, voiceForm: Float, happyFace: Boolean, eyesShut: Boolean,
-               winkNow: Boolean, smile: Float, grin: Float = 0.62f, speaking: Boolean = false, scared: Float = 0f, lookDown: Float = 0f, mad: Float = 0f) {
+               winkNow: Boolean, smile: Float, grin: Float = 0.62f, speaking: Boolean = false, scared: Float = 0f, lookDown: Float = 0f, mad: Float = 0f, sly: Float = 0f) {
         val d = data ?: return
         if (texture == null) return
         // ----- pálpebras -----
@@ -181,11 +182,12 @@ internal class CompanionFace(private val context: Context) {
         val fear = wide.to(scared, dt)
         val low = down.to(lookDown, dt)
         val angry = cross.to(mad, dt)
+        val narrow = suspect.to(sly, dt) * SLY_LID
         for (k in 0..1) {
             //o segundo olho vem um quase nada depois, como na vida real
             val b = blink((t - blinkStart - k * 0.008f) * blinkSpeed)
             val lid = max(max(b, hold), if (k == 1) w else w * 0.10f)
-            val c = (rest + (1f - rest) * lid).coerceIn(0f, 1f)
+            val half = max(rest, narrow); val c = (half + (1f - half) * lid).coerceIn(0f, 1f)
             val afraid = (fear * d.wideFrames).roundToInt().coerceIn(0, d.wideFrames); val away = (low * d.downFrames).roundToInt().coerceIn(0, d.downFrames)
             val frown = (angry * d.madFrames).roundToInt().coerceIn(0, d.madFrames)
             val frame = when {
@@ -240,5 +242,7 @@ internal class CompanionFace(private val context: Context) {
         const val UP = 0.21f
         /** quanto a pálpebra já está descida quando ela olha para baixo */
         const val DOWN_LID = 0.31f
+        /** ...e quando ela está desconfiada */
+        const val SLY_LID = 0.34f
     }
 }

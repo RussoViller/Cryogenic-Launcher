@@ -3335,6 +3335,13 @@
     <string name="cryo_companion_3d_failed">Could not start the 3D on this device.</string>
     <string name="cryo_companion_downloading">Downloading AI model… %1$d%%</string>
     <string name="cryo_companion_input_hint">Talk to %1$s…</string>
+    <string name="cryo_ear_speak">Speak</string>
+    <string name="cryo_ear_stop">Stop listening</string>
+    <string name="cryo_ear_listening">I\'m listening…</string>
+    <string name="cryo_ear_permission">Allow the microphone so I can hear you.</string>
+    <string name="cryo_ear_none">I couldn\'t find a speech recognition service on this phone. Install or enable the Google app and try again.</string>
+    <string name="cryo_ear_network">Speech recognition needs the internet. Check your connection and try again.</string>
+    <string name="cryo_ear_busy">The microphone is being used by another app.</string>
     <string name="cryo_companion_mode_auto">Auto</string>
     <string name="cryo_companion_mode_local">Local</string>
     <string name="cryo_companion_mode_cloud">Cloud</string>

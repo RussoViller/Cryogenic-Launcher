@@ -3307,6 +3307,13 @@
     <string name="cryo_companion_3d_failed">No se pudo iniciar el 3D en este dispositivo.</string>
     <string name="cryo_companion_downloading">Descargando el modelo de IA… %1$d%%</string>
     <string name="cryo_companion_input_hint">Habla con %1$s…</string>
+    <string name="cryo_ear_speak">Hablar</string>
+    <string name="cryo_ear_stop">Dejar de escuchar</string>
+    <string name="cryo_ear_listening">Te escucho…</string>
+    <string name="cryo_ear_permission">Permite el micrófono para que pueda oírte.</string>
+    <string name="cryo_ear_none">No encontré un servicio de reconocimiento de voz en este teléfono. Instala o activa la app de Google e inténtalo de nuevo.</string>
+    <string name="cryo_ear_network">El reconocimiento de voz necesita internet. Revisa la conexión e inténtalo de nuevo.</string>
+    <string name="cryo_ear_busy">Otra app está usando el micrófono.</string>
     <string name="cryo_companion_mode_auto">Automático</string>
     <string name="cryo_companion_mode_local">Local</string>
     <string name="cryo_companion_mode_cloud">Nube</string>

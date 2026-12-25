@@ -54,6 +54,13 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
     }
     private fun along(a: DoubleArray, b: DoubleArray, u: Double) = DoubleArray(3) { a[it] + (b[it] - a[it]) * u }
 
+    /** a câmera está vendo as costas dela? (o peito aponta para onde a linha dos ombros está virada) */
+    private fun fromBehind(): Boolean {
+        val l = at("LeftArm") ?: return false; val r = at("RightArm") ?: return false
+        val fx = -(l[2] - r[2]); val fz = l[0] - r[0]; val ex = cam[0] - (l[0] + r[0]) / 2; val ez = cam[2] - (l[2] + r[2]) / 2
+        return fx * ex + fz * ez < 0.0
+    }
+
     fun test(px: Float, py: Float): Int {
         x = px; y = py
         val head = at("Head") ?: return NONE
@@ -65,16 +72,18 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         if (dx * dx + dy * dy <= rad * rad) return if (back) HEAD_BACK else HEAD
         //de costas o cabelo cobre até o ombro
         if (back && near(hc, doubleArrayOf(head[0], head[1] + 0.07, head[2]), 0.16, caps = true)) return HEAD_BACK
+        //tronco e braços só respondem pela frente: as costas dela são outra coisa. Vale para onde o peito aponta, não o rosto
+        val body = if (fromBehind()) BACK else BODY
         //tronco: do pescoço até a cintura (o cinto), sem descer pra saia
         val waist = at("Hips")?.let { doubleArrayOf(it[0], it[1] + 0.02, it[2]) }
-        if (near(at("neck") ?: head, waist, 0.14, caps = false)) return BODY
+        if (near(at("neck") ?: head, waist, 0.14, caps = false)) return body
         //braços e mãos (as mangas são fofas: raio maior em cima)
         for (sd in SIDES) {
             val el = at(sd + "ForeArm"); val wr = at(sd + "Hand")
-            if (near(at(sd + "Arm"), el, 0.08, caps = true) || near(el, wr, 0.07, caps = true)) return BODY
+            if (near(at(sd + "Arm"), el, 0.08, caps = true) || near(el, wr, 0.07, caps = true)) return body
             if (el != null && wr != null) {
                 val l = sqrt((0..2).sumOf { (wr[it] - el[it]) * (wr[it] - el[it]) }).coerceAtLeast(1e-6)
-                if (near(wr, along(wr, DoubleArray(3) { wr[it] + (wr[it] - el[it]) / l }, 0.10), 0.05, caps = true)) return BODY
+                if (near(wr, along(wr, DoubleArray(3) { wr[it] + (wr[it] - el[it]) / l }, 0.10), 0.05, caps = true)) return body
             }
         }
         //pés: a bota inteira, do cano até o bico; vale o mais perto do dedo e, com um na frente do outro, o que está na frente
@@ -93,7 +102,7 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
 
     companion object {
         const val NONE = 0
-        /** tronco, braços e mãos */
+        /** tronco, braços e mãos, pela frente */
         const val BODY = 1
         const val HEAD = 2
         /** o cabelo, com ela de costas */
@@ -101,6 +110,8 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         /** os pés são os dela: de frente, o esquerdo aparece do lado direito da tela */
         const val LEFT_FOOT = 4
         const val RIGHT_FOOT = 5
+        /** as costas (e os braços vistos por trás): ela não faz nada */
+        const val BACK = 6
         private val SIDES = listOf("Left", "Right")
         val BONES: Set<String> = setOf("Head", "headfront", "neck", "Hips") + SIDES.flatMap { s -> listOf("Arm", "ForeArm", "Hand", "Leg", "Foot", "ToeBase").map { s + it } }
     }

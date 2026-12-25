@@ -75,9 +75,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -100,6 +102,7 @@ import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.assistant.AiMessage
 import com.russoviller.cryogenic.assistant.AiMode
 import com.russoviller.cryogenic.assistant.AssistantBrain
+import com.russoviller.cryogenic.assistant.voice.HyokaEar
 import com.russoviller.cryogenic.assistant.voice.HyokaVoice
 import com.russoviller.cryogenic.assistant.LocalModel
 import com.russoviller.cryogenic.ui.components.CryoButton
@@ -369,7 +372,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
             kotlinx.coroutines.delay(1000)
             if (AssistantBrain.speaking) lastSpeech = System.currentTimeMillis()
             val last = AssistantBrain.lastActivity.let { if (it == 0L) 0L else maxOf(it, lastSpeech) }
-            if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip || AssistantBrain.installOrder != null) continue
+            if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.listening || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip || AssistantBrain.installOrder != null) continue
             if (System.currentTimeMillis() - last < gap) continue
             AssistantBrain.idleRemark()
             AssistantBrain.lastActivity = System.currentTimeMillis()
@@ -478,7 +481,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                 Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(12.dp), tint = CryoGlassColors.Deep)
             }
             Text(
-                text = "${AssistantBrain.name} - v1.4",
+                text = "${AssistantBrain.name} - v1.5",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 0.5.sp),
                 color = Color.White
             )
@@ -510,6 +513,8 @@ private fun SpeakingBars() {
 @Composable
 internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
     var input by remember { mutableStateOf("") }
+    val hearing = HyokaEar.listening
+    val talk = rememberTalk(input) { input = it }
     val listState = rememberLazyListState()
     val msgs = AssistantBrain.messages.filter { it.role != AiMessage.Role.SYSTEM }
     val streaming = AssistantBrain.streaming
@@ -595,44 +600,116 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
 
         //digitação
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 46.dp)
-                    .clip(RoundedCornerShape(23.dp))
-                    .background(Color.Black.copy(alpha = 0.25f))
-                    .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.35f), RoundedCornerShape(23.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                if (input.isEmpty()) {
-                    Text(stringResource(R.string.cryo_companion_input_hint, AssistantBrain.name), color = CryoGlassColors.Frost.copy(alpha = 0.5f), style = MaterialTheme.typography.bodyMedium)
-                }
-                BasicTextField(
-                    value = input,
-                    onValueChange = { input = it; AssistantBrain.typing(it) },
-                    modifier = Modifier.fillMaxWidth(),
-                    textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
-                    cursorBrush = SolidColor(CryoGlassColors.Ice),
-                    maxLines = 4,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { AssistantBrain.send(input); input = "" })
-                )
-            }
             val busy = AssistantBrain.busy
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.BottomEnd) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 46.dp)
+                        .clip(RoundedCornerShape(23.dp))
+                        .background(Color.Black.copy(alpha = 0.25f))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (hearing) 0.85f else 0.35f), RoundedCornerShape(23.dp))
+                        //tocar no texto enquanto ela ouve: para de ouvir e deixa a pessoa corrigir
+                        .then(if (hearing) Modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = talk.stop) else Modifier)
+                        .padding(start = 16.dp, end = 52.dp, top = 12.dp, bottom = 12.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (input.isEmpty()) {
+                        Text(if (hearing) stringResource(R.string.cryo_ear_listening) else stringResource(R.string.cryo_companion_input_hint, AssistantBrain.name), maxLines = 1, overflow = TextOverflow.Ellipsis, color = CryoGlassColors.Frost.copy(alpha = 0.5f), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    BasicTextField(
+                        value = input,
+                        onValueChange = { input = it; AssistantBrain.typing(it) },
+                        enabled = !hearing,
+                        modifier = Modifier.fillMaxWidth(),
+                        textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
+                        cursorBrush = SolidColor(CryoGlassColors.Ice),
+                        maxLines = 4,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { AssistantBrain.send(input); input = "" })
+                    )
+                }
+                MicButton(Modifier.padding(6.dp), hearing, enabled = hearing || !busy, onClick = if (hearing) talk.stop else talk.start)
+            }
             Box(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
                     .cryoBackground(cryoGradient())
                     .clickable {
-                        if (busy) AssistantBrain.stopByUser() else if (input.isNotBlank()) { AssistantBrain.send(input); input = "" }
+                        if (busy) AssistantBrain.stopByUser() else if (hearing) HyokaEar.sendNow() else if (input.isNotBlank()) { AssistantBrain.send(input); input = "" }
                     },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(painterResource(if (busy) R.drawable.ic_cryo_stop else R.drawable.ic_cryo_send), null, Modifier.size(20.dp), tint = CryoGlassColors.Deep)
             }
         }
+    }
+}
+
+private class Talk(val start: () -> Unit, val stop: () -> Unit)
+
+/** Conversar falando: o que a pessoa diz vai aparecendo no campo e, quando ela para de falar, a mensagem é enviada. */
+@Composable
+private fun rememberTalk(input: String, write: (String) -> Unit): Talk {
+    val context = LocalContext.current
+    val current by androidx.compose.runtime.rememberUpdatedState(input)
+    val put by androidx.compose.runtime.rememberUpdatedState(write)
+    //o que já estava escrito quando ela começou a ouvir continua lá
+    var before by remember { mutableStateOf("") }
+    fun all(heard: String) = listOf(before, heard).filter { it.isNotBlank() }.joinToString(" ")
+    val stop: () -> Unit = remember { { HyokaEar.stop(); AssistantBrain.listen(false) } }
+    fun listen() {
+        before = current.trim(); AssistantBrain.listen(true)
+        HyokaEar.start(context, onDone = { said ->
+            AssistantBrain.listen(false)
+            val message = all(said)
+            if (said.isBlank() || AssistantBrain.busy) put(message) else { put(""); AssistantBrain.send(message) }
+        }, onFail = { why -> AssistantBrain.listen(false); AssistantBrain.lastError = context.getString(why) })
+    }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) listen() else AssistantBrain.lastError = context.getString(R.string.cryo_ear_permission)
+    }
+    LaunchedEffect(HyokaEar.text) { if (HyokaEar.listening && HyokaEar.text.isNotBlank()) all(HyokaEar.text).let { put(it); AssistantBrain.typing(it) } }
+    //saiu do app ou da sala: o microfone fecha na hora
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_PAUSE && HyokaEar.listening) stop() }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs); if (HyokaEar.listening) stop() }
+    }
+    return Talk(start = {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) listen()
+        else ask.launch(android.Manifest.permission.RECORD_AUDIO)
+    }, stop = stop)
+}
+
+/** O microfone do chat. Ouvindo, ele pulsa com a voz, e o anel em volta vai fechando quando a pessoa para de falar: acabou o anel, enviou. */
+@Composable
+private fun MicButton(modifier: Modifier, hearing: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora
+    val on by androidx.compose.animation.core.animateFloatAsState(if (hearing) 1f else 0f, tween(220), label = "mic")
+    Box(
+        modifier = modifier
+            .size(34.dp)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
+            .drawBehind {
+                val r = size.minDimension / 2f; val ring = 2.4.dp.toPx()
+                drawCircle(Color.White.copy(alpha = 0.08f), r)
+                if (on > 0.01f) {
+                    drawCircle(ice.copy(alpha = 0.30f * on), r * (0.62f + 0.38f * HyokaEar.level))
+                    drawCircle(Brush.linearGradient(listOf(ice, aurora)), r * 0.70f, alpha = on)
+                    drawCircle(Color.White.copy(alpha = 0.18f * on), r - ring / 2f, style = androidx.compose.ui.graphics.drawscope.Stroke(ring))
+                    drawArc(Brush.linearGradient(listOf(ice, aurora)), -90f, 360f * HyokaEar.left, false, androidx.compose.ui.geometry.Offset(ring / 2f, ring / 2f),
+                        androidx.compose.ui.geometry.Size(size.width - ring, size.height - ring), on, androidx.compose.ui.graphics.drawscope.Stroke(ring, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
+                if (on < 0.99f) drawCircle(ice.copy(alpha = 0.35f * (1f - on)), r - 0.5.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+            }
+            .clip(CircleShape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(painterResource(R.drawable.ic_cryo_mic), stringResource(if (hearing) R.string.cryo_ear_stop else R.string.cryo_ear_speak), Modifier.size(18.dp), tint = lerp(ice, CryoGlassColors.Deep, on))
     }
 }
 

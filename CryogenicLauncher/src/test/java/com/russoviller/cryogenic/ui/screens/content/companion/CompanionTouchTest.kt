@@ -61,6 +61,9 @@ class CompanionTouchTest {
             //o rosto volta para a frente antes de a próxima animação entrar
             assertEquals(n, 0f, s!!.looking(length.getValue(n) - 0.5f), 0f)
         }
+        //as falas soltas que têm uma animação só delas
+        for (l in Lang.entries) for (n in HyokaLines.remarks(l).mapNotNull { it.anim }) assertTrue("$n sem animação", n in length)
+        assertTrue("secret" in CompanionTouch.SCENES)
         for (n in CompanionTouch.HAIR.keys) { var last = 0f; for (i in 0..700) { val v = CompanionTouch.HAIR.getValue(n).looking(i / 100f); assertTrue(abs(v - last) < 0.05f); last = v } }
     }
 }

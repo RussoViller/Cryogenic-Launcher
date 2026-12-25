@@ -155,29 +155,32 @@ internal object HyokaLines {
     /** contando nos dedos quando está à toa */
     fun count(lang: Lang): String = lang.of("1, 2, e 3!", "1, 2, and 3!", "一，二，三！")
 
-    /** Falas soltas quando ela fica parada esperando (só voz). A última é bem rara. */
+    /** Falas soltas quando ela fica parada esperando (só voz). As duas últimas são bem raras. */
     fun remarks(lang: Lang): List<Remark> = lang.of(listOf(
         Remark("Humm, eu gostei do seu plano de fundo, ele é bem bonito.", 300, "look_back"),
         Remark("Você vai perguntar algo ou vai ficar no mundo da lua?", 300, null),
         Remark("Vai perguntar ou vai ficar me admirando?", 300, null),
-        Remark("Pergunta algo logo seu besta!", 103, "angry"),
+        Remark("Pergunta algo logo seu besta!", 109, "angry"),
         Remark("Meu bem, você sabia que o Cryogenic é o melhor Launcher de Minecraft Java para celular?", 300, null),
-        //a mais rara de todas (1 a cada 42 falas; a bravinha é 1 a cada 11)
-        Remark("Humm, querido, sabia que eu odeio quem tenta copiar o nosso Launcher?", 25, null)
+        //a mais rara de todas (1 a cada 42 falas; o segredo é 1 a cada 27 e a bravinha, 1 a cada 11)
+        Remark("Humm, querido, sabia que eu odeio quem tenta copiar o nosso Launcher?", 27, null),
+        Remark("Ei, tem uns Launchers aí que, mano, não sei não, hein... Eu acho que eles tão copiando a gente!", 42, "secret")
     ), listOf(
         Remark("Hmm, I like your wallpaper, it's really pretty.", 300, "look_back"),
         Remark("Are you going to ask something or keep daydreaming?", 300, null),
         Remark("Gonna ask or just keep admiring me?", 300, null),
-        Remark("Just ask something already, silly!", 103, "angry"),
+        Remark("Just ask something already, silly!", 109, "angry"),
         Remark("Sweetie, did you know Cryogenic is the best Minecraft Java launcher for phones?", 300, null),
-        Remark("Hmm, sweetie, did you know I hate people who try to copy our Launcher?", 25, null)
+        Remark("Hmm, sweetie, did you know I hate people who try to copy our Launcher?", 27, null),
+        Remark("Hey, there are some launchers out there that, man, I don't know... I think they're copying us!", 42, "secret")
     ), listOf(
         Remark("唔，我喜欢你的壁纸，真好看。", 300, "look_back"),
         Remark("你是要问点什么，还是打算一直发呆呀？", 300, null),
         Remark("要问问题吗？还是想一直盯着我看呀？", 300, null),
-        Remark("快点问我点什么嘛，笨蛋！", 103, "angry"),
+        Remark("快点问我点什么嘛，笨蛋！", 109, "angry"),
         Remark("亲爱的，你知道吗？Cryogenic 是手机上最好的 Minecraft Java 启动器哦。", 300, null),
-        Remark("唔，亲爱的，你知道吗？我最讨厌那些想抄袭我们启动器的人了。", 25, null)
+        Remark("唔，亲爱的，你知道吗？我最讨厌那些想抄袭我们启动器的人了。", 27, null),
+        Remark("喂，外面有些启动器，哎呀，我也说不好……我觉得他们在抄我们哦！", 42, "secret")
     ))
 
     /** Todas as falas fixas dela (as que levam um nome de versão no meio ficam de fora). */

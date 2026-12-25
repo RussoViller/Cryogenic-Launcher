@@ -93,12 +93,20 @@ class CompanionHitTest {
         assertEquals(CompanionHit.HEAD, tap(b.getValue("Head"), dy = -60f))
         assertEquals(CompanionHit.BODY, tap(mix(b.getValue("neck"), b.getValue("Hips"), 0.6)))
         assertEquals(CompanionHit.BODY, tap(b.getValue("RightHand")))
-        //de costas, a cabeça inteira e o cabelo até o ombro são do cabelo; as costas continuam sendo do corpo
+        //de costas, a cabeça inteira e o cabelo até o ombro são do cabelo; as costas e os braços vistos por trás não fazem ela pular
         val turned = b.mapValues { (_, p) -> doubleArrayOf(-p[0], p[1], 0.68 - p[2]) }; val behind = CompanionHit(turned::get, ::screen, eye)
         fun back(p: DoubleArray, dx: Float = 0f, dy: Float = 0f) = screen(p).let { behind.test(it[0] + dx, it[1] + dy) }
         val head = turned.getValue("Head")
         for (up in listOf(0.26, 0.14, 0.05, -0.04)) for (dx in listOf(-40f, 0f, 40f)) assertEquals("cabelo em $up, $dx", CompanionHit.HEAD_BACK, back(doubleArrayOf(head[0], head[1] + up, head[2]), dx))
-        assertEquals(CompanionHit.BODY, back(mix(turned.getValue("neck"), turned.getValue("Hips"), 0.6)))
+        for (u in listOf(0.3, 0.5, 0.6, 0.8)) assertEquals("costas em $u", CompanionHit.BACK, back(mix(turned.getValue("neck"), turned.getValue("Hips"), u)))
+        for (n in listOf("LeftForeArm", "RightForeArm", "LeftHand", "RightHand")) assertEquals("$n por trás", CompanionHit.BACK, back(turned.getValue(n)))
+        //girando: o tronco responde enquanto a pessoa vê a frente dela, e para de responder quando só vê as costas
+        for (deg in 0..355 step 5) {
+            val c = kotlin.math.cos(Math.toRadians(deg.toDouble())); val q = kotlin.math.sin(Math.toRadians(deg.toDouble()))
+            val r = b.mapValues { (_, p) -> doubleArrayOf(p[0] * c + (p[2] - 0.34) * q, p[1], 0.34 - p[0] * q + (p[2] - 0.34) * c) }
+            val got = CompanionHit(r::get, ::screen, eye).let { h -> screen(mix(r.getValue("neck"), r.getValue("Hips"), 0.6)).let { h.test(it[0], it[1]) } }
+            if (deg <= 80 || deg >= 280) assertEquals("giro $deg", CompanionHit.BODY, got) else if (deg in 100..260) assertEquals("giro $deg", CompanionHit.BACK, got)
+        }
         //saia e pernas não têm reação, nem o fundo
         assertEquals(CompanionHit.NONE, tap(mix(b.getValue("Hips"), b.getValue("LeftLeg"), 0.6)))
         assertEquals(CompanionHit.NONE, hit.test(40f, 900f))

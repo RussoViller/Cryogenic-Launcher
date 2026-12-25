@@ -278,6 +278,9 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <package android:name="com.discord"/>
         <intent>
             <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService"/>

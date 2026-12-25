@@ -3317,6 +3317,13 @@
     <string name="cryo_companion_3d_failed">無法在此裝置上啟動 3D。</string>
     <string name="cryo_companion_downloading">正在下載 AI 模型… %1$d%%</string>
     <string name="cryo_companion_input_hint">和 %1$s 說點什麼…</string>
+    <string name="cryo_ear_speak">說話</string>
+    <string name="cryo_ear_stop">停止聆聽</string>
+    <string name="cryo_ear_listening">我在聽…</string>
+    <string name="cryo_ear_permission">請允許使用麥克風，這樣我才能聽到你。</string>
+    <string name="cryo_ear_none">在這支手機上找不到語音辨識服務。請安裝或啟用 Google 應用程式後再試一次。</string>
+    <string name="cryo_ear_network">語音辨識需要網路。請檢查連線後再試一次。</string>
+    <string name="cryo_ear_busy">麥克風正被其他應用程式使用。</string>
     <string name="cryo_companion_mode_auto">自動</string>
     <string name="cryo_companion_mode_local">本地</string>
     <string name="cryo_companion_mode_cloud">雲端</string>

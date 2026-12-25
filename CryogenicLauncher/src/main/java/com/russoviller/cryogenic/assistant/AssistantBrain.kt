@@ -837,7 +837,7 @@ object AssistantBrain {
     }
     private const val SCENE_STOCK = 3
 
-    /** A tela liga isso ao 3D: "look_around", "look_back" ou "angry". */
+    /** A tela liga isso ao 3D: "look_around", "look_back", "angry" ou "secret". */
     @Volatile var onReaction: ((String) -> Unit)? = null
 
     fun idleRemark() {
@@ -854,36 +854,45 @@ object AssistantBrain {
                 var w = 0L
                 while (!voice.isPrepared(pick.text) && w < 30_000L) { delay(60); w += 60 }
                 //demorou demais, ou a pessoa falou com ela enquanto isso
-                if (!voice.isPrepared(pick.text) || busy || speaking || !voiceOn) return@launch
+                if (!voice.isPrepared(pick.text) || busy || speaking || listening || !voiceOn) return@launch
             }
             when (pick.anim) {
                 //olha pra trás (o plano de fundo), volta pra frente e só então fala
                 "look_back" -> { onReaction?.invoke("look_back"); delay(2900) }
                 //bravinha: a pose, o símbolo de raiva e a fala saem juntos
                 "angry" -> { onReaction?.invoke("angry"); delay(280) }
+                //segredo: espia para os dois lados e se inclina antes de cochichar
+                "secret" -> { onReaction?.invoke("secret"); delay(960) }
                 else -> { onReaction?.invoke("look_around"); delay(900) }
             }
-            if (!busy && !speaking && voiceOn) voice.speakPrepared(pick.text)
+            if (!busy && !speaking && !listening && voiceOn) voice.speakPrepared(pick.text)
         }
     }
     private var lastRemark: String? = null
 
     /** distraída no sofá, ela leva um sustinho; e, quando vê quem é, pede um instante. Voz que não ficou pronta a tempo não sai. */
-    fun startled() { if (initialized && voiceOn && !busy) voice.speakLine(startledLine(), 120L) }
+    fun startled() { if (initialized && voiceOn && !busy && !listening) voice.speakLine(startledLine(), 120L) }
     fun seen() {
-        if (!initialized || !voiceOn || busy) return
+        if (!initialized || !voiceOn || busy || listening) return
         scope.launch {
             //o susto termina antes
             var w = 0L
             while (speaking && w < 450L) { delay(30); w += 30 }
-            if (!busy) voice.speakLine(seenLine(), 250L)
+            if (!busy && !listening) voice.speakLine(seenLine(), 250L)
         }
     }
     /** As duas falas do susto já estão prontas (ou ela vai ficar calada)? */
     fun introReady(): Boolean = !initialized || !voiceOn || !voice.hasVoice() || (voice.isLineReady(startledLine()) && voice.isLineReady(seenLine()))
 
     /** Ela está falando, ou tem uma fala já marcada para sair (a voz entra um segundo depois do texto): uma reação cortaria ela. */
-    private fun talkingSoon() = busy || speaking || voice.active
+    private fun talkingSoon() = busy || speaking || voice.active || listening
+
+    /** o microfone do chat está aberto: ela fica quieta, para não se ouvir */
+    var listening by mutableStateOf(false); private set
+    fun listen(on: Boolean) {
+        if (on && initialized && !busy) { lastError = null; voice.finishStream(); voice.stop(); speaking = false }
+        listening = on; touch()
+    }
 
     /** contando nos dedos quando está à toa */
     private fun countLine() = HyokaLines.count(lang)
@@ -955,7 +964,7 @@ object AssistantBrain {
     enum class Hello { WAIT, NOW, SKIP }
     fun hello(): Hello = when {
         !initialized -> Hello.NOW
-        busy || messages.isNotEmpty() -> Hello.SKIP
+        busy || listening || messages.isNotEmpty() -> Hello.SKIP
         !voiceOn || !voice.hasVoice() || voice.isPrepared(greeting().text) -> Hello.NOW
         else -> Hello.WAIT
     }
@@ -986,7 +995,7 @@ object AssistantBrain {
             delay(6_000)
             lookAhead(app)
         }
-        if (voiceOn) voice.speakPrepared(hello) { timing ->
+        if (voiceOn && !listening) voice.speakPrepared(hello) { timing ->
             //as outras têm uma animação só delas, que já sabe a hora de cada gesto
             if (own) return@speakPrepared
             val total = timing.total
@@ -1063,6 +1072,7 @@ object AssistantBrain {
 
     /** Ao sair da tela: para tudo e libera o modelo carregado (a conversa continua guardada). */
     fun onScreenClosed() {
+        com.russoviller.cryogenic.assistant.voice.HyokaEar.stop(); listening = false
         stop()
         //próxima visita: outra apresentação
         greetingNow = null; startledText = null; seenText = null; typedAt = 0L

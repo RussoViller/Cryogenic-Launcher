@@ -32,11 +32,14 @@ internal class CompanionTouch(
     val mark: ClosedFloatingPointRange<Float>? = null,
     private val joy: ClosedFloatingPointRange<Float>? = null,
     private val wink: ClosedFloatingPointRange<Float>? = null,
-    private val look: ClosedFloatingPointRange<Float>? = null
+    private val look: ClosedFloatingPointRange<Float>? = null,
+    private val sly: List<ClosedFloatingPointRange<Float>> = emptyList()
 ) {
     fun eyesShut(t: Float) = shut.any { t in it }
     fun mad(t: Float) = mad.any { t in it }
     fun wide(t: Float) = wide != null && t in wide
+    /** olhar desconfiado: as pálpebras descem um pouco */
+    fun sly(t: Float) = sly.any { t in it }
     fun joy(t: Float) = joy != null && t in joy
     fun winking(t: Float) = wink != null && t in wink
     /** quanto do rosto já está virado para a pessoa, de 0 a 1 */
@@ -74,7 +77,9 @@ internal class CompanionTouch(
             "foot_left" to CompanionTouch(0.45f, shut = listOf(2.62f..3.72f), mad = listOf(0.35f..4.60f), wide = 0.05f..0.35f, mark = 0.80f..2.50f),
             "foot_right" to CompanionTouch(0.12f, mad = listOf(0.95f..3.90f), wide = 0.02f..0.90f, mark = 1.30f..3.60f),
             //"Pergunta algo logo seu besta!": a fala é do AssistantBrain
-            "angry" to CompanionTouch(-1f, shut = listOf(0.12f..0.40f, 2.30f..3.02f), mad = listOf(0.40f..3.95f), mark = 0.45f..3.40f)
+            "angry" to CompanionTouch(-1f, shut = listOf(0.12f..0.40f, 2.30f..3.02f), mad = listOf(0.40f..3.95f), mark = 0.45f..3.40f),
+            //"tem uns Launchers aí...": espia dos dois lados, cochicha com a mão do lado da boca e confere de novo; a fala também é dele
+            "secret" to CompanionTouch(-1f, sly = listOf(0.12f..0.92f, 2.34f..2.92f, 3.66f..4.16f, 4.95f..6.75f))
         )
     }
 }
