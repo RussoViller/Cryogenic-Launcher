@@ -79,7 +79,10 @@ internal class CompanionTouch(
             //"Pergunta algo logo seu besta!": a fala é do AssistantBrain
             "angry" to CompanionTouch(-1f, shut = listOf(0.12f..0.40f, 2.30f..3.02f), mad = listOf(0.40f..3.95f), mark = 0.45f..3.40f),
             //"tem uns Launchers aí...": espia dos dois lados, cochicha com a mão do lado da boca e confere de novo; a fala também é dele
-            "secret" to CompanionTouch(-1f, sly = listOf(0.12f..0.92f, 2.34f..2.92f, 3.66f..4.16f, 4.95f..6.75f))
+            "secret" to CompanionTouch(-1f, sly = listOf(0.12f..0.92f, 2.34f..2.92f, 3.66f..4.16f, 4.95f..6.75f)),
+            //o menu dos packs de setas: escolhe um cartão, ou passa os cartões e aí escolhe (os toques estão no PackMenu)
+            "menu_pick" to CompanionTouch(-1f, joy = 2.25f..3.30f),
+            "menu_scroll" to CompanionTouch(-1f, joy = 4.25f..5.30f)
         )
     }
 }

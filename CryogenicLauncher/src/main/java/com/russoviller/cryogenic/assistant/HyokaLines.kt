@@ -185,6 +185,6 @@ internal object HyokaLines {
 
     /** Todas as falas fixas dela (as que levam um nome de versão no meio ficam de fora). */
     fun fixed(name: String, lang: Lang): List<String> =
-        (startled(lang) + seen(lang) + greetings(name, lang).map { it.text } + Spot.entries.flatMap { s -> touches(s, lang).map { it.text } } + remarks(lang).map { it.text } + PlayErrand.lines(lang) + ZalithErrand.lines(lang))
+        (startled(lang) + seen(lang) + greetings(name, lang).map { it.text } + Spot.entries.flatMap { s -> touches(s, lang).map { it.text } } + remarks(lang).map { it.text } + HyokaHelp.fixed(lang) + PlayErrand.lines(lang) + ZalithErrand.lines(lang))
             .filter { '%' !in it }.distinct()
 }

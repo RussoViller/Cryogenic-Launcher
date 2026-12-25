@@ -554,7 +554,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 if (curDone(t, 0.25f)) { setPhase(Phase.LIVE, t); play(afterGesture(t), t, 0.5f, true); nextLook = t + 3f + Random.nextFloat() * 2.5f }
             }
             Phase.LIVE -> if (errand.active) {
-                pointAt = -1f; heartAt = -1f; reaction = null; reactRequest.set(null); lookRequest.set(false); poked.set(false); pendingTap.set(null)
+                pointAt = -1f; heartAt = -1f; reaction = null; reactRequest.set(null); lookRequest.set(false); poked.set(false)
+                //o botão da palma também responde ao dedo da pessoa
+                pendingTap.getAndSet(null)?.let { if (inviting) onButton(it[0], it[1])?.let { (x, y) -> errand.button.poke(x, y); tell(onButtonTouched) } }
                 errand.step(dt, halfWidth()) { n -> anims[n]?.let { dur(it) } ?: 1f }
                 if (errand.clip != errandClip) {
                     errandClip = errand.clip
@@ -579,7 +581,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                     //reação de uma fala (bravinha, olhar o plano de fundo...)
                     reaction != null && curName !in JUMPS && curName !in CompanionTouch.SCENES -> {
                         val rn = reaction!!; reaction = null
-                        play(rn, t, 0.45f, false); nextLook = t + 9f; markAnger(t)
+                        play(rn, t, 0.45f, false); nextLook = t + 9f; markAnger(t); tell { onReacted?.invoke(rn) }
                     }
                     curName in CompanionTouch.SCENES || curName == "look_back" -> { poked.set(false); if (curDone(t, 0.5f)) play(afterGesture(t), t, 0.8f, true) }
                     //tocou na cabeça ou num pé: cada toque tem a reação dele
@@ -836,13 +838,25 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         return true
     }
     /** Abre a palma da mão com o botão Jogar (só se ela já estiver de pé e à toa). */
-    fun startOffer(): Boolean {
+    fun startOffer(invite: Boolean = false): Boolean {
         if (phase != Phase.LIVE || errand.active || !prop.ready || !CompanionErrand.PLAY_CLIPS.all { anims.containsKey(it) }) return false
         yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f
-        errandClip = ""; errand.offer(yaw)
+        errandClip = ""; inviting = invite; errand.offer(yaw)
         return true
     }
     val standing: Boolean get() = phase == Phase.LIVE && !errand.active
+    /** o botão da palma é para a pessoa tocar (o do Discord); o de Jogar é ela quem aperta */
+    private var inviting = false
+    var onButtonTouched: (() -> Unit)? = null
+    /** uma reação pedida pelo assistente começou agora */
+    var onReacted: ((String) -> Unit)? = null
+    /** O dedo em (x, y) da tela está em cima do botão da palma? Devolve o ponto dele que foi tocado (metros, a partir do meio). */
+    private fun onButton(x: Float, y: Float): Pair<Float, Float>? {
+        if (errand.stage != CompanionErrand.Stage.HOLD && errand.stage != CompanionErrand.Stage.OFFER || errand.button.phase != 2) return null
+        val view = DoubleArray(16).also { camera.getViewMatrix(it) }; val proj = DoubleArray(16).also { camera.getProjectionMatrix(it) }
+        fun at(u: Float, v: Float) = toScreen(DoubleArray(3) { (propM[12 + it] + propM[it] * u + propM[4 + it] * v).toDouble() }, view, proj)
+        return CompanionHit.within(x, y, at(0f, 0f), at(CompanionErrand.W / 2f, 0f), at(0f, CompanionErrand.H / 2f))?.let { (u, v) -> u * CompanionErrand.W / 2f to v * CompanionErrand.H / 2f }
+    }
     /** Pulinho de comemoração assim que ela estiver no lugar. */
     fun celebrate() { celebrateSoon = true }
     @Volatile private var celebrateSoon = false

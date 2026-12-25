@@ -112,6 +112,17 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         const val RIGHT_FOOT = 5
         /** as costas (e os braços vistos por trás): ela não faz nada */
         const val BACK = 6
+        /**
+         * O toque em (x, y) caiu num retângulo do espaço? [c] = o meio dele na tela, [r] e [u] = o meio da borda direita e da de cima.
+         * Devolve onde, de -1 a 1 em cada eixo. Um dedo é grosso: passa um pouco da borda e ainda vale.
+         */
+        fun within(x: Float, y: Float, c: FloatArray?, r: FloatArray?, u: FloatArray?): Pair<Float, Float>? {
+            if (c == null || r == null || u == null) return null
+            val ax = r[0] - c[0]; val ay = r[1] - c[1]; val bx = u[0] - c[0]; val by = u[1] - c[1]; val d = ax * by - ay * bx
+            if (abs(d) < 1f) return null
+            val px = x - c[0]; val py = y - c[1]; val s = (px * by - py * bx) / d; val t = (ax * py - ay * px) / d
+            return if (abs(s) <= 1.15f && abs(t) <= 1.45f) s.coerceIn(-0.9f, 0.9f) to t.coerceIn(-0.8f, 0.8f) else null
+        }
         private val SIDES = listOf("Left", "Right")
         val BONES: Set<String> = setOf("Head", "headfront", "neck", "Hips") + SIDES.flatMap { s -> listOf("Arm", "ForeArm", "Hand", "Leg", "Foot", "ToeBase").map { s + it } }
     }

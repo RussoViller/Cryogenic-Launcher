@@ -130,7 +130,7 @@ internal object LauncherGuideZh {
         "gamepad" to Entry("手柄,手把,蓝牙手柄,摇杆,xbox,ps手柄",
             "实体手柄在{settings}的{gamepad}标签页设置：有{general}、按键{mapping}、死区、视角灵敏度，还有{test}页面可以看每个按键发出的信号。"),
         "mouse" to Entry("鼠标,光标,指针,灵敏度",
-            "虚拟鼠标和光标在{settings}的{touch}标签页：可以改样式、大小、灵敏度，还能给每种情况换自定义光标图片。"),
+            "虚拟鼠标和光标在{settings}的{touch}标签页：可以改样式、大小、灵敏度，还能给每种情况换自定义光标图片。从{web}下载的动态光标主题包会自动应用并保存，说出名字，希优卡就能帮你换上。"),
         "gyro" to Entry("陀螺仪,体感",
             "陀螺仪在{settings}的{touch}标签页，{gyro}，可以调灵敏度、平滑度和反转方向。"),
         "gestures" to Entry("手势,长按,点按,长按破坏",

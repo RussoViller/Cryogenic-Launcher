@@ -38,6 +38,7 @@ import com.russoviller.cryogenic.assistant.voice.CloudVoiceProvider
 import com.russoviller.cryogenic.assistant.voice.HyokaVoice
 import com.russoviller.cryogenic.assistant.voice.ReplyPace
 import com.russoviller.cryogenic.assistant.voice.SpeechText
+import com.russoviller.cryogenic.ui.screens.content.settings.CursorPacks
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -252,6 +253,9 @@ object AssistantBrain {
         if (msg.isEmpty() || busy) return
         lastError = null
         touch()
+        //o que ela estava segurando ou mostrando dá lugar ao novo pedido
+        val choosing = packMenu?.target == null && packMenu != null || System.currentTimeMillis() - packAskedAt < 3 * 60_000L
+        handing?.cancel(); packMenu = null; packAskedAt = 0L
         post(AiMessage(AiMessage.Role.USER, msg))
         //pedido que ela cumpre com as próprias mãos: instalar o ZALITH OPTIMIZED
         val before = zalithTopic()
@@ -260,10 +264,17 @@ object AssistantBrain {
         if (said != Tone.PLAIN || (before?.asked != true && playTopic()?.asked != true)) tone = said
         //"aperta também", "entra na versão que você acabou de instalar", "abre a 26.4"
         val names = VersionsManager.versions.value.map { it.getVersionName() }
+        //"aplica as setas da Miku", "me leva pro Discord"
+        CursorIntent.understand(msg, choosing) { CursorPacks.find(it, atLeast = 0.75).isNotEmpty() }?.let { runPacks(it); return }
+        //uma dúvida que ela sabe de cabeça? "e de 8 GB?" só vale logo depois da resposta
+        val ask = HyokaHelp.understand(msg, lastAsk?.takeIf { System.currentTimeMillis() - lastAskAt < 5 * 60_000L })
+        lastAsk = null
+        if (ask?.id == HyokaHelp.Id.DISCORD) { runDiscord(); return }
         val play = PlayIntent.understand(msg, playTopic(), names, asked)
         if (play != null) { runPlay(play); return }
         val order = AssistantIntent.understand(msg, before)
         if (order != null) { setTopic(null); openAfterInstall = PlayIntent.wantsOpenAfter(msg); runZalith(order); return }
+        if (ask != null && HyokaHelp.direct(ask, msg)) { runHelp(ask); return }
         //falou do modpack sem pedir pra instalar: fica em assunto ("instala então" na mensagem seguinte já basta)
         AssistantIntent.topicOf(msg, before)?.let { setTopic(it) } ?: before?.takeIf { it.asked }?.let { setTopic(it.copy(asked = false, offer = null)) }
         busy = true
@@ -276,7 +287,7 @@ object AssistantBrain {
                 val local = provider === onDevice
                 if (provider == null) {
                     //sem IA, mas é sobre o launcher: ela sabe de cor
-                    LauncherGuide.answer(msg, lang)?.let { known ->
+                    (ask?.let { HyokaHelp.reply(it, lang, phone(), tone, LauncherGuide.label).text } ?: LauncherGuide.answer(msg, lang))?.let { known ->
                         val voiced = voiceOn && voice.hasVoice()
                         if (voiced) { voice.startStream(held = true); voice.enqueue(known); voice.finishStream() }
                         teller = Teller(voiced).also { it.finish(known) }
@@ -292,6 +303,8 @@ object AssistantBrain {
                 val guide = LauncherGuide.context(msg, lang, brief = local)
                 //pergunta de jogo: busca rapidinho na Minecraft Wiki para não inventar
                 val wiki = if (guide == null && AssistantKnowledge.wantsWiki(msg)) AssistantKnowledge.wikiContext(msg, lang, brief = local) else null
+                //a dúvida veio no meio de uma história: a IA responde o conjunto, com a informação certa na mão
+                val sure = ask?.let { lang.of("INFORMAÇÃO CERTA SOBRE ISSO (use, com as suas palavras): ", "CORRECT INFORMATION ABOUT THIS (use it, in your own words): ", "关于这个的准确信息（请用自己的话说）：") + HyokaHelp.reply(it, lang, phone(), Tone.HURRY, LauncherGuide.label).text }
                 val persona = persona(local)
                 val excerpt = wiki?.let {
                     lang.of("TRECHO DA MINECRAFT WIKI SOBRE A PERGUNTA (fonte confiável, use se for relevante):\n$it",
@@ -311,9 +324,9 @@ object AssistantBrain {
                 val partial = { text: String -> val said = if (lang == Lang.ZH) ZhWords.written(text, open = true) else text; scope.launch { screen.write(said); talk?.feed(said, false) }; Unit }
                 val answer = (if (local) {
                     //no aparelho a conversa continua aberta: vai só o que é novo, e a resposta começa bem antes
-                    onDevice.converse(persona, spoken(), listOfNotNull(guide, excerpt, AssistantKnowledge.factsFor(msg, lang)) + notes.lines().drop(1) + listOfNotNull(owned, brief), lang, partial)
+                    onDevice.converse(persona, spoken(), listOfNotNull(sure, guide, excerpt, AssistantKnowledge.factsFor(msg, lang)) + notes.lines().drop(1) + listOfNotNull(owned, brief), lang, partial)
                 } else {
-                    val system = listOfNotNull(persona, guide, excerpt, notes.ifEmpty { null }, owned, brief).joinToString("\n\n")
+                    val system = listOfNotNull(persona, sure, guide, excerpt, notes.ifEmpty { null }, owned, brief).joinToString("\n\n")
                     provider.reply(listOf(AiMessage(AiMessage.Role.SYSTEM, system)) + ChatLedger.merged(spoken().takeLast(recent)), partial)
                 })
                     .let { if (lang == Lang.ZH) ZhWords.written(it) else it }
@@ -446,6 +459,161 @@ object AssistantBrain {
         asked.clear(); installs.clear()
         scope.launch(memoryLine) { runCatching { memory.wipe() } }
     }
+
+    // ------------------- as dúvidas que ela sabe de cabeça -------------------
+    private var lastAsk: HyokaHelp.Ask? = null
+    private var lastAskAt = 0L
+    private suspend fun phone(): HyokaHelp.Phone = withContext(Dispatchers.IO) {
+        val hw = hardware ?: DeviceHardware.detect(app)
+        val free = runCatching { com.russoviller.cryogenic.utils.platform.getFreeMemory(app) / (1024f * 1024f * 1024f) }.getOrDefault(0f)
+        HyokaHelp.Phone(hw.totalRamGb, free, hw.gpu)
+    }
+
+    private fun runHelp(ask: HyokaHelp.Ask) {
+        busy = true; streaming = ""
+        val turn = ++replies
+        job = scope.launch {
+            var teller: Teller? = null
+            try {
+                val answer = HyokaHelp.reply(ask, lang, phone(), tone, LauncherGuide.label)
+                lastAsk = ask; lastAskAt = System.currentTimeMillis()
+                val voiced = voiceOn && voice.hasVoice()
+                if (voiced) { voice.startStream(held = true); voice.enqueue(answer.text); voice.finishStream() }
+                teller = Teller(voiced).also { it.finish(answer.text) }
+                streaming = null
+                post(AiMessage(AiMessage.Role.ASSISTANT, answer.text))
+                if (answer.discord && actor != null) { if (voiced) speechOver(answer.text) else delay(1_200); handDiscord("DISCORD.after") }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Throwable) { Logger.warning(TAG, "Help failed", e); lastError = e.message ?: e.javaClass.simpleName }
+            finally {
+                teller?.close(turn == replies)
+                if (turn == replies) { streaming = null; busy = false; touch() }
+            }
+        }
+    }
+
+    // ------------------- "me leva pro Discord" -------------------
+    /** ela está com o botão do Discord na mão, esperando o toque */
+    private var handing: Job? = null
+    /** a pessoa tocou no botão: a tela pergunta se pode sair do Launcher */
+    var discordAsk by mutableStateOf(false); private set
+    private const val HAND_MS = 60_000L
+
+    private fun runDiscord() {
+        busy = true
+        job = scope.launch {
+            try { if (!handDiscord("DISCORD.go")) discordAsk = true }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Throwable) { Logger.warning(TAG, "Discord button failed", e); discordAsk = true }
+            finally { busy = false; touch() }
+        }
+    }
+
+    /** Abre a mão com o botão DISCORD em cima e volta quando ela terminou de falar; o botão continua lá, esperando. false = sem 3D. */
+    private suspend fun handDiscord(line: String): Boolean {
+        val stage = kotlinx.coroutines.withTimeoutOrNull(14_000) { while (actor?.standing != true) { if (actor == null) return@withTimeoutOrNull null; delay(120) }; actor } ?: return false
+        val offered = kotlinx.coroutines.CompletableDeferred<Unit>(); val touched = kotlinx.coroutines.CompletableDeferred<Unit>()
+        stage.onCue = { when (it) { "offer" -> offered.complete(Unit); "touch" -> touched.complete(Unit) } }
+        stage.discordLabel()
+        if (!stage.offer(invite = true)) return false
+        val text = HyokaHelp.scene(line, lang, LauncherGuide.label)
+        if (voiceOn) voice.prepareLine(text)
+        handing = scope.launch {
+            try {
+                kotlinx.coroutines.withTimeoutOrNull(HAND_MS) { touched.await() } ?: return@launch
+                //o clarão do toque aparece antes da pergunta
+                delay(380)
+                discordAsk = true
+                while (discordAsk) delay(80)
+            } finally { stage.finish(); discordAsk = false }
+        }
+        kotlinx.coroutines.withTimeoutOrNull(8_000) { offered.await() }
+        sayLine(text, "")
+        return true
+    }
+
+    fun discordAnswer(open: Boolean) {
+        discordAsk = false
+        if (open || busy || !initialized) return
+        busy = true
+        job = scope.launch { try { sayLine(HyokaHelp.scene("DISCORD.no", lang, LauncherGuide.label), "") } finally { busy = false; touch() } }
+    }
+
+    // ------------------- "aplica as setas da Miku" -------------------
+    /** O menu dos packs de setas, aberto do lado dela. */
+    var packMenu by mutableStateOf<PackMenu?>(null); private set
+    /** quando ela perguntou qual pack: um nome solto, logo depois, é a resposta */
+    private var packAskedAt = 0L
+    @Volatile private var reactedTo: kotlinx.coroutines.CompletableDeferred<String>? = null
+    /** a tela 3D começou uma reação pedida daqui */
+    fun reacted(name: String) { reactedTo?.complete(name) }
+
+    private fun runPacks(order: CursorIntent.Order) {
+        busy = true
+        job = scope.launch {
+            fun line(key: String, name: String = "") = HyokaHelp.scene(key, lang, LauncherGuide.label, name)
+            suspend fun choose(list: List<CursorPacks.Pack>, key: String) {
+                packMenu = PackMenu(list); packAskedAt = System.currentTimeMillis()
+                sayLine(line(key))
+            }
+            try {
+                CursorPacks.load(app)
+                val all = CursorPacks.packs; val asked = (order as? CursorIntent.Order.Apply)?.name
+                when {
+                    order is CursorIntent.Order.Reset -> { CursorPacks.reset(); sayLine(line("PACKS.reset")) }
+                    all.isEmpty() -> sayLine(line("PACKS.none"))
+                    asked == null -> choose(all, "PACKS.pick")
+                    else -> {
+                        val found = CursorPacks.find(asked)
+                        when (found.size) {
+                            0 -> sayLine(line("PACKS.missing", CursorIntent.shown(asked)))
+                            1 -> putOn(this, found.first(), all, line("PACKS.look"), line("PACKS.done", found.first().name))
+                            else -> choose(found, "PACKS.many")
+                        }
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { packMenu = null; throw e }
+            catch (e: Throwable) { Logger.warning(TAG, "Cursor pack failed", e); packMenu = null; lastError = e.message ?: e.javaClass.simpleName }
+            finally { busy = false; touch() }
+        }
+    }
+
+    /** Ela abre o menu, acha o pack (passando os cartões, se forem muitos) e toca nele. */
+    private suspend fun putOn(scope: CoroutineScope, pack: CursorPacks.Pack, all: List<CursorPacks.Pack>, look: String, done: String) {
+        if (voiceOn) { voice.prepareLine(look); voice.prepareLine(done) }
+        val menu = PackMenu.find(all, pack); val begun = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val talk = scope.launch { try { sayLine(look, "") { begun.complete(Unit) } } finally { begun.complete(Unit) } }
+        begun.await()
+        //o gesto e o menu começam no mesmo instante; ela estava ocupada com outro movimento (ou não tem 3D): o menu abre sozinho
+        val started = kotlinx.coroutines.CompletableDeferred<String>().also { reactedTo = it }
+        if (actor?.standing == true) { onReaction?.invoke(menu.scene); kotlinx.coroutines.withTimeoutOrNull(1_200) { started.await() } }
+        reactedTo = null
+        menu.start(); packMenu = menu
+        delay((menu.tapAt * 1000).toLong())
+        menu.picked = pack.id
+        CursorPacks.apply(pack)
+        delay(1_150)
+        packMenu = null
+        talk.join()
+        sayLine(done)
+    }
+
+    /** A pessoa tocou num pack do menu. */
+    fun packPicked(pack: CursorPacks.Pack) {
+        val menu = packMenu ?: return
+        if (menu.target != null || menu.picked != null || !initialized) return
+        menu.picked = pack.id
+        scope.launch {
+            CursorPacks.apply(pack)
+            delay(650)
+            if (packMenu === menu) packMenu = null
+            packAskedAt = 0L
+            if (busy) return@launch
+            busy = true
+            job = launch { try { sayLine(HyokaHelp.scene("PACKS.picked", lang, LauncherGuide.label)) } finally { busy = false; touch() } }
+        }
+    }
+    fun closePacks() { if (packMenu?.target == null) packMenu = null }
 
     // ------------------- "aperta Jogar pra mim" -------------------
     /** Pedido de abrir o jogo: a tela manda para o Launcher, igual ao botão Jogar. */
@@ -693,7 +861,7 @@ object AssistantBrain {
         }
     }
 
-    fun stop() { replies++; providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
+    fun stop() { replies++; handing?.cancel(); packMenu = null; providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
 
     /** O botão de parar do chat. No meio da cena de abrir o jogo é desistir: ela guarda o botão e comenta. */
     fun stopByUser() {
@@ -841,7 +1009,7 @@ object AssistantBrain {
     @Volatile var onReaction: ((String) -> Unit)? = null
 
     fun idleRemark() {
-        if (!initialized || !voiceOn || talkingSoon()) return
+        if (!initialized || !voiceOn || talkingSoon() || handing?.isActive == true || packMenu != null) return
         val lines = HyokaLines.remarks(lang)
         val pool = lines.filter { it.text != lastRemark }
         var r = Random.nextInt(pool.sumOf { it.weight })
@@ -951,6 +1119,7 @@ object AssistantBrain {
     fun prepareGreeting() {
         inRoom = true
         noticeLanguage()
+        if (initialized) scope.launch { runCatching { CursorPacks.load(app) } }
         if (initialized) scope.launch { runCatching { noticeFreshInstall() } }
         if (!initialized || !voiceOn) return
         //na ordem em que ela vai falar
@@ -1079,6 +1248,7 @@ object AssistantBrain {
         inRoom = false; preparing?.cancel(); preparing = null
         topic = null; installOrder = null; errand = null; actor = null; playOrder = null
         playScene = null; playName = null; opening = false
+        lastAsk = null; packAskedAt = 0L; discordAsk = false
         lastActivity = 0L
         //sair da sala zera a conversa: na próxima visita o chat começa limpo
         messages.clear()

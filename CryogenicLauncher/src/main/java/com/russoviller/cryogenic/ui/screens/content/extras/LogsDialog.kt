@@ -293,7 +293,11 @@ internal fun LogsDialogContent(
                         tint = CrashRed
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(text = stringResource(R.string.cryo_logs_clear), maxLines = 1)
+                    //cabe inteiro com qualquer fonte: a do sistema pode ser bem larga
+                    Text(
+                        text = stringResource(R.string.cryo_logs_clear), maxLines = 1, softWrap = false,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp, stepSize = 0.5.sp)
+                    )
                 }
             }
         }

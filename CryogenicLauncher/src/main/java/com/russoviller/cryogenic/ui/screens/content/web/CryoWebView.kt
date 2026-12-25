@@ -105,7 +105,7 @@ import com.russoviller.cryogenic.ui.screens.content.settings.pointerSlots
 const val RV_WEBPAGE_URL = "https://russoviller.shardweb.app/index.html"
 private const val RV_HOST = "russoviller.shardweb.app"
 /** Servidor principal do Discord: o site não tem mais a seção de servidores, então o botão abre o convite direto. */
-private const val RV_DISCORD_URL = "https://discord.gg/63brwP8wpS"
+internal const val RV_DISCORD_URL = "https://discord.gg/63brwP8wpS"
 
 /**
  * @param fresh usa um carimbo único, o que força o WebView a recarregar a página inteira
@@ -189,7 +189,7 @@ private fun isInternal(uri: Uri): Boolean {
     return false
 }
 
-private fun openExternal(context: Context, uri: Uri) {
+internal fun openExternal(context: Context, uri: Uri) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
@@ -592,7 +592,7 @@ fun CryoWebView(
                         setDownloadListener { downloadUrl, _, contentDisposition, mimeType, _ ->
                             startDownload(ctx, downloadUrl, contentDisposition, mimeType)?.let { item ->
                                 val setas = SetasAutoInstall.isPack(item.name, downloadUrl, lastLink, currentAnchor)
-                                if (setas) SetasAutoInstall.watch(ctx, item.id)
+                                if (setas) SetasAutoInstall.watch(ctx, item.id, item.name)
                                 downloads.add(item.copy(setas = setas))
                             }
                         }
@@ -773,7 +773,7 @@ private fun SetasCheck(pack: SetasAutoInstall.Result, onDismiss: () -> Unit) {
         targets = pointerSlots.mapIndexed { i, slot -> SetasTarget(slot.shape, stringResource(names[i]), slot.file) },
         onConfirm = { map ->
             onDismiss()
-            SetasAutoInstall.reinstall(map)
+            SetasAutoInstall.reinstall(pack, map)
         },
         onDismiss = onDismiss
     )

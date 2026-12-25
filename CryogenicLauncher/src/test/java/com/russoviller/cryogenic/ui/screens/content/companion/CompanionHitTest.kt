@@ -111,4 +111,14 @@ class CompanionHitTest {
         assertEquals(CompanionHit.NONE, tap(mix(b.getValue("Hips"), b.getValue("LeftLeg"), 0.6)))
         assertEquals(CompanionHit.NONE, hit.test(40f, 900f))
     }
+
+    /** O botão do Discord na palma: o toque vale em cima dele (mesmo torto) e um pouquinho para fora, nunca longe. */
+    @Test fun theButtonOnHerPalm() {
+        val c = floatArrayOf(500f, 400f); val r = floatArrayOf(620f, 420f); val u = floatArrayOf(493f, 358f)
+        CompanionHit.within(500f, 400f, c, r, u)!!.let { (x, y) -> assertEquals(0f, x, 0.01f); assertEquals(0f, y, 0.01f) }
+        CompanionHit.within(560f, 410f, c, r, u)!!.let { (x, y) -> assertEquals(0.5f, x, 0.01f); assertEquals(0f, y, 0.01f) }
+        assertTrue(CompanionHit.within(630f, 422f, c, r, u) != null && CompanionHit.within(491f, 346f, c, r, u) != null)
+        for ((x, y) in listOf(660f to 426f, 500f to 480f, 500f to 330f, 340f to 380f)) assertEquals("$x $y", null, CompanionHit.within(x, y, c, r, u))
+        assertEquals(null, CompanionHit.within(500f, 400f, c, c, c)); assertEquals(null, CompanionHit.within(1f, 1f, c, null, u))
+    }
 }

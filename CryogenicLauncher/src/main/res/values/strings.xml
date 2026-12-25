@@ -3421,4 +3421,16 @@ On Fish Audio there is already a custom %1$s voice ready to use: it works as soo
     <string name="cryo_companion_heavy">Recommended for phones with 16GB+</string>
     <string name="cryo_perf_show_temperature">Show the device temperature (°C)</string>
     <string name="cryo_perf_temperature_note">Temperature: read in real time from the battery sensor, the only one Android lets apps use.</string>
+    <string name="cryo_packs_title">Saved packs</string>
+    <string name="cryo_packs_hint">Every cursor pack you download from the site or import stays here. Tap one to use the whole theme.</string>
+    <string name="cryo_packs_empty">No pack saved yet. Download one in WebPage: it is applied by itself and stays here.</string>
+    <string name="cryo_packs_in_use">In use</string>
+    <string name="cryo_packs_count">Cursors: %1$d</string>
+    <string name="cryo_packs_reset">Back to the Launcher\'s cursors</string>
+    <string name="cryo_packs_rename">Rename pack</string>
+    <string name="cryo_packs_delete">Delete this pack?</string>
+    <string name="cryo_packs_delete_text">%1$s will be removed from the saved packs.</string>
+    <string name="cryo_discord_leave_title">Open Discord?</string>
+    <string name="cryo_discord_leave_text">You will leave the Launcher and go to RussoViller\'s official community on Discord.</string>
+    <string name="cryo_discord_leave_open">Open Discord</string>
 </resources>

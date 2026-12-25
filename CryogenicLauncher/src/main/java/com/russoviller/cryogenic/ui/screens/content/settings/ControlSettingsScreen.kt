@@ -494,6 +494,10 @@ internal fun MouseStyleStudioDialog(
     val setasDoneText = stringResource(R.string.cryo_setas_done)
     val setasEmptyText = stringResource(R.string.cryo_setas_empty)
     val setasScope = androidx.compose.runtime.rememberCoroutineScope()
+    //o .zip importado: com o nome dele o pack fica salvo inteiro
+    var setasName by remember { mutableStateOf("Pack") }
+    var showPacks by remember { mutableStateOf(false) }
+    if (showPacks) SavedPacksDialog(onApplied = { refresh++ }, onDismiss = { showPacks = false })
     fun applySetasNow(map: Map<com.russoviller.cryogenic.bridge.CursorShape, SetasEntry>) {
         setasScope.launch {
             val count = withContext(Dispatchers.IO) {
@@ -502,6 +506,7 @@ internal fun MouseStyleStudioDialog(
                     specs.filter { it.shape in map.keys }.forEach { CursorLibrary.saveCurrent(it.shape, it.file, it.hotspot.state) }
                 }
             }
+            CursorPacks.save(setasName, map.mapValues { it.value.bytes })
             refresh++
             com.russoviller.cryogenic.utils.CryoToast.makeText(context, setasDoneText.format(count), android.widget.Toast.LENGTH_LONG).show()
         }
@@ -512,6 +517,9 @@ internal fun MouseStyleStudioDialog(
         if (uri != null) {
             setasScope.launch {
                 val entries = withContext(Dispatchers.IO) { runCatching { readSetasZip(context, uri) }.getOrDefault(emptyList()) }
+                setasName = withContext(Dispatchers.IO) {
+                    runCatching { context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()
+                } ?: "Pack"
                 if (entries.isEmpty()) {
                     com.russoviller.cryogenic.utils.CryoToast.makeText(context, setasEmptyText, android.widget.Toast.LENGTH_LONG).show()
                     return@launch
@@ -697,7 +705,19 @@ internal fun MouseStyleStudioDialog(
                         painter = painterResource(R.drawable.ic_download_2_filled),
                         contentDescription = null
                     )
-                    Text(text = stringResource(R.string.cryo_mouse_get_setas), maxLines = 1)
+                    MarqueeText(text = stringResource(R.string.cryo_mouse_get_setas))
+                }
+                Spacer(Modifier.height(6.dp))
+                CryoTonalButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { showPacks = true }
+                ) {
+                    Icon(
+                        modifier = Modifier.size(18.dp),
+                        painter = painterResource(R.drawable.ic_style_outlined),
+                        contentDescription = null
+                    )
+                    MarqueeText(text = stringResource(R.string.cryo_packs_title))
                 }
                 Spacer(Modifier.height(6.dp))
                 CryoTonalButton(

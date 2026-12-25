@@ -3386,4 +3386,16 @@ En Fish Audio ya hay una voz personalizada de %1$s lista para usar: funciona en 
     <string name="cryo_auth_tls_failed">No se pudo abrir una conexión segura. Comprueba la fecha y la hora del teléfono o prueba otra red.</string>
     <string name="cryo_perf_show_temperature">Mostrar la temperatura del dispositivo (°C)</string>
     <string name="cryo_perf_temperature_note">Temperatura: se lee en tiempo real del sensor de la batería, el único que Android permite usar a las apps.</string>
+    <string name="cryo_packs_title">Packs guardados</string>
+    <string name="cryo_packs_hint">Todos los packs de cursores descargados del sitio o importados quedan aquí. Toca uno para usar el tema completo.</string>
+    <string name="cryo_packs_empty">Aún no hay packs guardados. Descarga uno en WebPage: se aplica solo y queda aquí.</string>
+    <string name="cryo_packs_in_use">En uso</string>
+    <string name="cryo_packs_count">Cursores: %1$d</string>
+    <string name="cryo_packs_reset">Volver a los cursores del Launcher</string>
+    <string name="cryo_packs_rename">Renombrar pack</string>
+    <string name="cryo_packs_delete">¿Eliminar este pack?</string>
+    <string name="cryo_packs_delete_text">%1$s se quitará de los packs guardados.</string>
+    <string name="cryo_discord_leave_title">¿Abrir Discord?</string>
+    <string name="cryo_discord_leave_text">Saldrás del Launcher e irás a la comunidad oficial de RussoViller en Discord.</string>
+    <string name="cryo_discord_leave_open">Abrir Discord</string>
 </resources>

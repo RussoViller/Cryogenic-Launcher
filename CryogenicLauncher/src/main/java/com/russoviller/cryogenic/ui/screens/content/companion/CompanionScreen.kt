@@ -194,13 +194,27 @@ fun CompanionScreen(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Stage(modifier = Modifier.weight(0.49f).fillMaxHeight(), onBack = leave)
-        ChatPanel(
-            modifier = Modifier.weight(0.51f).fillMaxHeight(),
-            onSettings = { showSettings = true }
-        )
+        Box(Modifier.weight(0.51f).fillMaxHeight()) {
+            ChatPanel(
+                modifier = Modifier.fillMaxSize(),
+                onSettings = { showSettings = true }
+            )
+            //o menu dos packs de setas: fica por cima da conversa, sem cobrir o campo de escrever
+            PackMenuPanel(Modifier.fillMaxSize().padding(bottom = 70.dp))
+        }
     }
 
     AssistantBrain.downloadOffer?.let { offer -> DownloadDialog(offer) }
+    //ela ofereceu o Discord e a pessoa tocou no botão: sair do Launcher só com um "sim"
+    if (AssistantBrain.discordAsk) com.russoviller.cryogenic.ui.components.SimpleAlertDialog(
+        title = stringResource(R.string.cryo_discord_leave_title), text = stringResource(R.string.cryo_discord_leave_text),
+        confirmText = stringResource(R.string.cryo_discord_leave_open),
+        onConfirm = {
+            AssistantBrain.discordAnswer(true)
+            com.russoviller.cryogenic.ui.screens.content.web.openExternal(context, android.net.Uri.parse(com.russoviller.cryogenic.ui.screens.content.web.RV_DISCORD_URL))
+        },
+        onDismiss = { AssistantBrain.discordAnswer(false) }
+    )
     if (AssistantBrain.voiceTip && AssistantBrain.downloadOffer == null) VoiceTipDialog(onOpenSettings = { showSettings = true })
     if (showSettings) AiSettingsDialog(onDismiss = { showSettings = false })
     //ela apertou Jogar (e já se despediu)
@@ -226,6 +240,7 @@ private class CompanionActor(private val context: android.content.Context, priva
         r.errand.onEnd = { onCue?.invoke("end") }
         r.errand.onOffer = { onCue?.invoke("offer") }
         r.errand.onBye = { onCue?.invoke("bye") }
+        r.onButtonTouched = { onCue?.invoke("touch") }
     }
     override val standing: Boolean get() = r.standing
     override fun begin(tone: com.russoviller.cryogenic.assistant.Tone) = r.startErrand(tone)
@@ -235,7 +250,8 @@ private class CompanionActor(private val context: android.content.Context, priva
     override fun finish() = r.errand.finish()
     override fun celebrate() = r.celebrate()
     override fun label(small: String?, big: String, next: Boolean) = r.propLabel(buttonLabel(small, big), next)
-    override fun offer() = r.startOffer()
+    override fun offer(invite: Boolean) = r.startOffer(invite)
+    override fun discordLabel() = r.propLabel(buttonLabel(null, "DISCORD", R.drawable.ic_cryo_discord, 104f), false)
     override fun tapOffer(kiss: Boolean) = r.errand.tapOffer(kiss)
     override fun playLabel(text: String, next: Boolean) = r.propLabel(buttonLabel(null, text, R.drawable.ic_play_arrow_filled, 124f), next)
 
@@ -433,6 +449,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                                 AssistantBrain.onPointAt = { d -> r.pointIn(d) }
                                 AssistantBrain.onHeartAt = { d -> r.heartIn(d) }
                                 AssistantBrain.onReaction = { n -> r.react(n) }
+                                r.onReacted = { AssistantBrain.reacted(it) }
                                 r.mouthShape = { AssistantBrain.voiceMouth(it) }
                                 r.speechLeft = { AssistantBrain.speechLeft() }
                                 AssistantBrain.actor = CompanionActor(ctx, r)
@@ -714,7 +731,7 @@ private fun MicButton(modifier: Modifier, hearing: Boolean, enabled: Boolean, on
 }
 
 @Composable
-private fun RoundIcon(icon: Int, onClick: () -> Unit) {
+internal fun RoundIcon(icon: Int, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(36.dp)

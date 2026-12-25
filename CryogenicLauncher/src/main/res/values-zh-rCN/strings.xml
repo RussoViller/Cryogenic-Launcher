@@ -3391,4 +3391,16 @@
     <string name="cryo_logs_clear_message">删除所有启动器日志和崩溃日志？正在写入的日志会保留。</string>
     <string name="cryo_perf_show_temperature">显示设备温度（°C）</string>
     <string name="cryo_perf_temperature_note">温度：实时读取电池传感器，这是 Android 唯一允许应用使用的温度传感器。</string>
+    <string name="cryo_packs_title">已保存的主题包</string>
+    <string name="cryo_packs_hint">从网站下载或导入的光标主题包都会保存在这里。点一下即可使用整套主题。</string>
+    <string name="cryo_packs_empty">还没有保存的主题包。在 WebPage 里下载一个：会自动应用并保存在这里。</string>
+    <string name="cryo_packs_in_use">使用中</string>
+    <string name="cryo_packs_count">光标：%1$d</string>
+    <string name="cryo_packs_reset">恢复启动器光标</string>
+    <string name="cryo_packs_rename">重命名主题包</string>
+    <string name="cryo_packs_delete">删除这个主题包？</string>
+    <string name="cryo_packs_delete_text">%1$s 将从已保存的主题包中移除。</string>
+    <string name="cryo_discord_leave_title">打开 Discord？</string>
+    <string name="cryo_discord_leave_text">你将离开启动器，前往 RussoViller 在 Discord 的官方社区。</string>
+    <string name="cryo_discord_leave_open">打开 Discord</string>
 </resources>

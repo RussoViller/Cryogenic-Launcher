@@ -103,6 +103,8 @@ internal object ZhWords {
         "neo ?forge(?:d)?" to "尼欧福吉", "forge" to "福吉", "fabric" to "法布里克", "quilt" to "奎尔特", "opti ?fine" to "高清修复", "iris" to "艾瑞斯", "sodium extra" to "钠附加版", "sodium" to "钠模组", "lithium" to "锂模组",
         "mobile ?glues" to "莫拜尔格鲁斯", "krypton wrapper" to "克里普顿", "krypton" to "克里普顿", "zink" to "辛克", "mesa" to "梅萨", "turnip" to "特尼普", "vulkan" to "伍尔坎", "adreno" to "阿德雷诺", "mali" to "马里",
         "curse ?forge" to "科斯福吉", "modrinth" to "莫德林斯", "chunk ?base" to "区块基地", "del ?chunk" to "删除区块", "discord" to "迪斯科德", "tik ?tok" to "抖音国际版", "you ?tube" to "油管", "ely\\.by" to "伊莱", "ollama" to "欧拉玛",
+        "chat ?gpt" to "恰特吉皮提", "claude" to "克劳德", "grok" to "格洛克", "x ?clipse" to "艾克斯克利普斯", "power ?vr" to "帕沃威阿", "immortalis" to "伊莫塔利斯", "all the mods" to "全模组系列", "rl ?craft" to "真实生存工艺", "better ?mc" to "更好的我的世界",
+        "gt new horizons" to "格雷科技新视野", "vault hunters" to "宝库猎人", "prominence" to "普罗米嫩斯", "dawn ?craft" to "黎明工艺", "sky ?factory" to "天空工厂", "stone ?block" to "石头世界", "cobblemon" to "方块宝可梦", "enigmatica" to "伊尼格玛提卡", "nomi ?factory" to "诺米工厂",
         "java" to "加瓦", "pojav" to "波加夫", "mojo" to "莫乔", "gemini" to "双子星", "microsoft" to "微软", "minecraft" to "我的世界", "optimi[sz]ed" to "优化版", "launcher" to "启动器",
         "\\.cryoconf" to "克莱奥配置", "\\.cryo" to "克莱奥主题", "\\.cmod" to "克莱奥模组", "\\.jar" to "加瓦包"
     ).map { (from, to) -> Regex("(?i)(?<![A-Za-z\\d])$from(?![A-Za-z])") to to }

@@ -3393,4 +3393,16 @@ No Fish Audio já tem uma voz personalizada da %1$s pronta para usar: ela funcio
     <string name="cryo_companion_heavy">Recomendado para celulares com 16GB+</string>
     <string name="cryo_perf_show_temperature">Mostrar a temperatura do aparelho (°C)</string>
     <string name="cryo_perf_temperature_note">Temperatura: lida em tempo real pelo sensor da bateria, o único que o Android libera para os apps.</string>
+    <string name="cryo_packs_title">Packs salvos</string>
+    <string name="cryo_packs_hint">Todo pack de setas baixado pelo site ou importado fica guardado aqui. Toque em um para usar o tema inteiro.</string>
+    <string name="cryo_packs_empty">Nenhum pack salvo ainda. Baixe um na WebPage: ele é aplicado sozinho e fica guardado aqui.</string>
+    <string name="cryo_packs_in_use">Em uso</string>
+    <string name="cryo_packs_count">Setas: %1$d</string>
+    <string name="cryo_packs_reset">Voltar às setas do Launcher</string>
+    <string name="cryo_packs_rename">Renomear pack</string>
+    <string name="cryo_packs_delete">Apagar este pack?</string>
+    <string name="cryo_packs_delete_text">%1$s vai sair dos packs salvos.</string>
+    <string name="cryo_discord_leave_title">Abrir o Discord?</string>
+    <string name="cryo_discord_leave_text">Você vai sair do Launcher e ir para a comunidade oficial do RussoViller no Discord.</string>
+    <string name="cryo_discord_leave_open">Abrir Discord</string>
 </resources>

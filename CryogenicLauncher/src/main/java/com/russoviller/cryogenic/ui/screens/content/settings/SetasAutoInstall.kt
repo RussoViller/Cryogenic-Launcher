@@ -68,7 +68,8 @@ object SetasAutoInstall {
     private const val REPO = "/setinhas-animadas/"
     private const val WAIT_LIMIT_MS = 30 * 60_000L
 
-    class Result(val applied: Int, val entries: List<SetasEntry>, val recognized: Map<CursorShape, SetasEntry>)
+    /** [name] = o arquivo baixado; [pack] = onde ele ficou guardado em [CursorPacks] */
+    class Result(val applied: Int, val entries: List<SetasEntry>, val recognized: Map<CursorShape, SetasEntry>, val name: String, @Volatile var pack: String? = null)
 
     /** o que aconteceu com cada download de pack (pelo id do download) */
     val results = mutableStateMapOf<Long, Result>()
@@ -79,7 +80,7 @@ object SetasAutoInstall {
         fileName.endsWith(".zip", ignoreCase = true) &&
             (section == "setas" || listOfNotNull(link, url).any { it.contains(REPO, ignoreCase = true) })
 
-    fun watch(context: Context, id: Long) {
+    fun watch(context: Context, id: Long, name: String) {
         val app = context.applicationContext
         scope.launch {
             val manager = app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
@@ -87,8 +88,9 @@ object SetasAutoInstall {
             runCatching {
                 val entries = ParcelFileDescriptor.AutoCloseInputStream(manager.openDownloadedFile(id)).use { readSetasZip(it) }
                 val recognized = classifySetas(entries)
-                Result(install(recognized), entries, recognized)
+                Result(install(recognized), entries, recognized, name)
             }.onSuccess { result ->
+                keep(result, result.recognized)
                 Logger.info(TAG, "Cursor pack: ${result.entries.size} images, ${result.applied} applied")
                 withContext(Dispatchers.Main) { results[id] = result }
             }.onFailure { Logger.warning(TAG, "Cursor pack could not be applied", it) }
@@ -96,7 +98,12 @@ object SetasAutoInstall {
     }
 
     /** A pessoa conferiu o pack e trocou alguma seta. */
-    fun reinstall(map: Map<CursorShape, SetasEntry>) { scope.launch { install(map) } }
+    fun reinstall(result: Result, map: Map<CursorShape, SetasEntry>) { scope.launch { install(map); keep(result, map) } }
+
+    /** o pack inteiro fica salvo com o nome dele */
+    private suspend fun keep(result: Result, map: Map<CursorShape, SetasEntry>) {
+        CursorPacks.save(result.name, map.mapValues { it.value.bytes }, result.pack)?.let { result.pack = it.id }
+    }
 
     /** Põe cada seta no seu tipo e guarda todas na lista de salvas. */
     private fun install(map: Map<CursorShape, SetasEntry>): Int {
