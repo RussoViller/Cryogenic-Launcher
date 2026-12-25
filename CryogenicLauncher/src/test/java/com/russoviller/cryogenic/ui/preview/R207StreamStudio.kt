@@ -83,7 +83,7 @@ class R207StreamStudio {
                 Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF6EA8D8), Color(0xFF3F7A3A), Color(0xFF8B6A3F)))), contentAlignment = Alignment.Center) {
                     Box(Modifier.width(room.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         if (scene == 0) XModePanel(XModeButton(R.drawable.ic_cryo_stream, "Live TikTok", onClick = {}, panel = { LivePanel(Modifier.fillMaxSize(), {}, {}, Color.Black, Color.White) }), false) {}
-                        else { StreamExtrasLayer(Modifier.fillMaxSize()); com.russoviller.cryogenic.streamer.StreamLiveOnlyLayer(Modifier.fillMaxSize()); StreamExtrasEditor(Modifier.fillMaxSize()) }
+                        else { StreamExtrasLayer(Modifier.fillMaxSize()); StreamExtrasEditor(Modifier.fillMaxSize()) }
                     }
                 }
             }

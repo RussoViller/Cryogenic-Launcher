@@ -132,7 +132,7 @@ private fun <T> floatSpring() = spring<T>(dampingRatio = 0.8f, stiffness = 320f)
 @Composable
 fun CryoMusicFloatingPlayer(modifier: Modifier = Modifier) {
     if (!AllSettings.cryoMusicFloating.state || CryoMusicUi.suppressed) return
-    if (com.russoviller.cryogenic.streamer.StreamOverlayStore.editing || com.russoviller.cryogenic.streamer.StreamExtrasStore.editing != null) return
+    if (com.russoviller.cryogenic.streamer.StreamOverlayStore.editing || com.russoviller.cryogenic.streamer.StreamExtrasStore.editing != null || com.russoviller.cryogenic.streamer.StreamFormatEditor.open) return
     val style = AllSettings.cryoMusicFloatingStyle.state
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {

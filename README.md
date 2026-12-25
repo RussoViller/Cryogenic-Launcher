@@ -30,7 +30,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Download center:** mods, shaders, modpacks, textures, schematics and worlds.
 - **Schematics:** search and download builds, farms and machines from The Schematic Index straight into your version's `schematics` folder, also from the in-game menu.
 - **TikTok Live:** stream your game to TikTok straight from the launcher.
-- **Streamer mode:** widgets, images and texts over the game, on your screen or only for who is watching the live.
+- **Streamer mode:** widgets, images, GIFs and texts on your live, inside and outside the game, with an Overlay editor for 16:9 and 9:16.
 - **ChunkBase**
 - **Delete Chunks:** erase unwanted chunks from your world to free up space!
 - **Multiplayer (Terracotta):** create or join a room with friends over the internet, right from the in-game menu.

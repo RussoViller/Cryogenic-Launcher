@@ -72,6 +72,8 @@ class LiveService : Service(), ConnectChecker {
     private val main = Handler(Looper.getMainLooper())
     private val clients = LinkedHashMap<IBinder, Messenger>()
     private val foregroundClients = HashMap<String, Boolean>()
+    /** quais deles são o jogo */
+    private val gameClients = HashSet<String>()
     private val clientIds = HashMap<IBinder, String>()
 
     private var config = LiveConfig()
@@ -133,13 +135,17 @@ class LiveService : Service(), ConnectChecker {
                 LiveProtocol.MSG_STOP -> stopLive(byUser = true)
                 LiveProtocol.MSG_FOREGROUND -> {
                     foregroundClients[clientId] = msg.arg1 == 1
+                    if (msg.arg2 == 1) gameClients += clientId
                     updateFloating()
+                    //trocando de uma tela do app para outra, as duas avisam quase juntas
+                    main.removeCallbacks(placeLater)
+                    main.postDelayed(placeLater, 250L)
                 }
                 LiveProtocol.MSG_CONFIG_CHANGED -> reloadConfig()
                 LiveProtocol.MSG_RELOAD_CHAT -> if (stream != null) restartChat()
                 LiveProtocol.MSG_VOICE_PCM -> handleVoice(msg)
                 LiveProtocol.MSG_PREVIEW -> handleRemotePreview(clientId, msg.data)
-                LiveProtocol.MSG_SHEET -> setSheetClient(if (msg.arg1 == 1) msg.replyTo else null, clientId)
+                LiveProtocol.MSG_OVERLAYS -> overlays?.changed(msg.arg1 - 1)
                 else -> super.handleMessage(msg)
             }
         }
@@ -263,9 +269,16 @@ class LiveService : Service(), ConnectChecker {
                 return
             }
             applyAudio()
-            // tela bloqueada desde o início: o modo GL já começa ligado
-            if (privacy || sheetClient != null) s.setGlNeeded(true)
+            videoSize = w to h
+            val o = LiveOverlays(this, ::overlaysChanged)
+            overlays = o
+            updatePlace()
+            o.start(w, h)
+            getSystemService(android.hardware.display.DisplayManager::class.java).registerDisplayListener(displayListener, main)
+            // tela bloqueada ou overlays desde o início: o modo GL já começa ligado
+            if (privacy || o.wantsSheet) s.setGlNeeded(true)
             s.start(config.fullUrl(), mp)
+            main.removeCallbacks(applySheet)
             applyPrivacy()
             // prévia na tela do launcher ou no painel da live do jogo (se estiverem abertos)
             LivePreview.listener = { surface, pw, ph -> setPreviewSource(LOCAL_PREVIEW, surface, pw, ph) }
@@ -310,9 +323,11 @@ class LiveService : Service(), ConnectChecker {
         previewSources.remove(LOCAL_PREVIEW)
         appliedPreview = null
         previewOn = false
-        main.removeCallbacks(applySheet)
-        sendSheet(null, 0, 0)
-        sheetClient = null; sheetClientId = ""
+        main.removeCallbacks(applySheet); main.removeCallbacks(placeLater)
+        overlays?.sheets(null, null)
+        overlays?.stop()
+        overlays = null; sheetFilter = null
+        runCatching { getSystemService(android.hardware.display.DisplayManager::class.java).unregisterDisplayListener(displayListener) }
         stream = null
         runCatching { s?.release() }
         audio = null
@@ -395,7 +410,7 @@ class LiveService : Service(), ConnectChecker {
             if (surface == null || !surface.isValid || w <= 0 || h <= 0) {
                 previewOn = false
                 // sem prévia, sem privacidade e sem nada só da live: volta ao modo direto (o mais leve)
-                s.detachPreview(stillNeedGl = privacy || sheetClient != null)
+                s.detachPreview(stillNeedGl = privacy || overlays?.wantsSheet == true)
             } else {
                 previewOn = true
                 s.attachPreview(surface, w, h)
@@ -531,25 +546,34 @@ class LiveService : Service(), ConnectChecker {
     private fun applyPrivacy() {
         val s = stream ?: return
         if (!privacy) {
-            if (sheetClient == null) {
+            val o = overlays
+            if (o == null || !o.wantsSheet) {
+                sheetFilter = null
                 s.withGl { gl ->
                     runCatching { gl.clearFilters() }
                     if (gl.isVideoMuted()) gl.unMuteVideo()
                 }
                 s.setGlNeeded(previewOn)
-            } else s.setGlNeeded(true) { gl ->
-                runCatching {
-                    gl.clearFilters()
-                    if (gl.isVideoMuted()) gl.unMuteVideo()
-                    //a folha nasce de novo a cada vez: a de antes foi embora com os filtros
-                    gl.addFilter(LiveSheetFilter { surface, sw, sh -> sendSheet(surface, sw, sh) })
-                }.onFailure { Logger.error(TAG, "Live sheet failed", it) }
+            } else {
+                //as folhas nascem de novo a cada vez: as de antes foram embora com os filtros
+                val filter = LiveSheetFilter { front, back, fw, fh ->
+                    if (!privacy) o.sheets(com.russoviller.cryogenic.streamer.LiveSheet(front, fw, fh), com.russoviller.cryogenic.streamer.LiveSheet(back, fw, fh))
+                }
+                filter.setScreen(screenOnVideo())
+                sheetFilter = filter
+                s.setGlNeeded(true) { gl ->
+                    runCatching {
+                        gl.clearFilters()
+                        if (gl.isVideoMuted()) gl.unMuteVideo()
+                        gl.addFilter(filter)
+                    }.onFailure { Logger.error(TAG, "Live sheet failed", it) }
+                }
             }
             return
         }
-        //tela bloqueada: o que é só da live também não aparece
-        sendSheet(null, 0, 0)
-        val (w, h) = config.videoSize()
+        //tela bloqueada: os overlays também não aparecem
+        overlays?.sheets(null, null); sheetFilter = null
+        val (w, h) = videoSize
         val image = buildPrivacyBitmap(w, h, config.privacyImagePath)
         // a tela bloqueada é desenhada pelo GL: liga o modo GL só enquanto ela estiver ativa
         s.setGlNeeded(true) { gl ->
@@ -572,38 +596,47 @@ class LiveService : Service(), ConnectChecker {
         }
     }
 
-    // ---------------------------------------------------------------- só na live
+    // ---------------------------------------------------------------- overlays
 
-    /** o jogo que está desenhando coisas que só aparecem na live, e o id dele */
-    private var sheetClient: Messenger? = null
-    private var sheetClientId = ""
+    /** widgets, imagens e textos da live (ver [LiveOverlays]) */
+    private var overlays: LiveOverlays? = null
+    private var sheetFilter: LiveSheetFilter? = null
 
-    private fun setSheetClient(client: Messenger?, id: String) {
-        //quem largou a folha não é mais o dono dela
-        if (client == null && id != sheetClientId) return
-        if (client != null && sheetClient != null && id == sheetClientId) return
-        if (client == null) sendSheet(null, 0, 0)
-        sheetClient = client; sheetClientId = if (client == null) "" else id
-        //um tiquinho depois: o jogo para de desenhar na folha antiga antes de ela sumir
+    private val displayListener = object : android.hardware.display.DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId != android.view.Display.DEFAULT_DISPLAY) return
+            sheetFilter?.setScreen(screenOnVideo())
+            overlays?.displayChanged()
+        }
+    }
+
+    /** Onde a tela do celular está no vídeo agora (muda quando ele gira). */
+    private fun screenOnVideo(): FloatArray {
+        val (w, h) = videoSize; val screen = LiveOverlays.screenSize(this)
+        return LiveSheetFilter.screenIn(w, h, screen.x, screen.y)
+    }
+    /** o tamanho do vídeo da live que está no ar (a configuração pode mudar no meio dela) */
+    private var videoSize = 0 to 0
+
+    /** Começou ou deixou de ter overlay para somar ao vídeo. */
+    private fun overlaysChanged() {
+        overlays?.sheets(null, null)
+        //um tiquinho depois: o palco para de desenhar na folha antiga antes de ela sumir
         main.removeCallbacks(applySheet)
         main.postDelayed(applySheet, 90L)
+        broadcastState(force = true)
     }
     private val applySheet = Runnable { applyPrivacy() }
 
-    private fun sendSheet(surface: android.view.Surface?, w: Int, h: Int) {
-        val client = sheetClient ?: return
-        if (surface != null && privacy) return
-        try {
-            client.send(Message.obtain(null, LiveProtocol.MSG_SHEET_READY).apply {
-                data = Bundle().apply {
-                    if (surface != null && surface.isValid) putParcelable(LiveProtocol.KEY_SURFACE, surface)
-                    putInt(LiveProtocol.KEY_WIDTH, w); putInt(LiveProtocol.KEY_HEIGHT, h)
-                }
-            })
-        } catch (e: RemoteException) {
-            sheetClient = null; sheetClientId = ""
-        }
+    private fun updatePlace() {
+        overlays?.place(
+            inGame = foregroundClients.any { it.value && it.key in gameClients },
+            inApp = foregroundClients.any { it.value }
+        )
     }
+    private val placeLater = Runnable { updatePlace() }
 
     /** Fundo preto do tamanho do vídeo com o PNG centralizado (sem distorcer). null = sem imagem válida. */
     private fun buildPrivacyBitmap(w: Int, h: Int, path: String): Bitmap? {
@@ -793,11 +826,12 @@ class LiveService : Service(), ConnectChecker {
             foregroundClients.remove(clientId)
             // o jogo fechou com a prévia aberta: para de desenhar nela
             if (previewSources.containsKey(clientId)) setPreviewSource(clientId, null, 0, 0)
-            if (sheetClientId == clientId) setSheetClient(null, clientId)
+            gameClients.remove(clientId)
         }
         // processo do cliente morreu: não sabemos qual id era; recalcula pelo que sobrou
         if (clients.isEmpty()) foregroundClients.clear()
         updateFloating()
+        updatePlace()
     }
 
     private fun stateMessage(): Message = Message.obtain(null, LiveProtocol.MSG_STATE).apply {
@@ -817,6 +851,8 @@ class LiveService : Service(), ConnectChecker {
             putString(LiveProtocol.KEY_VIEWERS, viewers)
             putBoolean(LiveProtocol.KEY_VOICE_SHARED, voiceShared)
             putString(LiveProtocol.KEY_MIC_NOTE, micNote)
+            putBoolean(LiveProtocol.KEY_TALL, overlays?.tall == true)
+            putBoolean(LiveProtocol.KEY_OVERLAYS_BROKEN, overlays?.broken == true)
         }
     }
 

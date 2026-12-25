@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.russoviller.cryogenic.R
+import com.russoviller.cryogenic.live.LiveClient
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import kotlin.math.abs
 import kotlin.math.min
@@ -137,6 +138,8 @@ private var webViewProcessReady = false
 internal fun prepareWebViewProcess() {
     if (webViewProcessReady) return
     webViewProcessReady = true
+    //no processo do Launcher (serviço da live) a pasta é a de sempre: ali ficam os logins
+    if (!LiveClient.gameProcess) return
     if (Build.VERSION.SDK_INT >= 28) {
         runCatching { WebView.setDataDirectorySuffix("game_overlays") }
     }
@@ -309,18 +312,18 @@ private fun OverlayView(
 @Composable
 fun StreamOverlayLayer(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { StreamOverlayStore.ensureLoaded() }
-    OverlayItems(modifier) { !it.liveOnly || StreamLiveOnly.onScreenToo }
+    if (rememberGameInFront()) OverlayItems(modifier) { StreamLiveOnly.onGameScreen(it.liveOnly) }
 }
 
-/** Os widgets ligados que passam em [pick]. */
+/** Os widgets ligados que passam em [pick], no lugar deles em cada formato ([tall] = live em pé). */
 @Composable
-internal fun OverlayItems(modifier: Modifier = Modifier, pick: (StreamOverlay) -> Boolean) {
+internal fun OverlayItems(modifier: Modifier = Modifier, tall: Boolean = false, mute: Boolean = false, pick: (StreamOverlay) -> Boolean) {
     val slots = StreamOverlayStore.slots
     if (slots.none { StreamOverlayStore.shows(it) && pick(it) }) return
     //o processo das páginas caiu várias vezes: widgets pausados para proteger o jogo
     if (StreamOverlayStore.rendererPaused) return
     prepareWebViewProcess()
-    val volume = StreamOverlayStore.volume / 100f
+    val volume = if (mute) 0f else StreamOverlayStore.volume / 100f
     // durante o recorte, a página aparece no editor (o som fica só com a sobreposição da tela)
     BoxWithConstraints(modifier = modifier) {
         val density = LocalDensity.current
@@ -329,7 +332,7 @@ internal fun OverlayItems(modifier: Modifier = Modifier, pick: (StreamOverlay) -
         slots.forEachIndexed { index, raw ->
             val url = StreamOverlayStore.normalizeUrl(raw.url)
             if (raw.enabled && url != null && pick(raw)) {
-                val slot = StreamOverlayStore.fitToScreen(raw, sw, sh)
+                val slot = StreamOverlayStore.fitToScreen(raw.on(tall, index), sw, sh)
                 val wPx = slot.w * sw
                 val hPx = slot.h * sh
                 key(index, StreamOverlayStore.reloads[index] ?: 0) {
@@ -345,6 +348,21 @@ internal fun OverlayItems(modifier: Modifier = Modifier, pick: (StreamOverlay) -
                     )
                 }
             }
+        }
+    }
+}
+
+/** Um widget sozinho, do tamanho do espaço que tiver (janela dele por cima dos outros apps). */
+@Composable
+internal fun FloatingOverlay(index: Int) {
+    val slot = StreamOverlayStore.slots.getOrNull(index) ?: return
+    val url = StreamOverlayStore.normalizeUrl(slot.url) ?: return
+    if (!slot.enabled || StreamOverlayStore.rendererPaused) return
+    prepareWebViewProcess()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = constraints.maxWidth.toFloat()
+        key(StreamOverlayStore.reloads[index] ?: 0) {
+            OverlayView(Modifier.fillMaxSize(), url, slot, w, StreamOverlayStore.volume / 100f, slot.opacity / 100f)
         }
     }
 }
@@ -374,6 +392,11 @@ fun StreamOverlayEditor(modifier: Modifier = Modifier) {
         onDone = {
             StreamOverlayStore.save()
             StreamOverlayStore.editing = false
+        },
+        onEditor = {
+            StreamOverlayStore.save()
+            StreamOverlayStore.editing = false
+            StreamFormatEditor.choose()
         }
     ) { sw, sh ->
         val density = LocalDensity.current
@@ -417,7 +440,7 @@ private enum class CropHandle { MOVE, L, T, R, B, LT, RT, LB, RB }
  * O tamanho da página (como a resolução no OBS) fica logo abaixo da barra.
  */
 @Composable
-private fun OverlayCropEditor(modifier: Modifier, index: Int) {
+internal fun OverlayCropEditor(modifier: Modifier, index: Int) {
     val slot = StreamOverlayStore.slots.getOrNull(index)
     if (slot == null) {
         StreamOverlayStore.cropping = null

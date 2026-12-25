@@ -424,6 +424,8 @@ object AllSettings : SettingsRegistry() {
     val cryoStreamTexts = stringSetting("cryoStreamTexts", "")
     /** Modo streamer: onde a pessoa deixou a barra do ajuste de posição ("x;y", de 0 a 1) */
     val cryoStreamEditBar = stringSetting("cryoStreamEditBar", "")
+    /** Modo streamer: com a live ligada, os overlays continuam aparecendo fora do jogo */
+    val cryoStreamOutside = boolSetting("cryoStreamOutside", true)
     /** Música: player flutuante na tela */
     val cryoMusicFloating = boolSetting("cryoMusicFloating", false)
     /** Música: estilo do player flutuante (0 = padrão, 1 = quadrado, 2 = disco) */

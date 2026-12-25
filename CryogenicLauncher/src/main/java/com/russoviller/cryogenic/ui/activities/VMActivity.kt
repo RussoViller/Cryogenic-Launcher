@@ -1257,8 +1257,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
             com.russoviller.cryogenic.streamer.StreamOverlayLayer(modifier = Modifier.fillMaxSize())
             //PNGs e textos na tela (também por baixo dos controles)
             com.russoviller.cryogenic.streamer.StreamExtrasLayer(modifier = Modifier.fillMaxSize())
-            //o que a pessoa pôs para aparecer só na live (não sai na tela dela)
-            com.russoviller.cryogenic.streamer.StreamLiveOnlyLayer(modifier = Modifier.fillMaxSize())
             //Painel da Live: chat da live do TikTok por cima do jogo
             com.russoviller.cryogenic.live.LiveChatOverlay(modifier = Modifier.fillMaxSize())
 
@@ -1273,6 +1271,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
             //Ajuste de posição das sobreposições (por cima de tudo enquanto aberto)
             com.russoviller.cryogenic.streamer.StreamOverlayEditor(modifier = Modifier.fillMaxSize())
             com.russoviller.cryogenic.streamer.StreamExtrasEditor(modifier = Modifier.fillMaxSize())
+            com.russoviller.cryogenic.streamer.StreamFormatEditorHost(modifier = Modifier.fillMaxSize())
 
             //Erro de modo gráfico do Minecraft 26.x (substitui a caixa padrão)
             com.russoviller.cryogenic.ui.screens.game.CryoGraphicsErrorOverlay(modifier = Modifier.fillMaxSize())

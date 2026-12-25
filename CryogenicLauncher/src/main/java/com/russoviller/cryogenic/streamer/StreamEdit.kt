@@ -77,6 +77,8 @@ internal fun StreamEditSurface(
     secondary: String? = null,
     onSecondary: () -> Unit = {},
     onDone: () -> Unit,
+    /** guarda e troca para o editor completo (os dois formatos da live) */
+    onEditor: (() -> Unit)? = null,
     items: @Composable BoxScope.(screenW: Float, screenH: Float) -> Unit
 ) {
     DisposableEffect(Unit) { onDispose { StreamEdit.moving = false; StreamEdit.barHidden = false } }
@@ -88,7 +90,7 @@ internal fun StreamEditSurface(
             .clickable(indication = null, interactionSource = null) {}
     ) {
         items(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        StreamEditBar(hint = hint, secondary = secondary, onSecondary = onSecondary, onDone = onDone)
+        StreamEditBar(hint = hint, secondary = secondary, onSecondary = onSecondary, onEditor = onEditor, onDone = onDone)
     }
 }
 
@@ -110,7 +112,7 @@ internal fun StreamCropSurface(modifier: Modifier, onAll: () -> Unit, onDone: ()
  * mexe em alguma coisa; e o olhinho esconde ela de vez, deixando só um botãozinho para trazer de volta.
  */
 @Composable
-private fun StreamEditBar(hint: String, secondary: String?, onSecondary: () -> Unit, onDone: () -> Unit) {
+private fun StreamEditBar(hint: String, secondary: String?, onSecondary: () -> Unit, onEditor: (() -> Unit)? = null, onDone: () -> Unit) {
     val ice = CryoGlassColors.Ice
     BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp)) {
         val w = constraints.maxWidth; val h = constraints.maxHeight
@@ -152,7 +154,7 @@ private fun StreamEditBar(hint: String, secondary: String?, onSecondary: () -> U
             ) {
                 Icon(painterResource(R.drawable.ic_drag_handle), null, Modifier.size(20.dp), tint = ice.copy(alpha = 0.8f))
                 Text(
-                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 340.dp),
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 300.dp),
                     text = hint,
                     color = Color.White,
                     style = MaterialTheme.typography.labelMedium,
@@ -168,6 +170,20 @@ private fun StreamEditBar(hint: String, secondary: String?, onSecondary: () -> U
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(painterResource(R.drawable.ic_visibility_off_outlined), stringResource(R.string.cryo_stream_bar_hide), Modifier.size(18.dp), tint = ice)
+                }
+                if (onEditor != null) {
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .border(1.dp, ice.copy(alpha = 0.6f), CircleShape)
+                            .clickable(onClick = onEditor)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(painterResource(R.drawable.ic_cryo_formats), null, Modifier.size(16.dp), tint = ice)
+                        Text(stringResource(R.string.cryo_stream_editor_open), color = ice, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    }
                 }
                 if (secondary != null) {
                     Text(

@@ -16,6 +16,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.russoviller.cryogenic.streamer.StreamExtrasStore
+import com.russoviller.cryogenic.streamer.StreamOverlayStore
 
 /** Estado da transmissão. */
 enum class LiveStatus { IDLE, CONNECTING, LIVE, RECONNECTING, ERROR }
@@ -37,15 +39,13 @@ internal object LiveProtocol {
     const val MSG_VOICE_PCM = 11
     /** prévia da live numa tela de outro processo (painel da live dentro do jogo) */
     const val MSG_PREVIEW = 12
-    /** o jogo quer (arg1 = 1) ou não quer mais uma folha transparente por cima do vídeo */
-    const val MSG_SHEET = 13
+    /** os overlays mudaram (arg1 = página para abrir de novo + 1, ou 0) */
+    const val MSG_OVERLAYS = 13
 
     // serviço -> cliente
     const val MSG_STATE = 100
     const val MSG_CHAT = 101
     const val MSG_CHAT_CLEAR = 102
-    /** a folha em que o jogo desenha o que é só da live (sem superfície = acabou) */
-    const val MSG_SHEET_READY = 103
 
     const val KEY_STATUS = "status"
     const val KEY_ERROR = "error"
@@ -72,6 +72,8 @@ internal object LiveProtocol {
     const val KEY_SURFACE = "surface"
     const val KEY_WIDTH = "width"
     const val KEY_HEIGHT = "height"
+    const val KEY_TALL = "tall"
+    const val KEY_OVERLAYS_BROKEN = "overlaysBroken"
 }
 
 /**
@@ -134,7 +136,6 @@ object LiveClient {
                     while (chat.size > MAX_CHAT) chat.removeAt(0)
                 }
                 LiveProtocol.MSG_CHAT_CLEAR -> chat.clear()
-                LiveProtocol.MSG_SHEET_READY -> sheetArrived(msg.data)
                 else -> super.handleMessage(msg)
             }
         }
@@ -145,7 +146,7 @@ object LiveClient {
             if (binder == null) return
             service = Messenger(binder)
             send(LiveProtocol.MSG_REGISTER)
-            send(LiveProtocol.MSG_FOREGROUND, if (foreground) 1 else 0)
+            send(LiveProtocol.MSG_FOREGROUND, if (foreground) 1 else 0, if (gameProcess) 1 else 0)
             // prévia aberta antes da ligação (ou de um serviço novo): manda de novo
             LivePreview.resendRemote()
         }
@@ -174,7 +175,6 @@ object LiveClient {
         val keepError = status == LiveStatus.ERROR
         val lastError = error
         applyState(Bundle())
-        dropSheet()
         voiceService = null
         voiceTeeWanted = false
         if (keepError) {
@@ -209,12 +209,16 @@ object LiveClient {
         voiceShared = b.getBoolean(LiveProtocol.KEY_VOICE_SHARED, false)
         voiceService = b.getBinder(LiveProtocol.KEY_VOICE_BINDER)?.let { Messenger(it) }
         micNote = b.getString(LiveProtocol.KEY_MIC_NOTE) ?: ""
+        tall = b.getBoolean(LiveProtocol.KEY_TALL, false)
+        overlaysBroken = b.getBoolean(LiveProtocol.KEY_OVERLAYS_BROKEN, false)
         voiceTeeWanted = active && micOn && hasMic
     }
 
     /** Só para testes/prévias de UI. */
     @androidx.annotation.VisibleForTesting
-    internal fun applyTestState(status: LiveStatus, startedAt: Long, privacy: Boolean, micOn: Boolean, messages: List<LiveChatMessage>) {
+    internal fun applyTestState(status: LiveStatus, startedAt: Long, privacy: Boolean, micOn: Boolean, messages: List<LiveChatMessage>, tall: Boolean = false, overlaysBroken: Boolean = false) {
+        this.tall = tall
+        this.overlaysBroken = overlaysBroken
         this.status = status
         this.startedAt = startedAt
         this.privacy = privacy
@@ -244,7 +248,9 @@ object LiveClient {
     /** Avisa se alguma tela do app está visível (o botão flutuante só aparece fora do app). */
     fun setForeground(value: Boolean) {
         foreground = value
-        send(LiveProtocol.MSG_FOREGROUND, if (value) 1 else 0)
+        //voltou para esta tela: o outro processo pode ter mudado os overlays
+        if (value) { StreamOverlayStore.refresh(); StreamExtrasStore.refresh() }
+        send(LiveProtocol.MSG_FOREGROUND, if (value) 1 else 0, if (gameProcess) 1 else 0)
     }
 
     fun setMic(on: Boolean) {
@@ -288,39 +294,24 @@ object LiveClient {
         }
     }
 
-    // ---------------------------------------------------------------- folha do que aparece só na live
+    // ---------------------------------------------------------------- overlays
 
-    /** Folha transparente do tamanho do vídeo, aberta pelo serviço: o que for desenhado nela só aparece para quem assiste. */
-    class Sheet(val surface: android.view.Surface, val width: Int, val height: Int)
-    var sheet by mutableStateOf<Sheet?>(null)
+    /** Os overlays, a posição deles ou o volume mudaram: o serviço lê de novo. [reload] = página para abrir de novo. */
+    fun overlaysChanged(reload: Int = -1) { send(LiveProtocol.MSG_OVERLAYS, reload + 1) }
+
+    /** A live de agora é em pé (9:16)? */
+    var tall by mutableStateOf(false)
         private set
-    private var sheetAsked = false
+    /** o aparelho não aceitou desenhar os overlays no vídeo */
+    var overlaysBroken by mutableStateOf(false)
+        private set
 
-    /** Pede (ou devolve) a folha. */
-    fun askSheet(on: Boolean) {
-        if (!on && !sheetAsked) return
-        sheetAsked = on
-        if (!on) dropSheet()
-        send(LiveProtocol.MSG_SHEET, if (on) 1 else 0)
-    }
-
-    private fun dropSheet() {
-        val old = sheet ?: return
-        sheet = null
-        //quem desenha ainda pode estar terminando um quadro nela
-        Handler(Looper.getMainLooper()).postDelayed({ runCatching { old.surface.release() } }, 600L)
-    }
-
-    private fun sheetArrived(data: Bundle?) {
-        dropSheet()
-        val b = data ?: return
-        b.classLoader = android.view.Surface::class.java.classLoader
-        @Suppress("DEPRECATION")
-        val s: android.view.Surface = runCatching {
-            if (android.os.Build.VERSION.SDK_INT >= 33) b.getParcelable(LiveProtocol.KEY_SURFACE, android.view.Surface::class.java)
-            else b.getParcelable(LiveProtocol.KEY_SURFACE)
-        }.getOrNull() ?: return
-        if (sheetAsked && s.isValid) sheet = Sheet(s, b.getInt(LiveProtocol.KEY_WIDTH), b.getInt(LiveProtocol.KEY_HEIGHT)) else s.release()
+    /** Este processo é o do jogo? */
+    val gameProcess: Boolean by lazy {
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 28) android.app.Application.getProcessName()
+            else java.io.File("/proc/self/cmdline").readText().trimEnd('\u0000')
+        }.getOrNull().orEmpty().contains(":game")
     }
 
     /** Reabre a página do chat (depois de entrar na conta / resolver a verificação). */
@@ -365,10 +356,10 @@ object LiveClient {
     @Volatile
     private var voiceService: Messenger? = null
 
-    private fun send(what: Int, arg1: Int = 0): Boolean {
+    private fun send(what: Int, arg1: Int = 0, arg2: Int = 0): Boolean {
         val target = service ?: return false
         return try {
-            target.send(Message.obtain(null, what, arg1, 0).apply {
+            target.send(Message.obtain(null, what, arg1, arg2).apply {
                 replyTo = incoming
                 data = Bundle().apply { putString(LiveProtocol.KEY_CLIENT, clientId) }
             })

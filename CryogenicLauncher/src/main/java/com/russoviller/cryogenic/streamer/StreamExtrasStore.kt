@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.russoviller.cryogenic.live.LiveClient
 import com.russoviller.cryogenic.setting.AllSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,7 +43,11 @@ data class StreamImage(
     val cropR: Float = 1f,
     val cropB: Float = 1f,
     /** só quem assiste a live vê */
-    val liveOnly: Boolean = false
+    val liveOnly: Boolean = false,
+    /** o lugar dela na live em pé (frações do vídeo 9:16); [tw] negativo = ainda não foi posta, vai para uma das faixas */
+    val tx: Float = 0f,
+    val ty: Float = 0f,
+    val tw: Float = -1f
 ) {
     val hasImage: Boolean get() = file.isNotEmpty() && imgW > 0 && imgH > 0
     val cropWidth: Float get() = (cropR - cropL) * imgW
@@ -70,7 +75,11 @@ data class StreamText(
     val bgOpacity: Int = 60,
     val bgRound: Int = 10,
     /** só quem assiste a live vê */
-    val liveOnly: Boolean = false
+    val liveOnly: Boolean = false,
+    /** o lugar dele na live em pé; [tsize] 0 = ainda não foi posto */
+    val tx: Float = 0f,
+    val ty: Float = 0f,
+    val tsize: Int = 0
 )
 
 enum class StreamEditMode { IMAGES, TEXTS }
@@ -83,6 +92,8 @@ object StreamExtrasStore {
     const val MIN_CROP = 0.04f
     const val TEXT_MIN = 8
     const val TEXT_MAX = 120
+    /** na live em pé a imagem pode passar da borda (serve de fundo): até 12 vezes a largura do vídeo */
+    const val TALL_MAX = 12f
 
     /** Maior lado salvo: imagens maiores são reduzidas ao importar (economiza memória). */
     private const val MAX_SIDE = 2048
@@ -112,15 +123,16 @@ object StreamExtrasStore {
         val savedTexts = runCatching {
             json.decodeFromString<List<StreamText>>(AllSettings.cryoStreamTexts.getValue())
         }.getOrNull().orEmpty()
-        images.clear()
-        for (i in 0 until IMAGE_COUNT) {
+        images.put((0 until IMAGE_COUNT).map { i ->
             val s = savedImages.getOrNull(i)?.let(::sanitizeImage)
             // arquivo apagado por fora: o quadrado volta a ficar vazio
-            images.add(if (s != null && s.hasImage && File(s.file).isFile) s else defaultImage(i))
-        }
-        texts.clear()
-        for (i in 0 until TEXT_COUNT) texts.add(savedTexts.getOrNull(i)?.let(::sanitizeText) ?: defaultText(i))
+            if (s != null && s.hasImage && File(s.file).isFile) s else defaultImage(i)
+        })
+        texts.put((0 until TEXT_COUNT).map { i -> savedTexts.getOrNull(i)?.let(::sanitizeText) ?: defaultText(i) })
     }
+
+    /** Lê de novo o que está guardado: outro processo pode ter mudado. */
+    fun refresh() { if (loaded) { loaded = false; ensureLoaded(); StreamImageCache.keep(images.map { it.file }) } }
 
     private fun sanitizeImage(o: StreamImage): StreamImage {
         val w = o.w.coerceIn(MIN_SIZE, 1f)
@@ -134,7 +146,8 @@ object StreamExtrasStore {
             cropL = l,
             cropT = t,
             cropR = o.cropR.coerceIn(l + MIN_CROP, 1f),
-            cropB = o.cropB.coerceIn(t + MIN_CROP, 1f)
+            cropB = o.cropB.coerceIn(t + MIN_CROP, 1f),
+            tw = if (o.tw < 0f) -1f else o.tw.coerceIn(MIN_SIZE, TALL_MAX)
         )
     }
 
@@ -143,6 +156,7 @@ object StreamExtrasStore {
         x = o.x.coerceIn(0f, 0.98f),
         y = o.y.coerceIn(0f, 0.98f),
         size = o.size.coerceIn(TEXT_MIN, TEXT_MAX),
+        tsize = if (o.tsize <= 0) 0 else o.tsize.coerceIn(TEXT_MIN, TEXT_MAX),
         opacity = o.opacity.coerceIn(0, 100),
         glow = o.glow.coerceIn(0, 100),
         bgOpacity = o.bgOpacity.coerceIn(0, 100),
@@ -172,14 +186,14 @@ object StreamExtrasStore {
         if (save) saveTexts()
     }
 
-    fun saveImages() = AllSettings.cryoStreamImages.save(json.encodeToString(images.toList()))
-    fun saveTexts() = AllSettings.cryoStreamTexts.save(json.encodeToString(texts.toList()))
+    fun saveImages() { AllSettings.cryoStreamImages.save(json.encodeToString(images.toList())); LiveClient.overlaysChanged() }
+    fun saveTexts() { AllSettings.cryoStreamTexts.save(json.encodeToString(texts.toList())); LiveClient.overlaysChanged() }
 
     fun shows(o: StreamImage): Boolean = o.enabled && o.hasImage
     fun shows(o: StreamText): Boolean = o.enabled && o.text.isNotBlank()
 
     /** Apaga o texto e o estilo dele (o lugar na tela continua). */
-    fun removeText(index: Int) = updateText(index) { StreamText(x = it.x, y = it.y) }
+    fun removeText(index: Int) = updateText(index) { StreamText(x = it.x, y = it.y, tx = it.tx, ty = it.ty, tsize = it.tsize) }
 
     fun removeImage(index: Int) {
         ensureLoaded()
@@ -224,7 +238,9 @@ object StreamExtrasStore {
                 old.copy(
                     file = file.absolutePath, enabled = true, imgW = w, imgH = h,
                     w = (0.25f * w / h * 9f / 16f).coerceIn(0.08f, 0.5f),
-                    cropL = 0f, cropT = 0f, cropR = 1f, cropB = 1f
+                    cropL = 0f, cropT = 0f, cropR = 1f, cropB = 1f,
+                    //imagem nova: na live em pé ela volta para a faixa
+                    tw = -1f
                 )
             )
             saveImages()
@@ -281,7 +297,9 @@ object StreamExtrasStore {
                 old.copy(
                     file = file.absolutePath, enabled = true, imgW = w, imgH = h,
                     w = (0.25f * w / h * 9f / 16f).coerceIn(0.08f, 0.5f),
-                    cropL = 0f, cropT = 0f, cropR = 1f, cropB = 1f
+                    cropL = 0f, cropT = 0f, cropR = 1f, cropB = 1f,
+                    //imagem nova: na live em pé ela volta para a faixa
+                    tw = -1f
                 )
             )
             saveImages()
@@ -332,4 +350,7 @@ object StreamImageCache {
     fun forget(path: String) {
         cache.remove(path)
     }
+
+    /** Solta da memória as que não estão mais em uso. */
+    fun keep(paths: List<String>) { (cache.keys.toList() - paths.toSet()).forEach(cache::remove) }
 }

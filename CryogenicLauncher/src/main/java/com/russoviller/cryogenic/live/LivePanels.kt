@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -105,7 +106,7 @@ fun LivePanel(
     when (page) {
         1 -> Column(modifier) {
             com.russoviller.cryogenic.ui.components.PanelBack(stringResource(R.string.cryo_live_tiktok)) { page = 0 }
-            TikTokLivePanel(Modifier.fillMaxWidth().weight(1f), color, contentColor)
+            TikTokLivePanel(Modifier.fillMaxWidth().weight(1f), color, contentColor, onCloseMenu)
         }
         2 -> Column(modifier) {
             com.russoviller.cryogenic.ui.components.PanelBack(stringResource(R.string.cryo_stream_mode), wide = true) { page = 0 }
@@ -267,7 +268,7 @@ private fun tabTag(tab: LiveTab, ui: LiveUi): String {
  * aviso de testes, cartão de status com os botões e as seções em abas.
  */
 @Composable
-fun TikTokLivePanel(modifier: Modifier, color: Color, contentColor: Color) {
+fun TikTokLivePanel(modifier: Modifier, color: Color, contentColor: Color, onCloseMenu: () -> Unit = {}) {
     val ui = rememberLiveUi()
     var tab by rememberSaveable { mutableStateOf(LiveTab.STREAM) }
     Column(
@@ -278,6 +279,7 @@ fun TikTokLivePanel(modifier: Modifier, color: Color, contentColor: Color) {
     ) {
         LiveTestingBanner()
         LiveHeroCard(ui, showPreview = true)
+        LiveFormatRow(ui) { com.russoviller.cryogenic.streamer.StreamFormatEditor.choose(); onCloseMenu() }
         LiveActions(ui)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -328,6 +330,9 @@ private fun LiveTabChip(tab: LiveTab, selected: Boolean, onClick: () -> Unit) {
 fun TikTokLiveLauncherContent(modifier: Modifier, color: Color, contentColor: Color) {
     val ui = rememberLiveUi()
     var tab by rememberSaveable { mutableStateOf(LiveTab.STREAM) }
+    if (com.russoviller.cryogenic.streamer.StreamFormatEditor.open) FullScreenDialog({ com.russoviller.cryogenic.streamer.StreamFormatEditor.close() }) {
+        com.russoviller.cryogenic.streamer.StreamFormatEditorHost(Modifier.fillMaxSize())
+    }
     Column(
         modifier = modifier
             .cryoGlass(shape = RoundedCornerShape(26.dp), cornerRadius = 26.dp, window = true)
@@ -367,6 +372,7 @@ fun TikTokLiveLauncherContent(modifier: Modifier, color: Color, contentColor: Co
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 LiveHeroCard(ui, showPreview = true)
+                LiveFormatRow(ui) { com.russoviller.cryogenic.streamer.StreamFormatEditor.choose() }
                 LiveActions(ui)
                 LiveTabContent(tab, ui)
                 LiveNoteBox(stringResource(R.string.cryo_live_screen_note))
@@ -613,26 +619,7 @@ private fun androidx.compose.foundation.layout.BoxScope.LivePreviewContent(portr
  */
 @Composable
 private fun LiveFullscreenPreview(portrait: Boolean, onClose: () -> Unit) {
-    androidx.compose.ui.window.Dialog(
-        onDismissRequest = onClose,
-        properties = androidx.compose.ui.window.DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        // esconde as barras do sistema: tela cheia de verdade
-        val view = androidx.compose.ui.platform.LocalView.current
-        androidx.compose.runtime.DisposableEffect(view) {
-            val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-            window?.let { w ->
-                w.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
-                androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
-                    systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-                }
-            }
-            onDispose { }
-        }
+    FullScreenDialog(onClose) {
         val elapsed = rememberLiveElapsed(LiveClient.startedAt)
         BoxWithConstraints(
             modifier = Modifier
@@ -677,6 +664,71 @@ private fun LiveFullscreenPreview(portrait: Boolean, onClose: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+/** Uma janela na tela inteira do celular, sem as barras do sistema. */
+@Composable
+private fun FullScreenDialog(onClose: () -> Unit, content: @Composable () -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        // esconde as barras do sistema: tela cheia de verdade
+        val view = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.DisposableEffect(view) {
+            val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            window?.let { w ->
+                w.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+                androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
+                    systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                }
+            }
+            onDispose { }
+        }
+        content()
+    }
+}
+
+/** Deitada (16:9) ou em pé (9:16), antes de começar; e o editor dos overlays. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun LiveFormatRow(ui: LiveUi, onEditor: () -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            Modifier.weight(1f).clip(CircleShape).background(Color.Black.copy(alpha = 0.32f)).border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.25f), CircleShape).padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            for (o in LiveOrientation.entries) {
+                val on = ui.config.orientation == o; val ink = if (on) CryoGlassColors.Deep else Color.White
+                Row(
+                    Modifier.weight(1f).alpha(if (ui.active && !on) 0.4f else 1f).clip(CircleShape)
+                        .background(if (on) cryoGradient() else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+                        .clickable(enabled = !ui.active && !on) { ui.update { it.copy(orientation = o) } }.padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                ) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.ui.res.painterResource(R.drawable.ic_cryo_phone), null,
+                        Modifier.size(16.dp).then(if (o == LiveOrientation.LANDSCAPE) Modifier.rotate(90f) else Modifier), tint = ink
+                    )
+                    Text(
+                        stringResource(if (o == LiveOrientation.LANDSCAPE) R.string.cryo_live_orientation_landscape else R.string.cryo_live_orientation_portrait),
+                        Modifier.weight(1f, fill = false), color = ink, fontWeight = if (on) FontWeight.Black else FontWeight.Medium, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        com.russoviller.cryogenic.streamer.EditorButton(Modifier, onEditor)
     }
 }
 

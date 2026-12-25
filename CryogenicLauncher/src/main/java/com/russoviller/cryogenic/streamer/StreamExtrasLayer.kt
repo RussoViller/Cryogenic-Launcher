@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -74,7 +75,7 @@ private fun rememberStreamBitmap(path: String): ImageBitmap? {
 
 /** Desenha só a parte recortada da imagem, ocupando o tamanho todo (sem esticar: a moldura tem a mesma proporção). */
 @Composable
-private fun CroppedImage(modifier: Modifier, image: StreamImage, alpha: Float = 1f) {
+internal fun CroppedImage(modifier: Modifier, image: StreamImage, alpha: Float = 1f) {
     if (image.file.endsWith(".gif", ignoreCase = true) && android.os.Build.VERSION.SDK_INT >= 28) {
         CroppedGif(modifier, image, alpha)
         return
@@ -217,26 +218,32 @@ fun StreamTextView(modifier: Modifier = Modifier, item: StreamText, placeholder:
 @Composable
 fun StreamExtrasLayer(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { StreamExtrasStore.ensureLoaded() }
-    ExtraItems(modifier) { !it || StreamLiveOnly.onScreenToo }
+    if (rememberGameInFront()) ExtraItems(modifier) { StreamLiveOnly.onGameScreen(it) }
 }
 
-/** As imagens e os textos ligados; [pick] recebe se cada um é "só na live". */
+/** As imagens e os textos ligados, no lugar deles em cada formato ([tall] = live em pé); [pick] recebe se cada um é "só na live". */
 @Composable
-internal fun ExtraItems(modifier: Modifier = Modifier, pick: (Boolean) -> Boolean) {
+internal fun ExtraItems(modifier: Modifier = Modifier, tall: Boolean = false, withImages: Boolean = true, withTexts: Boolean = true, pick: (Boolean) -> Boolean) {
     val images = StreamExtrasStore.images
     val texts = StreamExtrasStore.texts
-    if (images.none { StreamExtrasStore.shows(it) && pick(it.liveOnly) } && texts.none { StreamExtrasStore.shows(it) && pick(it.liveOnly) }) return
+    fun showsImage(i: StreamImage) = withImages && StreamExtrasStore.shows(i) && pick(i.liveOnly)
+    fun showsText(t: StreamText) = withTexts && StreamExtrasStore.shows(t) && pick(t.liveOnly)
+    if (images.none(::showsImage) && texts.none(::showsText)) return
     BoxWithConstraints(modifier = modifier) {
         val density = LocalDensity.current
         val sw = constraints.maxWidth.toFloat()
         val sh = constraints.maxHeight.toFloat()
-        images.forEachIndexed { index, raw ->
-            if (StreamExtrasStore.shows(raw) && pick(raw.liveOnly)) {
-                val img = StreamExtrasStore.fitToScreen(raw, sw, sh)
+        val order = if (tall) images.backToFront() else images.indices.toList()
+        order.forEach { index ->
+            val raw = images[index]
+            if (showsImage(raw)) {
+                //em pé ela pode passar da borda do vídeo (serve de fundo)
+                val img = if (tall) raw.on(true, index) else StreamExtrasStore.fitToScreen(raw, sw, sh)
                 key("img$index") {
                     CroppedImage(
                         modifier = Modifier
                             .offset { IntOffset((img.x * sw).roundToInt(), (img.y * sh).roundToInt()) }
+                            .wrapContentSize(Alignment.TopStart, unbounded = true)
                             .size(with(density) { (img.w * sw).toDp() }, with(density) { (img.heightOn(sw, sh) * sh).toDp() }),
                         image = img,
                         alpha = img.opacity / 100f
@@ -244,8 +251,9 @@ internal fun ExtraItems(modifier: Modifier = Modifier, pick: (Boolean) -> Boolea
                 }
             }
         }
-        texts.forEachIndexed { index, item ->
-            if (StreamExtrasStore.shows(item) && pick(item.liveOnly)) {
+        texts.forEachIndexed { index, text ->
+            val item = text.on(tall, index)
+            if (showsText(text)) {
                 key("txt$index") {
                     StreamTextView(
                         modifier = Modifier.offset { IntOffset((item.x * sw).roundToInt(), (item.y * sh).roundToInt()) },
@@ -255,6 +263,20 @@ internal fun ExtraItems(modifier: Modifier = Modifier, pick: (Boolean) -> Boolea
             }
         }
     }
+}
+
+/** Uma imagem sozinha, do tamanho do espaço que tiver (janela dela por cima dos outros apps). */
+@Composable
+internal fun FloatingImage(index: Int) {
+    val img = StreamExtrasStore.images.getOrNull(index) ?: return
+    if (StreamExtrasStore.shows(img)) CroppedImage(Modifier.fillMaxSize(), img, img.opacity / 100f)
+}
+
+/** Um texto sozinho. */
+@Composable
+internal fun FloatingText(index: Int) {
+    val t = StreamExtrasStore.texts.getOrNull(index) ?: return
+    if (StreamExtrasStore.shows(t)) StreamTextView(item = t)
 }
 
 // =====================================================================
@@ -283,6 +305,11 @@ private fun ImagesEditor(modifier: Modifier) {
         onDone = {
             StreamExtrasStore.saveImages()
             StreamExtrasStore.editing = null
+        },
+        onEditor = {
+            StreamExtrasStore.saveImages()
+            StreamExtrasStore.editing = null
+            StreamFormatEditor.choose()
         }
     ) { sw, sh ->
         val density = LocalDensity.current
@@ -327,6 +354,11 @@ private fun TextsEditor(modifier: Modifier) {
         onDone = {
             StreamExtrasStore.saveTexts()
             StreamExtrasStore.editing = null
+        },
+        onEditor = {
+            StreamExtrasStore.saveTexts()
+            StreamExtrasStore.editing = null
+            StreamFormatEditor.choose()
         }
     ) { sw, sh ->
         val px = LocalDensity.current.density
@@ -369,7 +401,7 @@ private enum class Handle { MOVE, L, T, R, B, LT, RT, LB, RB }
 
 /** Recorte do PNG: a imagem inteira no meio da tela com um retângulo por cima. */
 @Composable
-private fun ImageCropEditor(modifier: Modifier, index: Int) {
+internal fun ImageCropEditor(modifier: Modifier, index: Int) {
     val image = StreamExtrasStore.images.getOrNull(index)
     if (image == null || !image.hasImage) {
         StreamExtrasStore.croppingImage = null
