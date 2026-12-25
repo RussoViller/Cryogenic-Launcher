@@ -1,5 +1,7 @@
 /*
  * Cryogenic Launcher - Discord Rich Presence.
+ * Copyright (C) 2026 RussoViller
+ *
  * Based on the Discord Social SDK RPC approach used by Aerix Launcher
  * (https://github.com/entitybrian69-bit/Aerix-launcher, GPL-3.0) and the AIDL interfaces
  * reverse-engineered by Nightdavisao (antisocialcord-kt, MIT).

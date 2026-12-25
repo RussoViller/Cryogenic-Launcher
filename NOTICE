@@ -77,7 +77,8 @@ TextMate grammars and themes: CryogenicLauncher/src/main/assets/textmate/NOTICE.
 The Oxanium font (SIL Open Font License 1.1): CryogenicLauncher/src/main/assets/legal/Oxanium-OFL.txt.
 
 Also used: sherpa-onnx, Kokoro-82M, OpenCC, Filament, LiteRT-LM and RootEncoder (Apache License
-2.0) and espeak-ng data (GPL-3.0). Links are in README.md; other libraries are listed in the app.
+2.0) and espeak-ng data (GPL-3.0). The app lists all the libraries with their license texts, in
+Settings, About.
 
-Minecraft and its artwork belong to Mojang and Microsoft. Cryogenic Launcher is not affiliated
-with them.
+Minecraft and its artwork belong to Mojang and Microsoft.
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

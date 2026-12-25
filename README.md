@@ -136,7 +136,7 @@ Official APKs are signed with RussoViller's certificate (SHA-256 `c73a7377aa0750
 ## ⚠️ Notices
 
 - Cryogenic Launcher is an independent project, officially developed and published by RussoViller.
-- Minecraft is a trademark of its respective owners. This project does not claim official affiliation with Mojang or Microsoft.
+- **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.** Minecraft is a trademark of its respective owners.
 - Zalith Launcher 2 is a third-party project. Its authorship and rights remain acknowledged.
 - Features relying on external services may change or become unavailable.
 - Do not publish passwords, access tokens or other private credentials in screenshots, logs or public posts.

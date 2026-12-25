@@ -120,7 +120,9 @@ The Zalith Launcher 2 authors publish their own additional terms under Section 7
 
 **5.2 Other components.** Libraries, fonts, models, icons and other third-party components remain under their own licenses, listed in `NOTICE`, in `README.md` and in the app. The multiplayer core, Terracotta, is under AGPL-3.0.
 
-**5.3 Minecraft.** Minecraft, its game content and its artwork belong to Mojang and Microsoft. Cryogenic Launcher is not affiliated with them, and this document grants no rights over their material.
+**5.3 Minecraft.** Minecraft, its game content and its artwork belong to Mojang and Microsoft. This document grants no rights over their material.
+
+**NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 
 ## 6. Official releases
 
@@ -157,23 +159,21 @@ Paths are relative to `CryogenicLauncher/src/main/` unless stated otherwise.
 - Hyoka and her armchair: `assets/companion/hyoka.glb`, `assets/companion/face/`, `assets/companion/sofa.glb`, `assets/companion/sofa.webp`
 - Logo and app icon: `ic_launcher-playstore.png`, `res/mipmap-*/ic_launcher*`, and, in `res/drawable-nodpi/`, `ic_launcher_*`, `img_cryo_brand.png`, `img_cryo_logo_frames.png`, `img_hud_cryogenic.webp` and `ic_live_avatar_default.png`
 - Nick icon: `CryogenicLauncher/bridge-src/res/cryogenic-nick/assets/cryogenic/textures/font/icon.png` (from the root of the repository)
+- Covers of other RussoViller projects, in `res/drawable-nodpi/`: `img_cryo_mods.webp` (Moracolus Shader), `img_cryo_modpacks.webp` (ZALITH OPTIMIZED), `img_cryo_textures.webp` (RussoTweaks) and `img_cryo_worlds.webp` (Ultimate End Hub). Minecraft content that appears in them belongs to Mojang/Microsoft
+- Sound effects and example cursors made for Cryogenic Launcher: `res/raw/cryo_*.ogg` and `res/raw/cursor_example_*.gif`
 - Documentation written for Cryogenic Launcher: `README.md`, `BUILDING.md`, `CryoMod-Tutorial.txt` and this document (from the root of the repository)
 
 **A.2 Third-party material, not claimed by RussoViller:**
 
 - `res/drawable-nodpi/img_mc_cat_*` and `ic_cryo_cape.png`: Minecraft artwork and designs, Mojang/Microsoft
 - `res/drawable-nodpi/img_cryo_hero.webp`, `img_cryo_wallpaper.webp`, `img_cryo_portrait.webp`: images of the Minecraft game; the game content belongs to Mojang/Microsoft
+- `res/drawable-nodpi/img_cryo_shaders.webp`: icon of Complementary Shaders - Reimagined, by EminGT
 - `res/drawable-nodpi/img_hud_fcl.webp` and `assets/hud/fcl_default.json`: Fold Craft Launcher
 - `res/drawable-nodpi/img_hud_pojarush.webp` and `assets/hud/pojarush_bedrock_default.json`: PojaRush, used with the author's permission. That permission was given to Cryogenic Launcher and is not passed on by this document
 - `res/drawable-nodpi/fish_tut_*`: images of the Fish Audio website
 - `res/font/oxanium_*`: Oxanium font, SIL Open Font License 1.1
 - `assets/companion/voice/`: lines recorded with speech synthesis models, subject to the terms of those models
 - `assets/skin/`, `res/drawable/` and `PetLib/tools/models/`: files inherited from Zalith Launcher 2 and other icons, under GPL-3.0 or the license stated in each file
-
-**A.3 Origin not recorded yet, no exclusive claim is made:**
-
-- `res/drawable-nodpi/img_cryo_mods.webp`, `img_cryo_modpacks.webp`, `img_cryo_shaders.webp`, `img_cryo_textures.webp` and `img_cryo_worlds.webp`
-- `res/raw/cryo_*.ogg` and `res/raw/cursor_example_*.gif`
 
 A file that is not listed here follows the license stated in it or, if there is none, GPL-3.0 when it is part of the software.
 
