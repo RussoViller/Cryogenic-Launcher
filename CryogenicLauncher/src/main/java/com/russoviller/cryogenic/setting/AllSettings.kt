@@ -332,6 +332,12 @@ object AllSettings : SettingsRegistry() {
     /** Estilo dos nomes dos botões (automático pelo fabricante do controle) */
     val gamepadGlyphStyle = enumSetting("cryoGamepadGlyphStyle", com.russoviller.cryogenic.ui.control.gamepad.GamepadGlyphStyle.Auto)
 
+    /** Ícone do Launcher ao lado do nick de quem joga com o Cryogenic */
+    val nickIcon = boolSetting("cryoNickIcon", true)
+
+    /** O próprio nick em terceira pessoa */
+    val ownNick = boolSetting("cryoOwnNick", true)
+
     /**
      * 手势控制
      */

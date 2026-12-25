@@ -1964,6 +1964,10 @@
     <string name="cryo_ysm_folder_items">%s mục</string>
     <string name="cryo_mouse_studio_title">Kiểu chuột ảo</string>
     <string name="cryo_mouse_studio_summary">Đổi từng loại con trỏ của chuột ảo với hướng dẫn từng bước và ví dụ động.</string>
+    <string name="cryo_nick_title">Biểu tượng Cryogenic cạnh tên</string>
+    <string name="cryo_nick_summary">Hiện biểu tượng của launcher cạnh tên của những ai chơi bằng Cryogenic Launcher</string>
+    <string name="cryo_nick_own">Xem tên của tôi</string>
+    <string name="cryo_nick_own_summary">Hiện tên của bạn ở góc nhìn thứ ba. Cả hai có hiệu lực từ lần mở trò chơi tiếp theo.</string>
     <string name="cryo_touch_auto">Tự động</string>
     <string name="cryo_touch_play_title">Chơi bằng cách chạm màn hình</string>
     <string name="cryo_touch_play_summary">Giữ để phá. Chạm để đánh, đặt khối hoặc tương tác.</string>

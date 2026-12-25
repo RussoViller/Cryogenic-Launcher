@@ -38,6 +38,9 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object CmodClientBridge {
     private const val TAG = "CryoMods/Bridge"
+    /** Quanto a partida espera, na primeira vez de cada versão, pelos nomes que só o próprio Launcher usa. */
+    private const val NAMES_WAIT_MS = 8000L
+    private val namesLock = Any()
     private val main = Handler(Looper.getMainLooper())
 
     private var server: ServerSocket? = null
@@ -88,7 +91,9 @@ object CmodClientBridge {
             .filter { it.needsBridge && it.apiVersion <= CryoModApi.API_VERSION }
         //toque na tela no automático: o jogo conta o que está na mira
         val aim = GameAim.wanted()
-        if (infos.isEmpty() && !aim) return
+        //ícone do Launcher ao lado do nick de quem joga com o Cryogenic
+        val nick = AllSettings.nickIcon.getValue()
+        if (infos.isEmpty() && !aim && !nick) return
         //skins do menu: valores padrão dos módulos e se algum widget de HUD precisa das informações do jogo
         val wantStats = infos.isNotEmpty() && (runCatching { CmodSkins.prepare() }.getOrDefault(false) || infos.any { it.gameInfo })
         //texturas dos itens (ícones dos widgets e do CryoCanvas)
@@ -110,6 +115,14 @@ object CmodClientBridge {
             else -> "vanilla"
         }
         val ns = namespaceFor(mc, loaderName)
+        //sem mods, o jogo carrega só o que o próprio Launcher usa; e sem os nomes desta versão não há o que carregar
+        val lite = infos.isEmpty()
+        val mojang = if (ns == "named") null else mojangMappings(version, gameHome, if (lite) NAMES_WAIT_MS else Long.MAX_VALUE)
+        val srg = if (ns == "srg") findMcpConfig(gameHome, mc) else null
+        if (lite && ns != "named" && (mojang == null || ns == "srg" && srg == null)) {
+            LoggerBridge.appendInfo("Client bridge: no game names for Minecraft $mc ($loaderName) yet, nick icon and automatic touch are off this time")
+            return
+        }
         val lines = ArrayList<String>()
         val srv = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
         server = srv
@@ -122,11 +135,13 @@ object CmodClientBridge {
         lines += "gameDir=${version.getGameDir().absolutePath}"
         if (wantStats) lines += "stats=1"
         if (aim) lines += "aim=1"
+        if (nick) lines += "nick=1"
+        if (nick && AllSettings.ownNick.getValue()) lines += "ownNick=1"
+        if (lite) lines += "lite=1"
         if (ns != "named") {
-            val mojang = mojangMappings(version, gameHome)
             if (mojang != null) lines += "mojang=${mojang.absolutePath}"
             else LoggerBridge.appendInfo("CryoMods: Mojang mappings not available for $mc, client mods will use Mojang names as they are")
-            if (ns == "srg") findMcpConfig(gameHome, mc)?.let { lines += "srg=${it.absolutePath}" }
+            srg?.let { lines += "srg=${it.absolutePath}" }
         }
         val ids = LinkedHashSet<String>()
         for (m in infos.filter { it.hasClientSide }) {
@@ -139,7 +154,7 @@ object CmodClientBridge {
             ids += m.id
             runCatching { CmodPaths.gameLogFile(m.id).apply { parentFile?.mkdirs(); appendText("") } }
         }
-        if (ids.isEmpty() && !wantStats && !aim && infos.none { it.hasMenu }) {
+        if (ids.isEmpty() && !wantStats && !aim && !nick && infos.none { it.hasMenu }) {
             stop()
             return
         }
@@ -147,7 +162,7 @@ object CmodClientBridge {
         val cfg = File(bridgeDir(), "bridge.cfg")
         cfg.writeText(lines.joinToString("\n", postfix = "\n"))
         jvmArgs = listOf("-javaagent:${agent.absolutePath}=${cfg.absolutePath}")
-        LoggerBridge.appendInfo("CryoMods: client bridge for ${(infos.map { it.id } + if (aim) listOf("touch controls") else emptyList()).joinToString()} (Minecraft $mc, $loaderName, names: $ns${if (wantStats) ", game info" else ""})")
+        LoggerBridge.appendInfo("CryoMods: client bridge for ${(infos.map { it.id } + listOfNotNull("touch controls".takeIf { aim }, "nick icon".takeIf { nick })).joinToString()} (Minecraft $mc, $loaderName, names: $ns${if (wantStats) ", game info" else ""})")
         acceptLoop(srv)
     }
 
@@ -171,7 +186,7 @@ object CmodClientBridge {
     }
 
     /** client_mappings da versão (procura no json e nos que ela herda); baixa e guarda no cache. */
-    private fun mojangMappings(version: Version, gameHome: String): File? {
+    private fun mojangMappings(version: Version, gameHome: String, waitMs: Long): File? {
         val versions = File(getVersionsHome(gameHome))
         var name: String? = version.getVersionName()
         var guard = 0
@@ -186,7 +201,11 @@ object CmodClientBridge {
                 if (url.isEmpty()) return null
                 val dest = File(bridgeDir(), "mappings-${sha1.ifEmpty { name }}.txt")
                 if (dest.isFile && (sha1.isEmpty() || sha1Of(dest) == sha1)) return dest
-                return download(url, sha1, dest)
+                //internet lenta não segura o jogo: o download continua e fica pronto para a próxima vez
+                var file: File? = null
+                val job = Thread({ file = synchronized(namesLock) { if (dest.isFile && sha1.isNotEmpty() && sha1Of(dest) == sha1) dest else download(url, sha1, dest) } }, "CryoBridge-names").apply { isDaemon = true; start() }
+                job.join(if (waitMs == Long.MAX_VALUE) 0L else waitMs)
+                return if (job.isAlive) null else file
             }
             name = o.optString("inheritsFrom").takeIf { it.isNotEmpty() && it != name }
         }

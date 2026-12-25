@@ -29,6 +29,12 @@ final class Config {
     boolean stats;
     /** Tell the Launcher what is under the crosshair (touch controls). */
     boolean aim;
+    /** The launcher icon next to the nick of who uses the Launcher, and the player's own nick in third person. */
+    boolean nick, ownNick;
+    /** No client mod in this game: only the hooks and the names that the Launcher itself needs. */
+    boolean lite;
+    /** Folder of this config (the bridge keeps its own files there). */
+    File dir = new File(System.getProperty("java.io.tmpdir", "."));
     final List<ModEntry> mods = new ArrayList<ModEntry>();
 
     static final class ModEntry {
@@ -38,6 +44,7 @@ final class Config {
     static Config read(String path) throws Exception {
         Config c = new Config();
         if (path == null || path.trim().isEmpty()) return c;
+        if (new File(path.trim()).getAbsoluteFile().getParentFile() != null) c.dir = new File(path.trim()).getAbsoluteFile().getParentFile();
         BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(path.trim()), StandardCharsets.UTF_8));
         try {
             String line;
@@ -57,6 +64,9 @@ final class Config {
                 else if ("intermediary".equals(k)) c.intermediary = v;
                 else if ("stats".equals(k)) c.stats = "1".equals(v);
                 else if ("aim".equals(k)) c.aim = "1".equals(v);
+                else if ("nick".equals(k)) c.nick = "1".equals(v);
+                else if ("ownNick".equals(k)) c.ownNick = "1".equals(v);
+                else if ("lite".equals(k)) c.lite = "1".equals(v);
                 else if ("mod".equals(k)) {
                     String[] p = v.split("\\|", -1);
                     if (p.length < 5) continue;

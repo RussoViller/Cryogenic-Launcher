@@ -1965,6 +1965,10 @@
     <string name="cryo_ysm_folder_items">%s atriði</string>
     <string name="cryo_mouse_studio_title">Stíll sýndarmúsar</string>
     <string name="cryo_mouse_studio_summary">Breyttu hverri gerð bendils sýndarmúsarinnar með leiðsögn skref fyrir skref og hreyfðum dæmum.</string>
+    <string name="cryo_nick_title">Cryogenic-tákn við nafnið</string>
+    <string name="cryo_nick_summary">Sýnir tákn ræsisins við nafn allra sem spila með Cryogenic Launcher</string>
+    <string name="cryo_nick_own">Sjá mitt eigið nafn</string>
+    <string name="cryo_nick_own_summary">Sýnir nafnið þitt í þriðju persónu. Hvort tveggja gildir næst þegar leikurinn opnast.</string>
     <string name="cryo_touch_auto">Sjálfvirkt</string>
     <string name="cryo_touch_play_title">Spila með því að snerta skjáinn</string>
     <string name="cryo_touch_play_summary">Haltu inni til að brjóta. Snertu til að slá, setja kubba eða nota.</string>

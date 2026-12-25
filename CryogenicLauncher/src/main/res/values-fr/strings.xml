@@ -1965,6 +1965,10 @@
     <string name="cryo_ysm_folder_items">%s éléments</string>
     <string name="cryo_mouse_studio_title">Style de la souris virtuelle</string>
     <string name="cryo_mouse_studio_summary">Changez chaque type de curseur de la souris virtuelle avec un guide pas à pas et des exemples animés.</string>
+    <string name="cryo_nick_title">Icône Cryogenic sur le pseudo</string>
+    <string name="cryo_nick_summary">Affiche l\'icône du launcher à côté du pseudo de ceux qui jouent avec Cryogenic Launcher</string>
+    <string name="cryo_nick_own">Voir mon propre pseudo</string>
+    <string name="cryo_nick_own_summary">Affiche votre pseudo à la troisième personne. Les deux options s\'appliquent à la prochaine ouverture du jeu.</string>
     <string name="cryo_touch_auto">Automatique</string>
     <string name="cryo_touch_play_title">Jouer en touchant l\'écran</string>
     <string name="cryo_touch_play_summary">Maintenez pour casser. Touchez pour frapper, poser des blocs ou interagir.</string>

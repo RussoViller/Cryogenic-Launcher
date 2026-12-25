@@ -1965,6 +1965,10 @@
     <string name="cryo_ysm_folder_items">Elementy: %s</string>
     <string name="cryo_mouse_studio_title">Styl wirtualnej myszy</string>
     <string name="cryo_mouse_studio_summary">Zmień każdy typ kursora wirtualnej myszy dzięki przewodnikowi krok po kroku i animowanym przykładom.</string>
+    <string name="cryo_nick_title">Ikona Cryogenic przy nicku</string>
+    <string name="cryo_nick_summary">Pokazuje ikonę launchera obok nicku każdego, kto gra w Cryogenic Launcher</string>
+    <string name="cryo_nick_own">Widzę własny nick</string>
+    <string name="cryo_nick_own_summary">Pokazuje twój nick w widoku z trzeciej osoby. Obie opcje działają od następnego uruchomienia gry.</string>
     <string name="cryo_touch_auto">Automatycznie</string>
     <string name="cryo_touch_play_title">Graj, dotykając ekranu</string>
     <string name="cryo_touch_play_summary">Przytrzymaj, aby niszczyć. Dotknij, aby uderzyć, postawić blok lub użyć.</string>

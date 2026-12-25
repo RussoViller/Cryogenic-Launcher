@@ -1964,6 +1964,10 @@
     <string name="cryo_ysm_folder_items">%s รายการ</string>
     <string name="cryo_mouse_studio_title">รูปแบบเมาส์เสมือน</string>
     <string name="cryo_mouse_studio_summary">เปลี่ยนเคอร์เซอร์เมาส์เสมือนแต่ละประเภท พร้อมคำแนะนำทีละขั้นตอนและตัวอย่างแบบเคลื่อนไหว</string>
+    <string name="cryo_nick_title">ไอคอน Cryogenic ข้างชื่อ</string>
+    <string name="cryo_nick_summary">แสดงไอคอนของ Launcher ข้างชื่อของทุกคนที่เล่นด้วย Cryogenic Launcher</string>
+    <string name="cryo_nick_own">เห็นชื่อของฉันเอง</string>
+    <string name="cryo_nick_own_summary">แสดงชื่อของคุณในมุมมองบุคคลที่สาม ทั้งสองตัวเลือกจะมีผลเมื่อเปิดเกมครั้งถัดไป</string>
     <string name="cryo_touch_auto">อัตโนมัติ</string>
     <string name="cryo_touch_play_title">เล่นด้วยการแตะหน้าจอ</string>
     <string name="cryo_touch_play_summary">กดค้างเพื่อทุบ แตะเพื่อตี วางบล็อก หรือใช้งาน</string>

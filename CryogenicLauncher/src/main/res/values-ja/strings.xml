@@ -1964,6 +1964,10 @@
     <string name="cryo_ysm_folder_items">%s 項目</string>
     <string name="cryo_mouse_studio_title">仮想マウスのスタイル</string>
     <string name="cryo_mouse_studio_summary">ステップごとのガイドとアニメーション例で、仮想マウスのカーソルを種類ごとに変更できます。</string>
+    <string name="cryo_nick_title">名前の横にCryogenicアイコン</string>
+    <string name="cryo_nick_summary">Cryogenic Launcherで遊んでいる人の名前の横に、ランチャーのアイコンを表示します</string>
+    <string name="cryo_nick_own">自分の名前を表示</string>
+    <string name="cryo_nick_own_summary">三人称視点で自分の名前を表示します。どちらも次にゲームを開いたときから有効です。</string>
     <string name="cryo_touch_auto">自動</string>
     <string name="cryo_touch_play_title">画面タッチで遊ぶ</string>
     <string name="cryo_touch_play_summary">長押しで壊す。タップで攻撃、ブロック設置、使用。</string>

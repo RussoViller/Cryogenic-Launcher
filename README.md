@@ -4,7 +4,7 @@
 
 ### A modern, futuristic and gamer-focused Minecraft launcher experience for Android.
 
-**Release:** `r2.0.9` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
+**Release:** `r2.1.0` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
 
 [RussoViller WebPage](https://russoviller.github.io/RussoViller-WebPage/index.html#inicio)
 
@@ -45,6 +45,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor (launcher style with Liquid Glass), including a special mouse action to turn the virtual mouse on/off in game.
 - **Secondary Version:** play a second version in a floating window over the game.
 - **Automatic touch:** hold to break blocks, tap to hit, place or interact.
+- **Nick icon:** the launcher icon next to the nick of everyone who plays with Cryogenic Launcher.
 - **Gamepad support**
 - **File manager**
 - **CryoMods:** mods for the launcher itself.
@@ -79,9 +80,9 @@ Other credits: the game loading screen uses the **[Oxanium](https://github.com/s
 | Item | Details |
 |---|---|
 | Application | Cryogenic Launcher |
-| Version | `r2.0.9` |
-| APK filename | `CryogenicLauncher-r2.0.9-arm64-v8a.apk/CryogenicLauncher-r2.0.9-armeabi-v7a.apk` |
-| APK filename (IS) | `CryogenicLauncher-r2.0.9-arm64-v8a-IS.apk/CryogenicLauncher-r2.0.9-armeabi-v7a-IS.apk` |
+| Version | `r2.1.0` |
+| APK filename | `CryogenicLauncher-r2.1.0-arm64-v8a.apk/CryogenicLauncher-r2.1.0-armeabi-v7a.apk` |
+| APK filename (IS) | `CryogenicLauncher-r2.1.0-arm64-v8a-IS.apk/CryogenicLauncher-r2.1.0-armeabi-v7a-IS.apk` |
 | Package architecture | ARM64/ARM32 (`arm64-v8a/armeabi-v7a`) |
 | Platform | Android |
 | Project identity | RussoViller |
@@ -141,7 +142,7 @@ See [`RVCLapk1.0.md`](RVCLapk1.0.md) (**RVCLapk1.1**) for the full terms.
 
 <div align="center">
 
-**Cryogenic Launcher r2.0.9**
+**Cryogenic Launcher r2.1.0**
 
 *Freeze the limits. Play beyond.*
 

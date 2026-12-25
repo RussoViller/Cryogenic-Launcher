@@ -82,6 +82,11 @@ final class Bridge {
             link.start();
         }
         installBuiltins();
+        if (config.nick) {
+            NickIcon.INSTANCE.own = config.ownNick;
+            NickIcon.INSTANCE.dir = new File(config.dir, "nick");
+            NickIcon.INSTANCE.install();
+        }
         Stats.INSTANCE.publish = config.stats;
         Aim.INSTANCE.on = config.aim;
         for (Config.ModEntry m : config.mods) loadMod(m);
@@ -104,10 +109,7 @@ final class Bridge {
             @Override public void run() {
                 long t0 = System.nanoTime();
                 try {
-                    List<String> second = null;
-                    if (which == Mappings.Ns.INTERMEDIARY) second = Mappings.readTiny(config.findIntermediary());
-                    else if (which == Mappings.Ns.SRG) second = Mappings.readTsrg(config.srgFile());
-                    mappings = Mappings.load(which, config.mojangFile(), second);
+                    mappings = names(which);
                     log("Names ready: " + which.name().toLowerCase() + ", " + mappings.classCount() + " classes in "
                         + (System.nanoTime() - t0) / 1000000 + " ms");
                 } catch (Throwable e) {
@@ -121,6 +123,27 @@ final class Bridge {
         }, "CryoBridge-mappings");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** The names of this game; without client mods, only the few the Launcher uses, kept ready for the next start. */
+    private static Mappings names(Mappings.Ns which) throws Exception {
+        File second = which == Mappings.Ns.INTERMEDIARY ? config.findIntermediary() : which == Mappings.Ns.SRG ? config.srgFile() : null;
+        File ready = null;
+        if (config.lite && config.mojangFile() != null) {
+            String key = which + " " + config.mojangFile().getName() + " " + config.mojangFile().length() + (second == null ? "" : " " + second.getName() + " " + second.length())
+                + java.util.Arrays.hashCode(Mappings.LITE);
+            ready = new File(config.dir, "names-" + Integer.toHexString(key.hashCode()) + "-" + config.mc.replaceAll("[^\\w.-]", "_") + ".txt");
+            if (ready.isFile()) {
+                Mappings m = Mappings.saved(ready, which);
+                if (m != null) return m;
+            }
+        }
+        List<String> lines = which == Mappings.Ns.INTERMEDIARY ? Mappings.readTiny(second) : which == Mappings.Ns.SRG ? Mappings.readTsrg(second) : null;
+        Mappings m = Mappings.load(which, config.mojangFile(), lines);
+        if (ready == null) return m;
+        m = m.lite();
+        try { m.save(ready); } catch (Exception e) { log("Could not keep the game names: " + e); }
+        return m;
     }
 
     static Mappings mappings() {
@@ -163,7 +186,7 @@ final class Bridge {
             } else if (real == Mappings.Ns.SRG && config.srgFile() != null) {
                 //recarrega já (a classe principal está carregando agora)
                 try {
-                    mappings = Mappings.load(real, config.mojangFile(), Mappings.readTsrg(config.srgFile()));
+                    mappings = names(real);
                 } catch (Throwable e) {
                     log("SRG names failed: " + e);
                     mappings = Mappings.named();
@@ -292,6 +315,16 @@ final class Bridge {
                 onClientTick(ci.self());
             }
         });
+        if (config.aim || !config.lite) {
+            //fim de cada quadro
+            addHook("bridge", "net.minecraft.client.renderer.GameRenderer", "render", null, At.RETURN, new CryoHookCallback() {
+                @Override public void call(CryoCallback ci) {
+                    onFrame();
+                }
+            });
+        }
+        //sem mods com lado cliente, ninguém usa o resto
+        if (config.lite) return;
         //câmera de cada quadro (posição e rotação já interpoladas):
         //Camera.setup(...) até 1.21.x e Camera.update(DeltaTracker) nas 26.x
         CryoHookCallback cameraCapture = new CryoHookCallback() {
@@ -314,12 +347,6 @@ final class Bridge {
         Stats.INSTANCE.install();
         //ataque, dano, pulo, queda, passos (eventos do jogador)
         World.INSTANCE.install();
-        //fim de cada quadro
-        addHook("bridge", "net.minecraft.client.renderer.GameRenderer", "render", null, At.RETURN, new CryoHookCallback() {
-            @Override public void call(CryoCallback ci) {
-                onFrame();
-            }
-        });
     }
 
     private static void onClientTick(Object minecraft) {
@@ -348,6 +375,7 @@ final class Bridge {
             if (level != null) for (ClientImpl c : clients) c.fireWorldJoin();
             lastLevel = level;
         }
+        if (config.lite) return;
         if (ticks % 20 == 0) camera.readWindow(minecraft);
         try {
             World.INSTANCE.onTick();
@@ -359,6 +387,10 @@ final class Bridge {
 
     private static void onFrame() {
         if (!gameReady) return;
+        if (config.lite) {
+            Aim.INSTANCE.onFrame();
+            return;
+        }
         try {
             Stats.INSTANCE.onFrame();
         } catch (Throwable t) {

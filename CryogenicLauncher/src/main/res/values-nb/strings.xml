@@ -1965,6 +1965,10 @@
     <string name="cryo_ysm_folder_items">%s elementer</string>
     <string name="cryo_mouse_studio_title">Den virtuelle musens stil</string>
     <string name="cryo_mouse_studio_summary">Endre hver type peker for den virtuelle musen med en trinnvis veiledning og animerte eksempler.</string>
+    <string name="cryo_nick_title">Cryogenic-ikon ved navnet</string>
+    <string name="cryo_nick_summary">Viser launcherens ikon ved siden av navnet til alle som spiller med Cryogenic Launcher</string>
+    <string name="cryo_nick_own">Se mitt eget navn</string>
+    <string name="cryo_nick_own_summary">Viser navnet ditt i tredje person. Begge gjelder fra neste gang spillet åpnes.</string>
     <string name="cryo_touch_auto">Automatisk</string>
     <string name="cryo_touch_play_title">Spill ved å trykke på skjermen</string>
     <string name="cryo_touch_play_summary">Hold for å knuse. Trykk for å slå, plassere blokker eller bruke.</string>

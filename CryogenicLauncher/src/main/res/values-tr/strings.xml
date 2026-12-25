@@ -1964,6 +1964,10 @@
     <string name="cryo_ysm_folder_items">%s öğe</string>
     <string name="cryo_mouse_studio_title">Sanal fare stili</string>
     <string name="cryo_mouse_studio_summary">Adım adım rehber ve hareketli örneklerle sanal fare imlecinin her türünü değiştirin.</string>
+    <string name="cryo_nick_title">Takma adda Cryogenic simgesi</string>
+    <string name="cryo_nick_summary">Cryogenic Launcher ile oynayan herkesin takma adının yanında başlatıcının simgesini gösterir</string>
+    <string name="cryo_nick_own">Kendi adımı gör</string>
+    <string name="cryo_nick_own_summary">Üçüncü şahıs görünümünde adını gösterir. İkisi de oyunun bir sonraki açılışında geçerli olur.</string>
     <string name="cryo_touch_auto">Otomatik</string>
     <string name="cryo_touch_play_title">Ekrana dokunarak oyna</string>
     <string name="cryo_touch_play_summary">Kırmak için basılı tut. Vurmak, blok koymak veya etkileşmek için dokun.</string>

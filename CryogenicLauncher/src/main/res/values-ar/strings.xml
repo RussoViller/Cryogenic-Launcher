@@ -1965,6 +1965,10 @@
     <string name="cryo_ysm_folder_items">%s عناصر</string>
     <string name="cryo_mouse_studio_title">نمط الفأرة الافتراضية</string>
     <string name="cryo_mouse_studio_summary">غيّر كل نوع من مؤشرات الفأرة الافتراضية بدليل خطوة بخطوة وأمثلة متحركة.</string>
+    <string name="cryo_nick_title">أيقونة Cryogenic بجانب الاسم</string>
+    <string name="cryo_nick_summary">تعرض أيقونة اللانشر بجانب اسم كل من يلعب عبر Cryogenic Launcher</string>
+    <string name="cryo_nick_own">رؤية اسمي</string>
+    <string name="cryo_nick_own_summary">تعرض اسمك في منظور الشخص الثالث. يسري الخياران عند فتح اللعبة في المرة القادمة.</string>
     <string name="cryo_touch_auto">تلقائي</string>
     <string name="cryo_touch_play_title">اللعب بلمس الشاشة</string>
     <string name="cryo_touch_play_summary">اضغط مطولًا للكسر. المس للضرب أو وضع المكعبات أو التفاعل.</string>

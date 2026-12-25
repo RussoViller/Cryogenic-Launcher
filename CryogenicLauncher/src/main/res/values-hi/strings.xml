@@ -1965,6 +1965,10 @@
     <string name="cryo_ysm_folder_items">%s आइटम</string>
     <string name="cryo_mouse_studio_title">वर्चुअल माउस स्टाइल</string>
     <string name="cryo_mouse_studio_summary">चरण-दर-चरण गाइड और एनिमेटेड उदाहरणों के साथ वर्चुअल माउस का हर कर्सर प्रकार बदलें।</string>
+    <string name="cryo_nick_title">नाम के पास Cryogenic आइकन</string>
+    <string name="cryo_nick_summary">Cryogenic Launcher से खेलने वाले सभी लोगों के नाम के पास लॉन्चर का आइकन दिखाता है</string>
+    <string name="cryo_nick_own">अपना नाम देखें</string>
+    <string name="cryo_nick_own_summary">थर्ड पर्सन में आपका नाम दिखाता है। दोनों विकल्प अगली बार गेम खुलने पर लागू होंगे।</string>
     <string name="cryo_touch_auto">अपने आप</string>
     <string name="cryo_touch_play_title">स्क्रीन छूकर खेलें</string>
     <string name="cryo_touch_play_summary">तोड़ने के लिए दबाए रखें। मारने, ब्लॉक रखने या इस्तेमाल करने के लिए छुएँ।</string>

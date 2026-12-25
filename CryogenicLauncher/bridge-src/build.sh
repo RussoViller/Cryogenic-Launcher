@@ -17,6 +17,7 @@ ASM="$(find_jar asm)"; TREE="$(find_jar asm-tree)"; COMMONS="$(find_jar asm-comm
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/classes" "$WORK/tools"
 javac --release 8 -nowarn -Xlint:-options -encoding UTF-8 -cp "$ASM:$TREE:$COMMONS" -d "$WORK/classes" $(find "$HERE/src" -name '*.java')
+cp -r "$HERE/res/." "$WORK/classes/"
 (cd "$WORK/classes" && jar cf "$WORK/bridge.jar" .)
 javac -nowarn -cp "$ASM:$COMMONS" -d "$WORK/tools" "$HERE/tools/Relocate.java"
 mkdir -p "$(dirname "$OUT")"

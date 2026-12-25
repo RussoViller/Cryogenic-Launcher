@@ -1964,6 +1964,10 @@
     <string name="cryo_ysm_folder_items">%s 项</string>
     <string name="cryo_mouse_studio_title">虚拟鼠标样式</string>
     <string name="cryo_mouse_studio_summary">通过分步指南和动画示例更换虚拟鼠标的每种光标。</string>
+    <string name="cryo_nick_title">名字旁的 Cryogenic 图标</string>
+    <string name="cryo_nick_summary">在使用 Cryogenic Launcher 游玩的玩家名字旁显示启动器图标</string>
+    <string name="cryo_nick_own">显示自己的名字</string>
+    <string name="cryo_nick_own_summary">第三人称视角下显示你的名字。两个选项都在下次打开游戏时生效。</string>
     <string name="cryo_touch_auto">自动</string>
     <string name="cryo_touch_play_title">触摸屏幕玩游戏</string>
     <string name="cryo_touch_play_summary">长按破坏方块，点按攻击、放置方块或互动。</string>

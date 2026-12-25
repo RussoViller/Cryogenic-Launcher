@@ -285,6 +285,75 @@ final class Mappings {
         return m;
     }
 
+    // ------------------------------------------------------------------ só o que o Launcher usa
+
+    /** Classes the Launcher itself reads (nick icon, touch target). Reading 10 MB of names for them on every start is a waste.
+     * Fabric names a method only in the class that declares it first: that class has to be here too (getUUID is EntityAccess's). */
+    static final String[] LITE = {
+        "net/minecraft/client/Minecraft", "net/minecraft/client/Options", "net/minecraft/client/gui/Gui", "net/minecraft/client/gui/screens/Screen",
+        "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen", "net/minecraft/client/multiplayer/ClientPacketListener",
+        "net/minecraft/client/renderer/GameRenderer", "net/minecraft/client/renderer/entity/EntityRenderer", "net/minecraft/client/renderer/entity/LivingEntityRenderer",
+        "net/minecraft/client/renderer/entity/player/PlayerRenderer", "net/minecraft/world/entity/Entity", "net/minecraft/world/entity/LivingEntity",
+        "net/minecraft/world/entity/Avatar", "net/minecraft/world/entity/player/Player", "net/minecraft/world/level/entity/EntityAccess", "net/minecraft/world/level/entity/UniquelyIdentifyable",
+        "net/minecraft/world/entity/animal/Animal", "net/minecraft/world/entity/PlayerRideable",
+        "net/minecraft/world/entity/decoration/ArmorStand", "net/minecraft/world/entity/boss/enderdragon/EndCrystal", "net/minecraft/world/item/ItemStack",
+        "net/minecraft/world/item/trading/Merchant", "net/minecraft/world/phys/HitResult", "net/minecraft/world/phys/EntityHitResult",
+        "net/minecraft/network/syncher/SynchedEntityData", "net/minecraft/network/chat/Component", "net/minecraft/network/chat/MutableComponent",
+        "net/minecraft/network/chat/BaseComponent", "net/minecraft/network/chat/TextComponent", "net/minecraft/network/chat/Style",
+        "net/minecraft/network/chat/FontDescription", "net/minecraft/network/chat/FontDescription$Resource", "net/minecraft/resources/ResourceLocation", "net/minecraft/resources/Identifier",
+        "net/minecraft/network/protocol/game/ServerboundClientInformationPacket", "net/minecraft/server/level/ClientInformation",
+        "net/minecraft/server/packs/repository/PackRepository", "net/minecraft/server/packs/repository/PackSource", "net/minecraft/server/packs/PackLocationInfo",
+        "net/minecraft/server/packs/PathPackResources", "net/minecraft/server/packs/FolderPackResources"
+    };
+
+    /** A copy with only {@link #LITE}. */
+    Mappings lite() {
+        Map<String, ClassEntry> some = new HashMap<String, ClassEntry>();
+        for (String c : LITE) if (byNamed.get(c) != null) some.put(c, byNamed.get(c));
+        return new Mappings(ns, some);
+    }
+
+    void save(File file) throws Exception {
+        File part = new File(file.getPath() + ".part");
+        java.io.Writer w = new java.io.OutputStreamWriter(new java.io.BufferedOutputStream(new java.io.FileOutputStream(part)), StandardCharsets.UTF_8);
+        try {
+            for (ClassEntry c : byNamed.values()) {
+                w.write("C\t" + c.named + "\t" + c.runtime + "\n");
+                for (Map.Entry<String, String> f : c.fields.entrySet()) w.write("F\t" + f.getKey() + "\t" + f.getValue() + "\t" + c.fieldDescs.get(f.getKey()) + "\n");
+                for (Map.Entry<String, List<MethodEntry>> l : c.methods.entrySet())
+                    for (MethodEntry m : l.getValue()) w.write("M\t" + l.getKey() + "\t" + m.namedDesc + "\t" + m.runtimeName + "\t" + m.runtimeDesc + "\n");
+            }
+            w.write("END\n");
+        } finally {
+            w.close();
+        }
+        if (!part.renameTo(file)) { file.delete(); part.renameTo(file); }
+    }
+
+    /** What {@link #save} wrote, or null when the file is not whole. */
+    static Mappings saved(File file, Ns ns) throws Exception {
+        List<String> lines = readLines(new java.io.FileInputStream(file));
+        if (lines.isEmpty() || !"END".equals(lines.get(lines.size() - 1))) return null;
+        Map<String, ClassEntry> all = new HashMap<String, ClassEntry>();
+        ClassEntry c = null;
+        for (String l : lines) {
+            String[] p = l.split("\t");
+            if ("C".equals(p[0])) {
+                c = new ClassEntry(p[1]);
+                c.runtime = p[2];
+                all.put(c.named, c);
+            } else if ("F".equals(p[0])) {
+                c.fields.put(p[1], p[2]);
+                c.fieldDescs.put(p[1], p[3]);
+            } else if ("M".equals(p[0])) {
+                List<MethodEntry> list = c.methods.get(p[1]);
+                if (list == null) { list = new ArrayList<MethodEntry>(2); c.methods.put(p[1], list); }
+                list.add(new MethodEntry(p[2], p[3], p[4]));
+            }
+        }
+        return new Mappings(ns, all);
+    }
+
     private static boolean isDigits(String s, int from, int to) {
         if (to <= from) return false;
         for (int i = from; i < to; i++) if (!Character.isDigit(s.charAt(i))) return false;
