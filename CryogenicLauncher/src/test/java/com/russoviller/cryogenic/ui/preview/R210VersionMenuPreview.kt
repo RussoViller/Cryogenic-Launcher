@@ -68,11 +68,11 @@ class R210VersionMenuPreview {
         val dir = System.getProperty("cryo.previewDir") ?: return
         File(dir).mkdirs(); File(dir, "vmenu_$name.png").outputStream().use { rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    private fun room(menu: VersionMenu) {
+    private fun room(menu: VersionMenu, sky: List<Color> = listOf(Color(0xFF101B3A), Color(0xFF35406B), Color(0xFF1A2A4C))) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF101B3A), Color(0xFF35406B), Color(0xFF1A2A4C)))).padding(12.dp)) {
+                Box(Modifier.fillMaxSize().background(Brush.linearGradient(sky)).padding(12.dp)) {
                     //a sala: a área dela à esquerda (a telinha vai da mão até a beirada) e a conversa à direita
                     BoxWithConstraints(Modifier.fillMaxWidth(0.483f).fillMaxHeight()) {
                         Box(Modifier.align(Alignment.CenterEnd).width(herScreenWidth(maxWidth)).fillMaxHeight()) { VersionMenuContent(menu) }
@@ -91,17 +91,17 @@ class R210VersionMenuPreview {
         val games = listOf("26.4", "26.4", "26.3", "26.3", "26.2", "26.1.2", "1.21.11", "1.21.10", "1.21.8", "1.21.4", "1.21.1", "1.21.1", "1.20.1", "1.20.1")
         val menu = VersionMenu(VersionMenu.Kind.PACK, games.mapIndexed { i, g -> VersionMenu.Row("$i", "Zalith Optimized $g", if (i == 11) "Fabric • v1.9 • + SHADER" else "Fabric • v${2 - i / 10}.${9 - i % 10}", null) }, 10)
         room(menu); save("0")
-        for (n in menu.stops.indices) { menu.step++; go(130); if (n == 1) save("1"); go(670) }
+        for (n in menu.stops.indices) { menu.step++; go(130); if (n == 1) save("1"); go(900) }
         assertEquals(1, rule.onAllNodesWithText("Zalith Optimized 1.21.4").fetchSemanticsNodes().size); save("2")
         menu.aims++; go(420); save("3"); menu.taps++; menu.state = VersionMenu.State.PICKED; go(120); save("4"); go(530); seen("Instalar"); save("5")
         menu.aims++; go(420); save("6"); menu.taps++; menu.state = VersionMenu.State.WORKING; go(200); seen("Instalando…"); go(400); save("7")
-        //o dedo parou em cima do botão
-        val button = rule.onNodeWithText("Instalando…").getUnclippedBoundsInRoot(); assertTrue("$button", button.right < 433.dp && button.left > 190.dp)
+        //o botão nasce embaixo do nome, onde o braço dela alcança
+        val button = rule.onNodeWithText("Instalando…").getUnclippedBoundsInRoot(); assertTrue("$button", button.right < 380.dp && button.left in 230.dp..290.dp)
     }
 
     @Test fun opensOneOfAFew() {
         val menu = VersionMenu(VersionMenu.Kind.MINE, listOf("Zalith Optimized 26.4" to "26.4 • Fabric", "Survival Técnico com um nome bem comprido" to "1.21.1 • NeoForge").map { (n, d) -> VersionMenu.Row(n, n, d, null) }, 1)
-        assertEquals(0, menu.stops.size); room(menu); save("8"); menu.aims++; go(420); menu.taps++; menu.state = VersionMenu.State.WORKING; go(600); seen("Abrindo…"); save("9")
+        assertEquals(0, menu.stops.size); room(menu, listOf(Color(0xFFBFE6FF), Color(0xFFF7FBFF), Color(0xFFFFE3F0))); save("8"); menu.aims++; go(420); menu.taps++; menu.state = VersionMenu.State.WORKING; go(600); seen("Abrindo…"); save("9")
     }
 
     @Test @Config(qualifiers = "pt-rBR-w640dp-h340dp-land-xhdpi") fun fitsOnASmallPhone() {

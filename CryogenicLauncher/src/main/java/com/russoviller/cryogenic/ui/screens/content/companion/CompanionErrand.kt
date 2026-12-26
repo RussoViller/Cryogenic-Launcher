@@ -19,8 +19,8 @@
 
 package com.russoviller.cryogenic.ui.screens.content.companion
 
+import com.russoviller.cryogenic.assistant.HerMenu
 import com.russoviller.cryogenic.assistant.Tone
-import com.russoviller.cryogenic.assistant.VersionMenu
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
@@ -64,7 +64,7 @@ internal class CompanionErrand {
     private var stepTime = 0f
     private var clipAt = 0f
     /** em que segundo da animação ela está: andando, conta pela distância; nas outras, pelo relógio da cena */
-    val clipTime: Float get() = if (walking) stepTime else t - clipAt
+    val clipTime: Float get() = if (walking) stepTime else if (clip == "vm_find" || clip == "vm_back") (t - clipAt) * SWING / HerMenu.SWIPE else t - clipAt
 
     /**
      * O caminho que o corpo faz durante uma animação (metros e graus, 60 por segundo). Cada pé da animação já foi colocado contando com
@@ -214,6 +214,13 @@ internal class CompanionErrand {
     private var opened = false
     /** a mão esquerda está no menu: o dedo dela deixa um rastro de luz */
     val browsing: Boolean get() = stage in Stage.OPEN..Stage.PICK
+    /** quando, no estágio de agora; o menu já apareceu; a passada de agora, para que lado ela vai e para que lado vai a próxima (0 = não tem); já agarrou a lista */
+    val stageTime: Float get() = t - at
+    val menuOpen: Boolean get() = opened
+    val menuPass: Int get() = pass
+    val menuWay: Int get() = ways.getOrElse(pass) { 0 }
+    val menuNext: Int get() = ways.getOrElse(pass + 1) { 0 }
+    val grabbed: Boolean get() = stage == Stage.SEARCH && flicked
     /** já apertou o botão que trouxe: a luz corre pela borda dele até ele virar o menu */
     val working: Boolean get() = (stage == Stage.PRESS && tapped) || stage == Stage.HOVER || (stage == Stage.OPEN && withButton)
     /** Toca no que achou; [bye] = já emenda na despedida, [withKiss] = com um beijinho antes. */
@@ -311,8 +318,8 @@ internal class CompanionErrand {
             }
             Stage.SEARCH -> {
                 yawTo = 0f
-                if (!flicked && u > VersionMenu.FLICK) { flicked = true; onMenu?.invoke("swipe") }
-                if (u >= VersionMenu.SWIPE) { pass++; next(u - VersionMenu.SWIPE) }
+                if (!flicked && u > HerMenu.GRAB) { flicked = true; onMenu?.invoke("swipe") }
+                if (u >= HerMenu.SWIPE) { pass++; next(u - HerMenu.SWIPE) }
             }
             Stage.LOOK -> yawTo = 0f
             Stage.PICK -> {
@@ -645,7 +652,9 @@ internal class CompanionErrand {
         /** o menu das versões: quando ele sai das mãos dela (ou do botão), quando o dedo encosta e quando a mão sai do toque pra despedida */
         private const val MENU_AT = 0.92f
         private const val TURN_AT = 0.94f
-        private const val VPICK = VersionMenu.REACH
+        /** uma passada nas animações de procurar: elas andam no passo do dedo */
+        private const val SWING = 0.80f
+        private const val VPICK = HerMenu.REACH
         private const val VLEAVE = 0.56f
         val MENU_CLIPS = listOf("vm_open", "vm_look", "vm_find", "vm_back", "vm_tap", "vm_bye_in", "vm_bye", "vm_kiss", "vm_kiss_in", "vm_off", "vm_bye_off")
         /** o botão que nasce na palma dela */

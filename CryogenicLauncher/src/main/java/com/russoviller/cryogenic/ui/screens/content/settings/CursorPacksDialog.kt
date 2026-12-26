@@ -20,7 +20,6 @@
 package com.russoviller.cryogenic.ui.screens.content.settings
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,13 +53,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -80,40 +77,33 @@ internal val PACK_CARD_HEIGHT = 60.dp
 
 /** Um pack de setas: a seta principal dele, o nome e quantas tem. [picked] = acabou de ser escolhido. */
 @Composable
-internal fun PackCard(pack: CursorPacks.Pack, inUse: Boolean, modifier: Modifier = Modifier, picked: Boolean = false, height: Dp = PACK_CARD_HEIGHT, onClick: (() -> Unit)?, actions: @Composable () -> Unit = {}) {
-    //fininho: na telinha da Hyoka cabem seis, um embaixo do outro
-    val thin = height < 50.dp
+internal fun PackCard(pack: CursorPacks.Pack, inUse: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)?, actions: @Composable () -> Unit = {}) {
     val context = LocalContext.current; val shape = RoundedCornerShape(18.dp)
-    val line by animateColorAsState(if (picked || inUse) CryoGlassColors.Aurora else CryoGlassColors.Ice.copy(alpha = 0.25f), label = "line")
-    val size by animateFloatAsState(if (picked) 1.03f else 1f, label = "size")
+    val line by animateColorAsState(if (inUse) CryoGlassColors.Aurora else CryoGlassColors.Ice.copy(alpha = 0.25f), label = "line")
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(height)
-            .graphicsLayer { scaleX = size; scaleY = size }
+            .height(PACK_CARD_HEIGHT)
             .clip(shape)
             .background(
-                if (picked || inUse) Brush.verticalGradient(listOf(CryoGlassColors.IceSoft.copy(alpha = 0.5f), CryoGlassColors.Aurora.copy(alpha = 0.18f)))
+                if (inUse) Brush.verticalGradient(listOf(CryoGlassColors.IceSoft.copy(alpha = 0.5f), CryoGlassColors.Aurora.copy(alpha = 0.18f)))
                 else Brush.verticalGradient(listOf(CryoGlassColors.Deep.copy(alpha = 0.75f), CryoGlassColors.Navy.copy(alpha = 0.75f)))
             )
-            .border(if (picked || inUse) 2.dp else 1.dp, line, shape)
+            .border(if (inUse) 2.dp else 1.dp, line, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        Box(Modifier.size(if (thin) height - 12.dp else 42.dp).clip(RoundedCornerShape(if (thin) 10.dp else 13.dp)).background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
             AsyncImage(
-                modifier = Modifier.size(if (thin) height - 20.dp else 32.dp),
+                modifier = Modifier.size(32.dp),
                 model = remember(pack.id) { ImageRequest.Builder(context).data(pack.cover).memoryCacheKey("cursorpack:${pack.id}").build() },
                 contentDescription = null,
                 filterQuality = FilterQuality.None
             )
         }
-        if (thin) {
-            Text(modifier = Modifier.weight(1f), text = pack.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(text = if (inUse) "✓" else pack.images.size.toString(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = if (inUse) CryoGlassColors.Aurora else CryoGlassColors.Ice, maxLines = 1)
-        } else Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f)) {
             Text(text = pack.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 text = if (inUse) stringResource(R.string.cryo_packs_in_use) else stringResource(R.string.cryo_packs_count, pack.images.size),

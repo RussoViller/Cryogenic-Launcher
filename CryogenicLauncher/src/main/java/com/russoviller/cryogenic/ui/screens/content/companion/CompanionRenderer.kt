@@ -234,6 +234,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     companion object {
         /** metros que cabem na altura da tela, na distância em que ela fica */
         private const val VIEW_HEIGHT = 1.97f
+        /** do ombro até a ponta do dedo dela, com o braço à vontade (metros) */
+        private const val REACH = 0.45f
         /** tocar no corpo dela: um pulo de cada vez */
         private val JUMPS = listOf("jump", "jump_b")
         /** cada lugar com reação própria */
@@ -390,10 +392,36 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         motionScene.onSofa = onSofa
         motionScene.seated = phase == Phase.SIT
         motionScene.life = if (phase == Phase.SIT) 0.55f else 1f
+        pointing(dt, mo)
         mo.update(dt, baseM, motionScene)
         tm.openLocalTransformTransaction()
         for (i in bones.indices) { mo.getLocal(i, bm); tm.setTransform(tm.getInstance(bones[i]), bm) }
         tm.commitLocalTransformTransaction()
+        //a ponta do dedo de verdade é que empurra a lista do menu
+        if (menuFinger.touching && motionScene.point > 0f) screenOf(mo.tipAt)?.let { menuFinger.follow(it[0], it[1]) }
+    }
+
+    // ---------------- o dedo dela no menu ----------------
+    /** Diz onde o dedo dela tem que estar; o menu aberto se apresenta em [MenuFinger.page]. */
+    internal val menuFinger = MenuFinger()
+    private val eyeAt = DoubleArray(3)
+    private val seen = DoubleArray(16)
+    private val lens = DoubleArray(16)
+    private val point = DoubleArray(3)
+    private fun screenOf(p: FloatArray): FloatArray? { for (c in 0..2) point[c] = p[c].toDouble(); return toScreen(point, camera.getViewMatrix(seen), camera.getProjectionMatrix(lens)) }
+
+    /** O ponto da tela em que a ponta do dedo tem que cair vira uma linha saindo da câmera (ver [CompanionMotion.Scene.ray]). */
+    private fun pointing(dt: Float, mo: CompanionMotion) {
+        if (!errand.active) { motionScene.point = 0f; menuFinger.reset(); return }
+        val arm = screenOf(mo.shoulderAt)
+        menuFinger.step(dt, errand, arm?.get(0) ?: 0f, arm?.get(1) ?: 0f, if (arm == null) 0f else REACH * vpH / VIEW_HEIGHT)
+        motionScene.point = menuFinger.weight; motionScene.lift = menuFinger.lift
+        if (menuFinger.weight <= 0f) return
+        camera.getPosition(eyeAt); camera.getProjectionMatrix(lens); camera.getModelMatrix(seen)
+        val x = ((menuFinger.at[0] / vpW * 2f - 1f) + lens[8]) / lens[0]; val y = ((1f - menuFinger.at[1] / vpH * 2f) + lens[9]) / lens[5]
+        for (c in 0..2) { point[c] = seen[c] * x + seen[4 + c] * y - seen[8 + c]; motionScene.eye[c] = eyeAt[c].toFloat() }
+        val l = sqrt(point[0] * point[0] + point[1] * point[1] + point[2] * point[2])
+        for (c in 0..2) motionScene.ray[c] = (point[c] / l).toFloat()
     }
 
     fun start() {
@@ -583,7 +611,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                     //reação de uma fala (bravinha, olhar o plano de fundo...)
                     reaction != null && curName !in JUMPS && curName !in CompanionTouch.SCENES -> {
                         val rn = reaction!!; reaction = null
-                        play(rn, t, 0.45f, false); nextLook = t + 9f; markAnger(t); tell { onReacted?.invoke(rn) }
+                        play(rn, t, 0.45f, false); nextLook = t + 9f; markAnger(t)
                     }
                     curName in CompanionTouch.SCENES || curName == "look_back" -> { poked.set(false); if (curDone(t, 0.5f)) play(afterGesture(t), t, 0.8f, true) }
                     //tocou na cabeça ou num pé: cada toque tem a reação dele
@@ -684,10 +712,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         if (kotlin.math.abs(yawStep) > 90f) yawStep = 0f
         if (dt > 0f) yawShown += (yawStep / dt - yawShown) * (1f - exp(-dt * 14f))
         motionScene.yawX = rx; motionScene.yawZ = STAND_Z + rz
+        //a câmera antes do corpo: o dedo mira no ponto da tela que este quadro vai mostrar
+        frameShot(dt)
         applyMotion(dt, clock(t), standAt < 0f || t - standAt < OFF_SOFA)
         a.updateBoneMatrices()
         updateProp(dt)
-        frameShot(dt)
 
         updateFace(t, dt)
         snow.update(engine, scene, if (standAt < 0f || t < standAt) -1f else t - standAt)
@@ -857,8 +886,6 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     val standing: Boolean get() = phase == Phase.LIVE && !errand.active
     /** a pessoa tocou no botão da palma */
     var onButtonTouched: (() -> Unit)? = null
-    /** uma reação pedida pelo assistente começou agora */
-    var onReacted: ((String) -> Unit)? = null
     /** O dedo em (x, y) da tela está em cima do botão da palma? Devolve o ponto dele que foi tocado (metros, a partir do meio). */
     private fun onButton(x: Float, y: Float): Pair<Float, Float>? {
         if (errand.stage != CompanionErrand.Stage.HOLD && errand.stage != CompanionErrand.Stage.OFFER || errand.button.phase != 2) return null

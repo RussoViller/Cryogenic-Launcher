@@ -43,13 +43,15 @@ import java.time.Duration
 class VersionMenuTest {
     @Test fun theListAlwaysStopsOnTheRightVersion() {
         for (size in 1..60) for (target in 0 until size) {
-            val stops = VersionMenu.route(size, target); val what = "$target de $size: ${stops.toList()}"
-            if (size <= VersionMenu.VISIBLE) { assertEquals(what, 0, stops.size); continue }
-            val end = stops.last(); assertTrue(what, target in end until end + VersionMenu.VISIBLE)
+            val stops = HerMenu.route(size, target); val what = "$target de $size: ${stops.toList()}"
+            if (size < HerMenu.VISIBLE || size == HerMenu.VISIBLE && target < 2) { assertEquals(what, 0, stops.size); continue }
+            val end = stops.last(); assertTrue(what, target in end until end + HerMenu.VISIBLE)
+            //a pedida para na altura do ombro dela (a primeira fica em cima); nunca embaixo, onde o braço não chega direito
+            assertEquals(what, if (target == 0) 0 else 1, target - end)
             //com mais de três ela sempre procura; cada passada anda, e nenhuma sai da lista
-            assertTrue(what, stops.size in 1..4 && stops.all { it in 0..size - VersionMenu.VISIBLE }); assertTrue(what, (listOf(0) + stops.toList()).zipWithNext().all { (a, b) -> a != b })
+            assertTrue(what, stops.size in 1..4 && stops.all { it in 0..size - HerMenu.VISIBLE + 1 }); assertTrue(what, (listOf(0) + stops.toList()).zipWithNext().all { (a, b) -> a != b })
         }
-        assertArrayEquals(intArrayOf(1, 0), VersionMenu.route(4, 0)); assertArrayEquals(intArrayOf(1), VersionMenu.route(4, 3)); assertEquals(3, VersionMenu.route(30, 0).size)
+        assertArrayEquals(intArrayOf(2, 0), HerMenu.route(4, 0)); assertArrayEquals(intArrayOf(1, 2), HerMenu.route(4, 3)); assertEquals(3, HerMenu.route(30, 0).size)
     }
 
     private fun file(name: String, vararg games: String, loaders: String = "Fabric"): PlatformVersion = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(PlatformVersion::class.java)) { p, m, a ->
@@ -101,7 +103,7 @@ class VersionMenuTest {
             var open: VersionMenu? = null
             val scene = PlayErrand(Lang.PT, { actor }, { line, begun -> begun(); log += "fala"; kotlinx.coroutines.delay(900) }, {}, tone = Tone.LAZY, show = { open = it; log += if (it == null) "fecha" else "menu" }) { assertEquals(VersionMenu.State.WORKING, menu.state); log += "abre" }
             play(log) { scene.run(this, "Versão ${count - 1}", menu) }
-            assertNull(open); assertEquals(menu.stops.size, menu.step); assertEquals(1, menu.taps)
+            assertNull(open); assertEquals((actor as? Stage)?.able == true, menu.led); assertEquals(menu.stops.size, menu.step); assertEquals(1, menu.taps)
             //fala abrindo o menu, "achei!", toca e já se despede; só depois o jogo abre
             assertEquals(listOf("fala", "menu", "fala", "fala", "abre", "fecha"), log.filter { it in setOf("fala", "menu", "abre", "fecha") })
             if (actor != null) assertEquals("finish", log.last())

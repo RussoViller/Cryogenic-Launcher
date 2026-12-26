@@ -85,9 +85,11 @@ class CursorIntentTest {
         CursorPacks.delete(fixed); assertEquals(listOf("Miku azul"), CursorPacks.packs.map { it.name })
     }
 
-    @Test fun sheOnlyScrollsWhenThereAreManyPacks() {
-        PackMenu.find(packs.take(5), packs[2]).let { assertTrue(!it.scroll); assertEquals("menu_pick", it.scene); assertEquals(packs.take(5), it.packs) }
+    @Test fun sheLooksForThePackInTheList() {
         val many = List(20) { pack("P$it") }
-        for (k in listOf(0, 3, 9, 19)) PackMenu.find(many, many[k]).let { m -> assertTrue(m.scroll); assertEquals(20, m.packs.toSet().size); assertTrue(m.packs.indexOf(many[k]) >= PackMenu.VISIBLE) }
+        for (k in listOf(0, 3, 9, 19)) PackMenu(many, many[k]).let { m -> assertEquals(k, m.target); assertEquals(20, m.size); assertTrue(k in m.stops.last()..m.stops.last() + 1) }
+        PackMenu(many.take(2), many[1]).let { assertEquals(0, it.stops.size); assertEquals(1, it.target) }
+        //quem escolhe é a pessoa: ela não mexe
+        PackMenu(many).let { assertEquals(0, it.stops.size); assertEquals(null, it.wanted) }
     }
 }

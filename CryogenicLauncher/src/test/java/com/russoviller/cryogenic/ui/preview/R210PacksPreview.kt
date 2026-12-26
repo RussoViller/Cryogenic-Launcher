@@ -39,6 +39,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.onAllNodesWithText
+import org.junit.Assert.assertEquals
 import com.russoviller.cryogenic.assistant.PackMenu
 import com.russoviller.cryogenic.bridge.CursorShape
 import com.russoviller.cryogenic.path.PathManager
@@ -92,13 +94,11 @@ class R210PacksPreview {
 
     @Test fun sheLooksForItAmongMany() {
         stock(listOf("Hatsune Miku", "Frieren", "Gojo Satoru", "Goku", "Zero Two", "Naruto", "Arlecchino", "Rem", "Tanjiro Kamado", "Nezuko", "Raiden Shogun", "Um nome de pack bem comprido mesmo", "Luffy", "Zoro"))
-        val packs = CursorPacks.packs; var t = 0f; val menu = PackMenu.find(packs, packs[1])
-        room { side { PackMenuContent(menu) { t } } }
-        var last = 0f
-        for ((at, name) in listOf(0.4f to "many_0", 1.12f to "many_1", 2.0f to "many_2", 3.5f to "many_3", 3.82f to "many_4")) {
-            repeat(((at - last) / 0.032f).toInt()) { t += 0.032f; if (t >= menu.tapAt) menu.picked = menu.target!!.id; rule.mainClock.advanceTimeBy(32L); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
-            last = at; save(name)
-        }
+        val packs = CursorPacks.packs; val menu = PackMenu(packs, packs[9])
+        room { side { PackMenuContent(menu) } }; settle(400); save("many_0")
+        for (n in menu.stops.indices) { menu.step++; settle(140); if (n == 0) save("many_1"); settle(900) }; save("many_2")
+        assertEquals(1, rule.onAllNodesWithText(packs[9].name).fetchSemanticsNodes().size)
+        menu.aims++; settle(420); save("many_3"); menu.taps++; menu.picked = packs[9].id; settle(200); save("many_4")
     }
     @Test fun aFewPacksToChooseFrom() {
         stock(listOf("Hatsune Miku", "Frieren", "Gojo Satoru", "Goku")); room { side { PackMenuContent(PackMenu(CursorPacks.packs)) } }; settle(600); save("few")

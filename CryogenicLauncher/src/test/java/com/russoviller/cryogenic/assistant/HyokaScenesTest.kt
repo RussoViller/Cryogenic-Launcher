@@ -116,11 +116,11 @@ class HyokaScenesTest {
             CursorPacks.save("Setas_Hatsune_Miku.zip", mapOf(CursorShape.Arrow to byteArrayOf(1), CursorShape.Hand to byteArrayOf(2)))
             CursorPacks.save("Frieren.zip", mapOf(CursorShape.Arrow to byteArrayOf(5)))
         }
-        val scenes = ArrayList<String>(); AssistantBrain.actor = Hands(); AssistantBrain.onReaction = { scenes += it; AssistantBrain.reacted(it) }
+        val hands = Hands(); AssistantBrain.actor = hands
         AssistantBrain.send("aplica as setas da Miku"); wait { AssistantBrain.packMenu != null }
-        assertEquals("Hatsune Miku", AssistantBrain.packMenu!!.target!!.name); assertFalse(AssistantBrain.packMenu!!.scroll)
+        assertEquals("Hatsune Miku", AssistantBrain.packMenu!!.wanted!!.name); assertTrue(AssistantBrain.packMenu!!.led)
         wait { !AssistantBrain.busy }
-        assertEquals(listOf("menu_pick"), scenes); assertNull(AssistantBrain.packMenu); assertTrue(replies().last(), "Hatsune Miku" in replies().last())
+        assertEquals(listOf("open []", "pick", "finish"), hands.done); assertNull(AssistantBrain.packMenu); assertTrue(replies().last(), "Hatsune Miku" in replies().last())
         assertEquals(listOf<Byte>(1), arrowPointerFile.readBytes().toList()); assertEquals(listOf<Byte>(2), linkPointerFile.readBytes().toList())
         assertEquals("Hatsune Miku", CursorPacks.packs.first { it.id == CursorPacks.inUse }.name)
         //o outro tema só tem a seta normal: a mãozinha volta a ser a do Launcher
@@ -131,7 +131,7 @@ class HyokaScenesTest {
 
     @Test fun thePersonPicksFromTheMenu() {
         runBlocking { CursorPacks.save("Miku azul.zip", mapOf(CursorShape.Arrow to byteArrayOf(1))); CursorPacks.save("Miku rosa.zip", mapOf(CursorShape.Arrow to byteArrayOf(2))) }
-        ask("aplica as setas da miku"); assertEquals(2, AssistantBrain.packMenu!!.packs.size); assertNull(AssistantBrain.packMenu!!.target)
+        ask("aplica as setas da miku"); assertEquals(2, AssistantBrain.packMenu!!.packs.size); assertNull(AssistantBrain.packMenu!!.wanted)
         AssistantBrain.packPicked(AssistantBrain.packMenu!!.packs.first { it.name == "Miku Rosa" }); wait { AssistantBrain.packMenu == null && !AssistantBrain.busy }
         assertEquals(listOf<Byte>(2), arrowPointerFile.readBytes().toList())
         //ou responde escrevendo

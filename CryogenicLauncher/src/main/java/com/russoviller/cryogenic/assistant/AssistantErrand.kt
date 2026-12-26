@@ -45,7 +45,7 @@ interface StageActor {
     fun begin(tone: Tone): Boolean
     fun comeBack(withButton: Boolean)
     fun press()
-    /** O botão que ela apertou vira o menu das versões; [ways] = as passadas na lista até achar (ver [VersionMenu.ways]). */
+    /** O botão que ela apertou vira o menu das versões; [ways] = as passadas na lista até achar (ver [HerMenu.ways]). */
     fun turnMenu(ways: IntArray): Boolean
     /** Puxa do ar o menu das versões, sem botão nenhum. */
     fun openMenu(ways: IntArray): Boolean
@@ -240,7 +240,7 @@ internal class ZalithErrand(
         val back = pick(lang.of(backPt, backEn, backZh))
         val happy = pick(lang.of(donePt, doneEn, doneZh)); done = happy; home = pick(lang.of(homePt, homeEn, homeZh))
         prepare(back)
-        var hand: MenuHand? = null
+        var hand: MenuHand<VersionMenu>? = null
         stage?.onCue = { cue(it).complete(Unit); hand?.cue(it) }
         val acting = stage != null
         try {
@@ -290,7 +290,7 @@ internal class ZalithErrand(
             val last = scope.async { speak(go) { spoken.complete(Unit) } }
             //"agora é só tocar em Instalar e...": o dedo encosta na hora das reticências
             withTimeoutOrNull(4_500) { spoken.await() }
-            delay((300L + 52L * SpeechText.weight(go.substringBefore(if (lang == Lang.ZH) "……" else "...")) - (VersionMenu.REACH * 1000).toLong()).coerceIn(80L, 2_600L))
+            delay((300L + 52L * SpeechText.weight(go.substringBefore(if (lang == Lang.ZH) "……" else "...")) - (HerMenu.REACH * 1000).toLong()).coerceIn(80L, 2_600L))
             finger.touch()
             menu.state = VersionMenu.State.WORKING
             last.await(); delay(450)

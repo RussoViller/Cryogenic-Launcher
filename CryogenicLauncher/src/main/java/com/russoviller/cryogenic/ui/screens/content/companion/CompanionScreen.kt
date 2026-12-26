@@ -84,6 +84,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -400,11 +402,18 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
     }
 
     BoxWithConstraints(modifier = modifier) {
-        //com uma telinha dela aberta, ela chega para o lado e a mão fica na beirada
-        val beside = besideHerScreen(maxWidth, maxHeight); val screenWidth = herScreenWidth(maxWidth)
+        //com um menu dela aberto, ela chega para o lado e a mão cai em cima dele
+        val beside = besideHerScreen(maxWidth, maxHeight, hers = AssistantBrain.packMenu.let { it == null || it.wanted != null }); val screenWidth = herScreenWidth(maxWidth)
         val showing = AssistantBrain.versionMenu != null || AssistantBrain.packMenu != null
         LaunchedEffect(renderer, beside) { renderer?.besideMenu = beside }
         LaunchedEffect(renderer, showing) { renderer?.menuShown = showing }
+        //os menus em que ela mesma mexe ficam atrás dela: o 3D é transparente, e a mão passa por cima do vidro
+        val room = remember { arrayOfNulls<LayoutCoordinates>(1) }; val finger = renderer?.menuFinger
+        Box(Modifier.fillMaxSize().onPlaced { room[0] = it })
+        Box(Modifier.align(Alignment.CenterEnd).width(screenWidth).fillMaxHeight()) {
+            PackMenuPanel(Modifier.fillMaxSize(), hers = true, finger) { room[0] }
+            VersionMenuPanel(Modifier.fillMaxSize(), finger) { room[0] }
+        }
         if (!failed) {
             AndroidView(
                 modifier = Modifier
@@ -444,7 +453,6 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                                 AssistantBrain.onPointAt = { d -> r.pointIn(d) }
                                 AssistantBrain.onHeartAt = { d -> r.heartIn(d) }
                                 AssistantBrain.onReaction = { n -> r.react(n) }
-                                r.onReacted = { AssistantBrain.reacted(it) }
                                 r.mouthShape = { AssistantBrain.voiceMouth(it) }
                                 r.speechLeft = { AssistantBrain.speechLeft() }
                                 AssistantBrain.actor = CompanionActor(ctx, r)
@@ -500,8 +508,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
             if (AssistantBrain.speaking) SpeakingBars()
         }
         Box(Modifier.align(Alignment.CenterEnd).width(screenWidth).fillMaxHeight()) {
-            PackMenuPanel(Modifier.fillMaxSize())
-            VersionMenuPanel(Modifier.fillMaxSize())
+            PackMenuPanel(Modifier.fillMaxSize(), hers = false, null) { null }
         }
         if (failed) {
             Text(

@@ -100,6 +100,10 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         /** sentada de pernas cruzadas, com as mãos no joelho */
         var seated = false
         var wind = 1f
+        /** 0..1: quanto o indicador esquerdo está indo no lugar que a tela mandou (ver [pointAt]) */
+        var point = 0f
+        /** a câmera e a direção (tamanho 1) do lugar da tela em que a ponta do dedo tem que ficar, e a folga até encostar (metros) */
+        val eye = FloatArray(3); val ray = floatArrayOf(0f, 0f, -1f); var lift = 0f
     }
 
     // ---------------- cadeias ----------------
@@ -288,6 +292,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         forward(base)
         if (seat > 0f) { crossedLeg(); restHands(base); forward(base) }
         if (seat < 1f && handsApart(dt)) forward(base)
+        armBones[0][0].let { i -> if (i >= 0) for (c in 0..2) shoulderAt[c] = wp[i * 3 + c] }
+        if (sc.point > 0f) pointAt(dt, sc, base) else { lean.fill(0f); leanVel.fill(0f); leanTo.fill(0f) }
         airflow(dt, sc.onSofa)
         simulate(dt, sc)
         frames++
@@ -526,16 +532,17 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         for (i in fingers) { nlerp(outQ, i * 4, showQ, i * 4, seat * 0.88f, rq2); rq2.copyInto(outQ, i * 4) }
     }
 
-    /** dobra o ombro e o cotovelo do braço [k] até a mão chegar em handP, na rotação handQ */
-    private fun reach(k: Int) {
+    /** dobra o ombro e o cotovelo do braço [k] até a mão chegar em handP, na rotação handQ; [aside] = quanto o cotovelo vai para [POLE] em vez de ficar do lado em que a animação põe ele */
+    private fun reach(k: Int, aside: Float = 0f) {
         val (iS, iE, iH) = armBones[k]
         //braço de dois ossos: comprimento de cada um, distância até a mão e para que lado o cotovelo já aponta
         val a = dist(wp, iS * 3, wp, iE * 3); val b = dist(wp, iE * 3, wp, iH * 3)
         for (c in 0..2) { tmpA[c] = handP[c] - wp[iS * 3 + c]; tmpB[c] = wp[iE * 3 + c] - wp[iS * 3 + c] }
         val far = len(tmpA).coerceAtLeast(1e-5f); val d = far.coerceIn(abs(a - b) + 0.002f, a + b - 0.0005f)
         for (c in 0..2) tmpA[c] /= far
-        val along = tmpA[0] * tmpB[0] + tmpA[1] * tmpB[1] + tmpA[2] * tmpB[2]
-        for (c in 0..2) tmpC[c] = tmpB[c] - tmpA[c] * along
+        for (c in 0..2) tmpC[c] = tmpB[c] * (1f - aside) + POLE[c] * a * aside
+        val along = tmpA[0] * tmpC[0] + tmpA[1] * tmpC[1] + tmpA[2] * tmpC[2]
+        for (c in 0..2) tmpC[c] -= tmpA[c] * along
         val out = len(tmpC); if (out < 1e-4f) return
         val ca = ((a * a + d * d - b * b) / (2f * a * d)).coerceIn(-1f, 1f); val sa = sqrt(max(0f, 1f - ca * ca))
         for (c in 0..2) { elbow[c] = wp[iS * 3 + c] + tmpA[c] * a * ca + tmpC[c] / out * a * sa; handP[c] = wp[iS * 3 + c] + tmpA[c] * d }
@@ -547,6 +554,106 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         conj(wq, parent[iS] * 4, rq); mul(rq, 0, armQ, 0, outQ, iS * 4)
         conj(armQ, 0, rq); mul(rq, 0, foreQ, 0, outQ, iE * 4)
         conj(foreQ, 0, rq); mul(rq, 0, handQ, 0, outQ, iH * 4)
+    }
+
+    // ---------------- o dedo dela em cima do menu ----------------
+    private val iIndex1 = index("LeftIndex1"); private val iIndex2 = index("LeftIndex2"); private val iClavicle = index("LeftShoulder")
+    private val trunk = intArrayOf(index("Spine02"), index("Spine01"), index("Spine"))
+    private val iNeck = intArrayOf(index("neck"), index("Head"))
+    /** os outros dedos fechados, e quanto cada um dobra */
+    private val curled = listOf("Fingers" to 1.12f, "Ring" to 1.22f, "Pinky" to 1.28f).flatMap { (f, k) -> listOf(index("Left${f}1") to k, index("Left${f}2") to k * 1.14f) }
+    private val iThumb = intArrayOf(index("LeftThumb1"), index("LeftThumb2"))
+    /** da mão até a ponta do indicador, com ele quase esticado (no espaço da mão) */
+    private val toTip = FloatArray(3).also { o ->
+        if (iIndex1 >= 0 && iIndex2 >= 0) {
+            val q1 = FloatArray(4); val q2 = FloatArray(4); val q = FloatArray(4); val a = FloatArray(3)
+            bendQ(INDEX_1, q1); bendQ(INDEX_2, q2); mul(q1, 0, q2, 0, q, 0)
+            for (c in 0..2) o[c] = rest[iIndex1][12 + c] * colLen(baseRest, 0)
+            for (c in 0..2) a[c] = rest[iIndex2][12 + c] * colLen(baseRest, 0)
+            rotate(q1, 0, a, 0, a, 0); for (c in 0..2) o[c] += a[c]
+            rotate(q, 0, TIP_L, 0, a, 0); for (c in 0..2) o[c] += a[c]
+        }
+    }
+    private val spot = FloatArray(3); private val fwd = FloatArray(3); private val palm = FloatArray(3); private val side = FloatArray(3); private val wrist = FloatArray(3)
+    /** quanto o tronco se inclina para o braço alcançar: de lado e o ombro para cima (radianos), com mola */
+    private val lean = FloatArray(2); private val leanVel = FloatArray(2); private val leanTo = FloatArray(2)
+    /** onde a ponta do dedo ficou de verdade, e onde está o ombro antes de o corpo ajudar (mundo) */
+    val tipAt = FloatArray(3)
+    val shoulderAt = FloatArray(3)
+
+    /**
+     * Põe a ponta do indicador esquerdo exatamente em cima de um ponto da tela. A tela só diz para onde olhar; a profundidade é a que deixa
+     * o braço mais à vontade. O ombro, o cotovelo e a mão se dobram até lá, os outros dedos se fecham, e longe demais o tronco ajuda.
+     */
+    private fun pointAt(dt: Float, sc: Scene, base: FloatArray) {
+        val (iS, iE, iH) = armBones[0]
+        if (iS < 0 || iE < 0 || iH < 0 || iIndex1 < 0 || iIndex2 < 0) return
+        val g = sc.point.coerceIn(0f, 1f)
+        //o tronco primeiro: o alvo de quem ainda não alcança
+        for (n in 0..1) { val h = dt * 7.5f; val e = exp(-h); val d = lean[n] - leanTo[n]; val q = (leanVel[n] + 7.5f * d) * dt; leanVel[n] = (leanVel[n] - 7.5f * q) * e; lean[n] = leanTo[n] + (d + q) * e }
+        if (abs(lean[0]) + abs(lean[1]) > 1e-4f) {
+            for (i in trunk) worldRoll(i, -lean[0] * g / trunk.size)
+            for (i in iNeck) worldRoll(i, lean[0] * g * 0.42f)
+            worldRoll(iClavicle, lean[1] * g)
+            forward(base)
+        }
+        //a profundidade: perto, a mão vem para a frente e o cotovelo dobra; quanto mais longe na tela, mais ela fica do lado do ombro
+        val iZ = iS * 3 + 2; aim(sc, wp[iZ] + BACK)
+        val away = sqrt(sq(spot[0] - shoulderAt[0]) + sq(spot[1] - shoulderAt[1])); aim(sc, wp[iZ] + FRONT + (BACK - FRONT) * ease(away / FAR))
+        wristFor(iS, sc.lift)
+        //o que falta para o ombro parado alcançar é o quanto o tronco se inclina
+        val room = (dist(wp, iS * 3, wp, iE * 3) + dist(wp, iE * 3, wp, iH * 3)) * REACHED
+        leanTo[0] = (max(0f, dist(wrist, 0, shoulderAt, 0) - room) * 2.4f).coerceAtMost(0.24f)
+        leanTo[1] = (0.9f * (spot[1] - shoulderAt[1]) + 0.05f).coerceIn(-0.12f, 0.32f)
+        //a mão no mundo: o dedo na direção de [fwd], a palma para [palm]
+        handTurn(handQ)
+        //quase esticado o braço cede aos poucos: o cotovelo não estala no fim do alcance
+        val arm = room / REACHED; val far = dist(wrist, 0, wp, iS * 3); val soft = arm * SOFT_FROM; val slack = arm - soft
+        if (far > soft) { val k = (soft + slack * (1f - exp(-(far - soft) / slack))) / far; for (c in 0..2) wrist[c] = wp[iS * 3 + c] + (wrist[c] - wp[iS * 3 + c]) * k }
+        for (c in 0..2) handP[c] = wp[iH * 3 + c] + (wrist[c] - wp[iH * 3 + c]) * g
+        nlerp(wq, iH * 4, handQ, 0, g, rq2); rq2.copyInto(handQ)
+        reach(0, g)
+        bend(iIndex1, INDEX_1, g); bend(iIndex2, INDEX_2, g)
+        for ((i, k) in curled) bend(i, k, g)
+        for (n in 0..1) if (iThumb[n] >= 0) { for (c in 0..2) tmpA[c] = THUMB[c] * (1f + 0.14f * n); fromRotVec(tmpA, foreQ); nlerp(outQ, iThumb[n] * 4, foreQ, 0, g, rq2); rq2.copyInto(outQ, iThumb[n] * 4) }
+        forward(base)
+        for (c in 0..2) tmpA[c] = TIP_L[c]
+        rotate(wq, iIndex2 * 4, tmpA, 0, tmpB, 0); for (c in 0..2) tipAt[c] = wp[iIndex2 * 3 + c] + tmpB[c]
+    }
+
+    /** o ponto do raio na profundidade [z] */
+    private fun aim(sc: Scene, z: Float) { val u = (z - sc.eye[2]) / sc.ray[2]; for (c in 0..2) spot[c] = sc.eye[c] + sc.ray[c] * u }
+
+    /** onde o punho fica para a ponta do dedo cair em [spot] (com a folga [lift]), e para onde a mão aponta */
+    private fun wristFor(iS: Int, lift: Float) {
+        for (c in 0..2) fwd[c] = spot[c] - wp[iS * 3 + c]
+        unit(fwd)
+        //aponta para o lado e um pouco para dentro do menu, que flutua logo atrás da mão
+        fwd[0] = fwd[0] * 0.72f + 0.34f; fwd[1] = fwd[1] * 0.80f; fwd[2] = fwd[2] * 0.30f - 0.42f; unit(fwd)
+        //palma para baixo, quase de frente para o menu
+        palm[0] = 0.10f; palm[1] = -0.88f; palm[2] = -0.30f
+        val d = palm[0] * fwd[0] + palm[1] * fwd[1] + palm[2] * fwd[2]; for (c in 0..2) palm[c] -= fwd[c] * d; unit(palm)
+        handTurn(armQ); rotate(armQ, 0, toTip, 0, tmpA, 0)
+        for (c in 0..2) wrist[c] = spot[c] - tmpA[c] - fwd[c] * lift
+    }
+    private fun unit(v: FloatArray) { val l = len(v).coerceAtLeast(1e-6f); for (c in 0..2) v[c] /= l }
+
+    /** a mão com os dedos para [fwd] e a palma para [palm] (a palma dela fica na diagonal do osso) */
+    private fun handTurn(o: FloatArray) {
+        cross(palm, fwd, side)
+        for (c in 0..2) { turnM[c] = palm[c] * CURL_Z - side[c] * CURL_X; turnM[4 + c] = fwd[c]; turnM[8 + c] = palm[c] * CURL_X + side[c] * CURL_Z }
+        quatFrom(turnM, o, 0)
+    }
+    private val turnM = FloatArray(16).also { it[15] = 1f }
+    /** dobra um dedo para dentro da palma */
+    private fun bend(i: Int, angle: Float, g: Float) { if (i < 0) return; bendQ(angle, foreQ); nlerp(outQ, i * 4, foreQ, 0, g, rq2); rq2.copyInto(outQ, i * 4) }
+    /** gira o osso em volta do eixo que sai da tela */
+    private fun worldRoll(i: Int, ang: Float) {
+        if (i < 0) return
+        val p = parent[i]; tmpB[0] = 0f; tmpB[1] = 0f; tmpB[2] = 1f
+        if (p >= 0) unrotate(wq, p * 4, tmpB, 0, tmpA, 0) else tmpB.copyInto(tmpA)
+        for (c in 0..2) tmpA[c] *= ang
+        fromRotVec(tmpA, rq); mul(rq, 0, outQ, i * 4, rq2, 0); rq2.copyInto(outQ, i * 4)
     }
 
     // ---------------- uma mão não entra na outra ----------------
@@ -1207,6 +1314,22 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         /** quanto o contato entre as pernas cede antes de ficar firme */
         private const val SQUEEZE = 0.0016f
         private val SIDES = arrayOf("Left", "Right")
+        /** o dedo no menu: para que lado os dedos dobram, quanto o indicador dobra, o polegar encostado nos outros e a ponta no último osso */
+        private const val CURL_X = 0.608f
+        private const val CURL_Z = 0.794f
+        private const val INDEX_1 = 0.10f
+        private const val INDEX_2 = 0.24f
+        private val THUMB = floatArrayOf(0.373f, 0.274f, -0.487f)
+        private val TIP_L = floatArrayOf(-0.0026f, 0.0237f, 0.0012f)
+        /** até onde o braço estica (1 = todo), e entre que profundidades a ponta do dedo pode ficar em relação ao ombro */
+        private const val REACHED = 0.94f
+        private const val SOFT_FROM = 0.86f
+        private const val FRONT = 0.19f
+        private const val BACK = 0.02f
+        private const val FAR = 0.46f
+        /** com o dedo no menu, o cotovelo fica para baixo e para trás */
+        private val POLE = floatArrayOf(-0.05f, -0.55f, -0.83f)
+        private fun bendQ(angle: Float, o: FloatArray) { val a = angle * 0.5f; val s = sin(a); o[0] = CURL_X * s; o[1] = 0f; o[2] = -CURL_Z * s; o[3] = cos(a) }
         /** pedaços de cada mão (punho, palma, dedos) e a meia grossura de cada um */
         private const val PADS = 3
         private val PAD_R = floatArrayOf(0.027f, 0.015f, 0.011f)

@@ -254,7 +254,7 @@ object AssistantBrain {
         lastError = null
         touch()
         //o que ela estava segurando ou mostrando dá lugar ao novo pedido
-        val choosing = packMenu?.target == null && packMenu != null || System.currentTimeMillis() - packAskedAt < 3 * 60_000L
+        val choosing = packMenu?.wanted == null && packMenu != null || System.currentTimeMillis() - packAskedAt < 3 * 60_000L
         handing?.cancel(); packMenu = null; packAskedAt = 0L
         post(AiMessage(AiMessage.Role.USER, msg))
         //pedido que ela cumpre com as próprias mãos: instalar o ZALITH OPTIMIZED
@@ -550,9 +550,6 @@ object AssistantBrain {
     var versionMenu by mutableStateOf<VersionMenu?>(null); private set
     /** quando ela perguntou qual pack: um nome solto, logo depois, é a resposta */
     private var packAskedAt = 0L
-    @Volatile private var reactedTo: kotlinx.coroutines.CompletableDeferred<String>? = null
-    /** a tela 3D começou uma reação pedida daqui */
-    fun reacted(name: String) { reactedTo?.complete(name) }
 
     private fun runPacks(order: CursorIntent.Order) {
         busy = true
@@ -584,22 +581,22 @@ object AssistantBrain {
         }
     }
 
-    /** Ela abre o menu, acha o pack (passando os cartões, se forem muitos) e toca nele. */
+    /** Ela abre o menu, arrasta os cartões até achar o pack e toca nele. */
     private suspend fun putOn(scope: CoroutineScope, pack: CursorPacks.Pack, all: List<CursorPacks.Pack>, look: String, done: String) {
         if (voiceOn) { voice.prepareLine(look); voice.prepareLine(done) }
-        val menu = PackMenu.find(all, pack); val begun = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val menu = PackMenu(all, pack); val begun = kotlinx.coroutines.CompletableDeferred<Unit>()
         val talk = scope.launch { try { sayLine(look, "") { begun.complete(Unit) } } finally { begun.complete(Unit) } }
         begun.await()
-        //o gesto e o menu começam no mesmo instante; ela estava ocupada com outro movimento (ou não tem 3D): o menu abre sozinho
-        val started = kotlinx.coroutines.CompletableDeferred<String>().also { reactedTo = it }
-        if (actor?.standing == true) { onReaction?.invoke(menu.scene); kotlinx.coroutines.withTimeoutOrNull(1_200) { started.await() } }
-        reactedTo = null
-        menu.start(); packMenu = menu
-        delay((menu.tapAt * 1000).toLong())
-        menu.picked = pack.id
-        CursorPacks.apply(pack)
-        delay(1_150)
-        packMenu = null
+        //ela estava ocupada com outro movimento (ou não tem 3D): o menu abre e anda sozinho
+        val stage = actor?.takeIf { it.standing }; val hand = MenuHand(stage, menu) { packMenu = it }
+        stage?.onCue = hand::cue
+        try {
+            hand.open { it.openMenu(menu.ways) }
+            hand.search(); hand.touch()
+            menu.picked = pack.id
+            CursorPacks.apply(pack)
+            delay(1_000)
+        } finally { packMenu = null; stage?.finish() }
         talk.join()
         sayLine(done)
     }
@@ -607,7 +604,7 @@ object AssistantBrain {
     /** A pessoa tocou num pack do menu. */
     fun packPicked(pack: CursorPacks.Pack) {
         val menu = packMenu ?: return
-        if (menu.target != null || menu.picked != null || !initialized) return
+        if (menu.wanted != null || menu.picked != null || !initialized) return
         menu.picked = pack.id
         scope.launch {
             CursorPacks.apply(pack)
@@ -619,7 +616,7 @@ object AssistantBrain {
             job = launch { try { sayLine(HyokaHelp.scene("PACKS.picked", lang, LauncherGuide.label)) } finally { busy = false; touch() } }
         }
     }
-    fun closePacks() { if (packMenu?.target == null) packMenu = null }
+    fun closePacks() { if (packMenu?.wanted == null) packMenu = null }
 
     // ------------------- "aperta Jogar pra mim" -------------------
     /** Pedido de abrir o jogo: a tela manda para o Launcher, igual ao botão Jogar. */
