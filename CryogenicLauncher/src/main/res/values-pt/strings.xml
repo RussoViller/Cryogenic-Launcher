@@ -3335,7 +3335,7 @@
     <string name="cryo_companion_voice_hint">Voz neural que roda offline no aparelho, bem menos robótica. Ela fala português quando o Launcher está em português, mandarim quando está em chinês simplificado ou tradicional e inglês nos outros idiomas.</string>
     <string name="cryo_companion_voice_ready">Instalada</string>
     <string name="cryo_companion_voice_title">Baixar a voz natural da Hyoka?</string>
-    <string name="cryo_companion_voice_body">A voz natural dela (neural, offline) precisa ser baixada uma vez (%1$s). Use o Wi-Fi se puder. Até lá ela usa a voz do sistema.</string>
+    <string name="cryo_companion_voice_body">A voz natural dela (neural, offline) precisa ser baixada uma vez (%1$s). Use o Wi-Fi se puder. Até lá ela só escreve.</string>
     <string name="cryo_companion_cloud_voice">Voz realista na nuvem</string>
     <string name="cryo_companion_cloud_voice_hint">Uma voz de personagem de verdade (bem melhor que a voz do aparelho). Escolha o serviço, cole a sua chave (há planos grátis) e, se quiser, o ID da voz. O Fish Audio tem milhares de vozes de anime; a chave fica só neste aparelho.</string>
     <string name="cryo_companion_voice_id">ID ou link da voz (ex.: %1$s)</string>

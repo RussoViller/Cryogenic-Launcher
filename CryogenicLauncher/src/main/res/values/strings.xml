@@ -3363,7 +3363,7 @@
     <string name="cryo_companion_voice_hint">Neural voice that runs offline on the device, much less robotic. She speaks Portuguese when the Launcher is in Portuguese, Mandarin when it is in Simplified or Traditional Chinese, and English in other languages.</string>
     <string name="cryo_companion_voice_ready">Installed</string>
     <string name="cryo_companion_voice_title">Download Hyoka\'s natural voice?</string>
-    <string name="cryo_companion_voice_body">Her natural voice (neural, offline) needs a one-time download of %1$s. Use Wi-Fi if you can. Until then she uses the system voice.</string>
+    <string name="cryo_companion_voice_body">Her natural voice (neural, offline) needs a one-time download of %1$s. Use Wi-Fi if you can. Until then she only writes.</string>
     <string name="cryo_companion_cloud_voice">Realistic cloud voice</string>
     <string name="cryo_companion_cloud_voice_hint">A real character voice (much better than the device voice). Choose a service, paste your own key (free plans exist) and, if you want, the voice ID. Fish Audio has thousands of anime voices; the key stays only on this device.</string>
     <string name="cryo_companion_voice_id">Voice ID or link (e.g. %1$s)</string>
