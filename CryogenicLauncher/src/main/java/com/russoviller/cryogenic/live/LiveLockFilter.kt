@@ -47,7 +47,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import com.pedro.encoder.input.gl.render.filters.BaseFilterRender
 import com.pedro.encoder.utils.gl.GlUtil
@@ -62,7 +61,7 @@ import kotlin.math.roundToInt
  * Tela bloqueada: quem assiste vê só a imagem, o GIF ou o vídeo escolhido, inteiro e sobre fundo preto. A tela do celular nunca é lida
  * aqui: enquanto a imagem abre, ou se ela não abrir, a live fica preta.
  */
-internal class LiveLockFilter(private var path: String) : BaseFilterRender() {
+internal class LiveLockFilter(private var path: String, private val sound: LiveLockSound) : BaseFilterRender() {
     private var program = -1
     private var aPosition = -1; private var aCoord = -1
     private var uFit = -1; private var uPicture = -1; private var uClip = -1; private var uClipMatrix = -1; private var uOnClip = -1
@@ -100,7 +99,7 @@ internal class LiveLockFilter(private var path: String) : BaseFilterRender() {
         synchronized(this) {
             if (over) sheet.close() else {
                 film = sheet
-                painter = LiveLockPainter(context.applicationContext, w, h, sheet).also { it.show(path) }
+                painter = LiveLockPainter(context.applicationContext, w, h, sheet, sound).also { it.show(path) }
             }
         }
     }
@@ -189,10 +188,10 @@ void main() {
 /**
  * Abre a tela bloqueada numa thread só dela, e a live pega cada desenho com [take]. Imagem parada: um desenho e pronto, sem nada guardado
  * na memória depois. GIF: um desenho a cada quadro dele, só com o quadro da vez na memória. Vídeo: o decodificador do celular desenha
- * direto em [film], e o som toca como o de qualquer app, então entra na live junto com o som do celular.
+ * direto em [film], e o som vai do player para a live sem tocar no celular (ver [LiveLockSound]).
  */
 @OptIn(UnstableApi::class)
-internal class LiveLockPainter(private val context: Context, private val width: Int, private val height: Int, private val film: LiveSheetFilter.Sheet) {
+internal class LiveLockPainter(private val context: Context, private val width: Int, private val height: Int, private val film: LiveSheetFilter.Sheet, private val sound: LiveLockSound) {
     /** O vídeo que está aparecendo, no tamanho em que ele deve ser visto. */
     class Clip(val width: Int, val height: Int)
 
@@ -285,19 +284,21 @@ internal class LiveLockPainter(private val context: Context, private val width: 
         }
     }
 
-    private fun endFilm() { val p = player ?: return; player = null; runCatching { p.release() } }
+    private fun endFilm() { val p = player ?: return; player = null; sound.close(); runCatching { p.release() } }
 
     private fun openFilm(path: String) {
         //arquivo local que se repete: poucos segundos guardados bastam
         val buffers = DefaultLoadControl.Builder().setBufferDurationsMs(1_500, 4_000, 500, 1_000).setTargetBufferBytes(6 * 1024 * 1024).setPrioritizeTimeOverSizeThresholds(true).build()
         opening = true
-        val p = ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true)).setLoadControl(buffers).setLooper(thread.looper).build()
+        sound.open()
+        val p = ExoPlayer.Builder(context, LiveLockSound.Renderers(context, sound).setEnableDecoderFallback(true)).setLoadControl(buffers).setLooper(thread.looper).build()
         player = p
         p.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), false)
         p.repeatMode = Player.REPEAT_MODE_ONE
         p.addListener(object : Player.Listener {
             private var errors = 0
             private var shown = false
+            override fun onIsPlayingChanged(isPlaying: Boolean) { if (p === player) sound.play(isPlaying) }
             override fun onVideoSizeChanged(videoSize: VideoSize) { if (shown) publish() }
             override fun onRenderedFirstFrame() { shown = true; errors = 0; publish() }
             private fun publish() {
@@ -309,7 +310,7 @@ internal class LiveLockPainter(private val context: Context, private val width: 
             override fun onPlayerError(error: PlaybackException) {
                 if (p !== player) return
                 Logger.warning(TAG, "Lock screen video failed: ${error.errorCodeName}")
-                if (++errors <= 2) { p.prepare(); return }
+                if (++errors <= 2) { sound.open(); p.prepare(); return }
                 //o celular não conseguiu tocar: fica um quadro parado dele
                 endFilm()
                 picture = runCatching { CryoWallpaperLibrary.decodeThumb(File(path), video = true, maxSide = maxOf(width, height)) }.getOrNull()?.let(::still)

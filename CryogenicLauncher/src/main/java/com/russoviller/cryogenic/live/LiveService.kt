@@ -50,7 +50,6 @@ import com.pedro.encoder.input.sources.audio.AudioSource
 import com.pedro.encoder.input.sources.audio.InternalAudioSource
 import com.pedro.encoder.input.sources.audio.MicrophoneSource
 import com.pedro.encoder.input.sources.audio.MixAudioSource
-import com.pedro.encoder.input.sources.audio.SilenceAudioSource
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.utils.logging.Logger
 import java.io.File
@@ -103,6 +102,8 @@ class LiveService : Service(), ConnectChecker {
     /** a tela que aparece ao bloquear agora (ver [LiveLock.next]) */
     private var lock = LiveLock.START
     @Volatile private var lockFilter: LiveLockFilter? = null
+    /** o som do vídeo da tela bloqueada: vai para a live sem tocar no celular */
+    private val lockSound = LiveLockSound(AUDIO_SAMPLE_RATE)
     private var chatState = ""
     private var chatDetail = ""
     private var viewers = ""
@@ -272,11 +273,12 @@ class LiveService : Service(), ConnectChecker {
                         useMic = hasMic,
                         explicitMic = route.explicit,
                         micDevice = route.device,
-                        communication = route.communication
+                        communication = route.communication,
+                        lockSound = lockSound
                     )
                 }
-                hasMic -> MicrophoneSource()
-                else -> SilenceAudioSource()
+                hasMic -> MicrophoneSource().apply { setAudioEffect(LiveLockSound.OverMic(lockSound)) }
+                else -> LiveLockSound.Alone(lockSound)
             }
             audio = audioSource
             // tela direto no codificador de vídeo (sem cópia pela GPU do app): ver CryoScreenStream
@@ -519,6 +521,7 @@ class LiveService : Service(), ConnectChecker {
     private fun applyAudio() {
         val mic = if (micOn && hasMic) micVolume / 100f else 0f
         val internal = internalVolume / 100f
+        lockSound.volume = internal
         when (val a = audio) {
             is CryoLiveAudioSource -> {
                 a.micVolume = mic
@@ -598,7 +601,7 @@ class LiveService : Service(), ConnectChecker {
         overlays?.sheets(null, null); sheetFilter = null
         val picture = config.lockImage(lock)
         lockFilter?.let { it.show(picture); return }
-        val filter = LiveLockFilter(picture)
+        val filter = LiveLockFilter(picture, lockSound)
         lockFilter = filter
         // a tela bloqueada é desenhada pelo GL: liga o modo GL só enquanto ela estiver ativa
         s.setGlNeeded(true) { gl ->

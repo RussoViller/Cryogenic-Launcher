@@ -46,7 +46,7 @@ import com.russoviller.cryogenic.utils.logging.Logger
  * - o microfone escolhido (fone Bluetooth/com fio) está entregando só silêncio.
  */
 @RequiresApi(29)
-class CryoLiveAudioSource(
+internal class CryoLiveAudioSource(
     private val projection: MediaProjection,
     private val useMic: Boolean,
     /** true = microfone do fone escolhido: a voz do jogo só entra se ele estiver mudo */
@@ -54,7 +54,9 @@ class CryoLiveAudioSource(
     /** microfone preferido (null = o do sistema) */
     private val micDevice: AudioDeviceInfo?,
     /** fone Bluetooth: captura no modo de comunicação (rota do fone) */
-    private val communication: Boolean
+    private val communication: Boolean,
+    /** o som do vídeo da tela bloqueada, que o celular não toca */
+    private val lockSound: LiveLockSound? = null
 ) : AudioSource() {
 
     @Volatile var micVolume = 1f
@@ -205,15 +207,15 @@ class CryoLiveAudioSource(
         val internalBuf = ShortArray(frames * channels)
         val micBuf = ShortArray(frames)
         val voiceBuf = ShortArray(frames)
+        val lockBuf = ShortArray(frames * 2)
         val out = ByteArray(frames * channels * 2)
         val clock = SampleClock(sampleRate)
         while (running) {
             val read = runCatching { internal.read(internalBuf, 0, internalBuf.size, AudioRecord.READ_BLOCKING) }.getOrDefault(-1)
-            if (read <= 0) {
-                if (read < 0) Thread.sleep(10)
-                continue
-            }
-            val frameCount = read / channels
+            if (read == 0) continue
+            //o Android derrubou a captura do som do celular: a live segue com o microfone e a tela bloqueada, em vez de ficar sem áudio
+            if (read < 0) { internalBuf.fill(0); Thread.sleep(20) }
+            val frameCount = if (read < 0) frames else read / channels
             val now = System.nanoTime()
             val voiceActive = now - lastVoiceAt < VOICE_ACTIVE_NS
             val micSilent = micRecord == null || now - lastMicSoundAt > MIC_SILENT_NS
@@ -225,13 +227,15 @@ class CryoLiveAudioSource(
             val voiceGot = voiceJitter.read(voiceBuf, frameCount)
             val mv = micVolume
             val iv = internalVolume
+            val lock = lockSound?.pull(lockBuf, frameCount) == true
             for (f in 0 until frameCount) {
                 val voice = if (useVoice) (if (f < voiceGot) voiceBuf[f].toInt() else 0)
                 else (if (f < micGot) micBuf[f].toInt() else 0)
                 val v = voice * mv
                 for (c in 0 until channels) {
                     val idx = f * channels + c
-                    val mixed = softClip(internalBuf[idx] * iv + v)
+                    val film = if (!lock) 0f else if (channels == 2) lockBuf[idx].toFloat() else (lockBuf[f * 2] + lockBuf[f * 2 + 1]) * 0.5f
+                    val mixed = softClip(internalBuf[idx] * iv + v + film)
                     out[idx * 2] = mixed.toByte()
                     out[idx * 2 + 1] = (mixed shr 8).toByte()
                 }
