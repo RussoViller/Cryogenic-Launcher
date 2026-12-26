@@ -29,8 +29,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -50,18 +48,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
-import com.russoviller.cryogenic.ui.components.CryoSectionHeader
 import com.russoviller.cryogenic.ui.components.cryoBorderBrush
-import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.cryoGradient
 
-private class CreditEntry(
+internal class CreditEntry(
     val name: String,
     @param:StringRes val roleRes: Int,
     val url: String
 )
 
-private val credits = listOf(
+/** Os projetos que aparecem no menu de créditos da aba Sobre ([AboutMenu.CREDITS]). */
+internal val credits = listOf(
     CreditEntry("Zalith Launcher 2", R.string.cryo_credit_zl2, "https://github.com/ZalithLauncher/ZalithLauncher2"),
     CreditEntry("PojavLauncher", R.string.cryo_credit_pojav, "https://github.com/PojavLauncherTeam/PojavLauncher"),
     CreditEntry("Fold Craft Launcher (FCL)", R.string.cryo_credit_fcl, "https://github.com/FCL-Team/FoldCraftLauncher"),
@@ -78,43 +75,7 @@ private val credits = listOf(
 )
 
 @Composable
-fun CryoCreditsSection(
-    modifier: Modifier = Modifier,
-    openLink: (String) -> Unit
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .cryoGlass(shape = RoundedCornerShape(22.dp), cornerRadius = 22.dp)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        CryoSectionHeader(title = stringResource(R.string.cryo_credits_title))
-        Text(
-            text = stringResource(R.string.cryo_credits_summary),
-            style = MaterialTheme.typography.bodySmall,
-            color = CryoGlassColors.Frost.copy(alpha = 0.85f)
-        )
-        credits.chunked(2).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                row.forEach { entry ->
-                    CreditTile(
-                        modifier = Modifier.weight(1f),
-                        entry = entry,
-                        onClick = { openLink(entry.url) }
-                    )
-                }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun CreditTile(
+internal fun CreditTile(
     modifier: Modifier,
     entry: CreditEntry,
     onClick: () -> Unit

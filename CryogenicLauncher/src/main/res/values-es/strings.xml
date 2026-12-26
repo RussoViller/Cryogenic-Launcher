@@ -1765,6 +1765,9 @@
     <string name="cryo_discord_show_server_summary">Muestra en Discord el servidor en el que estás jugando. Las IP y los servidores de red local aparecen como privados.</string>
     <string name="cryo_credits_title">Créditos y colaboradores</string>
     <string name="cryo_credits_summary">Cryogenic Launcher existe gracias a estos proyectos de código abierto. Toca una tarjeta para abrir el proyecto.</string>
+    <string name="cryo_about_credits_hint">%1$d proyectos que hacen posible Cryogenic</string>
+    <string name="cryo_about_libraries_hint">%1$d bibliotecas con sus licencias</string>
+    <string name="cryo_about_libraries_summary">Toca la licencia para leer el texto completo. El botón de al lado abre el proyecto.</string>
     <string name="cryo_credit_zl2">Base de Cryogenic: interfaz, gestión de versiones, descargas y sistema de controles</string>
     <string name="cryo_credit_pojav">Backend de inicio de Minecraft Java en Android</string>
     <string name="cryo_credit_fcl">Código incorporado y referencias de implementación</string>

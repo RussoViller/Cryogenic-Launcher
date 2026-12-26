@@ -1765,6 +1765,9 @@
     <string name="cryo_discord_show_server_summary">在 Discord 显示你正在游玩的服务器。IP 地址和局域网服务器会显示为私人。</string>
     <string name="cryo_credits_title">致谢与贡献者</string>
     <string name="cryo_credits_summary">Cryogenic Launcher 的存在离不开这些开源项目。点击卡片即可打开项目。</string>
+    <string name="cryo_about_credits_hint">%1$d 个让 Cryogenic 成为可能的项目</string>
+    <string name="cryo_about_libraries_hint">%1$d 个库及其许可证</string>
+    <string name="cryo_about_libraries_summary">点击许可证可阅读全文，旁边的按钮可打开项目。</string>
     <string name="cryo_credit_zl2">Cryogenic 的基础：界面、版本管理、下载和控制系统</string>
     <string name="cryo_credit_pojav">Android 上的 Minecraft Java 启动后端</string>
     <string name="cryo_credit_fcl">引用的代码与实现参考</string>

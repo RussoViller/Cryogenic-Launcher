@@ -37,7 +37,8 @@ import kotlin.math.sqrt
  *    tela (com a velocidade que ela tinha) se dissolve numa curva de quinto grau. Nada para nem "derrete" no meio.
  * 2. Molas nos ossos: cabeça, braços, mãos e dedos seguem a animação com um pouco de atraso, passam do ponto e assentam.
  * 3. Vida: microbalanços que nunca se repetem, para ela nunca ficar congelada.
- * 4. Cadeias (cabelo, franja, fita, abas, saia): vários segmentos com mola, vento, inércia e colisão.
+ * 4. Cadeias (cabelo, franja, fita, abas, saia): vários segmentos com mola, vento, inércia e colisão. O pano da saia encosta no corpo
+ *    de verdade ([CompanionBody]) e desliza por cima dele em vez de entrar, pule ela, ande ou se incline para onde for ([drape]).
  * 5. Mãos: uma nunca entra na outra, nem quando as molas ou a troca de animação levariam para lá ([handsApart]).
  * 6. Sentada de pernas cruzadas: a canela de cima é um pêndulo que encosta na perna de baixo em vez de entrar nela, e as mãos
  *    continuam no joelho (uma em cima dele, a outra em cima da primeira) por mais que o corpo se mexa.
@@ -226,6 +227,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             val nx = sk[(i + 1) % sk.size]; sk[i].ringNext = nx
             for (s in 0 until min(sk[i].n, nx.n)) sk[i].ringLen[s] = dist(wp, sk[i].nodes[s + 1] * 3, wp, nx.nodes[s + 1] * 3)
         }
+        if (sk.size > 2 && sk.all { it.n == 2 && parent[it.nodes[0]] == iHips } && iLegL >= 0 && iLegR >= 0) buildDrape(sk)
         //as fitas nascem na ponta das abas: calcula as abas primeiro
         chains.sortBy { if (names[it.nodes[0]].startsWith("Tail")) 1 else 0 }
         wq.copyInto(wq0); wp.copyInto(wp0)
@@ -708,13 +710,16 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         updateCapsules()
         if (!first && sc.yawStep != 0f) for (ch in chains) if (ch.kind.spin > 0f) turn(ch, sc.yawStep * DEG * ch.kind.spin, sc.yawX, sc.yawZ)
         updateHands()
+        if (cloth.isNotEmpty()) { skinBody(); if (first) { skinB.copyInto(skinA); sideB.copyInto(sideA) } }
         val steps = if (first) 1 else max(1, ceil(dt * 140f).toInt())
         val h = dt / steps
         for (st in 1..steps) {
             val f = st.toFloat() / steps
             for (ch in chains) stepChain(ch, h, f, first, sc, time - dt + h * st)
             if (!first) for (ch in chains) { val nx = ch.ringNext ?: continue; ring(ch, nx) }
+            if (!first && !sc.onSofa) drape(f, dt)
         }
+        if (cloth.isNotEmpty()) { skinB.copyInto(skinA); sideB.copyInto(sideA) }
         //guarda o pai deste quadro para interpolar no próximo
         for (ch in chains) {
             val p = parent[ch.nodes[0]]
@@ -927,6 +932,160 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         }
     }
 
+    // ---------------- a saia por cima do corpo ----------------
+    /** os gomos da saia em volta do quadril, na ordem do ângulo; cada um para fora em (outX, outZ), no espaço do quadril em repouso */
+    private var cloth: Array<Chain> = emptyArray()
+    private var outX = FloatArray(0); private var outZ = FloatArray(0)
+    /** para cada gomo: raiz, meio e barra como (distância do eixo do quadril, altura) */
+    private var clothR = FloatArray(0); private var clothY = FloatArray(0)
+    /** o corpo por baixo, no espaço do quadril: neste quadro e no anterior */
+    private var skinA = FloatArray(0); private var skinB = FloatArray(0)
+    /** o mesmo para as abas dos lados: a aba de cada lado, os pontos da coxa por baixo dela e onde os nós dela ficam em repouso (para o lado) */
+    private var flaps: Array<Chain> = emptyArray()
+    private var sideA = FloatArray(0); private var sideB = FloatArray(0); private val flapRest = FloatArray(4); private val flapY = FloatArray(6)
+    private val flapX = FloatArray(4); private val flapWas = FloatArray(4)
+    /** a que distância da linha das molas o corpo pode chegar em cada ponto */
+    private var skinGap = FloatArray(0)
+    private val hipQ = FloatArray(4); private var clothWas = FloatArray(0)
+    private val moveL = FloatArray(4); private val moveR = FloatArray(4); private val offL = FloatArray(3); private val offR = FloatArray(3)
+
+    private fun buildDrape(sk: List<Chain>) {
+        val order = sk.sortedBy { ch -> val a = angle(wp[ch.nodes[0] * 3] - wp[iHips * 3], wp[ch.nodes[0] * 3 + 2] - wp[iHips * 3 + 2]); if (a > TAU - 0.01f) 0f else a }
+        val k = order.size; outX = FloatArray(k); outZ = FloatArray(k); clothR = FloatArray(k * 3); clothY = FloatArray(k * 3); clothWas = FloatArray(k * 3)
+        for ((i, ch) in order.withIndex()) {
+            //os gomos nascem igualmente espaçados
+            outX[i] = sin(TAU * i / k); outZ[i] = cos(TAU * i / k)
+            val a = angle(wp[ch.nodes[0] * 3] - wp[iHips * 3], wp[ch.nodes[0] * 3 + 2] - wp[iHips * 3 + 2])
+            if (abs(sin((a - TAU * i / k) / 2f)) > 0.05f) return
+        }
+        val b = CompanionBody.points; val n = b.size / CompanionBody.STRIDE
+        skinA = FloatArray(n * 3); skinB = FloatArray(n * 3)
+        skinGap = FloatArray(n) { j -> val o = j * CompanionBody.STRIDE; b[o + 5] + min(b[o + 6] * 0.8f, CLOTH_GAP) }
+        cloth = order.toTypedArray()
+        val fl = listOf("FinL_0", "FinR_0").mapNotNull { n -> chains.find { names[it.nodes[0]] == n && it.n == 2 && parent[it.nodes[0]] == iHips } }
+        if (fl.size < 2) return
+        for ((i, ch) in fl.withIndex()) for (s in 0..2) {
+            if (s > 0) flapRest[i * 2 + s - 1] = (wp[ch.nodes[s] * 3] - wp[iHips * 3]) * (if (i == 0) 1f else -1f)
+            flapY[i * 3 + s] = wp[ch.nodes[s] * 3 + 1]
+        }
+        sideA = FloatArray(CompanionBody.sides.size / CompanionBody.SIDE * 3); sideB = FloatArray(sideA.size)
+        flaps = fl.toTypedArray()
+    }
+    private fun angle(x: Float, z: Float): Float { val a = atan2(x, z); return if (a < 0f) a + TAU else a }
+
+    /** a pele por baixo da saia, no espaço do quadril (que em repouso está alinhado com o mundo) */
+    private fun skinBody() {
+        //o quanto cada coxa girou e andou em relação ao quadril desde o repouso
+        conj(wq0, iHips * 4, rq); mul(wq, iHips * 4, rq, 0, hipQ, 0)
+        for (side in 0..1) {
+            val leg = if (side == 0) iLegL else iLegR; val q = if (side == 0) moveL else moveR; val off = if (side == 0) offL else offR
+            conj(wq0, leg * 4, rq); mul(wq, leg * 4, rq, 0, rq2, 0); conj(hipQ, 0, rq); mul(rq, 0, rq2, 0, q, 0)
+            for (c in 0..2) tmpA[c] = wp[leg * 3 + c] - wp[iHips * 3 + c]
+            unrotate(hipQ, 0, tmpA, 0, off, 0)
+        }
+        pose(CompanionBody.points, CompanionBody.STRIDE, skinB); if (flaps.isNotEmpty()) pose(CompanionBody.sides, CompanionBody.SIDE, sideB)
+    }
+    private fun pose(b: FloatArray, stride: Int, to: FloatArray) {
+        for (j in 0 until to.size / 3) {
+            val o = j * stride; val l = b[o + 3]; val r = b[o + 4]; val h = 1f - l - r
+            for (c in 0..2) to[j * 3 + c] = (b[o + c] - wp0[iHips * 3 + c]) * h
+            for (c in 0..2) tmpA[c] = b[o + c] - wp0[iLegL * 3 + c]
+            rotate(moveL, 0, tmpA, 0, tmpB, 0); for (c in 0..2) to[j * 3 + c] += (tmpB[c] + offL[c]) * l
+            for (c in 0..2) tmpA[c] = b[o + c] - wp0[iLegR * 3 + c]
+            rotate(moveR, 0, tmpA, 0, tmpB, 0); for (c in 0..2) to[j * 3 + c] += (tmpB[c] + offR[c]) * r
+        }
+    }
+
+    /**
+     * O pano é um tubo em volta do quadril: onde a pele passaria por ele, os dois gomos vizinhos cedem para fora, cada um conforme a distância,
+     * e perdem a velocidade com que entravam. O que sobra do movimento desliza por cima do corpo.
+     */
+    private fun drape(f: Float, dt: Float) {
+        if (cloth.isEmpty()) return
+        val k = cloth.size; val was = cloth[0].parentPrevP
+        //o quadril neste passo
+        nlerp(cloth[0].parentPrevQ, 0, wq, iHips * 4, f, pq); conj(wq0, iHips * 4, rq); mul(pq, 0, rq, 0, hipQ, 0)
+        for (c in 0..2) pp[c] = was[c] + (wp[iHips * 3 + c] - was[c]) * f
+        for (i in 0 until k) {
+            val ch = cloth[i]
+            for (c in 0..2) tmpA[c] = restT[ch.nodes[0] * 3 + c] * scale
+            rotate(pq, 0, tmpA, 0, tmpB, 0); unrotate(hipQ, 0, tmpB, 0, tmpC, 0); clothR[i * 3] = tmpC[0] * outX[i] + tmpC[2] * outZ[i]; clothY[i * 3] = tmpC[1]
+            for (s in 0..1) {
+                for (c in 0..2) tmpA[c] = ch.x[s * 3 + c] - pp[c]
+                unrotate(hipQ, 0, tmpA, 0, tmpC, 0); clothR[i * 3 + s + 1] = tmpC[0] * outX[i] + tmpC[2] * outZ[i]; clothY[i * 3 + s + 1] = tmpC[1]
+            }
+        }
+        clothR.copyInto(clothWas)
+        for (j in skinGap.indices) {
+            val o = j * 3
+            val x = skinA[o] + (skinB[o] - skinA[o]) * f; val y = skinA[o + 1] + (skinB[o + 1] - skinA[o + 1]) * f; val z = skinA[o + 2] + (skinB[o + 2] - skinA[o + 2]) * f
+            val u = angle(x, z) / TAU * k; val a = u.toInt() % k; val b = (a + 1) % k; val t = u - u.toInt(); val ia = a * 3; val ib = b * 3
+            fun yy(n: Int) = clothY[ia + n] * (1 - t) + clothY[ib + n] * t
+            fun rr(n: Int) = clothR[ia + n] * (1 - t) + clothR[ib + n] * t
+            val s = if (y > yy(1)) 0 else 1; val top = yy(s); val low = yy(s + 1)
+            if (y > top || y < low - 0.004f || top - low < 1e-4f) continue
+            val v = ((top - y) / (top - low)).coerceIn(0f, 1f)
+            val need = sqrt(x * x + z * z) + skinGap[j] - (rr(s) * (1 - v) + rr(s + 1) * v)
+            if (need <= 0f) continue
+            //a raiz (no cinto) não se mexe: quem cede é o meio e a barra
+            val wu = if (s == 0) 0f else 1 - v; val wd = v
+            val sum = (wu * wu + wd * wd) * ((1 - t) * (1 - t) + t * t); val m = min(need, 0.05f) / max(sum, 0.22f)
+            if (s == 1) { clothR[ia + 1] += m * wu * (1 - t); clothR[ib + 1] += m * wu * t }
+            clothR[ia + s + 1] += m * wd * (1 - t); clothR[ib + s + 1] += m * wd * t
+        }
+        for (i in 0 until k) {
+            val ch = cloth[i]; var moved = false
+            for (s in 0..1) {
+                val push = clothR[i * 3 + s + 1] - clothWas[i * 3 + s + 1]; if (push <= 1e-6f) continue
+                moved = true; tmpA[0] = outX[i]; tmpA[1] = 0f; tmpA[2] = outZ[i]; rotate(hipQ, 0, tmpA, 0, tmpB, 0)
+                var into = 0f
+                for (c in 0..2) { ch.x[s * 3 + c] += tmpB[c] * push; into += (ch.v[s * 3 + c] - (wp[iHips * 3 + c] - was[c]) / dt) * tmpB[c] }
+                if (into < 0f) for (c in 0..2) ch.v[s * 3 + c] -= tmpB[c] * into
+            }
+            if (!moved) continue
+            //o pano não estica: cada pedaço volta ao comprimento dele
+            for (c in 0..2) tmpA[c] = restT[ch.nodes[0] * 3 + c] * scale
+            rotate(pq, 0, tmpA, 0, tmpB, 0); for (c in 0..2) piv[c] = pp[c] + tmpB[c]
+            limitLen(ch.x, 0, ch.len[0]); for (c in 0..2) piv[c] = ch.x[c]; limitLen(ch.x, 3, ch.len[1])
+        }
+        if (flaps.isNotEmpty()) flapsOut(f, dt, was)
+    }
+
+    /** as abas azuis dos lados: a mão pode apertá-las, mas elas param na coxa em vez de entrar nela */
+    private fun flapsOut(f: Float, dt: Float, was: FloatArray) {
+        for (i in 0..1) for (s in 0..1) {
+            for (c in 0..2) tmpA[c] = flaps[i].x[s * 3 + c] - pp[c]
+            unrotate(hipQ, 0, tmpA, 0, tmpC, 0); flapX[i * 2 + s] = tmpC[0] * (if (i == 0) 1f else -1f)
+        }
+        flapX.copyInto(flapWas)
+        val b = CompanionBody.sides
+        for (j in 0 until sideB.size / 3) {
+            val o = j * CompanionBody.SIDE; val at = b[o] - wp0[iHips * 3]; val i = if (at > 0f) 0 else 1; val sg = if (i == 0) 1f else -1f
+            //em que altura da aba o ponto fica: raiz, meio ou ponta (daí para baixo ela segue a ponta)
+            val y0 = flapY[i * 3]; val y1 = flapY[i * 3 + 1]; val y2 = flapY[i * 3 + 2]; val y = b[o + 1]
+            val w0: Float; val w1: Float
+            if (y > y1) { w0 = ((y0 - y) / (y0 - y1)).coerceIn(0f, 1f); w1 = 0f } else { w1 = ((y1 - y) / (y1 - y2)).coerceIn(0f, 1f); w0 = 1f - w1 }
+            val moved = (sideA[j * 3] + (sideB[j * 3] - sideA[j * 3]) * f - at) * sg
+            val need = moved + min(FLAP_GAP, b[o + 5] * 0.6f) - b[o + 5] - (flapX[i * 2] - flapRest[i * 2]) * w0 - (flapX[i * 2 + 1] - flapRest[i * 2 + 1]) * w1
+            if (need <= 0f) continue
+            val m = min(need, 0.05f) / max(w0 * w0 + w1 * w1, 0.3f); flapX[i * 2] += m * w0; flapX[i * 2 + 1] += m * w1
+        }
+        for (i in 0..1) {
+            val ch = flaps[i]; var any = false
+            tmpA[0] = if (i == 0) 1f else -1f; tmpA[1] = 0f; tmpA[2] = 0f; rotate(hipQ, 0, tmpA, 0, tmpB, 0)
+            for (s in 0..1) {
+                val push = flapX[i * 2 + s] - flapWas[i * 2 + s]; if (push <= 1e-6f) continue
+                any = true; var into = 0f
+                for (c in 0..2) { ch.x[s * 3 + c] += tmpB[c] * push; into += (ch.v[s * 3 + c] - (wp[iHips * 3 + c] - was[c]) / dt) * tmpB[c] }
+                if (into < 0f) for (c in 0..2) ch.v[s * 3 + c] -= tmpB[c] * into
+            }
+            if (!any) continue
+            for (c in 0..2) tmpA[c] = restT[ch.nodes[0] * 3 + c] * scale
+            rotate(pq, 0, tmpA, 0, tmpB, 0); for (c in 0..2) piv[c] = pp[c] + tmpB[c]
+            limitLen(ch.x, 0, ch.len[0]); for (c in 0..2) piv[c] = ch.x[c]; limitLen(ch.x, 3, ch.len[1])
+        }
+    }
+
     /** assento e encosto da poltrona: o tecido deita em cima em vez de atravessar */
     private fun sofa(p: FloatArray, o: Int): Boolean {
         if (abs(p[o]) > 0.26f || p[o + 2] > 0.22f) return false
@@ -969,6 +1128,10 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         /** folga entre o centro da mão e a fita (meia mão + meia fita) */
         private const val HAND_GAP = 0.043f
         private const val DEG = 0.017453292f
+        /** o pano para a esta distância da pele (a grossura dele mais uma folguinha) */
+        private const val CLOTH_GAP = 0.010f
+        /** as abas ficam por fora do pano da saia */
+        private const val FLAP_GAP = 0.016f
         /** distância entre os ossos quando a canela de cima encosta na coxa e na canela de baixo (medida na malha dela) */
         private const val TOUCH_THIGH = 0.1068f
         private const val TOUCH_CALF = 0.1115f
