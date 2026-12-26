@@ -134,6 +134,27 @@ class SkirtCollisionTest {
         }
     }
 
+    /** as duas mechas da frente balançam com o cabelo, sobem no pulo e nunca passam por cima do rosto */
+    @Test fun theFrontLocksMoveButNeverCoverHerFace() {
+        for ((n, least) in listOf("idle" to 1f, "wave" to 4f, "back_twirl" to 6f, "hair_look_l" to 4f, "hi_happy" to 40f, "jump" to 40f, "jump_b" to 40f)) {
+            val clip = Model.clip(n); val mo = CompanionMotion(Model.names, Model.parent, Model.rest, Model.base); val sc = CompanionMotion.Scene(); val dt = 1f / 60f; val head = mo.index("Head")
+            val rest = world(Model.base) { Model.rest[it] }; val size = sqrt(rest[head][0] * rest[head][0] + rest[head][1] * rest[head][1] + rest[head][2] * rest[head][2]); var near = 1f; var most = 0f
+            for (f in 0 until (clip.length / dt).toInt()) {
+                val pose = clip.pose(f * dt); for (i in pose.indices) if (!mo.isChain(i)) mo.setLocal(i, pose[i]); mo.update(dt, Model.base, sc); if (f < 18) continue
+                val w = world(Model.base) { i -> FloatArray(16).also { mo.getLocal(i, it) } }
+                for ((k, sd) in listOf("LockL" to 1f, "LockR" to -1f)) {
+                    fun at(m: Array<FloatArray>, b: String) = into(m[head], FloatArray(3) { c -> m[mo.index(k + b)][12 + c] })
+                    val a = at(w, "_0"); val e = at(w, "_e"); val a0 = at(rest, "_0"); val e0 = at(rest, "_e"); val d = FloatArray(3) { e[it] - a[it] }; val d0 = FloatArray(3) { e0[it] - a0[it] }
+                    fun len(v: FloatArray) = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+                    most = maxOf(most, Math.toDegrees(kotlin.math.acos(((d[0] * d0[0] + d[1] * d0[1] + d[2] * d0[2]) / len(d) / len(d0)).coerceIn(-1f, 1f)).toDouble()).toFloat())
+                    near = minOf(near, at(w, "_1")[0] * sd * size, at(w, "_2")[0] * sd * size, e[0] * sd * size)
+                }
+            }
+            println("%-12s balança até %.0f graus, a %.0f mm do meio do rosto".format(n, most, near * 1000))
+            assertTrue("$n: as mechas quase não se mexem ($most)", most > least); assertTrue("$n: a mecha passou por cima do rosto ($near)", near > 0.018f)
+        }
+    }
+
     @Test fun theSkirtNeverEntersHerBody() {
         val all = ArrayList<String>()
         for (n in listOf("jump", "jump_b", "hi_happy", "hair_look_l", "foot_left", "foot_right", "back_bug_l", "back_push_r", "heel_kick_l", "back_twirl")) { val (d, t) = worst(n, Model.clip(n).length); println("%-12s %.1f mm em %.2f s".format(n, d * 1000, t)); if (d > 0.003f) all += "$n: ${d * 1000} mm em $t" }
