@@ -34,8 +34,8 @@ class ReplyPaceTest {
     }
 
     @Test fun textStartsOneSecondBeforeTheVoice() {
-        //a voz fica pronta 1,5 s depois da primeira letra da IA: o texto espera 0,5 s
-        val p = ReplyPace(true); val ready = 10_000L + 1_500L
+        //a voz fica pronta 1,2 s depois da primeira letra da IA: o texto espera 0,2 s
+        val p = ReplyPace(true); val ready = 10_000L + 1_200L
         val at = firstLetter(p, 10_000) { (ready - it).coerceAtLeast(0) }
         assertTrue("começou em $at", at - (ready - ReplyPace.LEAD) in 0..40)
         assertEquals(at, p.startedAt)

@@ -59,6 +59,18 @@ class ChatLedgerTest {
         assertNull(l.missing("s", listOf(me("oi"), her("olá")) + List(9) { me("x$it") }))
     }
 
+    @Test fun countsTokensRoundingUp() {
+        //medido no LFM 2.5: as instruções em português têm 1241 letras e 427 tokens
+        assertTrue(ChatLedger.tokens("a".repeat(1241)) in 427..560)
+        assertTrue(ChatLedger.tokens("你好呀，最近好吗？") >= 9)
+    }
+
+    @Test fun anAnswerCutInTheMiddleEndsInTheSentenceBefore() {
+        assertEquals("Oi! Tudo bem por aqui.", ChatLedger.wholeSentences("Oi! Tudo bem por aqui. E hoje eu"))
+        assertEquals("Uma frase só sem fim", ChatLedger.wholeSentences("Uma frase só sem fim"))
+        assertEquals("Oi! isto aqui é bem mais comprido e não acabou", ChatLedger.wholeSentences("Oi! isto aqui é bem mais comprido e não acabou"))
+    }
+
     @Test fun historyStartsWithThePersonAndEndsWithHer() {
         val (seen, open) = ChatLedger.split(listOf(her("cena"), me("a"), her("b"), me("c"), me("d")))
         assertEquals(listOf(me("a"), her("b")), seen); assertEquals(listOf(me("c"), me("d")), open)

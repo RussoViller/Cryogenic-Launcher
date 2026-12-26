@@ -49,6 +49,7 @@ internal object LiveProtocol {
     const val MSG_SET_MIC = 3
     const val MSG_SET_MIC_VOLUME = 4
     const val MSG_SET_INTERNAL_VOLUME = 5
+    /** arg1 = 1 com a tela bloqueada; arg2 = tela de bloqueio escolhida + 1, ou 0 (o serviço decide) */
     const val MSG_SET_PRIVACY = 6
     const val MSG_STOP = 7
     const val MSG_FOREGROUND = 8
@@ -72,6 +73,8 @@ internal object LiveProtocol {
     const val KEY_MIC_VOLUME = "micVolume"
     const val KEY_INTERNAL_VOLUME = "internalVolume"
     const val KEY_PRIVACY = "privacy"
+    /** a tela de bloqueio da vez (nome do [LiveLock]) */
+    const val KEY_LOCK = "lock"
     const val KEY_BITRATE = "bitrate"
     const val KEY_STARTED_AT = "startedAt"
     const val KEY_CHAT_STATE = "chatState"
@@ -114,6 +117,9 @@ object LiveClient {
     var internalVolume by mutableStateOf(100)
         private set
     var privacy by mutableStateOf(false)
+        private set
+    /** a tela que aparece ao bloquear agora */
+    var lock by mutableStateOf(LiveLock.START)
         private set
     var bitrateKbps by mutableLongStateOf(0L)
         private set
@@ -220,6 +226,7 @@ object LiveClient {
         micVolume = b.getInt(LiveProtocol.KEY_MIC_VOLUME, micVolume)
         internalVolume = b.getInt(LiveProtocol.KEY_INTERNAL_VOLUME, internalVolume)
         privacy = b.getBoolean(LiveProtocol.KEY_PRIVACY, privacy)
+        lock = runCatching { LiveLock.valueOf(b.getString(LiveProtocol.KEY_LOCK) ?: "") }.getOrDefault(LiveLock.START)
         bitrateKbps = b.getLong(LiveProtocol.KEY_BITRATE, 0L)
         startedAt = b.getLong(LiveProtocol.KEY_STARTED_AT, 0L)
         chatState = b.getString(LiveProtocol.KEY_CHAT_STATE) ?: ""
@@ -235,12 +242,13 @@ object LiveClient {
 
     /** Só para testes/prévias de UI. */
     @androidx.annotation.VisibleForTesting
-    internal fun applyTestState(status: LiveStatus, startedAt: Long, privacy: Boolean, micOn: Boolean, messages: List<LiveChatMessage>, tall: Boolean = false, overlaysBroken: Boolean = false) {
+    internal fun applyTestState(status: LiveStatus, startedAt: Long, privacy: Boolean, micOn: Boolean, messages: List<LiveChatMessage>, tall: Boolean = false, overlaysBroken: Boolean = false, lock: LiveLock = LiveLock.START) {
         this.tall = tall
         this.overlaysBroken = overlaysBroken
         this.status = status
         this.startedAt = startedAt
         this.privacy = privacy
+        this.lock = lock
         this.micOn = micOn
         this.hasMic = true
         chat.clear()
@@ -287,9 +295,11 @@ object LiveClient {
         send(LiveProtocol.MSG_SET_INTERNAL_VOLUME, value)
     }
 
-    fun changePrivacy(on: Boolean) {
+    /** Bloqueia ou abre a tela para quem assiste; [screen] escolhe a tela de bloqueio (null = a da vez). */
+    fun changePrivacy(on: Boolean, screen: LiveLock? = null) {
         privacy = on
-        send(LiveProtocol.MSG_SET_PRIVACY, if (on) 1 else 0)
+        lock = LiveLock.next(lock, on, screen)
+        send(LiveProtocol.MSG_SET_PRIVACY, if (on) 1 else 0, if (screen == null) 0 else screen.ordinal + 1)
     }
 
     fun configChanged() = send(LiveProtocol.MSG_CONFIG_CHANGED)

@@ -130,7 +130,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Tempo segurando um cartão de wallpaper (16:9 ou 9:16) para abrir o menu dos salvos. */
-internal const val HOLD_WALLPAPER_MS = 600L
+internal const val HOLD_WALLPAPER_MS = 500L
 
 /** Um toque normal não pisca a tela: ela só começa a escurecer depois deste instante. */
 private const val HOLD_QUIET_MS = 130

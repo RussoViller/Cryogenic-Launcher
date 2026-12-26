@@ -31,7 +31,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import java.nio.ByteBuffer
 
 /**
- * O volume de um vídeo aplicado no próprio som, antes de ele ir para o Android.
+ * O volume de um vídeo ou de uma música aplicado no próprio som, antes de ele ir para o Android.
  *
  * Quem grava o som dos apps (a live do Launcher e os gravadores de tela) recebe ele como saiu do player, sem o volume do player: o
  * wallpaper em 0%, na sala da Hyoka, saía inteiro na live. Assim o que é gravado é o mesmo que a pessoa ouve.
@@ -73,13 +73,18 @@ internal class SoundGain : BaseAudioProcessor() {
     override fun onReset() { now = Float.NaN }
 }
 
+/** Saída de som com o volume aplicado por [gain]. */
+@OptIn(UnstableApi::class)
+internal fun gainSink(context: Context, gain: SoundGain, floatOutput: Boolean = false, trackParams: Boolean = false): AudioSink =
+    DefaultAudioSink.Builder(context)
+        .setEnableFloatOutput(floatOutput)
+        .setEnableAudioOutputPlaybackParameters(trackParams)
+        .setAudioProcessors(arrayOf(gain))
+        .build()
+
 /** Os decodificadores do vídeo, com o som passando por [gain]. */
 @OptIn(UnstableApi::class)
 internal class GainRenderersFactory(context: Context, private val gain: SoundGain) : DefaultRenderersFactory(context) {
     override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
-        DefaultAudioSink.Builder(context)
-            .setEnableFloatOutput(enableFloatOutput)
-            .setEnableAudioOutputPlaybackParameters(enableAudioTrackPlaybackParams)
-            .setAudioProcessors(arrayOf(gain))
-            .build()
+        gainSink(context, gain, enableFloatOutput, enableAudioTrackPlaybackParams)
 }

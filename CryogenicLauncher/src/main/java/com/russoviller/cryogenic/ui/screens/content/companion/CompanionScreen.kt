@@ -83,6 +83,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -194,15 +195,7 @@ fun CompanionScreen(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Stage(modifier = Modifier.weight(0.49f).fillMaxHeight(), onBack = leave)
-        Box(Modifier.weight(0.51f).fillMaxHeight()) {
-            ChatPanel(
-                modifier = Modifier.fillMaxSize(),
-                onSettings = { showSettings = true }
-            )
-            //o menu dos packs de setas: fica por cima da conversa, sem cobrir o campo de escrever
-            PackMenuPanel(Modifier.fillMaxSize().padding(bottom = 70.dp))
-            VersionMenuPanel(Modifier.fillMaxSize().padding(bottom = 70.dp))
-        }
+        ChatPanel(modifier = Modifier.weight(0.51f).fillMaxHeight(), onSettings = { showSettings = true })
     }
 
     AssistantBrain.downloadOffer?.let { offer -> DownloadDialog(offer) }
@@ -406,7 +399,12 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
         onDispose { lifecycle.removeObserver(obs) }
     }
 
-    Box(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier) {
+        //com uma telinha dela aberta, ela chega para o lado e a mão fica na beirada
+        val beside = besideHerScreen(maxWidth, maxHeight); val screenWidth = herScreenWidth(maxWidth)
+        val showing = AssistantBrain.versionMenu != null || AssistantBrain.packMenu != null
+        LaunchedEffect(renderer, beside) { renderer?.besideMenu = beside }
+        LaunchedEffect(renderer, showing) { renderer?.menuShown = showing }
         if (!failed) {
             AndroidView(
                 modifier = Modifier
@@ -500,6 +498,10 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                 color = Color.White
             )
             if (AssistantBrain.speaking) SpeakingBars()
+        }
+        Box(Modifier.align(Alignment.CenterEnd).width(screenWidth).fillMaxHeight()) {
+            PackMenuPanel(Modifier.fillMaxSize())
+            VersionMenuPanel(Modifier.fillMaxSize())
         }
         if (failed) {
             Text(

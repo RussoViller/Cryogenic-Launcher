@@ -264,8 +264,21 @@ object CryoPresets {
         }
     }
 
-    /** Importa um .cryo: guarda os wallpapers na biblioteca e adiciona a predefinição à lista (sem aplicar). */
-    suspend fun import(context: Context, uri: Uri): CryoPreset = lock.withLock {
+    /** [input] começa como um arquivo .cryo? (lê os primeiros bytes) */
+    fun looksLikePreset(input: InputStream): Boolean {
+        val head = ByteArray(MAGIC.size); var got = 0
+        while (got < head.size) { val r = input.read(head, got, head.size - got); if (r < 0) break; got += r }
+        return got == MAGIC.size && head.contentEquals(MAGIC)
+    }
+
+    /** Importa o .cryo que a pessoa escolheu. */
+    suspend fun import(context: Context, uri: Uri): CryoPreset = import(context, once = false) { context.contentResolver.openInputStream(uri) }
+
+    /**
+     * Importa um .cryo: guarda os wallpapers na biblioteca e adiciona a predefinição à lista (sem aplicar). [once] = se ela já está
+     * na lista, igualzinha, fica a que já estava.
+     */
+    suspend fun import(context: Context, once: Boolean, open: () -> InputStream?): CryoPreset = lock.withLock {
         val tempDir = File(context.cacheDir, "preset_import")
         val imported = withContext(Dispatchers.IO) {
             FileUtils.deleteQuietly(tempDir)
@@ -274,16 +287,9 @@ object CryoPresets {
                 var theme: CryoPreset? = null
                 val refs = HashMap<String, WallpaperRef?>()
                 val known = slotEntries().map { it.first }.toSet()
-                val input = context.contentResolver.openInputStream(uri) ?: throw InvalidCryoFile()
+                val input = open() ?: throw InvalidCryoFile()
                 input.buffered().use { raw ->
-                    val head = ByteArray(MAGIC.size)
-                    var got = 0
-                    while (got < head.size) {
-                        val r = raw.read(head, got, head.size - got)
-                        if (r < 0) break
-                        got += r
-                    }
-                    if (got != MAGIC.size || !head.contentEquals(MAGIC)) throw InvalidCryoFile()
+                    if (!looksLikePreset(raw)) throw InvalidCryoFile()
                     ZipInputStream(raw).use { zip ->
                         while (true) {
                             val entry = zip.nextEntry ?: break
@@ -328,6 +334,8 @@ object CryoPresets {
                 FileUtils.deleteQuietly(tempDir)
             }
         }
+        fun same(p: CryoPreset) = p.copy(id = "", name = "", createdAt = 0L)
+        if (once) presets.firstOrNull { same(it) == same(imported) }?.let { return@withLock it }
         val updated = listOf(imported) + presets
         persist(updated)
         withContext(Dispatchers.Main) { presets = updated }

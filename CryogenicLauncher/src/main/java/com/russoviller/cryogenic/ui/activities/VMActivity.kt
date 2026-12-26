@@ -97,6 +97,7 @@ import com.russoviller.cryogenic.bridge.FliteTts
 import com.russoviller.cryogenic.bridge.LoggerBridge
 import com.russoviller.cryogenic.bridge.ZLBridge
 import com.russoviller.cryogenic.bridge.ZLBridgeStates
+import com.russoviller.cryogenic.bridge.ZLNativeInvoker
 import com.russoviller.cryogenic.coroutine.DataBridge
 import com.russoviller.cryogenic.game.account.Account
 import com.russoviller.cryogenic.game.input.AWTCharSender
@@ -487,11 +488,12 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                     }
                     showExitMessage(this@VMActivity, exitCode, isSignal, logPath)
                 } else {
-                    //重启启动器
-                    ProcessPhoenix.triggerRebirth(this@VMActivity)
+                    backToLauncher()
                 }
             }
         )
+        //desde já, e não só quando o Java liga: forçar a saída durante o carregamento também volta para o Launcher
+        ZLNativeInvoker.staticLauncher = vmViewModel.session.launcher
 
         if (bundle.getBoolean(INTENT_RUN_GAME)) {
             bundle.getParcelableSafely(INTENT_GAME_CONFIG, LaunchConfig::class.java)?.also { config ->
@@ -713,8 +715,23 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         runCatching { com.russoviller.cryogenic.music.CryoPlayer.onForeground() }
     }
 
+    /** Abre o Launcher no lugar do jogo, direto daqui: a tela do jogo está na frente, então o Android nunca barra a abertura. */
+    private fun backToLauncher() {
+        ZLNativeInvoker.returning = true
+        runCatching {
+            val intent = packageManager.getLaunchIntentForPackage(packageName) ?: Intent(this, SplashActivity::class.java)
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        }.onFailure {
+            ZLNativeInvoker.returning = false
+            com.russoviller.cryogenic.utils.logging.Logger.warning("VMActivity", "Could not go straight back to the launcher", it)
+            ProcessPhoenix.triggerRebirth(this)
+        }
+    }
+
     override fun onStop() {
         super.onStop()
+        //o Launcher já apareceu: agora sim o processo do jogo pode acabar
+        if (ZLNativeInvoker.returning) com.russoviller.cryogenic.utils.killProgress()
         CallbackBridge.nativeSetWindowAttrib(LwjglGlfwKeycode.GLFW_HOVERED, 0)
         //Painel da Live: fora do app aparece o botão flutuante da live
         com.russoviller.cryogenic.live.LiveClient.setForeground(false)

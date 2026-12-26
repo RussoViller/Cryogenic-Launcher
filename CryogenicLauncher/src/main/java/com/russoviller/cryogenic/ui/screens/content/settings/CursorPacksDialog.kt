@@ -60,6 +60,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -79,14 +80,16 @@ internal val PACK_CARD_HEIGHT = 60.dp
 
 /** Um pack de setas: a seta principal dele, o nome e quantas tem. [picked] = acabou de ser escolhido. */
 @Composable
-internal fun PackCard(pack: CursorPacks.Pack, inUse: Boolean, modifier: Modifier = Modifier, picked: Boolean = false, onClick: (() -> Unit)?, actions: @Composable () -> Unit = {}) {
+internal fun PackCard(pack: CursorPacks.Pack, inUse: Boolean, modifier: Modifier = Modifier, picked: Boolean = false, height: Dp = PACK_CARD_HEIGHT, onClick: (() -> Unit)?, actions: @Composable () -> Unit = {}) {
+    //fininho: na telinha da Hyoka cabem seis, um embaixo do outro
+    val thin = height < 50.dp
     val context = LocalContext.current; val shape = RoundedCornerShape(18.dp)
     val line by animateColorAsState(if (picked || inUse) CryoGlassColors.Aurora else CryoGlassColors.Ice.copy(alpha = 0.25f), label = "line")
     val size by animateFloatAsState(if (picked) 1.03f else 1f, label = "size")
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(PACK_CARD_HEIGHT)
+            .height(height)
             .graphicsLayer { scaleX = size; scaleY = size }
             .clip(shape)
             .background(
@@ -99,15 +102,18 @@ internal fun PackCard(pack: CursorPacks.Pack, inUse: Boolean, modifier: Modifier
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(if (thin) height - 12.dp else 42.dp).clip(RoundedCornerShape(if (thin) 10.dp else 13.dp)).background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
             AsyncImage(
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(if (thin) height - 20.dp else 32.dp),
                 model = remember(pack.id) { ImageRequest.Builder(context).data(pack.cover).memoryCacheKey("cursorpack:${pack.id}").build() },
                 contentDescription = null,
                 filterQuality = FilterQuality.None
             )
         }
-        Column(Modifier.weight(1f)) {
+        if (thin) {
+            Text(modifier = Modifier.weight(1f), text = pack.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = if (inUse) "✓" else pack.images.size.toString(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = if (inUse) CryoGlassColors.Aurora else CryoGlassColors.Ice, maxLines = 1)
+        } else Column(Modifier.weight(1f)) {
             Text(text = pack.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 text = if (inUse) stringResource(R.string.cryo_packs_in_use) else stringResource(R.string.cryo_packs_count, pack.images.size),

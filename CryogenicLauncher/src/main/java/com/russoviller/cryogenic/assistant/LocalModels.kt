@@ -58,19 +58,25 @@ enum class LocalModel(
      * true = abre o modelo de novo a cada resposta. O Qwen 3.5 guarda um estado interno (atenção linear) que o
      * LiteRT-LM não zera ao abrir outra conversa no mesmo Engine, e aí ele responde errado a partir da 2ª mensagem.
      */
-    val freshEngine: Boolean = false
+    val freshEngine: Boolean = false,
+    /**
+     * Quantos tokens a conversa aberta guarda. O modelo trabalha em cima desse espaço inteiro a cada palavra, mesmo vazio: com os
+     * 4096 de fábrica, os dois pequenos levavam até o dobro do tempo para responder e o Qwen ocupava 680 MB a mais. Conversa mais
+     * comprida que isto continua numa nova, que já nasce sabendo as últimas mensagens.
+     */
+    val memory: Int = 2048
 ) {
     LFM25_12B(
         "LFM 2.5 1.2B", Triple("a mais leve", "the lightest", "最轻量"),
         "LFM2.5-1.2B-Instruct_int4.litertlm",
         "https://huggingface.co/litert-community/LFM2.5-1.2B-Instruct/resolve/main/LFM2.5-1.2B-Instruct_int4.litertlm",
-        736_015_744L, 4f, DeviceHardware.Tier.LOW, ramLabel = 6
+        736_015_744L, 4f, DeviceHardware.Tier.LOW, ramLabel = 6, memory = 1536
     ),
     QWEN3_17B(
         "Qwen 3 1.7B", Triple("para pouca RAM", "for low RAM", "适合小内存"),
         "Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
         "https://huggingface.co/litert-community/Qwen3-1.7B/resolve/main/Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
-        977_184_032L, 4f, DeviceHardware.Tier.LOW, ramLabel = 6
+        977_184_032L, 4f, DeviceHardware.Tier.LOW, ramLabel = 6, memory = 1536
     ),
     GEMMA4_E2B(
         "Gemma 4 E2B", Triple("a mais rápida", "the fastest", "速度最快"),

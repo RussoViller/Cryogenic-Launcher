@@ -64,7 +64,8 @@ class LiveFloatingWindow(
         fun setMic(on: Boolean)
         fun setMicVolume(value: Int)
         fun setInternalVolume(value: Int)
-        fun setPrivacy(on: Boolean)
+        /** [screen] = a tela de bloqueio escolhida (null = a da vez) */
+        fun setPrivacy(on: Boolean, screen: LiveLock? = null)
         fun stopLive()
         fun openApp()
         fun saveOpacity(value: Int)
@@ -111,11 +112,14 @@ class LiveFloatingWindow(
     private lateinit var chatBox: FrameLayout
     private lateinit var controlsScroll: ScrollView
     private lateinit var confirmBox: LinearLayout
+    private lateinit var lockBox: LinearLayout
     private lateinit var minimizeButton: Button
     private lateinit var openAppButton: Button
     private lateinit var stopButton: Button
     private lateinit var confirmCancel: Button
     private lateinit var confirmClose: Button
+    private lateinit var lockCancel: Button
+    private val lockButtons = ArrayList<Button>()
     private val seekRows = ArrayList<Pair<SeekBar, TextView>>()
     /** acompanha as mensagens novas; desliga quando o usuário sobe para ler as anteriores */
     private var stickToBottom = true
@@ -137,6 +141,7 @@ class LiveFloatingWindow(
         val micVolume: Int = 100,
         val internalVolume: Int = 100,
         val privacy: Boolean = false,
+        val lock: LiveLock = LiveLock.START,
         val viewers: String = "",
         val chatState: String = "",
         /** linha de diagnóstico do chat (mostrada enquanto o chat não funciona) */
@@ -344,6 +349,7 @@ class LiveFloatingWindow(
         val row1 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         micButton = smallButton("") { actions.setMic(!state.mic) }
         privacyButton = smallButton("") { actions.setPrivacy(!state.privacy) }
+        privacyButton.setOnLongClickListener { showBox(lockBox); true }
         row1.addView(micButton, LinearLayout.LayoutParams(0, dp(44f), 1f).apply { marginEnd = dp(5f) })
         row1.addView(privacyButton, LinearLayout.LayoutParams(0, dp(44f), 1f).apply { marginStart = dp(5f) })
         controls.addView(row1)
@@ -358,7 +364,7 @@ class LiveFloatingWindow(
 
         val row2 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         openAppButton = smallButton(context.getString(R.string.cryo_live_bubble_open_app)) { actions.openApp() }
-        stopButton = smallButton(context.getString(R.string.cryo_live_stop)) { showStopConfirm(true) }
+        stopButton = smallButton(context.getString(R.string.cryo_live_stop)) { showBox(confirmBox) }
         row2.addView(openAppButton, LinearLayout.LayoutParams(0, dp(46f), 1f).apply { marginEnd = dp(5f) })
         row2.addView(stopButton, LinearLayout.LayoutParams(0, dp(46f), 1f).apply { marginStart = dp(5f) })
         // afastado das barras: evita encerrar a live sem querer ao mexer na opacidade
@@ -377,31 +383,21 @@ class LiveFloatingWindow(
         panel.addView(body)
 
         // confirmação de encerrar: "Cancelar" à esquerda e "Fechar" à direita
-        confirmBox = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            visibility = View.GONE
-            setPadding(dp(8f), dp(18f), dp(8f), dp(10f))
-        }
-        confirmBox.addView(TextView(context).apply {
-            text = context.getString(R.string.cryo_live_stop_confirm)
-            setTextColor(Color.WHITE)
-            textSize = 17f
-            setTypeface(typeface, Typeface.BOLD)
-            gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        val confirmRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        confirmCancel = smallButton(context.getString(R.string.generic_cancel)) { showStopConfirm(false) }
+        confirmCancel = smallButton(context.getString(R.string.generic_cancel)) { showBox(null) }
         confirmClose = smallButton(context.getString(R.string.cryo_live_stop_confirm_close)) {
-            showStopConfirm(false)
+            showBox(null)
             actions.stopLive()
         }
-        confirmRow.addView(confirmCancel, LinearLayout.LayoutParams(0, dp(46f), 1f).apply { marginEnd = dp(6f) })
-        confirmRow.addView(confirmClose, LinearLayout.LayoutParams(0, dp(46f), 1f).apply { marginStart = dp(6f) })
-        confirmBox.addView(confirmRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(20f)
-        })
-        panel.addView(confirmBox, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        confirmBox = questionBox(R.string.cryo_live_stop_confirm, listOf(confirmCancel, confirmClose))
+
+        // segurar o botão de bloquear: qual das duas telas entra
+        lockButtons.clear()
+        for (screen in LiveLock.entries) lockButtons += smallButton(context.getString(screen.title)) {
+            showBox(null)
+            actions.setPrivacy(true, screen)
+        }
+        lockCancel = smallButton(context.getString(R.string.generic_cancel)) { showBox(null) }
+        lockBox = questionBox(R.string.cryo_live_lock_choose, lockButtons, listOf(lockCancel))
         configurePanel()
 
         frame.addView(panel)
@@ -526,6 +522,7 @@ class LiveFloatingWindow(
         openAppButton.background = pill(withAlpha(accent, 0x26), withAlpha(accent, 0x88))
         stopButton.background = pill(Color.parseColor("#FE2C55"))
         confirmCancel.background = pill(withAlpha(accent, 0x26), withAlpha(accent, 0x88))
+        lockCancel.background = pill(withAlpha(Color.WHITE, 0x14), withAlpha(Color.WHITE, 0x33))
         confirmClose.background = pill(Color.parseColor("#FE2C55"))
         for ((seek, value) in seekRows) {
             value.setTextColor(accent)
@@ -547,13 +544,42 @@ class LiveFloatingWindow(
         else pill(Color.parseColor("#33FE2C55"), Color.parseColor("#99FE2C55"))
         privacyButton.background = if (state.privacy) pill(withAlpha(accent, 0x40), withAlpha(accent, 0xCC))
         else pill(withAlpha(Color.WHITE, 0x14), withAlpha(Color.WHITE, 0x33))
+        lockButtons.forEachIndexed { i, b -> b.background = pill(withAlpha(accent, if (i == state.lock.ordinal) 0x59 else 0x1F), withAlpha(accent, if (i == state.lock.ordinal) 0xFF else 0x66)) }
     }
 
-    private fun showStopConfirm(show: Boolean) {
+    /** Uma pergunta no lugar do chat e dos controles, com uma ou mais fileiras de botões. */
+    private fun questionBox(title: Int, vararg rows: List<Button>): LinearLayout {
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            setPadding(dp(8f), dp(18f), dp(8f), dp(10f))
+        }
+        val wide = { LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
+        box.addView(TextView(context).apply {
+            text = context.getString(title)
+            setTextColor(Color.WHITE)
+            textSize = 17f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }, wide())
+        rows.forEachIndexed { r, buttons ->
+            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            buttons.forEachIndexed { i, b ->
+                row.addView(b, LinearLayout.LayoutParams(0, dp(46f), 1f).apply { if (i > 0) marginStart = dp(6f); if (i < buttons.lastIndex) marginEnd = dp(6f) })
+            }
+            box.addView(row, wide().apply { topMargin = dp(if (r == 0) 20f else 12f) })
+        }
+        panel.addView(box, wide())
+        return box
+    }
+
+    /** Mostra uma das perguntas (null = volta ao chat e aos controles). */
+    private fun showBox(box: LinearLayout?) {
         if (root == null) return
-        confirmBox.visibility = if (show) View.VISIBLE else View.GONE
-        body.visibility = if (show) View.GONE else View.VISIBLE
-        chatStateText.visibility = if (show || chatStateText.text.isNullOrEmpty()) View.GONE else View.VISIBLE
+        for (b in listOf(confirmBox, lockBox)) b.visibility = if (b === box) View.VISIBLE else View.GONE
+        body.visibility = if (box != null) View.GONE else View.VISIBLE
+        chatStateText.visibility = if (box != null || chatStateText.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         relayout()
     }
 
@@ -703,7 +729,7 @@ class LiveFloatingWindow(
             unread = 0
             commentsText.text = "0"
         } else {
-            showStopConfirm(false)
+            showBox(null)
         }
         relayout()
         if (value) {
@@ -827,11 +853,11 @@ class LiveFloatingWindow(
             else -> context.getString(R.string.cryo_live_chat_help)
         }
         chatStateText.text = if (chatLine.isNotEmpty() && s.chatDetail.isNotEmpty()) chatLine + "\n" + s.chatDetail else chatLine
-        chatStateText.visibility = if (chatLine.isEmpty() || confirmBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        chatStateText.visibility = if (chatLine.isEmpty() || body.visibility != View.VISIBLE) View.GONE else View.VISIBLE
         micButton.isEnabled = s.hasMic
         micButton.alpha = if (s.hasMic) 1f else 0.5f
         micButton.text = context.getString(if (s.mic && s.hasMic) R.string.cryo_live_mic_on else R.string.cryo_live_mic_off)
-        privacyButton.text = context.getString(if (s.privacy) R.string.cryo_live_privacy_on_short else R.string.cryo_live_privacy_off_short)
+        privacyButton.text = context.getString(s.lock.button(s.privacy))
         styleToggles()
         micSeek.isEnabled = s.hasMic
         if (!micSeek.isPressed) micSeek.progress = s.micVolume

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.Alignment
@@ -82,10 +83,17 @@ class R210PacksPreview {
         rule.setContent { MaterialTheme(colorScheme = darkColorScheme()) { Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF101B3A), Color(0xFF35406B), Color(0xFF1A2A4C)))).padding(12.dp), contentAlignment = Alignment.CenterEnd) { content() } } }
     }
 
+    /** a área dela, à esquerda da conversa: a telinha vai da mão até a beirada */
+    @androidx.compose.runtime.Composable private fun side(content: @androidx.compose.runtime.Composable () -> Unit) = Box(Modifier.fillMaxSize()) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(0.483f).fillMaxHeight()) {
+            Box(Modifier.align(Alignment.CenterEnd).width(com.russoviller.cryogenic.ui.screens.content.companion.herScreenWidth(maxWidth)).fillMaxHeight()) { content() }
+        }
+    }
+
     @Test fun sheLooksForItAmongMany() {
         stock(listOf("Hatsune Miku", "Frieren", "Gojo Satoru", "Goku", "Zero Two", "Naruto", "Arlecchino", "Rem", "Tanjiro Kamado", "Nezuko", "Raiden Shogun", "Um nome de pack bem comprido mesmo", "Luffy", "Zoro"))
         val packs = CursorPacks.packs; var t = 0f; val menu = PackMenu.find(packs, packs[1])
-        room { Box(Modifier.fillMaxWidth(0.51f).fillMaxHeight().padding(bottom = 70.dp)) { PackMenuContent(menu) { t } } }
+        room { side { PackMenuContent(menu) { t } } }
         var last = 0f
         for ((at, name) in listOf(0.4f to "many_0", 1.12f to "many_1", 2.0f to "many_2", 3.5f to "many_3", 3.82f to "many_4")) {
             repeat(((at - last) / 0.032f).toInt()) { t += 0.032f; if (t >= menu.tapAt) menu.picked = menu.target!!.id; rule.mainClock.advanceTimeBy(32L); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
@@ -93,7 +101,7 @@ class R210PacksPreview {
         }
     }
     @Test fun aFewPacksToChooseFrom() {
-        stock(listOf("Hatsune Miku", "Frieren", "Gojo Satoru", "Goku")); room { Box(Modifier.fillMaxWidth(0.51f).fillMaxHeight().padding(bottom = 70.dp)) { PackMenuContent(PackMenu(CursorPacks.packs)) } }; settle(600); save("few")
+        stock(listOf("Hatsune Miku", "Frieren", "Gojo Satoru", "Goku")); room { side { PackMenuContent(PackMenu(CursorPacks.packs)) } }; settle(600); save("few")
     }
     @Test fun savedPacks() {
         stock(listOf("Hatsune Miku", "Frieren", "Gojo Satoru", "Goku", "Zero Two")); room { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { SavedPacksPanel({}, {}) } }; settle(600); save("dialog")

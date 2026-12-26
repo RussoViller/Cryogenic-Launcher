@@ -44,6 +44,8 @@ import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import com.russoviller.cryogenic.setting.AllSettings
+import com.russoviller.cryogenic.ui.components.SoundGain
+import com.russoviller.cryogenic.ui.components.gainSink
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +105,8 @@ object CryoPlayer {
 
     private var appContext: Context? = null
     private var player: ExoPlayer? = null
+    /** o volume vai no próprio som, e não no player: a live grava a música no volume em que a pessoa ouve */
+    private val gain = SoundGain()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var artJob: Job? = null
     private var resumeOnStart = false
@@ -180,7 +184,7 @@ object CryoPlayer {
         val app = context.applicationContext
         //só áudio: não cria os decodificadores de vídeo/legenda que um player comum carrega
         val renderers = RenderersFactory { handler, _, audioListener, _, _ ->
-            arrayOf<Renderer>(MediaCodecAudioRenderer(app, MediaCodecSelector.DEFAULT, handler, audioListener))
+            arrayOf<Renderer>(MediaCodecAudioRenderer(app, MediaCodecSelector.DEFAULT, handler, audioListener, gainSink(app, gain)))
         }
         //guarda pouco áudio adiantado (o padrão reserva memória pensando em vídeo)
         val loadControl = DefaultLoadControl.Builder()
@@ -188,6 +192,7 @@ object CryoPlayer {
             .setTargetBufferBytes(3 * 1024 * 1024)
             .setPrioritizeTimeOverSizeThresholds(false)
             .build()
+        gain.level = volume
         val p = ExoPlayer.Builder(app, renderers).setLoadControl(loadControl).build().apply {
             setAudioAttributes(
                 AudioAttributes.Builder()
@@ -198,7 +203,6 @@ object CryoPlayer {
                 true
             )
             setHandleAudioBecomingNoisy(true)
-            volume = this@CryoPlayer.volume
             applyModes(this)
             addListener(listener)
         }
@@ -328,7 +332,7 @@ object CryoPlayer {
     fun setVolumeLevel(value: Float) {
         val v = value.coerceIn(0f, 1f)
         volume = v
-        player?.volume = v
+        gain.level = v
     }
 
     /** Salva o volume (chamar quando soltar a barra). */

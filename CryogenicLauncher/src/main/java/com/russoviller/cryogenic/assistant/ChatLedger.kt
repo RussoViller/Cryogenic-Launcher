@@ -83,6 +83,15 @@ internal class ChatLedger {
         /** mais mensagens do que isto no meio: vale mais a pena abrir outra conversa com o histórico no lugar certo */
         private const val MAX_CATCH_UP = 7
 
+        /** Mais ou menos quantos tokens [text] ocupa (para cima): 1 a cada 2,6 letras, e cada ideograma conta como um. */
+        fun tokens(text: String): Int { val han = text.count { it.code >= 0x2E80 }; return han + ((text.length - han) / 2.6f).toInt() + 1 }
+
+        /** [text] sem a frase que ficou pela metade no fim (se sobrar pouco sem ela, fica como está). */
+        fun wholeSentences(text: String): String {
+            val end = text.trimEnd().indexOfLast { it in ".!?…。！？" }
+            return if (end < text.length / 2) text else text.substring(0, end + 1)
+        }
+
         /** Separa [turns] no que entra como histórico (começa pela pessoa e termina na Hyoka) e no que ainda está sem resposta. */
         fun split(turns: List<AiMessage>): Pair<List<AiMessage>, List<AiMessage>> {
             val open = turns.takeLastWhile { it.role == AiMessage.Role.USER }

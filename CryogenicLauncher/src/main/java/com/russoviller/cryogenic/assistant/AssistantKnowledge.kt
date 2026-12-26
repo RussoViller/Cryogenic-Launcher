@@ -22,6 +22,7 @@ package com.russoviller.cryogenic.assistant
 import com.russoviller.cryogenic.assistant.voice.SpeechText
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -174,33 +175,45 @@ object AssistantKnowledge {
      * importa, para a IA do aparelho.
      */
     suspend fun wikiContext(question: String, lang: Lang, brief: Boolean = false): String? {
-        //à parte: um pedido preso na rede não segura a resposta depois do tempo
-        val work = network.async {
-            runCatching {
-                val words = if (ZhScript.has(question)) wordsZh(question) else question.lowercase()
-                    .replace(Regex("[^\\p{L}\\p{N} ]"), " ")
-                    .split(' ').filter { it.length > 2 && it !in stop }
-                    .map { if (lang == Lang.PT) synonymsPt[it] ?: it else it }
-                    .distinct().take(6)
-                if (words.isEmpty()) return@runCatching null
-                val hosts = if (ZhScript.has(question)) listOf("zh.minecraft.wiki") else if (lang == Lang.PT) listOf("pt.minecraft.wiki", "minecraft.wiki") else listOf("minecraft.wiki")
-                //as duas ao mesmo tempo (a em português na frente): uma depois da outra dobrava a espera
-                coroutineScope {
-                    val asked = hosts.map { host ->
-                        async {
-                            runCatching {
-                                val thing = words.filterNot { doing.containsMatchIn(it) }.ifEmpty { words }
-                                val title = search(host, thing.joinToString(" "), thing) ?: return@runCatching null
-                                val best = bestParagraphs(extract(host, title) ?: return@runCatching null, words, brief)
-                                if (best.isBlank()) null else "[$title — $host]\n$best"
-                            }.getOrNull()
-                        }
+        val work = lookUp(question, lang, brief)
+        return withTimeoutOrNull(WIKI_WAIT_MS) { work.await() }.also { work.cancel(); looking = null }
+    }
+
+    /** a procura que começou enquanto a pessoa ainda escrevia */
+    private var looking: Pair<String, Deferred<String?>>? = null
+
+    /** Já começa a procurar: quando a pergunta chega, o trecho costuma estar na mão. */
+    fun lookUp(question: String, lang: Lang, brief: Boolean): Deferred<String?> {
+        val key = "$lang $brief ${question.trim().lowercase()}"
+        looking?.let { (k, w) -> if (k == key && !w.isCancelled) return w else w.cancel() }
+        return searchWiki(question, lang, brief).also { looking = key to it }
+    }
+
+    //à parte: um pedido preso na rede não segura a resposta depois do tempo
+    private fun searchWiki(question: String, lang: Lang, brief: Boolean): Deferred<String?> = network.async {
+        runCatching {
+            val words = if (ZhScript.has(question)) wordsZh(question) else question.lowercase()
+                .replace(Regex("[^\\p{L}\\p{N} ]"), " ")
+                .split(' ').filter { it.length > 2 && it !in stop }
+                .map { if (lang == Lang.PT) synonymsPt[it] ?: it else it }
+                .distinct().take(6)
+            if (words.isEmpty()) return@runCatching null
+            val hosts = if (ZhScript.has(question)) listOf("zh.minecraft.wiki") else if (lang == Lang.PT) listOf("pt.minecraft.wiki", "minecraft.wiki") else listOf("minecraft.wiki")
+            //as duas ao mesmo tempo (a em português na frente): uma depois da outra dobrava a espera
+            coroutineScope {
+                val asked = hosts.map { host ->
+                    async {
+                        runCatching {
+                            val thing = words.filterNot { doing.containsMatchIn(it) }.ifEmpty { words }
+                            val title = search(host, thing.joinToString(" "), thing) ?: return@runCatching null
+                            val best = bestParagraphs(extract(host, title) ?: return@runCatching null, words, brief)
+                            if (best.isBlank()) null else "[$title — $host]\n$best"
+                        }.getOrNull()
                     }
-                    asked.firstNotNullOfOrNull { it.await() }.also { asked.forEach { a -> a.cancel() } }
                 }
-            }.onFailure { Logger.warning(TAG, "Wiki lookup failed", it) }.getOrNull()
-        }
-        return withTimeoutOrNull(WIKI_MS) { work.await() }.also { work.cancel() }
+                asked.firstNotNullOfOrNull { it.await() }.also { asked.forEach { a -> a.cancel() } }
+            }
+        }.onFailure { Logger.warning(TAG, "Wiki lookup failed", it) }.getOrNull()
     }
     private val network = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -218,6 +231,8 @@ object AssistantKnowledge {
         return try { c.inputStream.bufferedReader().use { it.readText() } } catch (e: Exception) { c.disconnect(); throw e }
     }
     private const val WIKI_MS = 2_600L
+    /** quanto a resposta espera pelo trecho depois que a pergunta chega */
+    private const val WIKI_WAIT_MS = 1_200L
     private const val BRIEF_CHARS = 420
     private val sentence = Regex("(?<=[.!?])\\s+|(?<=[。！？])")
 

@@ -727,8 +727,9 @@ object AllSettings : SettingsRegistry() {
     /** Barra lateral do Launcher presa do lado direito (segurar e arrastar para trocar de lado) */
     val cryoSidebarRight = boolSetting("cryoSidebarRight", false)
 
-    /** Tela inicial: trocar de lado "Suas versões" ⇄ "Conta" e "Funções extras" ⇄ "Configurações rápidas" */
+    /** Tela inicial: trocar de lado "Suas versões" ⇄ "Conta", "Wallpaper principal" ⇄ "Estúdio de temas" e "Funções extras" ⇄ "Configurações rápidas" */
     val cryoHomeSwapAccount = boolSetting("cryoHomeSwapAccount", false)
+    val cryoHomeSwapStudio = boolSetting("cryoHomeSwapStudio", false)
     val cryoHomeSwapExtras = boolSetting("cryoHomeSwapExtras", false)
 
     /** Tela inicial: o wallpaper 16:9 à direita (o cartão da versão passa para a esquerda) e o 9:16 à esquerda */

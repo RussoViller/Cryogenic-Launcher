@@ -105,13 +105,14 @@ class CryoScreenStream(
     @Volatile private var glActive = false
     /** o modo direto falhou neste aparelho: fica no GL até o fim da live */
     @Volatile private var directBroken = false
+    private var glFailures = 0
     private val glReady = mutableListOf<(GlStreamInterface) -> Unit>()
     /** superfície da textura do GL que recebe a tela espelhada */
     private var glSurface: Surface? = null
     /**
-     * Tela bloqueada: quem assiste só vê a imagem/tela preta, então a tela do jogo deixa de ser
-     * espelhada (o sistema para de compor a cópia da tela a cada quadro, o que pesava no jogo).
-     * Só vale no modo GL, que é o que desenha a tela bloqueada.
+     * Tela bloqueada: a tela do celular deixa de ser espelhada na hora, antes mesmo de a imagem do bloqueio ficar pronta. Se o modo GL
+     * demorar ou falhar, a live fica no último quadro; a tela do celular não aparece. E o sistema para de compor a cópia da tela a cada
+     * quadro, o que pesava no jogo.
      */
     @Volatile private var capturePaused = false
 
@@ -197,7 +198,7 @@ class CryoScreenStream(
         val dpi = context.resources.displayMetrics.densityDpi
         display = mediaProjection.createVirtualDisplay(
             "CryoLive", width, height, dpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            if (glWanted) null else inputSurface, null, controlHandler
+            if (glWanted || capturePaused) null else inputSurface, null, controlHandler
         ) ?: throw IllegalStateException("Virtual display failed")
         if (glWanted) controlHandler.post { switchToGl() }
         controlHandler.postDelayed(watchdog, WATCHDOG_MS)
@@ -285,6 +286,8 @@ class CryoScreenStream(
     fun setGlNeeded(needed: Boolean, onReady: ((GlStreamInterface) -> Unit)? = null) {
         controlHandler.post {
             glWanted = needed || directBroken
+            //o GL nem chegou a ligar: o que esperava por ele (a imagem do bloqueio, por exemplo) não pode aparecer numa próxima vez
+            if (!glWanted) glReady.clear()
             if (onReady != null) {
                 val g = gl
                 if (glActive && g != null) runCatching { onReady(g) } else if (glWanted) glReady += onReady
@@ -296,12 +299,12 @@ class CryoScreenStream(
 
     /** Pausa/volta o espelhamento da tela (tela bloqueada). Ver [capturePaused]. */
     fun setCapturePaused(paused: Boolean) {
+        if (capturePaused == paused) return
+        //vale desde já: a live pode estar começando agora mesmo, com a tela bloqueada
+        capturePaused = paused
         controlHandler.post {
-            if (capturePaused == paused) return@post
-            capturePaused = paused
             val vd = display ?: return@post
-            if (!glActive) return@post
-            runCatching { vd.setSurface(if (paused) null else glSurface) }
+            runCatching { vd.setSurface(if (capturePaused) null else if (glActive) glSurface else inputSurface) }
                 .onFailure { Logger.warning(TAG, "Capture pause failed: ${it.message}") }
         }
     }
@@ -321,9 +324,11 @@ class CryoScreenStream(
             g.autoHandleOrientation = false
             g.setCameraOrientation(0)
             g.setAspectRatioMode(AspectRatioMode.Adjust)
+            lastScreenFrame = 0L
             g.start()
-            g.setForceRender(true, fps)
             g.forceFpsLimit(fps)
+            //os quadros da tela chegam por aqui, e não direto no RootEncoder: ao desligar o GL, um quadro atrasado derrubava o app
+            g.surfaceTexture.setOnFrameAvailableListener({ lastScreenFrame = SystemClock.uptimeMillis(); drawGl(g) }, controlHandler)
             // a tela passa a desenhar na textura do GL; o codificador é liberado para o GL
             runCatching { glSurface?.release() }
             val target = Surface(g.surfaceTexture)
@@ -331,10 +336,39 @@ class CryoScreenStream(
             vd.setSurface(if (capturePaused) null else target)
         }.onFailure {
             Logger.error(TAG, "GL mode failed", it)
+            runCatching { g.stop() }
+            gl = null
+            //celular ocupado demais neste instante: tenta de novo, porque sem o GL não há prévia, overlays nem imagem do bloqueio
+            if (++glFailures <= MAX_GL_FAILURES) controlHandler.postDelayed({ if (glWanted && !glActive) switchToGl() }, 1_000L)
             return
         }
+        glFailures = 0
         glActive = true
+        controlHandler.removeCallbacks(stillScreen)
+        controlHandler.post(stillScreen)
+        //o que vai por cima da tela entra antes do codificador: com ela bloqueada, nem o primeiro quadro mostra o celular
+        val callbacks = glReady.toList()
+        glReady.clear()
+        callbacks.forEach { cb -> runCatching { cb(g) } }
         attachEncoderToGl(g, surface, 0)
+    }
+
+    /** Um quadro do vídeo pelo GL. O GL pode estar desligando neste instante: aí o quadro só se perde. */
+    private fun drawGl(g: GlStreamInterface) { runCatching { g.onFrameAvailable(g.surfaceTexture) } }
+
+    /** quando a tela do celular mandou o último quadro */
+    private var lastScreenFrame = 0L
+
+    /** Tela do celular parada (ou bloqueada): o vídeo e o GIF continuam andando no FPS da live. */
+    private val stillScreen = object : Runnable {
+        override fun run() {
+            val g = gl
+            if (!glActive || g == null) return
+            val quiet = SystemClock.uptimeMillis() - lastScreenFrame
+            //antes do primeiro quadro da tela não há o que repetir (sairia um pisca preto na live)
+            if (quiet >= STILL_MS && (lastScreenFrame != 0L || capturePaused)) drawGl(g)
+            controlHandler.postDelayed(this, if (quiet >= STILL_MS) 1000L / fps.coerceAtLeast(1) else STILL_MS - quiet)
+        }
     }
 
     /** O sistema solta a entrada do codificador logo depois do setSurface: tenta algumas vezes. */
@@ -342,15 +376,8 @@ class CryoScreenStream(
         controlHandler.postDelayed({
             if (!glActive || gl !== g) return@postDelayed
             val ok = runCatching { g.addMediaCodecSurface(surface) }.isSuccess
-            if (ok) {
-                val callbacks = glReady.toList()
-                glReady.clear()
-                callbacks.forEach { cb -> runCatching { cb(g) } }
-            } else if (attempt < 8) {
-                attachEncoderToGl(g, surface, attempt + 1)
-            } else {
-                Logger.error(TAG, "Could not attach the encoder to GL")
-            }
+            if (ok) return@postDelayed
+            if (attempt < 8) attachEncoderToGl(g, surface, attempt + 1) else Logger.error(TAG, "Could not attach the encoder to GL")
         }, if (attempt == 0) 150L else 250L)
     }
 
@@ -362,7 +389,7 @@ class CryoScreenStream(
         runCatching { g?.deAttachPreview() }
         // solta a entrada do codificador (o EGL desconecta na hora) e devolve para a tela
         runCatching { g?.removeMediaCodecSurface() }
-        runCatching { vd.setSurface(surface) }.onFailure { Logger.error(TAG, "Direct mode failed", it) }
+        runCatching { vd.setSurface(if (capturePaused) null else surface) }.onFailure { Logger.error(TAG, "Direct mode failed", it) }
         val before = framesOut
         controlHandler.postDelayed({
             if (gl === g && !glActive) {
@@ -374,7 +401,7 @@ class CryoScreenStream(
         }, 400L)
         // confere se os quadros voltaram; se não, este aparelho não aceita a troca: fica no GL
         controlHandler.postDelayed({
-            if (!glActive && streaming && framesOut == before) {
+            if (!glActive && !capturePaused && streaming && framesOut == before) {
                 Logger.warning(TAG, "No frames after switching to direct mode: staying on GL")
                 directBroken = true
                 glWanted = true
@@ -393,10 +420,10 @@ class CryoScreenStream(
                 Logger.warning(TAG, "No video frames in ${WATCHDOG_MS}ms (mode=$mode)")
                 if (glActive) {
                     gl?.let { g -> inputSurface?.let { s -> runCatching { g.removeMediaCodecSurface() }; attachEncoderToGl(g, s, 1) } }
-                } else {
+                } else if (!capturePaused) {
                     display?.let { vd ->
                         runCatching { vd.setSurface(null) }
-                        controlHandler.postDelayed({ if (!glActive) runCatching { vd.setSurface(inputSurface) } }, 300L)
+                        controlHandler.postDelayed({ if (!glActive && !capturePaused) runCatching { vd.setSurface(inputSurface) } }, 300L)
                     }
                 }
             }
@@ -531,5 +558,8 @@ class CryoScreenStream(
         /** MediaFormat.KEY_MAX_FPS_TO_ENCODER (existe desde o Android 10; o nome funciona antes também) */
         private const val KEY_MAX_FPS = "max-fps-to-encoder"
         private const val WATCHDOG_MS = 4_000L
+        /** tela do celular sem mandar quadro por este tempo: o vídeo passa a andar sozinho */
+        private const val STILL_MS = 100L
+        private const val MAX_GL_FAILURES = 10
     }
 }

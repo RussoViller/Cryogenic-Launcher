@@ -44,6 +44,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.assistant.VersionMenu
 import com.russoviller.cryogenic.ui.screens.content.companion.VersionMenuContent
+import com.russoviller.cryogenic.ui.screens.content.companion.herScreenWidth
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.width
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -69,8 +72,11 @@ class R210VersionMenuPreview {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF101B3A), Color(0xFF35406B), Color(0xFF1A2A4C)))).padding(12.dp), contentAlignment = Alignment.CenterEnd) {
-                    Box(Modifier.fillMaxWidth(0.51f).fillMaxHeight().padding(bottom = 70.dp)) { VersionMenuContent(menu) }
+                Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF101B3A), Color(0xFF35406B), Color(0xFF1A2A4C)))).padding(12.dp)) {
+                    //a sala: a área dela à esquerda (a telinha vai da mão até a beirada) e a conversa à direita
+                    BoxWithConstraints(Modifier.fillMaxWidth(0.483f).fillMaxHeight()) {
+                        Box(Modifier.align(Alignment.CenterEnd).width(herScreenWidth(maxWidth)).fillMaxHeight()) { VersionMenuContent(menu) }
+                    }
                 }
             }
         }
@@ -90,7 +96,7 @@ class R210VersionMenuPreview {
         menu.aims++; go(420); save("3"); menu.taps++; menu.state = VersionMenu.State.PICKED; go(120); save("4"); go(530); seen("Instalar"); save("5")
         menu.aims++; go(420); save("6"); menu.taps++; menu.state = VersionMenu.State.WORKING; go(200); seen("Instalando…"); go(400); save("7")
         //o dedo parou em cima do botão
-        val button = rule.onNodeWithText("Instalando…").getUnclippedBoundsInRoot(); assertTrue("$button", button.right < 882.dp && button.left > 640.dp)
+        val button = rule.onNodeWithText("Instalando…").getUnclippedBoundsInRoot(); assertTrue("$button", button.right < 433.dp && button.left > 190.dp)
     }
 
     @Test fun opensOneOfAFew() {

@@ -65,6 +65,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -82,6 +83,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -92,16 +94,36 @@ import com.russoviller.cryogenic.game.version.installed.Version
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.screens.content.elements.VersionIconImage
+import kotlin.math.PI
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.sin
 
 private val glide = CubicBezierEasing(0.16f, 0.72f, 0.30f, 1f)
 private val Gap = 8.dp
 private val Pad = 12.dp
 private val Head = 40.dp
 
-/** O menu das versões ([AssistantBrain.versionMenu]): sai da mão dela e se abre do lado, por cima da conversa. */
+/** Onde ficam as telinhas dela dentro da área que sobra do lado: um pouco acima do meio, na altura da mão. */
+internal val HerScreen = BiasAlignment(0f, -0.30f)
+
+/** Quanto da sala as telinhas dela ocupam, da beirada da conversa até a mão. */
+internal fun herScreenWidth(stage: Dp): Dp = (stage * 0.57f).coerceIn(minOf(200.dp, stage * 0.72f), 380.dp)
+
+/** Onde ela fica (0 a 1, da esquerda para a direita da sala) com uma telinha aberta: a mão encosta na beirada dela. */
+internal fun besideHerScreen(stage: Dp, height: Dp): Float = ((stage - herScreenWidth(stage) - height * HAND) / stage).coerceIn(0.12f, 0.5f)
+/** da mão até o meio do corpo dela, em partes da altura da sala */
+private const val HAND = 0.175f
+
+/** As telinhas dela flutuam, como o botão que ela traz na mão: sobem e descem bem de leve, viradas um pouquinho para ela. */
+@Composable
+internal fun Modifier.floating(): Modifier {
+    val drift by rememberInfiniteTransition(label = "float").animateFloat(0f, 2f * PI.toFloat(), infiniteRepeatable(tween(4_600, easing = LinearEasing)), label = "drift")
+    return graphicsLayer { translationY = sin(drift) * 4.dp.toPx(); rotationZ = sin(drift * 2f + 0.8f) * 0.25f; rotationY = -5f; cameraDistance = 16f * density }
+}
+
+/** O menu das versões ([AssistantBrain.versionMenu]): sai da mão dela e fica flutuando do lado, como uma telinha dela. */
 @Composable
 internal fun VersionMenuPanel(modifier: Modifier) {
     val menu = AssistantBrain.versionMenu
@@ -112,16 +134,16 @@ internal fun VersionMenuPanel(modifier: Modifier) {
         visible = menu != null, modifier = modifier,
         enter = fadeIn(tween(220)) + scaleIn(spring(dampingRatio = 0.72f, stiffness = 260f), initialScale = 0.18f, transformOrigin = TransformOrigin(0f, 0.36f)),
         exit = fadeOut(tween(200)) + scaleOut(tween(260), targetScale = 0.60f, transformOrigin = TransformOrigin(0f, 0.36f))
-    ) { last?.let { VersionMenuContent(it) } }
+    ) { Box(Modifier.floating()) { last?.let { VersionMenuContent(it) } } }
 }
 
 /** Três versões à vista; a lista anda, a escolhida acende e o botão aparece quando a mão dela manda (ver [VersionMenu]). */
 @Composable
-internal fun VersionMenuContent(menu: VersionMenu) = BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+internal fun VersionMenuContent(menu: VersionMenu) = BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = HerScreen) {
     val list = rememberLazyListState(); val shown = menu.rows.size.coerceIn(1, VersionMenu.VISIBLE)
-    val row = ((maxHeight - Head - Pad * 2 - Gap * VersionMenu.VISIBLE) / VersionMenu.VISIBLE).coerceIn(50.dp, 84.dp)
-    //celular pequeno: ícone e botão menores, para o nome e o número caberem inteiros
+    //telinha estreita: ícone menor e o botão embaixo do nome, para o nome e o número caberem inteiros
     val tight = maxWidth < 340.dp
+    val row = ((maxHeight - Head - Pad * 2 - Gap * VersionMenu.VISIBLE) / VersionMenu.VISIBLE).coerceIn(50.dp, if (tight) 66.dp else 84.dp)
     val stride = with(LocalDensity.current) { (row + Gap).toPx() }
     LaunchedEffect(menu.step) {
         val to = menu.stops.getOrNull(menu.step - 1) ?: return@LaunchedEffect
@@ -153,6 +175,7 @@ internal fun VersionMenuContent(menu: VersionMenu) = BoxWithConstraints(Modifier
 private fun VersionRow(menu: VersionMenu, row: VersionMenu.Row, chosen: Boolean, tight: Boolean, modifier: Modifier, onButton: (LayoutCoordinates) -> Unit) {
     val picked = chosen && menu.state != VersionMenu.State.LOOKING; val shape = RoundedCornerShape(18.dp)
     val lit by animateFloatAsState(if (picked) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 380f), label = "lit")
+    val button = picked && (menu.kind == VersionMenu.Kind.PACK || menu.state == VersionMenu.State.WORKING)
     val dim by animateFloatAsState(if (menu.state == VersionMenu.State.LOOKING || chosen) 1f else 0.40f, tween(260), label = "dim")
     Row(
         modifier = modifier.fillMaxWidth()
@@ -161,10 +184,10 @@ private fun VersionRow(menu: VersionMenu, row: VersionMenu.Row, chosen: Boolean,
             .background(Brush.verticalGradient(listOf(CryoGlassColors.Deep.copy(alpha = 0.75f), CryoGlassColors.Navy.copy(alpha = 0.75f))))
             .background(Brush.verticalGradient(listOf(CryoGlassColors.IceSoft.copy(alpha = 0.55f), CryoGlassColors.Aurora.copy(alpha = 0.22f))), alpha = lit.coerceIn(0f, 1f))
             .border(if (picked) 2.dp else 1.dp, if (picked) CryoGlassColors.Aurora else CryoGlassColors.Ice.copy(alpha = 0.25f), shape)
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = if (tight) 9.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tight) 8.dp else 11.dp)
     ) {
-        Box(Modifier.size(if (tight) 36.dp else 48.dp).clip(RoundedCornerShape(if (tight) 11.dp else 14.dp)).background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(if (tight) 40.dp else 48.dp).clip(RoundedCornerShape(if (tight) 11.dp else 14.dp)).background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
             when (val icon = row.icon ?: menu.icon) {
                 is Version -> VersionIconImage(icon, Modifier.fillMaxSize(), fill = true)
                 null -> Icon(painterResource(R.drawable.ic_bolt), null, Modifier.size(if (tight) 19.dp else 24.dp), tint = CryoGlassColors.Ice)
@@ -177,12 +200,18 @@ private fun VersionRow(menu: VersionMenu, row: VersionMenu.Row, chosen: Boolean,
                 text = row.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 autoSize = TextAutoSize.StepBased(minFontSize = if (tight) 8.sp else 9.5.sp, maxFontSize = MaterialTheme.typography.titleSmall.fontSize, stepSize = 0.5.sp)
             )
-            Text(text = row.note, style = MaterialTheme.typography.labelMedium, color = if (picked) CryoGlassColors.Aurora else CryoGlassColors.Ice, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(contentAlignment = Alignment.CenterStart) {
+                val under = if (tight && button) 1f - lit.coerceIn(0f, 1f) else 1f
+                Text(modifier = Modifier.graphicsLayer { alpha = under }, text = row.note, style = MaterialTheme.typography.labelMedium, color = if (picked) CryoGlassColors.Aurora else CryoGlassColors.Ice, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (tight) androidx.compose.animation.AnimatedVisibility(
+                    visible = button, enter = fadeIn(tween(160)) + scaleIn(spring(dampingRatio = 0.5f, stiffness = 420f), initialScale = 0.4f, transformOrigin = TransformOrigin(0f, 0.5f))
+                ) { RowButton(menu, true, Modifier.onGloballyPositioned(onButton)) }
+            }
         }
-        AnimatedVisibility(
-            visible = picked && (menu.kind == VersionMenu.Kind.PACK || menu.state == VersionMenu.State.WORKING),
+        if (!tight) AnimatedVisibility(
+            visible = button,
             enter = fadeIn(tween(160)) + expandHorizontally(spring(dampingRatio = 0.7f, stiffness = 420f), expandFrom = Alignment.End, clip = false) + scaleIn(spring(dampingRatio = 0.5f, stiffness = 420f), initialScale = 0.4f)
-        ) { RowButton(menu, tight, Modifier.onGloballyPositioned(onButton)) }
+        ) { RowButton(menu, false, Modifier.onGloballyPositioned(onButton)) }
     }
 }
 
@@ -191,13 +220,13 @@ private fun VersionRow(menu: VersionMenu, row: VersionMenu.Row, chosen: Boolean,
 private fun RowButton(menu: VersionMenu, tight: Boolean, modifier: Modifier) {
     val working = menu.state == VersionMenu.State.WORKING
     Row(
-        modifier = modifier.height(if (tight) 30.dp else 36.dp).clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(CryoGlassColors.IceSoft, CryoGlassColors.Aurora))).padding(horizontal = if (tight) 9.dp else 13.dp),
+        modifier = modifier.height(if (tight) 26.dp else 36.dp).clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(CryoGlassColors.IceSoft, CryoGlassColors.Aurora))).padding(horizontal = if (tight) 9.dp else 13.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tight) 4.dp else 7.dp)
     ) {
         if (working) {
             val turn by rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "turn")
-            Canvas(Modifier.size(15.dp).graphicsLayer { rotationZ = turn }) { drawArc(CryoGlassColors.Deep, 0f, 270f, false, style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round)) }
-        } else Icon(painterResource(R.drawable.ic_download), null, Modifier.size(17.dp), tint = CryoGlassColors.Deep)
+            Canvas(Modifier.size(if (tight) 12.dp else 15.dp).graphicsLayer { rotationZ = turn }) { drawArc(CryoGlassColors.Deep, 0f, 270f, false, style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round)) }
+        } else Icon(painterResource(R.drawable.ic_download), null, Modifier.size(if (tight) 14.dp else 17.dp), tint = CryoGlassColors.Deep)
         Text(
             text = stringResource(if (!working) R.string.cryo_install else if (menu.kind == VersionMenu.Kind.PACK) R.string.cryo_menu_installing else R.string.cryo_menu_opening),
             style = if (tight) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = CryoGlassColors.Deep, maxLines = 1

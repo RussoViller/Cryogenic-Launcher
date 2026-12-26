@@ -30,11 +30,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -73,12 +75,13 @@ import com.russoviller.cryogenic.ui.screens.content.settings.PACK_CARD_HEIGHT
 import com.russoviller.cryogenic.ui.screens.content.settings.PackCard
 import kotlinx.coroutines.delay
 
-private const val COLUMNS = 2
+/** quantos aparecem de uma vez na telinha estreita, um embaixo do outro */
+private const val THIN_ROWS = 6
 /** quanto dura uma passada: a mão solta e os cartões ainda deslizam um pouco */
 private const val GLIDE_MS = 620
 private val glide = CubicBezierEasing(0.16f, 0.72f, 0.30f, 1f)
 
-/** O menu dos packs de setas ([AssistantBrain.packMenu]): nasce do lado dela, onde a mão mexe nele. */
+/** O menu dos packs de setas ([AssistantBrain.packMenu]): a telinha que flutua do lado dela, onde a mão mexe. */
 @Composable
 internal fun PackMenuPanel(modifier: Modifier) {
     val menu = AssistantBrain.packMenu
@@ -89,20 +92,22 @@ internal fun PackMenuPanel(modifier: Modifier) {
         visible = menu != null, modifier = modifier,
         enter = fadeIn(tween(220)) + scaleIn(tween(340, easing = glide), initialScale = 0.72f, transformOrigin = TransformOrigin(0f, 0.55f)),
         exit = fadeOut(tween(200)) + scaleOut(tween(240), targetScale = 0.82f, transformOrigin = TransformOrigin(0f, 0.55f))
-    ) { last?.let { PackMenuContent(it) } }
+    ) { Box(Modifier.floating()) { last?.let { PackMenuContent(it) } } }
 }
 
 @Composable
-internal fun PackMenuContent(menu: PackMenu, clock: () -> Float = menu::time) {
-    val grid = rememberLazyGridState(); val gap = 8.dp
-    val row = with(LocalDensity.current) { (PACK_CARD_HEIGHT + gap).toPx() }
+internal fun PackMenuContent(menu: PackMenu, clock: () -> Float = menu::time) = BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = HerScreen) {
+    val thin = maxWidth < 340.dp; val columns = if (thin) 1 else 2
+    val grid = rememberLazyGridState(); val gap = if (thin) 6.dp else 8.dp
+    val card = if (thin) ((maxHeight - 68.dp) / THIN_ROWS - gap).coerceIn(32.dp, 42.dp) else PACK_CARD_HEIGHT
+    val rows = if (thin) menu.packs.size.coerceIn(3, THIN_ROWS) else 3; val row = with(LocalDensity.current) { (card + gap).toPx() }
     var now by remember(menu) { mutableFloatStateOf(0f) }
     if (menu.target != null) {
         LaunchedEffect(menu) { while (true) withFrameNanos { now = clock() } }
         if (menu.scroll) LaunchedEffect(menu) {
-            val to = menu.packs.indexOfFirst { it.id == menu.target.id } / COLUMNS
+            val to = menu.packs.indexOfFirst { it.id == menu.target.id } / columns
             //o pack procurado para no meio do menu
-            val step = ((to - 1).coerceAtLeast(1) * row) / PackMenu.SWIPES.size
+            val step = ((to - (if (thin) 2 else 1)).coerceAtLeast(1) * row) / PackMenu.SWIPES.size
             for (at in PackMenu.SWIPES) {
                 delay(((at - clock()) * 1000).toLong().coerceAtLeast(0))
                 grid.animateScrollBy(step, tween(GLIDE_MS, easing = glide))
@@ -110,7 +115,7 @@ internal fun PackMenuContent(menu: PackMenu, clock: () -> Float = menu::time) {
         }
     }
     Column(
-        modifier = Modifier.fillMaxSize().cryoGlass(shape = RoundedCornerShape(26.dp), cornerRadius = 26.dp, opaque = true).padding(12.dp),
+        modifier = Modifier.fillMaxWidth().cryoGlass(shape = RoundedCornerShape(26.dp), cornerRadius = 26.dp, opaque = true).padding(if (thin) 10.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -120,13 +125,13 @@ internal fun PackMenuContent(menu: PackMenu, clock: () -> Float = menu::time) {
             )
             if (menu.target == null) RoundIcon(R.drawable.ic_close) { AssistantBrain.closePacks() }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(18.dp))) {
+        Box(Modifier.fillMaxWidth().height((card + gap) * rows - gap + 6.dp).clip(RoundedCornerShape(18.dp))) {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(COLUMNS), state = grid, modifier = Modifier.fillMaxSize(), userScrollEnabled = menu.target == null,
+                columns = GridCells.Fixed(columns), state = grid, modifier = Modifier.fillMaxSize(), userScrollEnabled = menu.target == null,
                 horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap), contentPadding = PaddingValues(3.dp)
             ) {
                 items(menu.packs, key = { it.id }) { pack ->
-                    PackCard(pack, inUse = menu.picked == null && pack.id == CursorPacks.inUse, picked = menu.picked == pack.id, onClick = if (menu.target == null) ({ AssistantBrain.packPicked(pack) }) else null)
+                    PackCard(pack, inUse = menu.picked == null && pack.id == CursorPacks.inUse, picked = menu.picked == pack.id, height = card, onClick = if (menu.target == null) ({ AssistantBrain.packPicked(pack) }) else null)
                 }
             }
             if (menu.target != null) Canvas(Modifier.fillMaxSize()) { finger(menu, now) { grid.layoutInfo.visibleItemsInfo.firstOrNull { it.key == menu.target.id }?.let { Offset(it.offset.x + it.size.width * 0.5f, it.offset.y + it.size.height * 0.5f) } } }

@@ -23,15 +23,15 @@ import kotlin.math.max
 
 /**
  * O texto e a voz de uma resposta andando juntos. O texto aparece escrito aos poucos, e ela começa a ler [LEAD] depois da primeira
- * letra. Para isso o texto só começa quando a voz já vai estar pronta nesse tempo: antes ele aparecia sozinho e ela ficava muda
- * esperando o áudio. Se a voz demorar, o texto não fica preso: sai em no máximo [HOLD].
+ * letra. Se a voz ainda não vai estar pronta nesse tempo, o texto espera por ela só um instante ([HOLD]): a resposta aparece assim
+ * que a IA começa a escrever, e a voz entra quando der.
  */
 internal class ReplyPace(private val voiced: Boolean) {
     companion object {
         /** quanto depois do texto começar ela começa a ler, em ms */
         const val LEAD = 1_000L
         /** quanto no máximo o texto espera pela voz, contado da primeira letra que a IA mandou */
-        const val HOLD = 1_600L
+        const val HOLD = 300L
         /** letras por segundo de quem escreve rápido; se a IA está mais na frente, ele alcança em uns [CATCH_UP] segundos */
         private const val SPEED = 60f
         private const val CATCH_UP = 0.45f

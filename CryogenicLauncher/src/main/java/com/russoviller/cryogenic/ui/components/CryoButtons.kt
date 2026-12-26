@@ -23,6 +23,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,6 +69,7 @@ private fun CryoButtonBase(
     border: BorderStroke?,
     contentPadding: PaddingValues,
     interactionSource: MutableInteractionSource?,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val buttonShape = shape ?: CryoButtonShape
@@ -104,12 +106,21 @@ private fun CryoButtonBase(
             .clip(buttonShape)
             .cryoBackground(fill)
             .border(if (kind == CryoButtonKind.Primary) 1.5.dp else 1.dp, borderBrush, buttonShape)
-            .clickable(
-                enabled = enabled,
-                role = Role.Button,
-                interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(),
-                onClick = onClick
+            .then(
+                if (onLongClick == null) Modifier.clickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    interactionSource = interactionSource,
+                    indication = androidx.compose.material3.ripple(),
+                    onClick = onClick
+                ) else Modifier.combinedClickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    interactionSource = interactionSource,
+                    indication = androidx.compose.material3.ripple(),
+                    onLongClick = onLongClick,
+                    onClick = onClick
+                )
             )
             .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
@@ -136,7 +147,7 @@ fun CryoButton(
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit
-) = CryoButtonBase(CryoButtonKind.Primary, onClick, modifier, enabled, shape, colors, border, contentPadding, interactionSource, content)
+) = CryoButtonBase(CryoButtonKind.Primary, onClick, modifier, enabled, shape, colors, border, contentPadding, interactionSource, content = content)
 
 @Composable
 fun CryoTonalButton(
@@ -149,8 +160,9 @@ fun CryoTonalButton(
     border: BorderStroke? = null,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit
-) = CryoButtonBase(CryoButtonKind.Tonal, onClick, modifier, enabled, shape, colors, border, contentPadding, interactionSource, content)
+) = CryoButtonBase(CryoButtonKind.Tonal, onClick, modifier, enabled, shape, colors, border, contentPadding, interactionSource, onLongClick, content)
 
 @Composable
 fun CryoOutlinedButton(
@@ -164,4 +176,4 @@ fun CryoOutlinedButton(
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit
-) = CryoButtonBase(CryoButtonKind.Outlined, onClick, modifier, enabled, shape, colors, border, contentPadding, interactionSource, content)
+) = CryoButtonBase(CryoButtonKind.Outlined, onClick, modifier, enabled, shape, colors, border, contentPadding, interactionSource, content = content)

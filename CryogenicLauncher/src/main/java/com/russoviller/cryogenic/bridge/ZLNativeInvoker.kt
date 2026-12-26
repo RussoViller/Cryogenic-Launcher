@@ -22,6 +22,7 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context.CLIPBOARD_SERVICE
+import android.os.Looper
 import androidx.annotation.Keep
 import androidx.core.net.toUri
 import com.russoviller.cryogenic.BuildKeys
@@ -127,9 +128,27 @@ object ZLNativeInvoker {
     @Keep
     @JvmStatic
     fun jvmExit(exitCode: Int, isSignal: Boolean) {
-        staticLauncher?.exit()
-        staticLauncher?.onExit?.invoke(exitCode, isSignal)
+        val launcher = staticLauncher
         staticLauncher = null
-        killProgress()
+        launcher?.exit()
+        launcher?.onExit?.invoke(exitCode, isSignal)
+        if (!returning) {
+            killProgress()
+            return
+        }
+        //a tela do jogo fecha o processo quando o Launcher aparece por cima dela; isto é só para o caso de ela travar
+        Thread({ Thread.sleep(RETURN_TIMEOUT_MS); killProgress() }, "CryoGameExit").apply { isDaemon = true }.start()
+        //se quem chamou foi o Java do jogo, ele não pode seguir em frente; se foi um botão, a tela precisa continuar viva
+        if (Looper.myLooper() != Looper.getMainLooper()) while (true) Thread.sleep(1_000L)
     }
+
+    /**
+     * O Launcher está abrindo no lugar do jogo: o processo do jogo só pode morrer depois que ele aparecer. Morrendo antes, com a tela do
+     * jogo ainda na frente, a troca podia se perder e a pessoa caía na tela inicial do celular.
+     */
+    @JvmStatic
+    @Volatile
+    var returning = false
+
+    private const val RETURN_TIMEOUT_MS = 4_000L
 }

@@ -98,6 +98,7 @@ import com.russoviller.cryogenic.ui.components.cryoBorderBrush
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.cryoGradient
 import com.russoviller.cryogenic.ui.screens.content.settings.SetasAssignDialog
+import com.russoviller.cryogenic.ui.screens.content.settings.PresetAutoImport
 import com.russoviller.cryogenic.ui.screens.content.settings.SetasAutoInstall
 import com.russoviller.cryogenic.ui.screens.content.settings.SetasTarget
 import com.russoviller.cryogenic.ui.screens.content.settings.pointerSlots
@@ -593,6 +594,7 @@ fun CryoWebView(
                             startDownload(ctx, downloadUrl, contentDisposition, mimeType)?.let { item ->
                                 val setas = SetasAutoInstall.isPack(item.name, downloadUrl, lastLink, currentAnchor)
                                 if (setas) SetasAutoInstall.watch(ctx, item.id, item.name)
+                                else if (PresetAutoImport.mayBe(item.name)) PresetAutoImport.watch(ctx, item.id)
                                 downloads.add(item.copy(setas = setas))
                             }
                         }
@@ -710,6 +712,10 @@ private fun WebDownloadRow(item: CryoWebDownload) {
     var checking by remember { mutableStateOf(false) }
     LaunchedEffect(pack) { if (pack != null && pack.applied == 0 && pack.entries.isNotEmpty()) checking = true }
     if (checking && pack != null) SetasCheck(pack) { checking = false }
+    //predefinição: já entrou na lista; tocar abre as predefinições para aplicar
+    val presets = PresetAutoImport.results[item.id]
+    var showPresets by remember { mutableStateOf(false) }
+    if (showPresets) com.russoviller.cryogenic.ui.screens.content.extras.PresetsDialog { showPresets = false }
     val accent = when {
         failed -> com.russoviller.cryogenic.ui.components.CryoDanger
         done -> Color(0xFF7CF5A8)
@@ -721,7 +727,7 @@ private fun WebDownloadRow(item: CryoWebDownload) {
             .clip(RoundedCornerShape(10.dp))
             .background(accent.copy(alpha = 0.08f))
             .border(1.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
-            .then(if (pack != null && pack.entries.isNotEmpty()) Modifier.clickable { checking = true } else Modifier)
+            .then(if (pack != null && pack.entries.isNotEmpty()) Modifier.clickable { checking = true } else if (presets != null) Modifier.clickable { showPresets = true } else Modifier)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -751,6 +757,7 @@ private fun WebDownloadRow(item: CryoWebDownload) {
                 failed -> stringResource(R.string.cryo_web_download_failed)
                 pack != null && pack.entries.isEmpty() -> stringResource(R.string.cryo_setas_empty)
                 pack != null -> stringResource(R.string.cryo_setas_done, pack.applied)
+                presets != null -> if (presets.size == 1) stringResource(R.string.cryo_web_preset_added, presets.first()) else stringResource(R.string.cryo_web_presets_added, presets.size)
                 done -> stringResource(R.string.cryo_web_download_done)
                 else -> "${(item.progress * 100).toInt()}%"
             },

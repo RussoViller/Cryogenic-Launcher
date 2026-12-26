@@ -19,7 +19,6 @@
 
 package com.russoviller.cryogenic.live
 
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,6 +69,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -229,25 +229,43 @@ private class LiveUi(
     val update: ((LiveConfig) -> LiveConfig) -> Unit,
     val start: () -> Unit,
     val stop: () -> Unit,
-    val pickImage: () -> Unit
-)
+    /** abre a galeria para trocar uma das telas de bloqueio */
+    val pickImage: (LiveLock) -> Unit,
+    /** a última imagem escolhida não abriu */
+    val pickFailed: Boolean,
+    /** a tela que está recebendo o arquivo escolhido (um vídeo grande demora um pouco para copiar) */
+    val saving: LiveLock?,
+    val removeImage: (LiveLock) -> Unit
+) {
+    val locked: Boolean get() = if (active) LiveClient.privacy else config.privacyEnabled
+    /** a tela que aparece ao bloquear agora */
+    val lock: LiveLock get() = if (active) LiveClient.lock else config.lock
+
+    fun setLock(on: Boolean, screen: LiveLock? = null) {
+        if (active) LiveClient.changePrivacy(on, screen) else update { it.copy(privacyEnabled = on, lock = screen ?: it.lock) }
+    }
+}
 
 @Composable
 private fun rememberLiveUi(): LiveUi {
     val context = LocalContext.current
-    LaunchedEffect(Unit) {
-        LiveConfigStore.reload(context)
-        LiveClient.connect(context)
-    }
+    LaunchedEffect(Unit) { LiveClient.connect(context) }
+    //a live também grava as opções dela: quando ela começa ou acaba, os botões mostram o que ficou valendo
+    LaunchedEffect(LiveClient.active) { LiveConfigStore.reload(context) }
     val start = rememberLiveStarter()
     val scope = rememberCoroutineScope()
-    val imageFailed = stringResource(R.string.cryo_stream_image_failed)
+    var target by rememberSaveable { mutableStateOf(LiveLock.START) }
+    var pickFailed by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf<LiveLock?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
+            val screen = target
+            saving = screen
             scope.launch {
-                val path = withContext(Dispatchers.IO) { LiveConfigStore.importPrivacyImage(context, uri) }
-                if (path == null) com.russoviller.cryogenic.utils.CryoToast.makeText(context, imageFailed, Toast.LENGTH_SHORT).show()
-                else LiveConfigStore.update(context) { it.copy(privacyImagePath = path) }
+                try {
+                    val path = withContext(Dispatchers.IO) { LiveConfigStore.importLockImage(context, uri) }
+                    if (path == null) pickFailed = true else LiveConfigStore.setLockImage(context, screen, path)
+                } finally { saving = null }
             }
         }
     }
@@ -258,7 +276,15 @@ private fun rememberLiveUi(): LiveUi {
         update = { change -> LiveConfigStore.update(context, change) },
         start = start,
         stop = { LiveClient.stop(context) },
-        pickImage = { runCatching { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }
+        pickImage = { screen ->
+            if (saving == null) {
+                target = screen; pickFailed = false
+                runCatching { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }
+            }
+        },
+        pickFailed = pickFailed,
+        saving = saving,
+        removeImage = { screen -> LiveConfigStore.setLockImage(context, screen, "") }
     )
 }
 
@@ -274,7 +300,7 @@ private fun tabTag(tab: LiveTab, ui: LiveUi): String {
             (if (mic) "🎙 ${if (ui.active) LiveClient.micVolume else c.micVolume}%" else "🎙✕") +
                 " · 🔊 ${if (ui.active) LiveClient.internalVolume else c.internalVolume}%"
         }
-        LiveTab.PRIVACY -> stringResource(if (if (ui.active) LiveClient.privacy else c.privacyEnabled) R.string.cryo_live_on else R.string.cryo_live_off)
+        LiveTab.PRIVACY -> stringResource(if (ui.locked) ui.lock.title else R.string.cryo_live_off)
         LiveTab.CHAT -> if (c.tiktokUser.isBlank()) stringResource(R.string.cryo_live_not_set) else "@${c.tiktokUser}"
         LiveTab.BUBBLE -> stringResource(if (c.floatingBubble) R.string.cryo_live_on else R.string.cryo_live_off)
     }
@@ -783,14 +809,121 @@ private fun LiveActions(ui: LiveUi) {
         ) {
             MarqueeText(text = stringResource(if (micOn) R.string.cryo_live_mic_on else R.string.cryo_live_mic_off))
         }
-        val privacyOn = if (ui.active) LiveClient.privacy else ui.config.privacyEnabled
+        var choosing by remember { mutableStateOf(false) }
         CryoTonalButton(
             modifier = Modifier.weight(1f),
-            onClick = { if (ui.active) LiveClient.changePrivacy(!privacyOn) else ui.update { it.copy(privacyEnabled = !privacyOn) } }
+            onLongClick = { choosing = true },
+            onClick = { ui.setLock(!ui.locked) }
         ) {
-            MarqueeText(text = stringResource(if (privacyOn) R.string.cryo_live_privacy_on_short else R.string.cryo_live_privacy_off_short))
+            MarqueeText(text = stringResource(ui.lock.button(ui.locked)))
+        }
+        if (choosing) LiveLockMenu(ui) { choosing = false }
+    }
+}
+
+/** Segurar o botão de bloquear: a tela escolhida já entra na hora. */
+@Composable
+private fun LiveLockMenu(ui: LiveUi, onClose: () -> Unit) {
+    com.russoviller.cryogenic.ui.components.CryoDialog(onDismissRequest = onClose) {
+        Column(
+            modifier = Modifier
+                .width(460.dp)
+                .cryoGlass(shape = RoundedCornerShape(24.dp), cornerRadius = 24.dp, opaque = true)
+                .verticalScroll(rememberScrollState())
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.cryo_live_lock_choose),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Black,
+                    brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice))
+                )
+            )
+            LiveLockScreens(ui, edit = false) { ui.setLock(true, it); onClose() }
         }
     }
+}
+
+/** A tela inicial e a tela pausada, lado a lado. [edit] = com os botões de alterar e tirar a imagem. */
+@Composable
+private fun LiveLockScreens(ui: LiveUi, edit: Boolean, onPick: (LiveLock) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (screen in LiveLock.entries) {
+            val used = ui.lock == screen; val path = ui.config.lockImage(screen); val shape = RoundedCornerShape(20.dp)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(shape)
+                    .background(Color.White.copy(alpha = if (used) 0.10f else 0.04f))
+                    .border(if (used) 2.dp else 1.dp, if (used) cryoGradient() else SolidColor(CryoGlassColors.Ice.copy(alpha = 0.3f)), shape)
+                    .clickable { onPick(screen) }
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color.Black),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (ui.saving == screen) androidx.compose.material3.CircularProgressIndicator(Modifier.size(34.dp), color = CryoGlassColors.Ice, strokeWidth = 3.dp)
+                    else if (path.isEmpty()) Text(stringResource(R.string.cryo_live_lock_black), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
+                    else LiveLockPicture(path)
+                    if (edit && path.isNotEmpty()) Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd).padding(6.dp).size(36.dp).clip(CircleShape)
+                            .background(Brush.verticalGradient(listOf(Color(0xFFFF6B81), Color(0xFFE0314F))))
+                            .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape)
+                            .clickable { ui.removeImage(screen) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        androidx.compose.material3.Icon(
+                            androidx.compose.ui.res.painterResource(R.drawable.ic_delete_filled), stringResource(R.string.cryo_live_privacy_remove),
+                            Modifier.size(20.dp), tint = Color.White
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(26.dp).padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = stringResource(screen.title), modifier = Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Black,
+                        style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    if (used) Text("✓", color = CryoGlassColors.Ice, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+                }
+                if (edit) CryoTonalButton(modifier = Modifier.fillMaxWidth(), onClick = { ui.pickImage(screen) }) {
+                    MarqueeText(text = stringResource(if (path.isEmpty()) R.string.cryo_live_privacy_pick else R.string.cryo_live_privacy_change))
+                }
+            }
+        }
+    }
+}
+
+/** A imagem inteira, como quem assiste vê; o GIF aparece se mexendo e o vídeo mostra um quadro dele. */
+@Composable
+private fun LiveLockPicture(path: String) {
+    if (LiveConfig.isVideo(path)) {
+        val frame by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, path) {
+            value = withContext(Dispatchers.IO) { LiveConfigStore.lockFrame(path, 640)?.asImageBitmap() }
+        }
+        frame?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize()) }
+        Box(
+            Modifier.size(42.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_play_arrow_filled), null, Modifier.size(26.dp), tint = Color.White) }
+        return
+    }
+    if (!path.endsWith(".gif", ignoreCase = true)) {
+        coil3.compose.AsyncImage(java.io.File(path), null, Modifier.fillMaxSize())
+        return
+    }
+    val ratio = remember(path) { com.russoviller.cryogenic.streamer.StreamExtrasStore.sizeOf(java.io.File(path))?.let { (w, h) -> w / h.toFloat() } } ?: return
+    com.russoviller.cryogenic.streamer.CroppedImage(
+        (if (ratio >= 16f / 9f) Modifier.fillMaxWidth() else Modifier.fillMaxHeight()).aspectRatio(ratio, matchHeightConstraintsFirst = ratio < 16f / 9f),
+        com.russoviller.cryogenic.streamer.StreamImage(file = path)
+    )
 }
 
 /** Opções de uma seção, num cartão igual aos do Estúdio de temas. */
@@ -900,22 +1033,13 @@ private fun LiveTabContent(tab: LiveTab, ui: LiveUi) {
                 ) { v -> if (!ui.active) ui.update { it.copy(internalVolume = v) } }
             }
             LiveTab.PRIVACY -> {
-                val on = if (ui.active) LiveClient.privacy else c.privacyEnabled
-                LiveSwitchRow(
-                    title = stringResource(R.string.cryo_live_privacy),
-                    checked = on
-                ) { v -> if (ui.active) LiveClient.changePrivacy(v) else ui.update { it.copy(privacyEnabled = v) } }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    CryoTonalButton(modifier = Modifier.weight(1f), onClick = ui.pickImage) {
-                        MarqueeText(text = stringResource(if (c.privacyImagePath.isBlank()) R.string.cryo_live_privacy_pick else R.string.cryo_live_privacy_change))
-                    }
-                    if (c.privacyImagePath.isNotBlank()) {
-                        CryoTonalButton(modifier = Modifier.weight(1f), onClick = { ui.update { it.copy(privacyImagePath = "") } }) {
-                            MarqueeText(text = stringResource(R.string.cryo_live_privacy_remove))
-                        }
-                    }
-                }
-                LiveHint(stringResource(if (c.privacyImagePath.isBlank()) R.string.cryo_live_privacy_note_black else R.string.cryo_live_privacy_note_image))
+                LiveSwitchRow(title = stringResource(R.string.cryo_live_privacy), checked = ui.locked) { ui.setLock(it) }
+                LiveLockScreens(ui, edit = true) { ui.setLock(ui.locked, it) }
+                if (ui.pickFailed) Text(
+                    stringResource(R.string.cryo_stream_image_failed), color = Color(0xFFFFAB91), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium
+                )
+                LiveHint(stringResource(R.string.cryo_live_lock_note))
+                LiveHint(stringResource(R.string.cryo_live_lock_auto_note))
             }
             LiveTab.CHAT -> {
                 LiveTextField(

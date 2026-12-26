@@ -66,7 +66,6 @@ internal val pointerSlots: List<PointerSlot>
 object SetasAutoInstall {
     private const val TAG = "SetasAutoInstall"
     private const val REPO = "/setinhas-animadas/"
-    private const val WAIT_LIMIT_MS = 30 * 60_000L
 
     /** [name] = o arquivo baixado; [pack] = onde ele ficou guardado em [CursorPacks] */
     class Result(val applied: Int, val entries: List<SetasEntry>, val recognized: Map<CursorShape, SetasEntry>, val name: String, @Volatile var pack: String? = null)
@@ -84,7 +83,7 @@ object SetasAutoInstall {
         val app = context.applicationContext
         scope.launch {
             val manager = app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            if (!finished(manager, id)) return@launch
+            if (!webDownloadFinished(manager, id)) return@launch
             runCatching {
                 val entries = ParcelFileDescriptor.AutoCloseInputStream(manager.openDownloadedFile(id)).use { readSetasZip(it) }
                 val recognized = classifySetas(entries)
@@ -115,17 +114,20 @@ object SetasAutoInstall {
         CursorLibrary.changed()
         return count
     }
+}
 
-    private suspend fun finished(manager: DownloadManager, id: Long): Boolean {
-        var waited = 0L
-        while (waited < WAIT_LIMIT_MS) {
-            val status = manager.query(DownloadManager.Query().setFilterById(id))?.use { c ->
-                if (c.moveToFirst()) c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) else null
-            } ?: return false
-            if (status == DownloadManager.STATUS_SUCCESSFUL) return true
-            if (status == DownloadManager.STATUS_FAILED) return false
-            delay(400); waited += 400
-        }
-        return false
+private const val WAIT_LIMIT_MS = 30 * 60_000L
+
+/** Espera o download [id] terminar; false = falhou, foi cancelado ou demorou demais. */
+internal suspend fun webDownloadFinished(manager: DownloadManager, id: Long): Boolean {
+    var waited = 0L
+    while (waited < WAIT_LIMIT_MS) {
+        val status = manager.query(DownloadManager.Query().setFilterById(id))?.use { c ->
+            if (c.moveToFirst()) c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) else null
+        } ?: return false
+        if (status == DownloadManager.STATUS_SUCCESSFUL) return true
+        if (status == DownloadManager.STATUS_FAILED) return false
+        delay(400); waited += 400
     }
+    return false
 }

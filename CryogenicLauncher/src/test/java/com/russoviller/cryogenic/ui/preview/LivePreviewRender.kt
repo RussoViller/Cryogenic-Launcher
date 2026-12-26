@@ -39,6 +39,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.live.LiveChatMessage
 import com.russoviller.cryogenic.live.LiveChatOverlay
@@ -143,6 +145,41 @@ class LivePreviewRender {
         rule.mainClock.advanceTimeBy(600L)
         rule.waitForIdle()
         rule.onNodeWithText("Exit full screen", substring = true).assertDoesNotExist()
+    }
+
+    /** As duas telas de bloqueio: a aba com os quadros e o menu de segurar o botão. */
+    @Test
+    fun lockScreens() {
+        assumeTrue(dir() != null)
+        val ctx = RuntimeEnvironment.getApplication()
+        val art = File(dir(), "lock_art.png")
+        val pic = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888).also { b ->
+            android.graphics.Canvas(b).apply { drawColor(0xFF6A3FD0.toInt()); drawCircle(320f, 180f, 120f, android.graphics.Paint().apply { color = 0xFFFFD166.toInt() }) }
+        }
+        art.outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        LiveConfig.save(ctx, LiveConfig(serverUrl = "rtmp://a.b/game/", streamKey = "k", startImage = art.absolutePath, privacyEnabled = true))
+        LiveConfigStore.reload(ctx)
+        LiveClient.applyTestState(LiveStatus.IDLE, 0L, privacy = false, micOn = true, messages = emptyList())
+        shot("live_lock_0.png") { TikTokLiveLauncherContent(Modifier.fillMaxSize().padding(12.dp), Color(0x99223344), Color.White) }
+        fun save(name: String) {
+            repeat(6) { Thread.sleep(80); rule.mainClock.advanceTimeBy(300L); rule.waitForIdle() }
+            val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+            File(dir(), name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithText("Screen lock").performClick()
+        save("live_lock_tab.png")
+        rule.onNodeWithText("Change screen").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Choose screen").assertIsDisplayed()
+        save("live_lock_tab_cards.png")
+        rule.onNodeWithText("🔒 Start screen").performScrollTo().performTouchInput { longClick() }
+        repeat(4) { Thread.sleep(80); rule.mainClock.advanceTimeBy(300L); rule.waitForIdle() }
+        rule.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap().let { b -> File(dir(), "live_lock_menu.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        rule.onNodeWithText("Lock the screen with").assertIsDisplayed()
+        rule.onAllNodes(androidx.compose.ui.test.hasText("Paused screen")).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()
+        rule.mainClock.advanceTimeBy(600L); rule.waitForIdle()
+        org.junit.Assert.assertEquals(com.russoviller.cryogenic.live.LiveLock.PAUSE, LiveConfig.load(ctx).lock)
+        rule.onNodeWithText("🔒 Screen paused").assertExists()
     }
 
     @Test

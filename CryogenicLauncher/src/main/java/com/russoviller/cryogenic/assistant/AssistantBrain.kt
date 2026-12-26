@@ -311,7 +311,7 @@ object AssistantBrain {
                         "MINECRAFT WIKI EXCERPT ABOUT THE QUESTION (reliable, use it if relevant):\n$it", "Minecraft Wiki 中与问题相关的内容（可靠来源，相关时使用）：\n$it")
                 }
                 //a memória da conversa: o que já aconteceu e os trechos antigos que têm a ver com a pergunta
-                val recent = if (local) 12 else 24
+                val recent = if (local) 6 else 24
                 val notes = withContext(memoryLine) { runCatching { memory.notesFor(msg, recent, if (local) 700 else 2_600, lang) }.getOrDefault("") }
                 //falando de versões: a IA precisa saber os nomes certos para não inventar um
                 val owned = if (names.isEmpty() || !PlayIntent.aboutVersions(msg, playTopic())) null else lang.of("Versões instaladas no Launcher: ", "Versions installed in the launcher: ", "启动器里已安装的版本：") + names.take(12).joinToString("; ") + "."
@@ -404,8 +404,10 @@ object AssistantBrain {
      * Deixa tudo pronto para a próxima pergunta: a IA do aparelho carregada e com as instruções já lidas (era a parte que mais
      * demorava na primeira resposta), a conexão com a nuvem aberta e, depois delas, a voz.
      */
-    private fun getReady() {
-        if (!initialized || !inRoom || busy || preparing?.isActive == true) return
+    private fun getReady(withVoice: Boolean = true) {
+        if (!initialized || !inRoom || busy) return
+        voiceNext = voiceNext || withVoice
+        if (preparing?.isActive == true) return
         preparing = scope.launch {
             val provider = runCatching { choose() }.getOrNull()
             if (!inRoom) return@launch
@@ -414,9 +416,11 @@ object AssistantBrain {
                 cloud -> cloud.warm()
                 else -> {}
             }
-            if (voiceOn) voice.warmUp()
+            if (voiceOn && voiceNext) { voiceNext = false; voice.warmUp() }
         }
     }
+    /** a voz também tem que ficar pronta depois da IA */
+    private var voiceNext = false
 
     // ------------------- "instala pra mim" -------------------
     /** O palco 3D da sala (a tela liga); null = sem 3D, ela só fala e instala. */
@@ -1122,6 +1126,8 @@ object AssistantBrain {
     fun prepareGreeting() {
         inRoom = true
         noticeLanguage()
+        //a IA começa a abrir já na entrada, cedendo a vez para a sala: quem chega perguntando não espera ela carregar
+        if (initialized) scope.launch { delay(2_500); getReady(withVoice = false) }
         if (initialized) scope.launch { runCatching { CursorPacks.load(app) } }
         if (initialized) scope.launch { runCatching { noticeFreshInstall() } }
         if (!initialized || !voiceOn) return
@@ -1146,11 +1152,18 @@ object AssistantBrain {
     /** A pessoa começou a escrever: se a IA ainda não está pronta, já vai ficando. */
     fun typing(text: String) {
         touch()
+        //pergunta de jogo: a wiki já vai sendo consultada quando ela para de digitar
+        looking?.cancel()
+        if (initialized && !busy && AssistantKnowledge.wantsWiki(text)) looking = scope.launch {
+            delay(450)
+            if (LauncherGuide.context(text, lang, brief = true) == null) AssistantKnowledge.lookUp(text, lang, brief = activeProvider == onDevice.id)
+        }
         if (text.isBlank() || System.currentTimeMillis() - typedAt < 20_000L) return
         typedAt = System.currentTimeMillis()
         getReady()
     }
     private var typedAt = 0L
+    private var looking: Job? = null
 
     /** Ela se apresenta (só com a voz) quando levanta a mão, uma vez por visita à sala; a fala não entra no chat. */
     /** Última vez que a pessoa fez algo na sala (ms); 0 = ela ainda não se apresentou. */

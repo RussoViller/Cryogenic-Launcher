@@ -23,6 +23,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import androidx.compose.runtime.getValue
@@ -270,7 +272,7 @@ object StreamExtrasStore {
     /** Maior GIF aceito (o arquivo é copiado como está). */
     private const val MAX_GIF_BYTES = 30L * 1024 * 1024
 
-    private fun isGif(context: Context, uri: Uri): Boolean {
+    internal fun isGif(context: Context, uri: Uri): Boolean {
         if (context.contentResolver.getType(uri)?.equals("image/gif", ignoreCase = true) == true) return true
         return runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
@@ -281,10 +283,9 @@ object StreamExtrasStore {
         }.getOrDefault(false)
     }
 
-    private suspend fun importGif(context: Context, index: Int, uri: Uri): Boolean {
-        val dir = File(context.filesDir, "stream_images").apply { mkdirs() }
-        val file = File(dir, "gif_${index}_${System.currentTimeMillis()}.gif")
-        val copied = runCatching {
+    /** Copia o GIF como ele veio, para manter a animação. false = grande demais, estragado ou não deu para ler. */
+    internal fun copyGif(context: Context, uri: Uri, file: File): Boolean {
+        val ok = runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 file.outputStream().use { out ->
                     val buf = ByteArray(64 * 1024)
@@ -297,17 +298,25 @@ object StreamExtrasStore {
                         out.write(buf, 0, n)
                     }
                 }
-                true
+                sizeOf(file) != null
             } ?: false
         }.getOrDefault(false)
+        if (!ok) file.delete()
+        return ok
+    }
+
+    /** Largura e altura da imagem, sem abrir ela inteira. */
+    internal fun sizeOf(file: File): Pair<Int, Int>? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        if (copied) BitmapFactory.decodeFile(file.absolutePath, bounds)
-        val w = bounds.outWidth
-        val h = bounds.outHeight
-        if (!copied || w <= 0 || h <= 0) {
-            file.delete()
-            return false
-        }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        return if (bounds.outWidth > 0 && bounds.outHeight > 0) bounds.outWidth to bounds.outHeight else null
+    }
+
+    private suspend fun importGif(context: Context, index: Int, uri: Uri): Boolean {
+        val dir = File(context.filesDir, "stream_images").apply { mkdirs() }
+        val file = File(dir, "gif_${index}_${System.currentTimeMillis()}.gif")
+        if (!copyGif(context, uri, file)) return false
+        val (w, h) = sizeOf(file) ?: return false
         withContext(Dispatchers.Main) {
             ensureLoaded()
             val old = images[index]
@@ -326,14 +335,14 @@ object StreamExtrasStore {
         return true
     }
 
-    private fun decodeScaled(context: Context, uri: Uri): Bitmap? {
+    internal fun decodeScaled(context: Context, uri: Uri, maxSide: Int = MAX_SIDE): Bitmap? {
         if (Build.VERSION.SDK_INT >= 28) {
             val source = ImageDecoder.createSource(context.contentResolver, uri)
             return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 val side = max(info.size.width, info.size.height)
-                if (side > MAX_SIDE) {
-                    val s = MAX_SIDE.toFloat() / side
+                if (side > maxSide) {
+                    val s = maxSide.toFloat() / side
                     decoder.setTargetSize(
                         (info.size.width * s).roundToInt().coerceAtLeast(1),
                         (info.size.height * s).roundToInt().coerceAtLeast(1)
@@ -345,9 +354,13 @@ object StreamExtrasStore {
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
-        while (max(bounds.outWidth, bounds.outHeight) / sample > MAX_SIDE) sample *= 2
+        while (max(bounds.outWidth, bounds.outHeight) / sample > maxSide) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+        val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
+        //foto da câmera: o Android 8 não vira a imagem sozinho
+        val turn = context.contentResolver.openInputStream(uri)?.use { runCatching { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0) }.getOrDefault(0) }
+        val degrees = when (turn) { ExifInterface.ORIENTATION_ROTATE_90 -> 90f; ExifInterface.ORIENTATION_ROTATE_180 -> 180f; ExifInterface.ORIENTATION_ROTATE_270 -> 270f; else -> return bitmap }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { setRotate(degrees) }, true)
     }
 }
 

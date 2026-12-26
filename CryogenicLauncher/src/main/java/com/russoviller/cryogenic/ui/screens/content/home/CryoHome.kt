@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -336,29 +337,30 @@ private fun CryoHomeContent(
                                 )
                             }
                         )
-                        Row(
+                        //as janelas das Configurações, direto na tela inicial
+                        var homeDialog by remember { mutableStateOf<String?>(null) }
+                        ShortcutDialogs(homeDialog, actions) { homeDialog = null }
+                        val featureCard: @Composable (HomeFeature, Modifier) -> Unit = { feature, m ->
+                            FeatureCard(
+                                modifier = m,
+                                iconRes = feature.iconRes,
+                                title = stringResource(feature.titleRes),
+                                text = stringResource(feature.textRes),
+                                action = stringResource(R.string.cryo_home_open),
+                                art = { CardImage(feature.imageRes, it) },
+                                onClick = { homeDialog = feature.dialog }
+                            )
+                        }
+                        //estes dois também trocam de lado
+                        com.russoviller.cryogenic.ui.components.SwappablePair(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            //as janelas das Configurações, direto na tela inicial
-                            var homeDialog by remember { mutableStateOf<String?>(null) }
-                            ShortcutDialogs(homeDialog, actions) { homeDialog = null }
-                            HomeFeature.entries.forEach { feature ->
-                                FeatureCard(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                    iconRes = feature.iconRes,
-                                    title = stringResource(feature.titleRes),
-                                    text = stringResource(feature.textRes),
-                                    action = stringResource(R.string.cryo_home_open),
-                                    art = { CardImage(feature.imageRes, it) },
-                                    onClick = { homeDialog = feature.dialog }
-                                )
-                            }
-                        }
+                            swapped = AllSettings.cryoHomeSwapStudio.state,
+                            onSwap = { AllSettings.cryoHomeSwapStudio.save(it) },
+                            first = { m -> featureCard(HomeFeature.WALLPAPERS, m) },
+                            second = { m -> featureCard(HomeFeature.THEMES, m) }
+                        )
                     }
                 }
             )
@@ -747,24 +749,21 @@ private fun RoundIconButton(iconRes: Int, onClick: () -> Unit, size: Dp = 44.dp)
     }
 }
 
-/** Botão por cima de um wallpaper: o fundo escuro deixa o ícone aparecer também nos wallpapers claros. */
+/** Botão por cima de um wallpaper: transparente, para não tapar ele. A sombra fina deixa o ícone aparecer também nos wallpapers claros. */
 @Composable
 private fun WallpaperButton(iconRes: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 36.dp) {
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(CryoGlassColors.Deep.copy(alpha = 0.55f))
-            .border(1.5.dp, CryoGlassColors.Ice.copy(alpha = 0.75f), CircleShape)
+            .border(2.dp, Color.Black.copy(alpha = 0.16f), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape)
             .clickable(onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            modifier = Modifier.size(size * 0.54f),
-            painter = painterResource(iconRes),
-            contentDescription = label,
-            tint = Color.White
-        )
+        val icon = painterResource(iconRes); val iconSize = Modifier.size(size * 0.54f)
+        for (side in listOf(-1, 1)) Icon(icon, null, iconSize.offset(x = (side * 0.7f).dp, y = 0.8.dp), tint = Color.Black.copy(alpha = 0.28f))
+        Icon(icon, label, iconSize, tint = Color.White.copy(alpha = 0.92f))
     }
 }
 
@@ -868,7 +867,7 @@ private fun HeroCard(
         }
         }
         }
-        //Modo Descanso: olho meio transparente no canto do cartão (no modo descanso a saída fica na barra de cima)
+        //galeria à esquerda e Modo Descanso à direita (nele a saída fica na barra de cima)
         if (!resting) {
             WallpaperButton(
                 iconRes = R.drawable.ic_image_filled,
@@ -876,27 +875,12 @@ private fun HeroCard(
                 modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                 onClick = { showWallpaper = true }
             )
-            val idleLabel = stringResource(R.string.cryo_idle_enter)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(10.dp)
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.22f))
-                    .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
-                    .clickable(onClickLabel = idleLabel) {
-                        com.russoviller.cryogenic.ui.components.CryoIdleMode.active = true
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    modifier = Modifier.size(19.dp),
-                    painter = painterResource(R.drawable.ic_visibility_outlined),
-                    contentDescription = idleLabel,
-                    tint = Color.White.copy(alpha = 0.6f)
-                )
-            }
+            WallpaperButton(
+                iconRes = R.drawable.ic_visibility_outlined,
+                label = stringResource(R.string.cryo_idle_enter),
+                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+                onClick = { CryoIdleMode.active = true }
+            )
         }
         //informações escondidas: as setinhas de trocar de lado ficam no canto de baixo à esquerda (fora do Modo Descanso)
         androidx.compose.animation.AnimatedVisibility(

@@ -232,6 +232,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var headEntity = 0
 
     companion object {
+        /** metros que cabem na altura da tela, na distância em que ela fica */
+        private const val VIEW_HEIGHT = 1.97f
         /** tocar no corpo dela: um pulo de cada vez */
         private val JUMPS = listOf("jump", "jump_b")
         /** cada lugar com reação própria */
@@ -893,15 +895,27 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** Com o botão na palma a câmera chega mais perto, bem devagar, e volta quando ela guarda ele. */
     private var near = 0f
     private var nearVel = 0f
+    /** Uma telinha dela está aberta, e onde ela fica enquanto isso (0 a 1, da esquerda para a direita). */
+    @Volatile var menuShown = false
+    @Volatile var besideMenu = 0.5f
+    private var pan = 0f
+    private var panVel = 0f
     private fun frameShot(dt: Float) {
         val to = if (errand.active && errand.close) 1f else 0f
-        if (to == 0f && near == 0f) return
+        //ela mesma não anda: a câmera desliza, e ela vai parar em [besideMenu] com a telinha do lado
+        val aside = if (menuShown || errand.browsing) errand.x + (0.5f - besideMenu) * VIEW_HEIGHT * vpW / vpH else 0f
+        if (to == 0f && near == 0f && aside == 0f && pan == 0f) return
+        run {
+            val w = 4.6f; val e = exp(-w * dt); val d = pan - aside; val q = (panVel + w * d) * dt
+            panVel = (panVel - w * q) * e; pan = aside + (d + q) * e
+            if (aside == 0f && kotlin.math.abs(pan) < 0.0005f && kotlin.math.abs(panVel) < 0.001f) { pan = 0f; panVel = 0f }
+        }
         //mola sem passar do ponto: sai e chega macia
         val w = 2.3f; val e = exp(-w * dt); val d = near - to; val q = (nearVel + w * d) * dt
         nearVel = (nearVel - w * q) * e; near = to + (d + q) * e
         if (to == 0f && near < 0.0005f && kotlin.math.abs(nearVel) < 0.001f) { near = 0f; nearVel = 0f }
         fun mix(a: Double, b: Double) = a + (b - a) * near
-        camera.lookAt(mix(0.0, 0.06), mix(0.98, 1.10), mix(4.2, 3.22), mix(0.0, 0.06), mix(0.80, 0.97), mix(0.25, 0.28), 0.0, 1.0, 0.0)
+        camera.lookAt(pan + mix(0.0, 0.06), mix(0.98, 1.10), mix(4.2, 3.22), pan + mix(0.0, 0.06), mix(0.80, 0.97), mix(0.25, 0.28), 0.0, 1.0, 0.0)
     }
 
     /** Giro em Y em volta do ponto (0, 0, z). */

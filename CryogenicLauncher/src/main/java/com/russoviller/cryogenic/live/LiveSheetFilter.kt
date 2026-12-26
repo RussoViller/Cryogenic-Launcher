@@ -32,7 +32,7 @@ import com.russoviller.cryogenic.utils.logging.Logger
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Soma os overlays à imagem da tela antes de ela ir para o codificador: uma folha transparente por cima e outra atrás, que aparece só
@@ -40,15 +40,25 @@ import java.util.concurrent.atomic.AtomicBoolean
  * quando elas podem ser usadas.
  */
 internal class LiveSheetFilter(private val onReady: (front: Surface, back: Surface, width: Int, height: Int) -> Unit) : BaseFilterRender() {
-    private class Sheet(val texture: Int) {
+    /** Uma folha que o Android desenha e o GL lê. */
+    internal class Sheet(texture: Int) {
         val image = SurfaceTexture(texture)
         val surface = Surface(image)
         val matrix = FloatArray(16).also { android.opengl.Matrix.setIdentityM(it, 0) }
-        val fresh = AtomicBoolean(false)
+        private val fresh = AtomicInteger(0)
         var used = false
 
+        fun open(width: Int, height: Int, handler: Handler) {
+            image.setDefaultBufferSize(width, height)
+            image.setOnFrameAvailableListener({ fresh.incrementAndGet() }, handler)
+        }
+
+        fun close() { runCatching { surface.release() }; runCatching { image.release() } }
+
+        /** Pega o desenho mais novo (podem ter chegado dois desde o último quadro do vídeo). */
         fun update() {
-            if (fresh.getAndSet(false)) runCatching { image.updateTexImage(); image.getTransformMatrix(matrix); used = true }
+            val n = fresh.getAndSet(0)
+            if (n > 0) runCatching { repeat(n) { image.updateTexImage() }; image.getTransformMatrix(matrix); used = true }
                 .onFailure { Logger.warning("LiveSheet", "sheet update failed: ${it.message}") }
         }
     }
@@ -75,7 +85,7 @@ internal class LiveSheetFilter(private val onReady: (front: Surface, back: Surfa
         uOn = u("uOn"); uScreen = u("uScreen")
         GlUtil.createExternalTextures(2, textures, 0)
         val w = getWidth(); val h = getHeight(); val main = Handler(Looper.getMainLooper())
-        fun sheet(texture: Int) = Sheet(texture).apply { image.setDefaultBufferSize(w, h); image.setOnFrameAvailableListener({ fresh.set(true) }, main) }
+        fun sheet(texture: Int) = Sheet(texture).apply { open(w, h, main) }
         val f = sheet(textures[0]); val b = sheet(textures[1])
         front = f; back = b
         main.post { if (!over) onReady(f.surface, b.surface, w, h) }
@@ -126,8 +136,8 @@ internal class LiveSheetFilter(private val onReady: (front: Surface, back: Surfa
         }
 
         private fun floats(vararg v: Float): FloatBuffer = ByteBuffer.allocateDirect(v.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(v).also { it.position(0) }
-        private val POSITION = floats(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
-        private val COORD = floats(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
+        internal val POSITION = floats(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
+        internal val COORD = floats(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
 
         const val VERTEX = """
 attribute vec4 aPosition;
