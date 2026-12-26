@@ -115,7 +115,9 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         /** quanto o ar levanta a peça quando ela sobe ou cai (pulos), e quanto disso é para fora */
         val loft: Float = 0f, val flare: Float = 0f,
         /** o mesmo que [carry], para cima e para baixo: a saia abre no pulo sem virar */
-        val rise: Float = carry
+        val rise: Float = carry,
+        /** quanto cada pedaço pode se afastar, no total, de onde ficaria preso na cabeça (null = só o [maxAngle] de cada um) */
+        val span: FloatArray? = null
     )
     private class Chain(val kind: Kind, val nodes: IntArray, val phase: Float) {
         val n = nodes.size - 1
@@ -123,6 +125,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         val len = FloatArray(n)
         /** direção de repouso de cada segmento no mundo e no espaço do osso pai */
         val dirW = FloatArray(n * 3); val dirP = FloatArray(n * 3)
+        /** a mesma direção no espaço do osso em que a peça toda está presa */
+        val dirB = FloatArray(n * 3)
         /** saia: a mesma direção no espaço de cada coxa */
         val dirL = FloatArray(n * 3); val dirR = FloatArray(n * 3)
         var side = 0.5f
@@ -179,7 +183,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
 
     private fun kindOf(n: String) = when {
         //cabelo solto: raiz mais firme, ponta mais mole e atrasada
-        n.startsWith("Hair") -> Kind(2.2f, 1.75f, 0.40f, 0.42f, 0.085f, 0.50f, head = true, carry = 0.56f, loft = 0.20f, flare = 0.33f)
+        n.startsWith("Hair") -> Kind(2.2f, 1.75f, 0.40f, 0.42f, 0.085f, 0.50f, head = true, carry = 0.56f, loft = 0.13f, flare = 0.22f, span = HAIR_SPAN)
         n.startsWith("Bang") -> Kind(2.6f, 2.6f, 0.32f, 0.12f, 0.050f, 0.20f, carry = 0.50f, loft = 0.05f, flare = 0.06f)
         n.startsWith("Ahoge") -> Kind(3.1f, 3.1f, 0.17f, 0.0f, 0.075f, 0.50f, carry = 0.40f)
         n.startsWith("Ribbon") -> Kind(1.9f, 1.6f, 0.34f, 0.55f, 0.080f, 0.60f, carry = 0.40f, loft = 0.28f, flare = 0.28f)
@@ -224,7 +228,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
                 val l = max(1e-5f, len(tmpA)); ch.len[s] = l
                 for (c in 0..2) ch.dirW[s * 3 + c] = tmpA[c] / l
                 //no espaço do osso pai do segmento (o anterior da cadeia, já girado)
-                unrotate(wq, parent[a] * 4, ch.dirW, s * 3, ch.dirP, s * 3)
+                unrotate(wq, parent[a] * 4, ch.dirW, s * 3, ch.dirP, s * 3); unrotate(wq, parent[r] * 4, ch.dirW, s * 3, ch.dirB, s * 3)
                 if (iLegL >= 0 && iLegR >= 0) {
                     unrotate(wq, iLegL * 4, ch.dirW, s * 3, ch.dirL, s * 3); unrotate(wq, iLegR * 4, ch.dirW, s * 3, ch.dirR, s * 3)
                 }
@@ -972,6 +976,21 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         return true
     }
 
+    /** onde o pedaço estaria se a peça fosse dura, e o osso em que ela está presa */
+    private val fixed = FloatArray(3)
+    private val baseQ = FloatArray(4)
+    /** a direção [d] não passa de [most] radianos de [fixed]: volta na fração [k] do que passou. O fim do caminho freia, não bate */
+    private fun within(d: FloatArray, most: Float, k: Float): Boolean {
+        val dot = (d[0] * fixed[0] + d[1] * fixed[1] + d[2] * fixed[2]).coerceIn(-1f, 1f); val an = acos(dot); val free = most * 0.55f
+        if (an <= free) return false
+        val room = most - free; val to = an + (free + room * (1f - exp(-(an - free) / room)) - an) * k
+        val sn = sin(an); if (sn < 1e-4f) return false
+        val ka = sin(an - to) / sn; val kb = sin(to) / sn
+        for (c in 0..2) d[c] = fixed[c] * ka + d[c] * kb
+        val l = max(1e-5f, len(d)); for (c in 0..2) d[c] /= l
+        return true
+    }
+
     /** para onde a parte de trás da saia abre: para trás dela e um pouco para fora (os gomos vão juntos, sem esticar o pano) */
     private val away = FloatArray(3)
     private fun backward(ch: Chain) {
@@ -1015,12 +1034,14 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             nlerp(ch.parentPrevQ, 0, wq, root * 4, f, pq)
         }
         bodyYaw(root, pq, 0)
+        if (k.span != null) pq.copyInto(baseQ)
         for (s in 0 until ch.n) {
             val node = ch.nodes[s]; val o = s * 3; val L = ch.len[s]
             for (c in 0..2) tmpA[c] = restT[node * 3 + c] * scale
             rotate(pq, 0, tmpA, 0, tmpB, 0); for (c in 0..2) piv[c] = pp[c] + tmpB[c]
             goalDir(ch, s, if (sc.onSofa) 0f else loose)
             if (ch.hand && !sc.onSofa) handPress(ch, s, L, h)
+            if (k.span != null) { rotate(baseQ, 0, ch.dirB, s * 3, fixed, 0); within(goal, k.span[min(s, k.span.size - 1)] * 0.86f, 1f) }
             if (first) { for (c in 0..2) { ch.x[o + c] = piv[c] + goal[c] * L; ch.v[o + c] = 0f; ch.goalPrev[o + c] = ch.x[o + c] } }
             else {
                 val u = if (ch.n == 1) 0f else s.toFloat() / (ch.n - 1)
@@ -1068,6 +1089,10 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
                     for (c in 0..2) cur[c] = goal[c] * ka + cur[c] * kb
                     val l = max(1e-5f, len(cur)); for (c in 0..2) ch.x[o + c] = piv[c] + cur[c] / l * L
                     for (c in 0..2) ch.v[o + c] *= 0.93f
+                }
+                if (k.span != null) {
+                    for (c in 0..2) cur[c] = (ch.x[o + c] - piv[c]) / L
+                    if (within(cur, k.span[min(s, k.span.size - 1)], 0.5f)) for (c in 0..2) { val n = piv[c] + cur[c] * L; ch.v[o + c] += (n - ch.x[o + c]) / h * 0.5f; ch.x[o + c] = n }
                 }
                 if (ch.opens > 0f && !sc.onSofa) {
                     for (c in 0..2) cur[c] = (ch.x[o + c] - piv[c]) / L
@@ -1299,6 +1324,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         private const val SOFT = 0.28f
         /** folga entre o centro da mão e a fita (meia mão + meia fita) */
         private const val HAND_GAP = 0.043f
+        /** até onde o cabelo levanta (radianos), da raiz para a ponta: num pulo ele voa, mas nunca vira do avesso */
+        private val HAIR_SPAN = floatArrayOf(0.34f, 0.56f, 0.74f)
         private const val DEG = 0.017453292f
         /** o pano para a esta distância da pele (a grossura dele mais uma folguinha) */
         private const val CLOTH_GAP = 0.010f
