@@ -28,7 +28,7 @@ import java.security.MessageDigest
  * As falas prontas dela (apresentação, reações, cenas) guardadas depois da primeira vez: nas próximas saem na hora, sem gerar de
  * novo no aparelho nem gastar créditos da nuvem. As respostas do chat nunca entram aqui.
  */
-internal class VoiceCache(private val dir: File, private val maxBytes: Long = 24L * 1024 * 1024) {
+internal class VoiceCache(private val dir: File, private val maxBytes: Long = 40L * 1024 * 1024) {
     /** O áudio guardado (null = não tem). [decode] abre o arquivo que veio da nuvem. */
     @Synchronized fun read(key: String, decode: (ByteArray) -> Clip): Clip? {
         val f = File(dir, key)
@@ -51,7 +51,7 @@ internal class VoiceCache(private val dir: File, private val maxBytes: Long = 24
     /** Guarda o arquivo como veio da nuvem (MP3, bem pequeno). */
     fun save(key: String, file: ByteArray) = write(key, byteArrayOf(FILE) + file)
 
-    /** Guarda o som gerado no aparelho. */
+    /** Guarda o som gerado no aparelho, ou o que chegou cru da nuvem. */
     fun save(key: String, clip: Clip) {
         val b = ByteBuffer.allocate(5 + clip.first.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         b.put(SOUND); b.putInt(clip.second)

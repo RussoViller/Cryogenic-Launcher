@@ -375,9 +375,10 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
     //última fala dela ou da última vez que a pessoa mexeu)
     LaunchedEffect(renderer) {
         fun pause() = 35_000L + kotlin.random.Random.nextLong(25_000L)
-        var gap = pause(); var lastSpeech = 0L
+        var gap = pause(); var lastSpeech = 0L; var second = 0
         while (true) {
             kotlinx.coroutines.delay(1000)
+            if (++second % 30 == 0) AssistantBrain.keepVoiceWarm()
             if (AssistantBrain.speaking) lastSpeech = System.currentTimeMillis()
             val last = AssistantBrain.lastActivity.let { if (it == 0L) 0L else maxOf(it, lastSpeech) }
             if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.listening || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip || AssistantBrain.installOrder != null) continue

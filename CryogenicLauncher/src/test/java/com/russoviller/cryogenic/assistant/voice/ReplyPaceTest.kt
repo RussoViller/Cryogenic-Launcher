@@ -27,18 +27,21 @@ class ReplyPaceTest {
     private val text = "Oi! Tudo bem por aqui, e com você? Me conta o que você quer fazer hoje no Minecraft."
 
     /** Anda de 40 em 40 ms a partir de [from] até a primeira letra aparecer; devolve quando foi. */
-    private fun firstLetter(p: ReplyPace, from: Long, limit: Long = 5_000, voiceIn: (Long) -> Long?): Long {
+    private fun firstLetter(p: ReplyPace, from: Long, limit: Long = 7_000, voiceIn: (Long) -> Long?): Long {
         var t = from
         while (t < from + limit) { if (p.step(t, text, voiceIn(t)) > 0) return t; t += 40 }
         return -1
     }
 
-    @Test fun textStartsOneSecondBeforeTheVoice() {
-        //a voz fica pronta 1,2 s depois da primeira letra da IA: o texto espera 0,2 s
-        val p = ReplyPace(true); val ready = 10_000L + 1_200L
-        val at = firstLetter(p, 10_000) { (ready - it).coerceAtLeast(0) }
-        assertTrue("começou em $at", at - (ready - ReplyPace.LEAD) in 0..40)
-        assertEquals(at, p.startedAt)
+    @Test fun theVoiceAlwaysStartsHalfASecondAfterTheText() {
+        assertEquals(500L, ReplyPace.LEAD)
+        for (late in listOf(0L, 300L, 900L, 2_400L, 4_500L)) {
+            val p = ReplyPace(true); val ready = 10_000L + late
+            val at = firstLetter(p, 10_000) { (ready - it).coerceAtLeast(0) }
+            //na hora de falar o som já chegou, e o texto não esperou mais do que precisava
+            assertTrue("$late: texto em $at, som em $ready", at + ReplyPace.LEAD >= ready && at - 10_000 <= (late - 200).coerceAtLeast(0) + 40)
+            assertEquals(at, p.startedAt)
+        }
     }
 
     @Test fun aSlowVoiceNeverHoldsTheTextForLong() {

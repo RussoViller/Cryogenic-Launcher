@@ -39,7 +39,9 @@ class MouthTrack {
     @Volatile var frames = 0
         private set
 
-    fun clear() { frames = 0 }
+    fun clear() { frames = 0; loud = 0f }
+    /** fala chegando aos poucos: o volume e o timbre dela até agora, para os pedaços combinarem entre si */
+    private var loud = 0f; private var bodyWas = 0f; private var brightWas = 0f
 
     /** Segundos de fala já analisados. */
     val seconds: Float get() = frames * STEP
@@ -55,21 +57,26 @@ class MouthTrack {
         out[1] = f[i] + (f[i + 1] - f[i]) * u
     }
 
-    /** Junta mais um pedaço de fala (uma frase) no fim. */
-    fun append(x: FloatArray, rate: Int) {
+    /** Junta mais um pedaço de fala no fim: uma frase inteira, ou ([part]) só o que chegou dela até agora. */
+    fun append(x: FloatArray, rate: Int, part: Boolean = false) {
         if (x.isEmpty() || rate <= 0) return
-        val n = (x.size / (rate * STEP)).toInt() + 1
+        val n = if (part) (x.size / (rate * STEP) + 0.5f).toInt().coerceAtLeast(1) else (x.size / (rate * STEP)).toInt() + 1
         val low = band(x, rate, 260f, 640f, n)
         val mid = band(x, rate, 780f, 1650f, n)
         val high = band(x, rate, 2100f, 4300f, n)
         val amp = FloatArray(n) { sqrt(low[it] * low[it] + mid[it] * mid[it] + 0.7f * high[it] * high[it]) }
         val sorted = amp.copyOf().also { it.sort() }
-        val peak = sorted[(n * 0.93f).toInt().coerceIn(0, n - 1)].coerceAtLeast(0.004f)
+        var peak = sorted[(n * 0.93f).toInt().coerceIn(0, n - 1)].coerceAtLeast(0.004f)
+        val follows = part && loud > 0f
+        if (follows) peak = maxOf(peak, loud * 0.94f)
+        loud = if (part) peak else 0f
         val a = gauss(FloatArray(n) { (amp[it] / peak).coerceAtMost(1.4f) }, 1.5f)
         //formato das vogais: relação entre as faixas, comparada com o normal desta voz (cada voz tem um timbre)
         val bodyDb = gauss(FloatArray(n) { db(mid[it], low[it]) }, 1.5f)
         val brightDb = gauss(FloatArray(n) { db(high[it], mid[it]) }, 1.5f)
-        val bodyMid = median(bodyDb, a); val brightMid = median(brightDb, a)
+        var bodyMid = median(bodyDb, a); var brightMid = median(brightDb, a)
+        if (follows) { bodyMid = bodyWas + (bodyMid - bodyWas) * 0.3f; brightMid = brightWas + (brightMid - brightWas) * 0.3f }
+        bodyWas = bodyMid; brightWas = brightMid
         val o = FloatArray(n); val f = FloatArray(n)
         for (i in 0 until n) {
             //sílaba: compara com o ponto mais forte em volta, então a boca fecha um pouco entre uma e outra

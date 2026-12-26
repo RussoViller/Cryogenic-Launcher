@@ -174,7 +174,7 @@ object AssistantBrain {
             onSpeaking = { on -> scope.launch(Dispatchers.Main) { speaking = on } },
             cloud = { cloudVoiceConfig() },
             onCloudError = { msg ->
-                lastError = lang.of("Voz da nuvem: $msg (usando a voz do aparelho).", "Cloud voice: $msg (using the device voice).", "云端语音：$msg（改用设备语音）。")
+                lastError = lang.of("Voz da nuvem: $msg. Esta fala ficou só no texto.", "Cloud voice: $msg. This line stayed as text only.", "云端语音：$msg。这句话只显示文字。")
             }
         )
         voiceInstalled = HyokaVoice.installed(app)
@@ -369,7 +369,7 @@ object AssistantBrain {
     private var replies = 0
 
     /**
-     * Escreve a resposta na tela aos poucos, e manda a voz começar a ler um segundo depois da primeira letra (ver [ReplyPace]).
+     * Escreve a resposta na tela aos poucos, e manda a voz começar a ler meio segundo depois da primeira letra (ver [ReplyPace]).
      */
     private class Teller(private val voiced: Boolean) {
         private val pace = ReplyPace(voiced)
@@ -378,7 +378,7 @@ object AssistantBrain {
         private val pen = scope.launch {
             while (true) {
                 val now = System.currentTimeMillis(); val waiting = pace.startedAt == 0L
-                val n = pace.step(now, text, if (voiced && waiting) voice.startsIn() else 0L)
+                val n = pace.step(now, text, if (voiced && waiting && voice.active) voice.startsIn() else 0L)
                 if (waiting && pace.startedAt != 0L && voiced) voice.startAt(now + ReplyPace.LEAD)
                 if (n > 0 && n != streaming?.length) streaming = text.take(n)
                 if (done && n >= text.length) break
@@ -789,7 +789,7 @@ object AssistantBrain {
             //a voz desta ainda está sendo feita: o texto espera um pouquinho, para os dois saírem juntos
             voice.rushLine(text)
             streaming = ""
-            try { kotlinx.coroutines.withTimeoutOrNull(LINE_WAIT_MS) { while (!voice.isLineDone(text)) delay(40) } } finally { streaming = null }
+            try { kotlinx.coroutines.withTimeoutOrNull(LINE_WAIT_MS) { while (!voice.canStart(text)) delay(20) } } finally { streaming = null }
         }
         post(AiMessage(AiMessage.Role.ASSISTANT, text, note = note))
         lastActivity = System.currentTimeMillis()
@@ -797,8 +797,10 @@ object AssistantBrain {
         //a que já estava sendo gerada é aproveitada; ela só abre a boca quando dá para ir até o fim sem parar no meio
         voice.speakLine(text, LINE_LATE_MS)
         var w = 0L
-        while (!speaking && voice.active && w < LINE_LATE_MS) { delay(40); w += 40 }
+        while (!speaking && voice.active && w < LINE_LATE_MS) { delay(20); w += 20 }
         onStart()
+        //a voz não veio: a cena espera o tempo de ler, em vez de atropelar o texto
+        if (!speaking && !voice.active) { delay(700L + weight(text) * 45L); lastActivity = System.currentTimeMillis(); return }
         speechOver(text, begun = true)
     }
 
@@ -807,6 +809,9 @@ object AssistantBrain {
     private const val LINE_LATE_MS = 9_000L
     /** a voz desta fala sai na hora (já está guardada no aparelho), ou ela está calada mesmo */
     private fun voiceStored(text: String): Boolean = !voiceOn || !::app.isInitialized || HyokaVoice.stored(app, cloudVoiceConfig()?.takeIf { it.usable }, lang, text)
+
+    /** A sala está aberta e em uso: a voz da nuvem fica com a conexão pronta. */
+    fun keepVoiceWarm() { if (initialized && voiceOn && System.currentTimeMillis() - lastActivity < 5 * 60_000L) voice.keepWarm() }
 
     /** O tamanho do texto em letras latinas: um caractere chinês é uma sílaba inteira. */
     private fun weight(text: String): Int = SpeechText.weight(text)

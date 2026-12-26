@@ -22,16 +22,18 @@ package com.russoviller.cryogenic.assistant.voice
 import kotlin.math.max
 
 /**
- * O texto e a voz de uma resposta andando juntos. O texto aparece escrito aos poucos, e ela começa a ler [LEAD] depois da primeira
- * letra. Se a voz ainda não vai estar pronta nesse tempo, o texto espera por ela só um instante ([HOLD]): a resposta aparece assim
- * que a IA começa a escrever, e a voz entra quando der.
+ * O texto e a voz de uma resposta andando juntos: ela começa a ler sempre [LEAD] depois da primeira letra. Para isso é o texto que espera a
+ * voz: enquanto o som do começo não está quase na mão, a resposta ainda não aparece (ela fica "pensando"). Se a voz demorar mesmo
+ * ([HOLD]), o texto não fica preso por causa dela.
  */
 internal class ReplyPace(private val voiced: Boolean) {
     companion object {
         /** quanto depois do texto começar ela começa a ler, em ms */
-        const val LEAD = 1_000L
+        const val LEAD = 500L
         /** quanto no máximo o texto espera pela voz, contado da primeira letra que a IA mandou */
-        const val HOLD = 300L
+        const val HOLD = 5_000L
+        /** o som tem que chegar com esta folga antes da hora de falar */
+        private const val SPARE = 250L
         /** letras por segundo de quem escreve rápido; se a IA está mais na frente, ele alcança em uns [CATCH_UP] segundos */
         private const val SPEED = 60f
         private const val CATCH_UP = 0.45f
@@ -51,7 +53,7 @@ internal class ReplyPace(private val voiced: Boolean) {
         if (text.isEmpty()) return 0
         if (firstAt == 0L) firstAt = now
         if (startedAt == 0L) {
-            if (voiced && now - firstAt < HOLD && (voiceIn == null || voiceIn > LEAD)) return 0
+            if (voiced && now - firstAt < HOLD && (voiceIn == null || voiceIn > LEAD - SPARE)) return 0
             startedAt = now; last = now
             //a primeira letra já aparece
             shown = 1f

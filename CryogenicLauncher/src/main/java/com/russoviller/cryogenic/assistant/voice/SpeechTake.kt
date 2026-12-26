@@ -28,6 +28,41 @@ internal typealias Clip = Pair<FloatArray, Int>
 
 internal val Clip.seconds: Float get() = first.size / second.coerceAtLeast(1).toFloat()
 
+/**
+ * O som de um pedaço chegando da internet aos poucos: ela já pode falar o começo enquanto o resto ainda vem.
+ */
+internal class Flow(val rate: Int) {
+    private var data = FloatArray(rate * 3)
+    @Volatile private var size = 0
+    private val began = System.currentTimeMillis()
+    /** não vem mais som */
+    @Volatile var done = false
+    /** ela já começou a falar este pedaço */
+    @Volatile var used = false
+    val seconds: Float get() = size / rate.toFloat()
+
+    @Synchronized fun add(x: FloatArray, n: Int = x.size) {
+        if (size + n > data.size) data = data.copyOf(max(data.size * 2, size + n))
+        System.arraycopy(x, 0, data, size, n); size += n
+    }
+    /** O que chegou a partir da amostra [from], no máximo [most]. */
+    @Synchronized fun read(from: Int, most: Int): FloatArray { val n = (size - from).coerceIn(0, most); return if (n == 0) EMPTY else data.copyOfRange(from, from + n) }
+    @Synchronized fun clip(): Clip = data.copyOf(size) to rate
+
+    /** Segundos até dar para começar a tocar sem faltar som no meio; [whole] = quanto este pedaço deve durar. */
+    fun wait(whole: Float, now: Long = System.currentTimeMillis()): Float {
+        if (done) return 0f
+        val have = seconds; val speed = have / ((now - began) / 1000f).coerceAtLeast(0.12f)
+        if (have < READY) return (READY - have) / speed.coerceIn(0.5f, 8f)
+        return if (speed >= 1.05f) 0f else max(0f, (whole - have) / speed.coerceAtLeast(0.2f) - whole)
+    }
+    companion object {
+        /** com isto guardado ela já abre a boca */
+        const val READY = 0.28f
+        private val EMPTY = FloatArray(0)
+    }
+}
+
 /** Uma fala: os pedaços dela na ordem, cada um ganhando o áudio quando fica pronto (podem ficar prontos fora de ordem). */
 internal class SpeechTake {
     class Piece(val text: String) {
@@ -35,6 +70,10 @@ internal class SpeechTake {
         @Volatile var since = 0L
         /** o áudio (sem amostras = não deu para gerar; null = ainda não ficou pronto) */
         @Volatile var audio: Clip? = null
+        /** o som dele que está chegando agora (só na voz da nuvem) */
+        @Volatile var flow: Flow? = null
+        /** já tem som para começar (ou não vai ter nenhum) */
+        val playable: Boolean get() = audio != null || flow?.let { it.done || it.seconds >= Flow.READY } == true
     }
 
     private val list = CopyOnWriteArrayList<Piece>()
@@ -45,9 +84,9 @@ internal class SpeechTake {
     @Volatile var textRate = 0f
     @Volatile var textLeft = 0
     @Volatile var textAt = 0L
-    /** a voz da nuvem falhou nesta fala: o resto sai com a do aparelho */
+    /** a voz da nuvem recusou esta fala (chave ou créditos): o resto dela fica só no texto */
     @Volatile var cloudDown = false
-    /** ela não abre a boca antes deste horário, em ms (a voz entra 1 s depois do texto, ver [ReplyPace]) */
+    /** ela não abre a boca antes deste horário, em ms (a voz entra meio segundo depois do texto, ver [ReplyPace]) */
     @Volatile var notBefore = 0L
     /** desde quando a pessoa está esperando ouvir esta fala, em ms (0 = ainda é só adiantada) */
     @Volatile var wantedAt = 0L
@@ -98,9 +137,10 @@ internal object SpeechPacer {
 
     /**
      * Segundos até dar para tocar a partir do pedaço [from] sem parar no meio (0 = já; null = o texto dele nem chegou). [slots] =
-     * quantos pedaços são gerados ao mesmo tempo, [perChar] = segundos de fala por letra.
+     * quantos pedaços são gerados ao mesmo tempo, [perChar] = segundos de fala por letra. [first] = em quanto tempo chega o começo do
+     * som, na voz que já toca enquanto o resto vem.
      */
-    fun wait(take: SpeechTake, from: Int, now: Long, speed: SynthSpeed, slots: Int, perChar: Float): Float? {
+    fun wait(take: SpeechTake, from: Int, now: Long, speed: SynthSpeed, slots: Int, perChar: Float, first: SynthSpeed = speed): Float? {
         val all = take.pieces
         if (from >= all.size) return null
         fun spent(p: SpeechTake.Piece) = (now - p.since).coerceAtLeast(0L) / 1000f
@@ -113,7 +153,9 @@ internal object SpeechPacer {
         for (j in from until all.size) {
             val p = all[j]; val a = p.audio
             if (a != null) { until += a.seconds; continue }
-            val eta = if (p.since > 0L) left(p) else { val i = free.indices.minBy { free[it] }; free[i] += speed.guess(SpeechText.weight(p.text) * perChar); free[i] }
+            val long = SpeechText.weight(p.text) * perChar; val f = p.flow
+            val eta = if (f != null) f.wait(long, now) else if (p.since > 0L) { val e = spent(p); max(first.guess(long) - e, e * 0.35f) }
+                else { val i = free.indices.minBy { free[it] }; val at = free[i]; free[i] += speed.guess(long); at + first.guess(long) }
             need = max(need, eta - until - if (j == from) 0f else breath(all[j - 1]))
             until += SpeechText.weight(p.text) * perChar
         }
@@ -122,6 +164,6 @@ internal object SpeechPacer {
         val next = if (all.size < 2) SECOND_CHARS else NEXT_CHARS
         val rate = take.textRate
         val writing = if (rate <= 0f) 0.8f else max(0f, (next - take.textLeft).coerceAtLeast(8) / rate - (now - take.textAt) / 1000f)
-        return max(need, writing + free.min() + speed.guess(next * perChar) - until - breath(all.last()))
+        return max(need, writing + free.min() + first.guess(next * perChar) - until - breath(all.last()))
     }
 }
