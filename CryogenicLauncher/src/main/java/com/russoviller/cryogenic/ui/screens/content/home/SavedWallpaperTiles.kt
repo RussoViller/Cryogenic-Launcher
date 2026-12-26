@@ -297,6 +297,9 @@ private object WallpaperThumbs : LruCache<String, WallpaperThumb>(28 * 1024) {
     }.getOrNull()
 }
 
+/** Launcher fora da tela: as miniaturas saem da memória. */
+internal fun clearWallpaperThumbs() = WallpaperThumbs.evictAll()
+
 @Composable
 internal fun rememberWallpaperThumb(item: SavedWallpaper, side: Int): WallpaperThumb? {
     val key = "${item.id}:$side"

@@ -118,6 +118,16 @@ class SavedWallpapersTest {
         SavedWallpapers.refresh().finish(); assertEquals(was, ids()); assertEquals(was.first(), SavedWallpapers.shown[hero])
     }
 
+    @Test fun aDamagedListIsReadFromTheCopyBeforeIt() {
+        for (c in listOf(Color.RED, Color.GREEN)) { picture(c, HeroWallpaperStore.file); SavedWallpapers.keep(hero).finish(); Thread.sleep(3) }
+        SavedWallpapers.refresh().finish(); val dir = File(PathManager.DIR_FILES_PRIVATE, "saved_wallpapers"); val files = dir.list()!!.toSet()
+        File(PathManager.DIR_FILES_PRIVATE, "saved_wallpapers.json").writeText("{estragado"); SavedWallpapers.forget(); SavedWallpapers.refresh().finish()
+        assertEquals(2, ids().size); assertEquals(files, dir.list()!!.toSet())
+        //as duas estragadas: a lista recomeça, mas nenhum arquivo é apagado
+        File(PathManager.DIR_FILES_PRIVATE, "saved_wallpapers.json").writeText("x"); File(PathManager.DIR_FILES_PRIVATE, "saved_wallpapers.json.bak").writeText("x"); SavedWallpapers.forget(); SavedWallpapers.refresh().finish()
+        assertTrue(dir.list()!!.toSet().containsAll(files))
+    }
+
     @Test fun aHalfFinishedCopyIsCleanedUp() {
         picture(Color.RED, HeroWallpaperStore.file); SavedWallpapers.keep(hero).finish()
         val dir = File(PathManager.DIR_FILES_PRIVATE, "saved_wallpapers"); File(dir, "take-1.tmp").writeText("x"); File(dir, "perdido.file").writeText("x")

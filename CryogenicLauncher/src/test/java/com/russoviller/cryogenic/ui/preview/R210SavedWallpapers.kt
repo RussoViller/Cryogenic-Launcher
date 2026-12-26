@@ -64,6 +64,7 @@ import com.russoviller.cryogenic.extras.WallpaperSlot
 import com.russoviller.cryogenic.filemanager.ui.components.HeroWallpaperStore
 import com.russoviller.cryogenic.filemanager.ui.components.PortraitWallpaperStore
 import com.russoviller.cryogenic.path.PathManager
+import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.screens.content.home.CryoHome
 import com.russoviller.cryogenic.ui.screens.content.home.CryoHomeActions
@@ -152,6 +153,9 @@ class R210SavedWallpapers {
         val at = SavedWallpapersMenu.place(WallpaperSlot.HERO).center
         //um toque normal não abre
         rule.onRoot().performTouchInput { down(at); advanceEventTime(120); up() }; settle(400); assertEquals(null, SavedWallpapersMenu.open)
+        //2 toques continuam escondendo e mostrando as informações do cartão
+        val hidden = AllSettings.cryoHeroInfoHidden.state
+        repeat(2) { n -> rule.onRoot().performTouchInput { down(at); advanceEventTime(40); up(); advanceEventTime(90); down(at); advanceEventTime(40); up() }; settle(500); assertEquals(if (n == 0) !hidden else hidden, AllSettings.cryoHeroInfoHidden.state) }
         rule.onRoot().performTouchInput { down(at) }; rule.mainClock.advanceTimeBy(800); shadowOf(Looper.getMainLooper()).idle(); save("16x9_segurando"); assertEquals(null, SavedWallpapersMenu.open)
         rule.mainClock.advanceTimeBy(400); shadowOf(Looper.getMainLooper()).idle(); assertEquals(WallpaperSlot.HERO, SavedWallpapersMenu.open)
         rule.onRoot().performTouchInput { up() }; settle(1200); save("16x9"); assertEquals(WallpaperSlot.HERO, SavedWallpapersMenu.open)

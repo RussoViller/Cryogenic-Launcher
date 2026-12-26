@@ -76,6 +76,7 @@ import com.russoviller.cryogenic.ui.components.cryoSolidRim
 import com.russoviller.cryogenic.ui.screens.content.home.CountPill
 import com.russoviller.cryogenic.ui.screens.content.home.EmptyNote
 import com.russoviller.cryogenic.ui.screens.content.home.SavedWallpaperGrid
+import com.russoviller.cryogenic.ui.screens.content.home.SavingMark
 import com.russoviller.cryogenic.ui.screens.content.home.TallWallpaperTile
 import com.russoviller.cryogenic.ui.screens.content.home.rememberWallpaperThumb
 import com.russoviller.cryogenic.viewmodel.LocalBackgroundViewModel
@@ -234,6 +235,7 @@ internal fun SavedMainWallpapersPanel(onUse: (SavedWallpaper) -> Unit, onDismiss
                         text = stringResource(R.string.cryo_saved_wallpapers_main),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black, brush = Brush.horizontalGradient(listOf(Color.White, accent)))
                     )
+                    SavingMark()
                     CountPill(items.size)
                 }
                 Text(

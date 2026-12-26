@@ -72,6 +72,7 @@ object SavedWallpapers {
 
     private val folder = WallpaperFolder("saved_wallpapers", thumbMax = 1080)
     private val indexFile: File get() = File(PathManager.DIR_FILES_PRIVATE, "saved_wallpapers.json")
+    private val backupFile: File get() = File(PathManager.DIR_FILES_PRIVATE, "saved_wallpapers.json.bak")
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -154,6 +155,8 @@ object SavedWallpapers {
         shown = shown + (slot to item.id)
         return scope.launch { step {
             val target = fileOf(slot)
+            //já é o que está na tela: não recarrega (um vídeo voltaria para o começo)
+            if (read().shown[slot]?.let { it.id == item.id && it.bytes == target.length() && it.modified == target.lastModified() } == true) return@step
             if (folder.restore(WallpaperRef(item.id, item.video), target)) {
                 write(read().let { it.copy(shown = it.shown + (slot to Shown(item.id, target.length(), target.lastModified()))) })
                 when (slot) {
@@ -269,16 +272,18 @@ object SavedWallpapers {
     }
 
     private suspend fun read(): Index = index ?: run {
-        val saved = runCatching { json.decodeFromString(Index.serializer(), indexFile.readText()) }.getOrNull() ?: Index()
+        val saved = listOf(indexFile, backupFile).firstNotNullOfOrNull { f -> runCatching { json.decodeFromString(Index.serializer(), f.readText()) }.getOrNull() }
         //some da lista o que não tem mais arquivo e da pasta o que não está em nenhuma lista (cópia interrompida)
-        val clean = saved.copy(lists = saved.lists.mapValues { (_, list) -> list.filter { folder.file(it.id).isFile } })
-        folder.collectGarbage(clean.lists.values.flatten().map { it.id }.toSet())
+        val clean = (saved ?: Index()).let { it.copy(lists = it.lists.mapValues { (_, list) -> list.filter { w -> folder.file(w.id).isFile } }) }
+        if (saved != null) folder.collectGarbage(clean.lists.values.flatten().map { it.id }.toSet())
         clean.also { publish(it) }
     }
 
     private suspend fun write(next: Index) {
         val tmp = File(indexFile.parentFile, indexFile.name + ".tmp")
         tmp.writeText(json.encodeToString(Index.serializer(), next))
+        //a lista anterior fica guardada: se esta se estragar, os wallpapers não somem do menu
+        if (indexFile.isFile) indexFile.renameTo(backupFile)
         if (!tmp.renameTo(indexFile)) {
             FileUtils.copyFile(tmp, indexFile)
             FileUtils.deleteQuietly(tmp)

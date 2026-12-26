@@ -58,6 +58,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -115,6 +116,7 @@ import com.russoviller.cryogenic.ui.components.cryoGradient
 import com.russoviller.cryogenic.ui.components.cryoSolid
 import com.russoviller.cryogenic.ui.components.cryoSolidRim
 import com.russoviller.cryogenic.viewmodel.LocalBackgroundViewModel
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /** Tempo segurando um cartão de wallpaper (16:9 ou 9:16) para abrir o menu dos salvos. */
@@ -369,6 +371,7 @@ private fun MenuTitle(text: String, count: Int, inline: Boolean = false) {
     val name = @Composable {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text = text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1)
+            SavingMark()
             CountPill(count)
         }
     }
@@ -400,6 +403,18 @@ private fun MenuTitle(text: String, count: Int, inline: Boolean = false) {
         name()
         note(TextAlign.End)
     }
+}
+
+/** Um wallpaper ainda está sendo copiado para o menu (vídeo grande, predefinição recém-instalada). */
+@Composable
+internal fun SavingMark() {
+    var show by remember { mutableStateOf(false) }
+    LaunchedEffect(SavedWallpapers.busy) {
+        //cópias rápidas não piscam nada
+        delay(if (SavedWallpapers.busy) 350L else 200L)
+        show = SavedWallpapers.busy
+    }
+    if (show) CircularProgressIndicator(Modifier.size(14.dp), color = CryoGlassColors.Ice, strokeWidth = 2.dp)
 }
 
 /** Quantos wallpapers tem no menu. */
