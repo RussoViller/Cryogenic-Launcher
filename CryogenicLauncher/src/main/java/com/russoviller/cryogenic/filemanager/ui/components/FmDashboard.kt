@@ -294,7 +294,7 @@ fun FmSortDialog(
     onSortChange: (SortConfig) -> Unit,
     onDismiss: () -> Unit
 ) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    com.russoviller.cryogenic.ui.components.CryoDialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .width(340.dp)

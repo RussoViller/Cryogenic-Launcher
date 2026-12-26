@@ -38,9 +38,16 @@ class ToneTest {
             Tone.ASK to listOf("você consegue instalar o Zalith Optimized?", "vc pode abrir o jogo pra mim?", "pode apertar jogar pra mim", "tem como você instalar a 26.3?", "can you install it for me?", "能不能帮我打开游戏"),
             Tone.HURRY to listOf("abre logo esse jogo", "instala rápido aí", "ABRE O JOGO PRA MIM", "hurry up and press play", "快点打开游戏"),
             Tone.PUMPED to listOf("bora jogar", "Partiu jogar a 26.4", "abre o jogo pra mim!!!", "let's go, open the game", "走起，打开游戏"),
-            Tone.LAZY to listOf("instala pra mim, tô com preguiça", "não quero clicar, tô com preguiça", "Não, to com preguiça", "abre aí que eu sou preguiçoso mesmo", "press play for me, I'm so lazy", "我好懒，帮我打开游戏")
+            Tone.NEW to listOf("Eu sou novo no Launcher, consegue instalar pra mim o Zalith Optimized na 1.21.1?", "não sei instalar, me ajuda?", "nunca instalei um modpack, instala pra mim pra facilitar", "é a minha primeira vez aqui, instala o Zalith Optimized",
+                "tô meio perdido, você instala pra mim?", "instala pra mim, não consigo achar", "me ajuda a abrir a 26.4", "tô cansado mas não sei instalar", "I'm new here, can you install it for me?", "I don't know how to install it, help me", "我是新手，帮我安装 Zalith Optimized", "我不会装，教教我"),
+            Tone.LAZY to listOf("busca pra mim aí, tô cansando", "Tô com preguiça de procurar, instala pra mim aí", "instala aí que eu tô cansado", "não quero ficar procurando, instala pra mim", "abre aí que eu tô deitado", "tô sem paciência, abre pra mim", "instala pra mim, tô na cama",
+                "I'm tired, press play for me", "can't be bothered, install it", "好累，帮我打开游戏", "我躺着呢，帮我安装",
+                "instala pra mim, tô com preguiça", "não quero clicar, tô com preguiça", "Não, to com preguiça", "abre aí que eu sou preguiçoso mesmo", "press play for me, I'm so lazy", "我好懒，帮我打开游戏")
         )
         for ((tone, texts) in cases) for (t in texts) assertEquals(t, tone, Tone.of(t))
+        //cansaço com educação não é preguiça
+        for (t in listOf("tô cansado, instala pra mim por favor", "tô morrendo de sono meu amor, abre pra mim", "我好累，请帮我打开游戏", "tired today, please open it")) assertEquals(t, Tone.SWEET, Tone.of(t))
+        for (t in listOf("我会不会用错版本？帮我打开", "这个模组包累计下载多少")) assertTrue(t, Tone.of(t) !in setOf(Tone.LAZY, Tone.NEW))
         //negou a preguiça, ou reclamou de ser chamado assim: nada de preguiça
         for (t in listOf("instala pra mim, mas não é preguiça", "não sou preguiçoso, abre o jogo", "abre o jogo sem me chamar de preguiçoso", "para de me chamar de preguiçoso e instala", "open it, I'm not lazy", "别说我懒，帮我打开游戏", "我不是懒，打开游戏"))
             assertTrue(t, Tone.of(t) != Tone.LAZY)
@@ -51,7 +58,7 @@ class ToneTest {
     @Test fun neverCallsAnyoneLazyFirst() {
         for (l in Lang.entries) {
             val sets = listOf(l.of(ZalithErrand.leavePt, ZalithErrand.leaveEn, ZalithErrand.leaveZh), l.of(ZalithErrand.backPt, ZalithErrand.backEn, ZalithErrand.backZh),
-                l.of(ZalithErrand.donePt, ZalithErrand.doneEn, ZalithErrand.doneZh), l.of(PlayErrand.readyPt, PlayErrand.readyEn, PlayErrand.readyZh))
+                l.of(ZalithErrand.donePt, ZalithErrand.doneEn, ZalithErrand.doneZh), l.of(PlayErrand.lookPt, PlayErrand.lookEn, PlayErrand.lookZh))
             for (s in sets) {
                 assertEquals(s.all.size, s.all.distinct().size)
                 for (tone in Tone.entries) assertTrue("$l $tone", s.by[tone].orEmpty().isNotEmpty() || tone == Tone.PLAIN || (s === sets[2] && tone == Tone.ASK))
@@ -71,11 +78,20 @@ class ToneTest {
         }
     }
 
+    /** quem está começando pede e ela entende o pedido inteiro, com a versão certa */
+    @Test fun aNewPersonIsUnderstood() {
+        val order = AssistantIntent.understand("Eu sou novo no Launcher, consegue instalar pra mim o Zalith Optimized na 1.21.1?", null)!!
+        assertEquals("1.21.1", order.version); assertTrue(!order.latest && order.loader == null)
+        for (t in listOf("busca o Zalith Optimized pra mim aí, tô cansando", "Tô com preguiça de procurar, instala o Zalith Optimized 26.4 pra mim aí", "não sei instalar o Zalith Optimized, instala pra mim?")) assertTrue(t, AssistantIntent.understand(t, null) != null)
+        val cute = Regex("(?i)anjinho|meu bem|docinho|amorzinho|amor|angel|sweetie|honey|love|小天使|亲爱的|小甜心")
+        for (l in Lang.entries) for (s in listOf(l.of(ZalithErrand.leavePt, ZalithErrand.leaveEn, ZalithErrand.leaveZh), l.of(PlayErrand.lookPt, PlayErrand.lookEn, PlayErrand.lookZh))) for (line in s.by.getValue(Tone.NEW)) assertTrue(line, cute.containsMatchIn(line))
+    }
+
     @Test fun theFirstAnswerFollowsTheMood() {
         repeat(50) {
             assertTrue(ZalithErrand.leavePt.pick(Tone.SWEET, emptyList()) in ZalithErrand.leavePt.by.getValue(Tone.SWEET))
-            assertTrue(PlayErrand.readyPt.pick(Tone.HURRY, emptyList()) in PlayErrand.readyPt.by.getValue(Tone.HURRY))
-            assertTrue(PlayErrand.readyPt.pick(Tone.LAZY, PlayErrand.readyPt.by.getValue(Tone.LAZY)) in PlayErrand.readyPt.by.getValue(Tone.LAZY))
+            assertTrue(PlayErrand.lookPt.pick(Tone.HURRY, emptyList()) in PlayErrand.lookPt.by.getValue(Tone.HURRY))
+            assertTrue(PlayErrand.lookPt.pick(Tone.LAZY, PlayErrand.lookPt.by.getValue(Tone.LAZY)) in PlayErrand.lookPt.by.getValue(Tone.LAZY))
         }
     }
 }

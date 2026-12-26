@@ -66,17 +66,17 @@ internal object LauncherGuideZh {
 
     val entries: Map<String, Entry> = mapOf(
         "wallpaper" to Entry("壁纸,背景,桌布,背景图,背景视频,换背景",
-            "更换启动器背景：点左侧菜单的{settings}，进入{launcher}标签页，打开{wall}，再点{launcherBg}，然后从相册里选视频、GIF或图片就行。同一个窗口里还能调界面透明度、模糊和视频音量，点{reset}可以恢复默认背景。旁边的{savedWalls}保存着你用过的所有壁纸。"),
+            "更换启动器背景：在{home}往下滑，打开{wall}卡片，再点{launcherBg}，然后从相册里选视频、GIF或图片就行。同一个窗口里还能调界面透明度、模糊和视频音量，点{reset}可以恢复默认背景。旁边的{savedWalls}保存着你用过的所有壁纸。"),
         "hero" to Entry("主页壁纸,首页壁纸,主页卡片,首页卡片,主卡片,主页背景,首页背景",
-            "主页大卡片的壁纸和启动器背景是分开的：在{home}点卡片上的图片图标，再选{pickWall}。{useDefault}和透明度也在那里。长按卡片一秒，就能看到用过的壁纸，竖版 9:16 的也一样。"),
+            "主页大卡片的壁纸和启动器背景是分开的：在{home}点卡片上的图片图标，再选{pickWall}。{useDefault}和透明度也在那里。长按卡片，就能看到用过的壁纸。点两个小箭头，它就和版本卡片左右换位置。竖版 9:16 的也一样。"),
         "theme" to Entry("主题,配色,颜色,换色,渐变,自定义颜色",
-            "更换启动器颜色：{settings}，{launcher}标签页，{themes}。里面有现成的主题，也能自定义颜色，还能调饱和度、对比度和渐变，最后点{applyTheme}。"),
+            "更换启动器颜色：在{home}往下滑，打开{themes}卡片。里面有现成的主题，也能自定义颜色，还能调饱和度、对比度和渐变，最后点{applyTheme}。"),
         "liquid" to Entry("液态玻璃,玻璃效果,liquid glass,毛玻璃",
             "{liquid}在{settings}的{launcher}标签页里。可以开关它，选择开启和关闭时的波浪效果，也能跳过过场动画。"),
         "glow" to Entry("发光,光晕,霓虹,边框发光",
-            "发光和霓虹动画在{settings}的{launcher}标签页，打开{wall}，找到{glow}：可以开启，并调整等级、强度和霓虹的粗细。"),
+            "发光和霓虹动画在{home}的{wall}卡片里，找到{glow}：可以开启，并调整等级、强度和霓虹的粗细。"),
         "transitions" to Entry("切换动画,转场,过渡动画,动画速度,关闭动画",
-            "界面切换动画在{settings}的{launcher}标签页，打开{wall}，找到{transitions}：可以改风格、强度、速度，也可以关掉。"),
+            "界面切换动画在{home}的{wall}卡片里，找到{transitions}：可以改风格、强度、速度，也可以关掉。"),
         "rest" to Entry("闲置,休息模式,待机,只显示壁纸,小眼睛",
             "{rest}会隐藏界面，只留下壁纸。点屏幕上方的眼睛按钮就能进入；自动进入的时间在{settings}的{launcher}标签页里设置。"),
         "presets" to Entry("预设,保存主题,保存外观,.cryo",
@@ -184,7 +184,7 @@ internal object LauncherGuideZh {
         "shortcuts" to Entry("快捷方式,快速设置,快捷设置,铅笔图标",
             "主页的快捷方式在{quick}卡片里：点铅笔图标就能选择显示哪些。"),
         "hyokavoice" to Entry("你的声音,换声音,换个声音,你的语音,fish audio,换ai,换模型,人工智能模型,ai模型,ai 模型",
-            "我的声音和用的 AI 就在我的房间里设置，点聊天框上面的齿轮就行。")
+            "我的声音和用的 AI 就在我的房间里设置，点聊天框上面的齿轮就行。从适合 6G 内存手机的超轻量 AI，到最聪明的，那里都有。")
     )
 
     /** Perguntar ou pedir ajuda (sem isso, falar de um assunto não é querer o caminho dele). */

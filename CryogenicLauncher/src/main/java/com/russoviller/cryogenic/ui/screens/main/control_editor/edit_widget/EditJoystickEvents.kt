@@ -54,7 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import com.russoviller.layer_controller.data.JoystickDirection
 import com.russoviller.layer_controller.event.ClickEvent
 import com.russoviller.layer_controller.observable.ObservableClickEventsProvider

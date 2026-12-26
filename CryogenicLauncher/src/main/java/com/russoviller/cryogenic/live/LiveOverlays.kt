@@ -118,8 +118,9 @@ internal class LiveOverlays(private val context: Context, private val onChanged:
         windows.clear()
     }
 
-    /** Alguém mudou os overlays (no jogo ou no launcher). [reload] = página para abrir de novo. */
-    fun changed(reload: Int = -1) {
+    /** Alguém mudou os overlays (no jogo ou no launcher). [reload] = página para abrir de novo; [adjusting] = a pessoa está pondo eles no lugar. */
+    fun changed(reload: Int = -1, adjusting: Boolean = false) {
+        this.adjusting = adjusting
         if (!started) return
         StreamOverlayStore.refresh(); StreamExtrasStore.refresh()
         if (reload in 0 until StreamOverlayStore.COUNT) StreamOverlayStore.reloadHere(reload)
@@ -130,8 +131,11 @@ internal class LiveOverlays(private val context: Context, private val onChanged:
     fun place(inGame: Boolean, inApp: Boolean) {
         if (this.inGame == inGame && this.inApp == inApp) return
         this.inGame = inGame; this.inApp = inApp
+        if (!inGame) adjusting = false
         refresh()
     }
+    /** com as molduras abertas no jogo, quem mostra os links na tela é ele */
+    private var adjusting = false
 
     /** A tela girou ou mudou de tamanho. */
     fun displayChanged() { if (started) windows.update(wantedWindows(), inApp) }
@@ -148,7 +152,11 @@ internal class LiveOverlays(private val context: Context, private val onChanged:
 
     /** Cada overlay ligado e onde ele aparece agora. */
     private fun plan(): List<Pair<FloatingOverlays.Item, StreamSpot>> = buildList {
-        StreamOverlayStore.slots.forEachIndexed { i, o -> if (StreamOverlayStore.shows(o)) add(FloatingOverlays.Item(FloatingOverlays.Kind.LINK, i) to spot(false, o.liveOnly)) }
+        StreamOverlayStore.slots.forEachIndexed { i, o ->
+            if (!StreamOverlayStore.shows(o)) return@forEachIndexed
+            add(FloatingOverlays.Item(FloatingOverlays.Kind.LINK, i) to spot(false, o.liveOnly))
+            if (!adjusting) add(FloatingOverlays.Item(FloatingOverlays.Kind.LINK, i, twin = true) to StreamLiveOnly.twin(o.tallPhone, tall, inGame, outside, canFloat, broken))
+        }
         StreamExtrasStore.images.forEachIndexed { i, o -> if (StreamExtrasStore.shows(o)) add(FloatingOverlays.Item(FloatingOverlays.Kind.IMAGE, i) to spot(true, o.liveOnly)) }
         StreamExtrasStore.texts.forEachIndexed { i, o -> if (StreamExtrasStore.shows(o)) add(FloatingOverlays.Item(FloatingOverlays.Kind.TEXT, i) to spot(false, o.liveOnly)) }
     }
@@ -289,10 +297,13 @@ internal class ViewOwner : LifecycleOwner, SavedStateRegistryOwner, ViewModelSto
     fun destroy() { if (life.currentState != Lifecycle.State.DESTROYED) { life.currentState = Lifecycle.State.DESTROYED; viewModelStore.clear() } }
 }
 
-/** Os overlays "Celular e live" por cima dos outros apps: uma janela para cada um, e os toques passam direto por elas. */
+/**
+ * Os overlays "Celular e live" por cima dos outros apps: uma janela para cada um, e os toques passam direto por elas. Na live em pé o
+ * link já está no vídeo, então a janela dele é uma cópia ([Item.twin]) sem som e fora da gravação.
+ */
 internal class FloatingOverlays(private val context: Context) {
     enum class Kind { LINK, IMAGE, TEXT }
-    data class Item(val kind: Kind, val index: Int)
+    data class Item(val kind: Kind, val index: Int, val twin: Boolean = false)
     private class Open(val view: View, val owner: ViewOwner, val params: WindowManager.LayoutParams)
 
     private val wm = context.getSystemService(WindowManager::class.java)
@@ -342,11 +353,12 @@ internal class FloatingOverlays(private val context: Context) {
 
     private fun show(item: Item, at: IntArray, inApp: Boolean) {
         val owner = ViewOwner()
-        val view = ComposeView(context).apply {
+        val content = ComposeView(context).apply {
             setContent {
-                when (item.kind) { Kind.LINK -> FloatingOverlay(item.index); Kind.IMAGE -> FloatingImage(item.index); Kind.TEXT -> FloatingText(item.index) }
+                when (item.kind) { Kind.LINK -> FloatingOverlay(item.index, mute = item.twin); Kind.IMAGE -> FloatingImage(item.index); Kind.TEXT -> FloatingText(item.index) }
             }
         }
+        val view: View = if (item.twin) UnrecordedFrame(context).apply { addView(content) } else content
         owner.attach(view)
         @Suppress("DEPRECATION")
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE

@@ -50,7 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.FilterQuality
 import coil3.compose.AsyncImage
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.Dialog
+import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize

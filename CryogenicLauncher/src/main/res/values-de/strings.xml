@@ -1656,8 +1656,6 @@
     <string name="cryo_theme_tag_custom">Wähle deine Farbe</string>
     <string name="cryo_theme_tag_gradient">Verlauf</string>
     <string name="cryo_theme_studio_title">Design-Studio</string>
-    <string name="cryo_theme_studio_summary">Ändere das Design des Launchers mit Vorschau des Startbildschirms, Farbanpassungen und animiertem Verlauf.</string>
-    <string name="cryo_theme_current">Aktuelles Design</string>
     <string name="cryo_theme_pick">Design des Launchers wählen</string>
     <string name="cryo_theme_preview">Vorschau des Startbildschirms</string>
     <string name="cryo_theme_in_use">● Design in Verwendung</string>

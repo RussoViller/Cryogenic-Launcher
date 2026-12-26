@@ -26,6 +26,7 @@ internal object HelpPt : HelpText() {
     override val calm = listOf("Poxa, que chato!", "Calma, a gente resolve.", "Ai, eu sei como isso irrita.", "Hum, deixa eu te ajudar com isso.", "Eita, vamos ver isso juntos.")
     override val think = listOf("Boa pergunta!", "Então, vamos lá.", "Hum, deixa eu pensar...", "Essa todo mundo me pergunta!", "Olha, vou ser sincera com você.")
     override val sweet = listOf("Claro, meu bem!", "Que educação, adorei! Olha só.", "Com todo carinho!", "Pode deixar, eu te ajudo.")
+    override val kind = listOf("Claro, meu anjinho!", "Não se preocupa, meu bem!", "Pode deixar, eu te ajudo.", "Calma que é facinho, meu bem!")
     override val anyPack = "modpack pesado"
     override val yourGpu = "A placa de vídeo do seu celular é a %g."
     override val shares = mapOf(

@@ -1656,8 +1656,6 @@
     <string name="cryo_theme_tag_custom">Pilih warnamu</string>
     <string name="cryo_theme_tag_gradient">Gradien</string>
     <string name="cryo_theme_studio_title">Studio tema</string>
-    <string name="cryo_theme_studio_summary">Ubah tema Launcher dengan pratinjau layar beranda, penyesuaian warna, dan gradien animasi.</string>
-    <string name="cryo_theme_current">Tema saat ini</string>
     <string name="cryo_theme_pick">Pilih tema Launcher</string>
     <string name="cryo_theme_preview">Pratinjau layar beranda</string>
     <string name="cryo_theme_in_use">● Tema digunakan</string>

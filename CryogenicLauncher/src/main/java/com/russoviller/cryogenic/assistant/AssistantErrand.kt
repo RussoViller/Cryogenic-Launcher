@@ -19,6 +19,7 @@
 
 package com.russoviller.cryogenic.assistant
 
+import com.russoviller.cryogenic.assistant.voice.SpeechText
 import com.russoviller.cryogenic.game.download.assets.platform.Platform
 import com.russoviller.cryogenic.game.download.assets.platform.PlatformVersion
 import com.russoviller.cryogenic.game.download.assets.platform.getProject
@@ -31,6 +32,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -43,20 +45,23 @@ interface StageActor {
     fun begin(tone: Tone): Boolean
     fun comeBack(withButton: Boolean)
     fun press()
-    fun confirm()
+    /** O botão que ela apertou vira o menu das versões; [ways] = as passadas na lista até achar (ver [VersionMenu.ways]). */
+    fun turnMenu(ways: IntArray): Boolean
+    /** Puxa do ar o menu das versões, sem botão nenhum. */
+    fun openMenu(ways: IntArray): Boolean
+    /** Toca no que achou no menu; [bye] = já emenda no tchauzinho, [kiss] = com um beijinho antes. */
+    fun pick(bye: Boolean, kiss: Boolean)
+    /** Fecha a mão do menu e fica no lugar em que está. */
+    fun settle()
     fun finish()
     fun celebrate()
-    /** Texto do botão; [next] = troca no próximo clique, quando ele dá a volta. */
-    fun label(small: String?, big: String, next: Boolean)
-    /** Abre a palma da mão, com o botão surgindo dela; [invite] = quem toca nele é a pessoa ("touch"). */
-    fun offer(invite: Boolean = false): Boolean
-    /** Toca no botão da palma e se despede ([kiss] = com um beijinho antes do tchau). */
-    fun tapOffer(kiss: Boolean)
-    /** Texto do botão Jogar. */
-    fun playLabel(text: String, next: Boolean)
+    /** O texto do botão que ela vai trazer. */
+    fun label(text: String)
+    /** Abre a palma da mão, com o botão surgindo dela, e espera a pessoa tocar nele ("touch"). */
+    fun offer(): Boolean
     /** O botão da comunidade no Discord. */
     fun discordLabel()
-    /** Avisos da cena: "away", "ready", "tap", "confirm", "rest", "offer", "touch", "bye", "end". */
+    /** Avisos da cena: "away", "ready", "tap", "rest", "offer", "touch", "end"; e os do menu: "menu", "swipe", "found", "aim", "pick", "bye". */
     var onCue: ((String) -> Unit)?
 }
 
@@ -89,6 +94,17 @@ object ZalithFinder {
         var url: String? = null
         withContext(Dispatchers.IO) { getProject<Unit>(PROJECT, Platform.CURSEFORGE, onSuccess = { url = it.platformIconUrl() }, onError = { _, _ -> }) }
         url
+    }
+
+    /** Tudo o que há no CurseForge, da versão mais nova do Minecraft para a mais antiga, com a [pack] achada. */
+    suspend fun menu(pack: Found): VersionMenu = menu(read(all()), pack)
+
+    internal fun menu(list: List<Entry>, pack: Found): VersionMenu {
+        fun game(e: Entry) = if (pack.game in e.games) pack.game else e.games.maxWithOrNull(::compare).orEmpty()
+        val sorted = list.sortedWith { a, b -> compare(game(b), game(a)) }
+        val rows = sorted.map { e -> VersionMenu.Row(e.version.platformId(), listOf("Zalith Optimized", game(e)).filter { it.isNotEmpty() }.joinToString(" "),
+            (listOf(e.loader, packVersion(e.version, game(e))) + e.extras.sorted().map { "+ $it" }).joinToString(" • "), null) }
+        return VersionMenu(VersionMenu.Kind.PACK, rows, sorted.indexOfFirst { it.version === pack.version }.coerceAtLeast(0))
     }
 
     /** Versões do Minecraft que têm o modpack (com o [loader], se pedido), da mais nova para a mais antiga. */
@@ -184,8 +200,9 @@ object ZalithFinder {
 class InstallOrder(val version: PlatformVersion, val label: String, val icon: String?)
 
 /**
- * "Instala o Zalith Optimized pra mim": ela responde no clima do pedido ([Tone]), sai da tela, volta com o botão Otimização, põe do lado,
- * clica, mostra a versão mais nova, confirma e aí começa a instalação padrão. A cena anda no ritmo da voz.
+ * "Instala o Zalith Optimized pra mim": ela responde no clima do pedido ([Tone]), sai da tela, volta com o botão Otimização, põe do lado
+ * e aperta. O botão vira um menu com todas as versões do modpack; ela passa a lista até achar a pedida, toca nela, toca em Instalar e aí
+ * começa a instalação padrão. A cena anda no ritmo da voz.
  */
 internal class ZalithErrand(
     private val lang: Lang,
@@ -197,6 +214,8 @@ internal class ZalithErrand(
     /** vai gerando a voz de uma linha que vem depois */
     private val prepare: (String) -> Unit,
     private val install: (InstallOrder) -> Unit,
+    /** mostra o menu das versões (null = fecha) */
+    private val show: (VersionMenu?) -> Unit,
     /** ela fez uma pergunta (essa versão não tem, quer outra?): a próxima mensagem é a resposta */
     private val ask: (AssistantIntent.Topic) -> Unit,
     /** a voz desta fala já está guardada no aparelho? */
@@ -221,7 +240,8 @@ internal class ZalithErrand(
         val back = pick(lang.of(backPt, backEn, backZh))
         val happy = pick(lang.of(donePt, doneEn, doneZh)); done = happy; home = pick(lang.of(homePt, homeEn, homeZh))
         prepare(back)
-        stage?.onCue = { cue(it).complete(Unit) }
+        var hand: MenuHand? = null
+        stage?.onCue = { cue(it).complete(Unit); hand?.cue(it) }
         val acting = stage != null
         try {
             var walking = false
@@ -230,7 +250,7 @@ internal class ZalithErrand(
             if (acting) {
                 //o gesto (o "ai ai ai", a mão no peito, o pulinho...) sai junto com a voz
                 withTimeoutOrNull(4_500) { voice.await() }
-                walking = stage!!.begin(tone)
+                walking = stage.begin(tone)
                 if (walking) { await("away", 14_000); delay(3_000) }
             }
             talk.await()
@@ -246,27 +266,40 @@ internal class ZalithErrand(
                 if (walking) { await("rest", 9_000); stage!!.finish() }
                 return
             }
-            val show = lacking(pack) + pick(lang.of(showPt, showEn, showZh)).replace("%", spoken(pack.label)); val go = pick(lang.of(goPt, goEn, goZh))
-            prepare(show); prepare(go)
+            val seen = lacking(pack) + pick(if (request.version == null) lang.of(showPt, showEn, showZh) else lang.of(seekPt, seekEn, seekZh)).replace("%", spoken(pack.label)); val go = pick(lang.of(goPt, goEn, goZh))
+            prepare(seen); prepare(go)
+            val menu = ZalithFinder.menu(pack)
+            scope.launch { menu.icon = icon.await() }
             if (walking) {
-                stage!!.label(null, ZhScript.shown(lang.of("Otimização", "Optimization", "优化")), next = false)
+                stage!!.label(ZhScript.shown(lang.of("Otimização", "Optimization", "优化")))
                 stage.comeBack(true)
-                stage.label("ZALITH OPTIMIZED", pack.label, next = true)
                 val line = scope.async { delay(700); say(back) }
                 await("ready", 12_000); line.await()
                 stage.press(); await("tap", 5_000)
-                delay(650)
-                say(show)
-                delay(250)
-                stage.label("ZALITH OPTIMIZED", ZhScript.shown(lang.of("Instalando…", "Installing…", "安装中…")), next = true)
-                val last = scope.async { say(go) }
-                stage.confirm(); await("confirm", 5_000)
-                last.await(); await("rest", 4_000)
-            } else { say(show); say(go) }
+                delay(280)
+            }
+            //o botão vira o menu, e ela vai passando as versões enquanto fala
+            val finger = MenuHand(if (walking) stage else null, menu, show); hand = finger
+            finger.open { it.turnMenu(menu.ways) }
+            val line = scope.async { say(seen) }
+            finger.search(); line.await()
+            finger.touch()
+            menu.state = VersionMenu.State.PICKED
+            delay(650)
+            val spoken = CompletableDeferred<Unit>()
+            val last = scope.async { speak(go) { spoken.complete(Unit) } }
+            //"agora é só tocar em Instalar e...": o dedo encosta na hora das reticências
+            withTimeoutOrNull(4_500) { spoken.await() }
+            delay((300L + 52L * SpeechText.weight(go.substringBefore(if (lang == Lang.ZH) "……" else "...")) - (VersionMenu.REACH * 1000).toLong()).coerceIn(80L, 2_600L))
+            finger.touch()
+            menu.state = VersionMenu.State.WORKING
+            last.await(); delay(450)
+            if (walking) stage!!.settle()
             //a comemoração do fim já fica com a voz pronta: o pulinho e a fala saem juntos
             prepare(home!!); prepare(happy)
             install(InstallOrder(pack.version, pack.label, icon.await()))
         } catch (t: Throwable) {
+            show(null)
             stage?.finish()
             throw t
         }
@@ -384,6 +417,7 @@ internal class ZalithErrand(
             "Certinho! Relaxa aí, que dessa parte eu cuido."),
             mapOf(
                 Tone.SWEET to listOf(
+                    "Pra você eu faço com todo prazer, meu anjinho! Já volto, tá?",
                     "Awn, pedindo assim eu faço qualquer coisa! Já volto, meu amor.",
                     "Ai, que fofo! Com um pedido desses não tem como dizer não. Espera aí!",
                     "Claro, meu anjo! Você pede com tanto carinho que eu vou até correndo.",
@@ -391,6 +425,8 @@ internal class ZalithErrand(
                     "Que educação, hein? Assim eu fico toda boba! Já volto, meu bem.",
                     "Por você eu faço, meu amorzinho! Me espera só um pouquinho."),
                 Tone.ASK to listOf(
+                    "Consigo sim, meu anjinho! Me espera aqui que eu já volto.",
+                    "É claro que eu faço, meu docinho! Só um segundinho.",
                     "Mas é claro que eu consigo, meu bem! Olha só, já volto.",
                     "Posso sim, com todo prazer! Espera só um pouquinho, tá?",
                     "Claro que sim! É pra isso que eu tô aqui, né? Já volto!",
@@ -408,6 +444,13 @@ internal class ZalithErrand(
                     "Eba, é disso que eu gosto! Espera aí que eu já trago.",
                     "Vamos nessa! Eu também já fiquei animada! Volto num instante.",
                     "Aí sim! Vai preparando a picareta que eu já volto."),
+                Tone.NEW to listOf(
+                    "Boas-vindas, meu anjinho! Não precisa saber nada, eu instalo pra você. Já volto!",
+                    "Que fofura, tá começando agora! Deixa comigo, meu bem, que eu faço com todo carinho.",
+                    "Não se preocupa, meu anjinho! Todo mundo começa um dia. Eu busco pra você, tá?",
+                    "Pode contar comigo, meu docinho! É bem facinho, eu faço e você só olha. Já volto!",
+                    "Claro que eu te ajudo, meu amorzinho! Espera só um pouquinho que eu vou buscar.",
+                    "Fica de boa, meu bem, que eu cuido de tudo! Já volto com ele pra você."),
                 Tone.LAZY to listOf(
                     "Hum, você é um preguiçoso mesmo, hein! Calma aí que eu já volto!",
                     "Aff, que preguiça é essa, hein? Espera aí que eu vou lá buscar!",
@@ -440,6 +483,7 @@ internal class ZalithErrand(
                     "Of course, my angel! You ask so nicely that I'll even run.",
                     "Asking like that, I'd even bring you a diamond! Be right back, okay?"),
                 Tone.ASK to listOf(
+                    "Yes, I can, my little angel! Wait here, I'll be right back.",
                     "Of course I can, sweetie! Just watch, I'll be right back.",
                     "Sure, with pleasure! Wait just a little, okay?",
                     "Of course! That's what I'm here for, right? Be right back!",
@@ -454,6 +498,12 @@ internal class ZalithErrand(
                     "Yay, that's what I like! Wait there, I'll bring it.",
                     "Let's do this! Now I'm excited too! Back in a moment.",
                     "That's the spirit! Get your pickaxe ready, I'll be right back."),
+                Tone.NEW to listOf(
+                    "Welcome, my little angel! You don't need to know anything, I'll install it for you. Be right back!",
+                    "Aww, you're just getting started! Leave it to me, sweetie, I'll do it with lots of care.",
+                    "Don't worry, my little angel! Everyone starts somewhere. I'll get it for you, okay?",
+                    "You can count on me, honey! It's super easy, I'll do it and you just watch. Be right back!",
+                    "Of course I'll help you, my love! Wait just a little while I fetch it."),
                 Tone.LAZY to listOf(
                     "Hmm, you really are lazy, huh! Hold on, I'll be right back!",
                     "Ugh, so lazy! Wait there, I'll go get it!",
@@ -483,6 +533,7 @@ internal class ZalithErrand(
                     "当然可以，我的小天使！你这么有礼貌，我跑着去拿！",
                     "你这么会说话，我连钻石都给你找来！马上回来哦！"),
                 Tone.ASK to listOf(
+                    "可以的，我的小天使！在这里等我，马上回来。",
                     "当然可以啦，亲爱的！看我的，马上回来。",
                     "可以呀，我很乐意！稍等一下哦。",
                     "当然行！我就是来帮你的嘛。马上回来！",
@@ -497,6 +548,12 @@ internal class ZalithErrand(
                     "太好啦，我就喜欢这样！等我把它拿过来。",
                     "出发！连我都跟着兴奋起来了！马上回来。",
                     "这就对啦！先把镐子准备好，我马上回来。"),
+                Tone.NEW to listOf(
+                    "欢迎呀，我的小天使！你什么都不用懂，我帮你装。马上回来！",
+                    "哇，原来你刚开始玩呀，好可爱！交给我吧，亲爱的，我会用心弄好的。",
+                    "别担心，我的小天使！大家都是从头开始的。我去帮你拿，好不好？",
+                    "放心交给我，小甜心！很简单的，我来做，你看着就好。马上回来！",
+                    "我当然会帮你呀，亲爱的！稍等一下，我去拿。"),
                 Tone.LAZY to listOf(
                     "唔，你可真是个小懒虫呀！等一下，我马上就回来！",
                     "哎哟，怎么这么懒呀？在这儿等着，我去给你拿！",
@@ -524,11 +581,15 @@ internal class ZalithErrand(
                     "Voltei, meu amor! Trouxe com todo carinho, só pra você.",
                     "Aqui, meu anjo! Pra quem pede com jeitinho, eu trago sorrindo."),
                 Tone.ASK to listOf(
+                    "Prontinho, meu bem! Achei o botão, agora é só apertar.",
                     "Viu só? Eu falei que conseguia! Olha o botão aqui."),
                 Tone.HURRY to listOf(
                     "Voltei! Viu como eu fui rápida? Nem deu tempo de piscar."),
                 Tone.PUMPED to listOf(
                     "Cheguei com tudo! Olha ele aqui, bora instalar!"),
+                Tone.NEW to listOf(
+                    "Voltei, meu anjinho! Olha, esse é o botão da Otimização. É só apertar que aparece tudo.",
+                    "Cheguei, meu bem! Fica olhando como eu faço, assim da próxima vez você já sabe."),
                 Tone.LAZY to listOf(
                     "Olha, não é pra ser assim, viu? Enfim, só porque eu sou boazinha, eu vou fazer isso pra você, tá bom, meu bem?",
                     "Voltei! Ó, você tá ficando muito mal acostumado comigo... mas tá bom, eu faço, só porque é você!",
@@ -552,6 +613,9 @@ internal class ZalithErrand(
                     "I'm back! See how fast I was? You didn't even have time to blink."),
                 Tone.PUMPED to listOf(
                     "Here I am! Look, I've got it, let's install it!"),
+                Tone.NEW to listOf(
+                    "I'm back, my little angel! Look, this is the Optimization button. One tap and everything shows up.",
+                    "Here I am, sweetie! Watch how I do it, so next time you'll already know."),
                 Tone.LAZY to listOf(
                     "Look, it's not supposed to be like this, you know? Anyway, just because I'm nice, I'll do it for you, okay sweetie?",
                     "I'm back! You're getting way too used to this... but fine, I'll do it, just because it's you!",
@@ -574,6 +638,9 @@ internal class ZalithErrand(
                     "回来啦！我是不是很快？你都来不及眨眼呢。"),
                 Tone.PUMPED to listOf(
                     "我来啦！你看，就是它，我们开始安装吧！"),
+                Tone.NEW to listOf(
+                    "我回来啦，我的小天使！你看，这就是优化按钮。点一下，什么都有啦。",
+                    "到啦，亲爱的！看看我是怎么做的，下次你就会啦。"),
                 Tone.LAZY to listOf(
                     "我跟你说哦，本来不应该这样的。不过看在我这么善良的份上，就帮你这一次，好不好，亲爱的？",
                     "我回来啦！你都快被我惯坏了……算啦，谁让是你呢，我来弄！",
@@ -595,6 +662,9 @@ internal class ZalithErrand(
                     "Pronto, num piscar de olhos! Já pode jogar. Quer que eu abra?"),
                 Tone.PUMPED to listOf(
                     "Tá instalado! Bora jogar? É só falar que eu aperto o botão!"),
+                Tone.NEW to listOf(
+                    "Prontinho, meu anjinho! Tá tudo instalado. Quer que eu abra o jogo pra você também?",
+                    "Deu tudo certo, meu bem! Qualquer dúvida é só me perguntar, que eu tô sempre aqui."),
                 Tone.LAZY to listOf(
                     "Pronto, preguiçoso! Instalei tudinho. Agora só falta você apertar Jogar... ou quer que eu aperte também?",
                     "Tá na mão! O Zalith Optimized tá nas suas Versões. Pelo menos jogar você joga, né?")))
@@ -611,6 +681,9 @@ internal class ZalithErrand(
                     "Done, in the blink of an eye! You can play now. Want me to open it?"),
                 Tone.PUMPED to listOf(
                     "It's installed! Shall we play? Just say so and I'll press the button!"),
+                Tone.NEW to listOf(
+                    "All done, my little angel! Everything's installed. Want me to open the game for you too?",
+                    "It all worked out, sweetie! If you have any questions just ask me, I'm always here."),
                 Tone.LAZY to listOf(
                     "There you go, lazybones! All installed. Now you just have to tap Play... or should I do that too?")))
         val doneZh = ToneLines(listOf(
@@ -626,14 +699,20 @@ internal class ZalithErrand(
                     "眨眼间就好啦！现在就能玩了。要我打开吗？"),
                 Tone.PUMPED to listOf(
                     "装好啦！开始玩吧？说一声，我就帮你按按钮！"),
+                Tone.NEW to listOf(
+                    "好啦，我的小天使！全都装好了。要我也帮你打开游戏吗？",
+                    "一切顺利，亲爱的！有什么不懂的就问我，我一直都在。"),
                 Tone.LAZY to listOf(
                     "好啦，小懒虫！全都装好了。现在只差你点一下开始游戏……还是说，这个也要我来？")))
         val slowPt = listOf("Só um minutinho, tô procurando aqui!", "Calma aí, tá demorando um pouquinho pra achar!")
         val slowEn = listOf("Just a minute, I'm still looking for it!", "Hold on, it's taking a little while to find!")
+        //passando a lista: pediu a mais nova, ou uma versão certa
         val showPt = listOf("Deixa eu ver a mais nova... achei! É a %.", "Hum, a mais recente é essa aqui: %.", "Olha só, já tem a %!")
         val showEn = listOf("Let me see the newest one... found it! It's %.", "Hmm, the latest is this one: %.", "Look, there's already %!")
-        val goPt = listOf("Agora é só confirmar e... pronto, tá instalando!", "E... clique! Pode deixar que agora ele instala sozinho.", "Confirmar, e... prontinho! Agora é só esperar um pouquinho.")
-        val goEn = listOf("Now I just confirm and... there, it's installing!", "And... click! Now it installs by itself.", "Confirm, and... done! Now just wait a little.")
+        val seekPt = listOf("Cadê, cadê... achei! É essa aqui: %.", "Deixa eu procurar na lista... olha ela: %!", "Tem um monte! Deixa eu ver... aqui, a %!", "Hum, só mais um pouquinho... prontinho, %!")
+        val seekEn = listOf("Where is it, where is it... found it! Right here: %.", "Let me look through the list... there it is: %!", "There are so many! Let me see... here, %!", "Hmm, just a little more... there we go, %!")
+        val goPt = listOf("Agora é só tocar em Instalar e... pronto, tá instalando!", "E... clique! Pode deixar que agora ele instala sozinho.", "Instalar, e... prontinho! Agora é só esperar um pouquinho.")
+        val goEn = listOf("Now I just tap Install and... there, it's installing!", "And... click! Now it installs by itself.", "Install, and... done! Now just wait a little.")
         /** terminou a instalação e ela vai voltar pro meio: sai andando (ou girando, ou patinando) enquanto fala */
         val homePt = listOf("Terminou! Deixa eu voltar pro meu lugar aqui.", "Prontinho! Agora eu vou voltar pro meu cantinho.", "Acabou, acabou! Licença, que eu vou voltar pro meio.",
             "Tudo certo por aqui! Deixa eu me ajeitar no meu lugar.", "Missão cumprida! Abre espaço que eu tô voltando.", "Instalou tudinho! Agora, com licença, meu lugar é ali.", "Feito! Olha só o jeito que eu volto pro meu lugar.")
@@ -651,10 +730,15 @@ internal class ZalithErrand(
             "让我看看最新的……找到啦！是%。",
             "唔，最新的就是这个：%。",
             "你看，已经有%啦！")
+        val seekZh = listOf(
+            "在哪里，在哪里……找到啦！就是这个：%。",
+            "让我在列表里找找……你看，%！",
+            "有好多呀！让我看看……在这儿，%！",
+            "唔，再往下一点点……好啦，%！")
         val goZh = listOf(
-            "现在只要确认一下……好啦，正在安装！",
+            "现在只要点一下安装……好啦，正在安装！",
             "然后……点一下！接下来它会自己装好的。",
-            "确认……搞定！现在稍微等一下就好。")
+            "安装……搞定！现在稍微等一下就好。")
         val failZh = listOf(
             "哎呀，安装的时候出了点小问题。看一下提示，然后再叫我一次，好不好？")
         val cancelZh = listOf(

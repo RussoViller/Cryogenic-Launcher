@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.window.Dialog
+import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.R

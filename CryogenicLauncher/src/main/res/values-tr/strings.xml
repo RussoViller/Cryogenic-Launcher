@@ -1656,8 +1656,6 @@
     <string name="cryo_theme_tag_custom">Rengini seç</string>
     <string name="cryo_theme_tag_gradient">Gradyan</string>
     <string name="cryo_theme_studio_title">Tema stüdyosu</string>
-    <string name="cryo_theme_studio_summary">Başlatıcı temasını ana ekran önizlemesi, renk ayarları ve hareketli gradyanla değiştirin.</string>
-    <string name="cryo_theme_current">Mevcut tema</string>
     <string name="cryo_theme_pick">Başlatıcı temasını seçin</string>
     <string name="cryo_theme_preview">Ana ekran önizlemesi</string>
     <string name="cryo_theme_in_use">● Kullanılan tema</string>

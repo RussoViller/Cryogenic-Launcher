@@ -145,12 +145,19 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.finger(menu: PackMe
     }
     val tap = menu.tapAt; val goal = target()
     if (goal != null && t > tap - 0.62f) { at = low + (goal - low) * smooth((t - tap + 0.62f) / 0.50f); show = smooth((t - tap + 0.62f) / 0.25f) * (1f - smooth((t - tap - 0.10f) / 0.35f)) }
-    val r = 26.dp.toPx() * (1f - 0.22f * smooth(1f - kotlin.math.abs(t - tap) / 0.16f))
-    if (show > 0.01f) {
-        drawCircle(Brush.radialGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.75f * show), CryoGlassColors.Ice.copy(alpha = 0.20f * show), Color.Transparent), at, r), r, at)
-        drawCircle(Color.White.copy(alpha = 0.85f * show), r * 0.20f, at)
-    }
-    //a onda do toque
-    val w = (t - tap) / 0.55f
-    if (goal != null && w in 0f..1f) drawCircle(CryoGlassColors.Aurora.copy(alpha = (1f - w) * 0.9f), 14.dp.toPx() + 70.dp.toPx() * (1f - (1f - w) * (1f - w)), goal, style = Stroke(3.dp.toPx() * (1f - 0.6f * w)))
+    fingerLight(at, show, smooth(1f - kotlin.math.abs(t - tap) / 0.16f))
+    if (goal != null) touchRing(goal, (t - tap) / 0.55f)
+}
+
+/** A luz na ponta do dedo dela; [press] = apertando (0 a 1). */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.fingerLight(at: Offset, show: Float, press: Float) {
+    if (show <= 0.01f) return
+    val r = 26.dp.toPx() * (1f - 0.22f * press)
+    drawCircle(Brush.radialGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.75f * show), CryoGlassColors.Ice.copy(alpha = 0.20f * show), Color.Transparent), at, r), r, at)
+    drawCircle(Color.White.copy(alpha = 0.85f * show), r * 0.20f, at)
+}
+
+/** A onda do toque; [w] vai de 0 a 1. */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.touchRing(at: Offset, w: Float) {
+    if (w in 0f..1f) drawCircle(CryoGlassColors.Aurora.copy(alpha = (1f - w) * 0.9f), 14.dp.toPx() + 70.dp.toPx() * (1f - (1f - w) * (1f - w)), at, style = Stroke(3.dp.toPx() * (1f - 0.6f * w)))
 }

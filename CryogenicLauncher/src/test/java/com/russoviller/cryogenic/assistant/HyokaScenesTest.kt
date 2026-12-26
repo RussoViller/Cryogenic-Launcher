@@ -50,16 +50,19 @@ import java.time.Duration
 class HyokaScenesTest {
     private class Hands : StageActor {
         val done = ArrayList<String>(); override var standing = true
-        override fun begin(tone: Tone) = true
-        override fun comeBack(withButton: Boolean) {}
-        override fun press() {}
-        override fun confirm() {}
+        private fun later(vararg cues: Pair<String, Int>) { for ((n, ms) in cues) android.os.Handler(Looper.getMainLooper()).postDelayed({ onCue?.invoke(n) }, ms.toLong()) }
+        private fun menu(ways: IntArray) { later("menu" to 300); for (i in ways.indices) later("swipe" to 500 + 300 * i); later("found" to 600 + 300 * ways.size) }
+        override fun begin(tone: Tone): Boolean { done += "begin $tone"; standing = false; later("away" to 300); return true }
+        override fun comeBack(withButton: Boolean) { later("ready" to 300) }
+        override fun press() { later("tap" to 200) }
+        override fun turnMenu(ways: IntArray): Boolean { done += "turn ${ways.toList()}"; menu(ways); return true }
+        override fun openMenu(ways: IntArray): Boolean { done += "open ${ways.toList()}"; standing = false; menu(ways); return true }
+        override fun pick(bye: Boolean, kiss: Boolean) { done += if (bye) "pick bye" else "pick"; onCue?.invoke("aim"); later("pick" to 400); if (bye) later("bye" to 560) }
+        override fun settle() { done += "settle" }
         override fun finish() { done += "finish"; standing = true }
         override fun celebrate() {}
-        override fun label(small: String?, big: String, next: Boolean) {}
-        override fun offer(invite: Boolean): Boolean { done += "offer $invite"; standing = false; android.os.Handler(Looper.getMainLooper()).postDelayed({ onCue?.invoke("offer") }, 300); return true }
-        override fun tapOffer(kiss: Boolean) {}
-        override fun playLabel(text: String, next: Boolean) {}
+        override fun label(text: String) { done += "label $text" }
+        override fun offer(): Boolean { done += "offer"; standing = false; later("offer" to 300); return true }
         override fun discordLabel() { done += "discord" }
         override var onCue: ((String) -> Unit)? = null
     }
@@ -94,12 +97,12 @@ class HyokaScenesTest {
     @Test fun theDiscordButtonWaitsForThePerson() {
         val hands = Hands(); AssistantBrain.actor = hands
         ask("me leva pro discord")
-        assertEquals(listOf("discord", "offer true"), hands.done); assertFalse(AssistantBrain.discordAsk); assertEquals(1, replies().size)
+        assertEquals(listOf("discord", "offer"), hands.done); assertFalse(AssistantBrain.discordAsk); assertEquals(1, replies().size)
         hands.onCue!!("touch"); wait { AssistantBrain.discordAsk }
         AssistantBrain.discordAnswer(false); wait { !AssistantBrain.busy && "finish" in hands.done }
         assertFalse(AssistantBrain.discordAsk); assertEquals(2, replies().size)
         //os logs terminam com o botão; perguntou outra coisa: ela guarda ele
-        hands.done.clear(); ask("onde ficam os logs do launcher?"); assertEquals(listOf("discord", "offer true"), hands.done); assertEquals(4, replies().size)
+        hands.done.clear(); ask("onde ficam os logs do launcher?"); assertEquals(listOf("discord", "offer"), hands.done); assertEquals(4, replies().size)
         ask("como limpo os logs?"); assertEquals("finish", hands.done.last()); assertFalse(AssistantBrain.discordAsk)
         //ninguém tocou: depois de um tempo ela fecha a mão sozinha
         hands.done.clear(); ask("me leva pro discord"); wait(60_000) { "finish" in hands.done }; assertFalse(AssistantBrain.discordAsk)

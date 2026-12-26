@@ -33,7 +33,8 @@ import kotlin.coroutines.coroutineContext
 /**
  * Modelos que rodam no próprio celular (formato .litertlm do LiteRT-LM do Google), do menor para o maior.
  * Gemma 4 (Google) e Qwen 3 (Alibaba): modelos novos, bem mais espertos que os antigos (Qwen 2.5/Phi-4),
- * de licença aberta e sem login para baixar.
+ * de licença aberta e sem login para baixar. LFM 2.5 (Liquid AI): licença própria (LFM Open License 1.0), livre para quem fatura
+ * menos de 10 milhões de dólares por ano, e também sem login.
  */
 enum class LocalModel(
     /** nome curto, igual em todos os idiomas */
@@ -59,11 +60,17 @@ enum class LocalModel(
      */
     val freshEngine: Boolean = false
 ) {
+    LFM25_12B(
+        "LFM 2.5 1.2B", Triple("a mais leve", "the lightest", "最轻量"),
+        "LFM2.5-1.2B-Instruct_int4.litertlm",
+        "https://huggingface.co/litert-community/LFM2.5-1.2B-Instruct/resolve/main/LFM2.5-1.2B-Instruct_int4.litertlm",
+        736_015_744L, 4f, DeviceHardware.Tier.LOW, ramLabel = 6
+    ),
     QWEN3_17B(
         "Qwen 3 1.7B", Triple("para pouca RAM", "for low RAM", "适合小内存"),
         "Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
         "https://huggingface.co/litert-community/Qwen3-1.7B/resolve/main/Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm",
-        977_184_032L, 4f, DeviceHardware.Tier.LOW
+        977_184_032L, 4f, DeviceHardware.Tier.LOW, ramLabel = 6
     ),
     GEMMA4_E2B(
         "Gemma 4 E2B", Triple("a mais rápida", "the fastest", "速度最快"),
@@ -139,13 +146,19 @@ object LocalModels {
      * Escolha automática: o maior modelo que o aparelho aguenta (RAM e nota).
      * Se já houver um instalado que caiba, ele vem primeiro (sem baixar nada).
      */
-    fun recommended(hw: DeviceHardware): LocalModel =
+    fun recommended(hw: DeviceHardware, lang: Lang = Lang.now): LocalModel =
         LocalModel.entries.filter { it.autoPick && it.minRamGb <= hw.totalRamGb && it.tier.ordinal <= hw.tier.ordinal && it.quickOn(hw) }
-            .maxByOrNull { it.sizeBytes } ?: LocalModel.QWEN3_17B
+            .maxByOrNull { worth(it, lang) } ?: if (lang == Lang.ZH) LocalModel.QWEN3_17B else LocalModel.LFM25_12B
+
+    /**
+     * O maior é o melhor, menos entre os dois pequenos: o LFM 2.5 ocupa metade da memória do Qwen 3 1.7B, responde em menos da metade
+     * do tempo e escreve melhor em português e inglês. Em chinês o Qwen continua na frente.
+     */
+    private fun worth(m: LocalModel, lang: Lang): Long = if (m == (if (lang == Lang.ZH) LocalModel.LFM25_12B else LocalModel.QWEN3_17B)) 0L else m.sizeBytes
 
     /** O automático: o maior que cabe e ainda responde rápido neste processador; se só tiver dos pesados, o menor deles. */
-    fun bestInstalled(context: Context, hw: DeviceHardware): LocalModel? =
-        installed(context).filter { it.minRamGb <= hw.totalRamGb }.let { l -> l.filter { it.quickOn(hw) }.maxByOrNull { it.sizeBytes } ?: l.minByOrNull { it.sizeBytes } }
+    fun bestInstalled(context: Context, hw: DeviceHardware, lang: Lang = Lang.now): LocalModel? =
+        installed(context).filter { it.minRamGb <= hw.totalRamGb }.let { l -> l.filter { it.quickOn(hw) }.maxByOrNull { worth(it, lang) } ?: l.minByOrNull { it.sizeBytes } }
 
     /** Espaço livre na pasta dos modelos. */
     fun freeBytes(context: Context) = dir(context).usableSpace

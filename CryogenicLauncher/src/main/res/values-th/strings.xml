@@ -1656,8 +1656,6 @@
     <string name="cryo_theme_tag_custom">เลือกสีของคุณ</string>
     <string name="cryo_theme_tag_gradient">ไล่สี</string>
     <string name="cryo_theme_studio_title">สตูดิโอธีม</string>
-    <string name="cryo_theme_studio_summary">เปลี่ยนธีมของลันเชอร์พร้อมตัวอย่างหน้าจอหลัก การปรับสี และการไล่สีแบบเคลื่อนไหว</string>
-    <string name="cryo_theme_current">ธีมปัจจุบัน</string>
     <string name="cryo_theme_pick">เลือกธีมของลันเชอร์</string>
     <string name="cryo_theme_preview">ตัวอย่างหน้าจอหลัก</string>
     <string name="cryo_theme_in_use">● ธีมที่ใช้อยู่</string>

@@ -731,6 +731,10 @@ object AllSettings : SettingsRegistry() {
     val cryoHomeSwapAccount = boolSetting("cryoHomeSwapAccount", false)
     val cryoHomeSwapExtras = boolSetting("cryoHomeSwapExtras", false)
 
+    /** Tela inicial: o wallpaper 16:9 à direita (o cartão da versão passa para a esquerda) e o 9:16 à esquerda */
+    val cryoHomeHeroRight = boolSetting("cryoHomeHeroRight", false)
+    val cryoHomePortraitLeft = boolSetting("cryoHomePortraitLeft", false)
+
     /** Tela inicial: "Suas versões" em lista ou em cartões quadrados */
     val cryoHomeVersionsGrid = boolSetting("cryoHomeVersionsGrid", false)
 

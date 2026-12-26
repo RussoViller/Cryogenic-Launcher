@@ -1657,8 +1657,6 @@
     <string name="cryo_theme_tag_custom">Choisissez votre couleur</string>
     <string name="cryo_theme_tag_gradient">Dégradé</string>
     <string name="cryo_theme_studio_title">Studio de thèmes</string>
-    <string name="cryo_theme_studio_summary">Changez le thème du launcher avec un aperçu de l\'écran d\'accueil, des réglages de couleur et un dégradé animé.</string>
-    <string name="cryo_theme_current">Thème actuel</string>
     <string name="cryo_theme_pick">Choisissez le thème du launcher</string>
     <string name="cryo_theme_preview">Aperçu de l\'écran d\'accueil</string>
     <string name="cryo_theme_in_use">● Thème utilisé</string>

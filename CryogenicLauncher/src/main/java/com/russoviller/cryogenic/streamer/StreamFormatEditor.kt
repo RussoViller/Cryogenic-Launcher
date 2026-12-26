@@ -202,7 +202,7 @@ private fun FormatEditor(modifier: Modifier, tall: Boolean) {
                     key(Studio.tab, tall) {
                         Column(Modifier.width(right).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             when (Studio.tab) { 0 -> LinkDetail(tall, ::crop); 1 -> ImageDetail(picker, tall, ::crop); else -> TextDetail(tall, ::crop) }
-                            if (tall) Text(stringResource(R.string.cryo_stream_tall_note), color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+                            if (tall && Studio.tab != 0) Text(stringResource(R.string.cryo_stream_tall_note), color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }

@@ -22,7 +22,6 @@ package com.russoviller.cryogenic.ui.screens.content.settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +30,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,12 +53,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.library.LibraryInfo
@@ -68,8 +68,8 @@ import com.russoviller.cryogenic.library.libraryData
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.CryoIconOrb
 import com.russoviller.cryogenic.ui.components.CryoRoundAction
-import com.russoviller.cryogenic.ui.components.cryoSolid
-import com.russoviller.cryogenic.ui.components.cryoSolidRim
+import com.russoviller.cryogenic.ui.components.cryoSolidPanel
+import com.russoviller.cryogenic.ui.components.cryoSolidTile
 import com.russoviller.cryogenic.ui.components.fadeEdge
 import com.russoviller.cryogenic.ui.components.lazyScrollWithBar
 
@@ -103,12 +103,10 @@ internal fun AboutMenuButtons(modifier: Modifier = Modifier, onOpen: (AboutMenu)
 
 @Composable
 private fun AboutMenuButton(menu: AboutMenu, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp); val accent = menu.accent
+    val accent = menu.accent
     Row(
         modifier = modifier
-            .clip(shape)
-            .background(cryoSolid(accent, 0.18f))
-            .border(1.5.dp, cryoSolidRim(accent), shape)
+            .cryoSolidPanel(accent, corner = 22.dp, tint = 0.18f, lens = true)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 80.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -148,14 +146,12 @@ internal fun AboutMenuPanel(
     openLink: (url: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val shape = RoundedCornerShape(26.dp); val accent = menu.accent
+    val accent = menu.accent
     Column(
         modifier = Modifier
             .fillMaxWidth(0.92f)
             .fillMaxHeight(0.94f)
-            .clip(shape)
-            .background(cryoSolid(accent))
-            .border(1.5.dp, cryoSolidRim(accent), shape)
+            .cryoSolidPanel(accent, corner = 26.dp)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -173,16 +169,21 @@ internal fun AboutMenuPanel(
         Box(Modifier.fillMaxWidth().height(1.5.dp).background(Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.25f), Color.Transparent))))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (menu) {
-                AboutMenu.CREDITS -> TileRows(credits, rememberLazyListState()) { entry, tile -> CreditTile(tile, entry) { openLink(entry.url) } }
-                AboutMenu.LIBRARIES -> TileRows(libraryData, libraries) { info, tile -> LibraryTile(info, accent, tile, { openLicense(info.license.raw) }, { openLink(info.webUrl) }) }
+                AboutMenu.CREDITS -> {
+                    val fill = Brush.horizontalGradient(listOf(accent.copy(alpha = 0.10f), CryoGlassColors.Navy.copy(alpha = 0.35f)))
+                    TileRows(credits, rememberLazyListState(), frame = { Box(Modifier.cryoSolidTile(accent, TileShape, fill).clickable(role = Role.Button, onClickLabel = it.name) { openLink(it.url) }) }) { CreditTile(it) }
+                }
+                AboutMenu.LIBRARIES -> TileRows(libraryData, libraries, frame = { Box(Modifier.cryoSolidTile(accent, TileShape)) }) { info -> LibraryTile(info, accent, { openLicense(info.license.raw) }, { openLink(info.webUrl) }) }
             }
         }
     }
 }
 
-/** Cartões em colunas (quantas couberem), todos da mesma altura em cada linha. */
+private val TileShape = RoundedCornerShape(16.dp)
+
+/** Cartões em colunas (quantas couberem), todos da mesma altura em cada linha. [frame] é o fundo do cartão, e [tile] o que vai dentro. */
 @Composable
-private fun <T> TileRows(items: List<T>, state: LazyListState, tile: @Composable (T, Modifier) -> Unit) {
+private fun <T> TileRows(items: List<T>, state: LazyListState, frame: @Composable (T) -> Unit, tile: @Composable (T) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = (maxWidth / 290.dp).toInt().coerceIn(1, 3)
         val rows = remember(items, columns) { items.chunked(columns) }
@@ -192,11 +193,25 @@ private fun <T> TileRows(items: List<T>, state: LazyListState, tile: @Composable
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(end = 10.dp)
         ) {
-            items(rows) { row ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { tile(it, Modifier.weight(1f).fillMaxHeight()) }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
+            items(rows) { row -> EvenRow(row, columns, frame, tile) }
+        }
+    }
+}
+
+/** Uma linha de cartões. Cada texto é medido uma vez só, e os fundos é que ganham a altura do maior: a lista rola mais leve. */
+@Composable
+private fun <T> EvenRow(row: List<T>, columns: Int, frame: @Composable (T) -> Unit, tile: @Composable (T) -> Unit) {
+    Layout(contents = listOf({ row.forEach { frame(it) } }, { row.forEach { tile(it) } }), modifier = Modifier.fillMaxWidth()) { (frames, tiles), constraints ->
+        val gap = 8.dp.roundToPx()
+        val width = ((constraints.maxWidth - gap * (columns - 1)) / columns).coerceAtLeast(0)
+        val inside = tiles.map { it.measure(Constraints(minWidth = width, maxWidth = width)) }
+        val height = inside.maxOfOrNull { it.height } ?: 0
+        val behind = frames.map { it.measure(Constraints.fixed(width, height)) }
+        layout(constraints.maxWidth, height) {
+            inside.forEachIndexed { i, content ->
+                val x = i * (width + gap)
+                behind[i].placeRelative(x, 0)
+                content.placeRelative(x, (height - content.height) / 2)
             }
         }
     }
@@ -204,14 +219,9 @@ private fun <T> TileRows(items: List<T>, state: LazyListState, tile: @Composable
 
 /** Uma biblioteca: nome, de quem é, a licença (tocar abre o texto inteiro) e o link do projeto. */
 @Composable
-private fun LibraryTile(info: LibraryInfo, accent: Color, modifier: Modifier, openLicense: () -> Unit, openLink: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+private fun LibraryTile(info: LibraryInfo, accent: Color, openLicense: () -> Unit, openLink: () -> Unit) {
     Row(
-        modifier = modifier
-            .clip(shape)
-            .background(Color.White.copy(alpha = 0.05f))
-            .border(1.dp, accent.copy(alpha = 0.30f), shape)
-            .padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+        modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {

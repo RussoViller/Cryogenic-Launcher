@@ -1657,8 +1657,6 @@
     <string name="cryo_theme_tag_custom">원하는 색상 선택</string>
     <string name="cryo_theme_tag_gradient">그라데이션</string>
     <string name="cryo_theme_studio_title">테마 스튜디오</string>
-    <string name="cryo_theme_studio_summary">홈 화면 미리보기, 색상 조정, 움직이는 그라데이션으로 런처 테마를 바꿉니다.</string>
-    <string name="cryo_theme_current">현재 테마</string>
     <string name="cryo_theme_pick">런처 테마 선택</string>
     <string name="cryo_theme_preview">홈 화면 미리보기</string>
     <string name="cryo_theme_in_use">● 사용 중인 테마</string>

@@ -331,7 +331,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         faceEntities.forEach { (k, e) -> if (k != "e0m0") scene.remove(e) }
         faceKey = "e0m0"
         Logger.info(tag, "Face expressions: ${faceEntities.keys}")
-        for (n in CompanionHit.BONES + listOf("Spine02", "RightIndex2", "LeftUpLeg", "RightUpLeg")) {
+        for (n in CompanionHit.BONES + listOf("Spine02", "RightIndex2", "LeftIndex2", "LeftUpLeg", "RightUpLeg")) {
             ch.getFirstEntityByName(n).takeIf { it != 0 }?.let { hitBones[n] = it }
         }
         //o tamanho que o motor calcula para a malha com ossos não acompanha a pose: sem isso o corpo podia sumir
@@ -556,7 +556,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             Phase.LIVE -> if (errand.active) {
                 pointAt = -1f; heartAt = -1f; reaction = null; reactRequest.set(null); lookRequest.set(false); poked.set(false)
                 //o botão da palma também responde ao dedo da pessoa
-                pendingTap.getAndSet(null)?.let { if (inviting) onButton(it[0], it[1])?.let { (x, y) -> errand.button.poke(x, y); tell(onButtonTouched) } }
+                pendingTap.getAndSet(null)?.let { onButton(it[0], it[1])?.let { (x, y) -> errand.button.poke(x, y); tell(onButtonTouched) } }
                 errand.step(dt, halfWidth()) { n -> anims[n]?.let { dur(it) } ?: 1f }
                 if (errand.clip != errandClip) {
                     errandClip = errand.clip
@@ -838,16 +838,22 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         errandClip = ""; errand.start(yaw, tone)
         return true
     }
-    /** Abre a palma da mão com o botão Jogar (só se ela já estiver de pé e à toa). */
-    fun startOffer(invite: Boolean = false): Boolean {
-        if (phase != Phase.LIVE || errand.active || !prop.ready || !CompanionErrand.PLAY_CLIPS.all { anims.containsKey(it) }) return false
+    /** Abre a palma da mão com um botão para a pessoa tocar (só se ela já estiver de pé e à toa). */
+    fun startOffer(): Boolean {
+        if (phase != Phase.LIVE || errand.active || !prop.ready || !CompanionErrand.OFFER_CLIPS.all { anims.containsKey(it) }) return false
         yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f
-        errandClip = ""; inviting = invite; errand.offer(yaw)
+        errandClip = ""; errand.offer(yaw)
+        return true
+    }
+    /** Puxa do ar o menu das versões e passa a lista (só se ela já estiver de pé e à toa). */
+    fun startMenu(ways: IntArray): Boolean {
+        if (phase != Phase.LIVE || errand.active || !CompanionErrand.MENU_CLIPS.all { anims.containsKey(it) }) return false
+        yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f
+        errandClip = ""; errand.openMenu(yaw, ways)
         return true
     }
     val standing: Boolean get() = phase == Phase.LIVE && !errand.active
-    /** o botão da palma é para a pessoa tocar (o do Discord); o de Jogar é ela quem aperta */
-    private var inviting = false
+    /** a pessoa tocou no botão da palma */
     var onButtonTouched: (() -> Unit)? = null
     /** uma reação pedida pelo assistente começou agora */
     var onReacted: ((String) -> Unit)? = null
@@ -874,14 +880,17 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** As mãos seguram e o dedo empurra de verdade: a posição dele sai dos ossos deste quadro. */
     private fun updateProp(dt: Float) {
         val b = errand.button
-        val pointing = errand.active && boneMatrix("RightIndex2", finger)
+        val pointing = errand.active && !errand.browsing && boneMatrix("RightIndex2", finger)
         if (pointing) b.fingertip(finger, fingertip)
+        //no menu quem mexe é a esquerda
+        val browsing = errand.browsing && boneMatrix("LeftIndex2", finger)
+        if (browsing) b.fingertip(finger, fingertip, left = true)
         val show = errand.active && b.visible && boneMatrix("LeftHand", handL) && boneMatrix("RightHand", handR) &&
             b.update(dt, handL, handR, if (pointing) fingertip else null, propM)
-        prop.update(engine, scene, b, if (show) propM else null, errand.installing, if (pointing) fingertip else null, dt)
+        prop.update(engine, scene, b, if (show) propM else null, errand.working, browsing, if (pointing || browsing) fingertip else null, dt)
     }
 
-    /** Com o botão Jogar a câmera chega mais perto, bem devagar, e volta quando ela guarda ele. */
+    /** Com o botão na palma a câmera chega mais perto, bem devagar, e volta quando ela guarda ele. */
     private var near = 0f
     private var nearVel = 0f
     private fun frameShot(dt: Float) {

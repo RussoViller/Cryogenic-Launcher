@@ -46,7 +46,7 @@ class FirstOfTest {
     }
     /** com algumas falas guardadas, ela sempre escolhe uma que sai na hora, e a preguiça continua só para quem falou nela */
     @Test fun prefersWhatSheCanSayRightAway() {
-        for (s in listOf(ZalithErrand.leavePt, PlayErrand.readyPt)) for (tone in Tone.entries) {
+        for (s in listOf(ZalithErrand.leavePt, PlayErrand.lookPt)) for (tone in Tone.entries) {
             val stored = (listOf(s.any) + s.by.values).flatMap { it.take(3) }.toSet(); val used = ArrayDeque<String>()
             repeat(40) { val line = s.pick(tone, used, ready = { it in stored }); assertTrue("$tone: $line", line in stored); if (tone != Tone.LAZY) assertTrue(line !in s.by[Tone.LAZY].orEmpty()); used += line; while (used.size > 2) used.removeFirst() }
         }

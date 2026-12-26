@@ -1657,8 +1657,6 @@
     <string name="cryo_theme_tag_custom">اختر لونك</string>
     <string name="cryo_theme_tag_gradient">تدرج</string>
     <string name="cryo_theme_studio_title">استوديو السمات</string>
-    <string name="cryo_theme_studio_summary">غيّر سمة المشغّل مع معاينة للشاشة الرئيسية وضبط للألوان وتدرج متحرك.</string>
-    <string name="cryo_theme_current">السمة الحالية</string>
     <string name="cryo_theme_pick">اختر سمة المشغّل</string>
     <string name="cryo_theme_preview">معاينة الشاشة الرئيسية</string>
     <string name="cryo_theme_in_use">● السمة المستخدمة</string>

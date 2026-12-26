@@ -132,7 +132,7 @@ fun MultiplayerDialog(
     onBack: () -> Unit,
     onShowToast: (AndroidStringText) -> Unit = {}
 ) {
-    androidx.compose.ui.window.Dialog(
+    com.russoviller.cryogenic.ui.components.CryoDialog(
         onDismissRequest = {},
         properties = DialogProperties(
             usePlatformDefaultWidth = false,

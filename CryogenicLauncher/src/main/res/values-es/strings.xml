@@ -1656,8 +1656,6 @@
     <string name="cryo_theme_tag_custom">Elige tu color</string>
     <string name="cryo_theme_tag_gradient">Degradado</string>
     <string name="cryo_theme_studio_title">Estudio de temas</string>
-    <string name="cryo_theme_studio_summary">Cambia el tema del Launcher con vista previa de la pantalla de inicio, ajustes de color y degradado animado.</string>
-    <string name="cryo_theme_current">Tema actual</string>
     <string name="cryo_theme_pick">Elige el tema del Launcher</string>
     <string name="cryo_theme_preview">Vista previa de la pantalla de inicio</string>
     <string name="cryo_theme_in_use">● Tema en uso</string>
@@ -2170,7 +2168,7 @@
     <string name="cryo_stream_fill_top">Arriba</string>
     <string name="cryo_stream_fill_bottom">Abajo</string>
     <string name="cryo_stream_fill_all">Todo el fondo</string>
-    <string name="cryo_stream_tall_note">En vertical, todo esto aparece solo en el directo. Las imágenes y los GIF quedan detrás de la pantalla: rellenan las franjas negras y la pantalla los cubre cuando el móvil está en vertical.</string>
+    <string name="cryo_stream_tall_note">En vertical, las imágenes y los textos aparecen solo en el directo. Las imágenes y los GIF quedan detrás de la pantalla: rellenan las franjas negras y la pantalla los cubre cuando el móvil está en vertical.</string>
     <string name="cryo_stream_outside">Mostrar fuera del juego</string>
     <string name="cryo_stream_outside_note">Durante el directo, los overlays siguen apareciendo con el juego cerrado o en segundo plano.</string>
     <string name="cryo_stream_overlay_n">Widget %1$d</string>
@@ -2187,6 +2185,7 @@
     <string name="cryo_stream_where_both">Móvil y directo</string>
     <string name="cryo_stream_where_live">Solo en directo</string>
     <string name="cryo_stream_where_both_note">Aparece en tu pantalla y para tus espectadores.</string>
+    <string name="cryo_stream_where_both_tall_note">Tú lo ves en el móvil, en el mismo lugar que en 16:9, y tus espectadores lo ven en el lugar elegido aquí.</string>
     <string name="cryo_stream_where_live_note">Solo lo ven tus espectadores, tú no. Funciona con el directo de TikTok del propio Launcher; otras apps solo graban lo que hay en la pantalla.</string>
     <string name="cryo_stream_add_link">Añadir enlace</string>
     <string name="cryo_stream_add_text">Añadir texto</string>
@@ -3375,6 +3374,8 @@ En Fish Audio ya hay una voz personalizada de %1$s lista para usar: funciona en 
     <string name="cryo_perf_show_temperature">Mostrar la temperatura del dispositivo (°C)</string>
     <string name="cryo_perf_temperature_note">Temperatura: se lee en tiempo real del sensor de la batería, el único que Android permite usar a las apps.</string>
     <string name="cryo_packs_title">Packs guardados</string>
+    <string name="cryo_menu_installing">Instalando…</string>
+    <string name="cryo_menu_opening">Abriendo…</string>
     <string name="cryo_packs_hint">Todos los packs de cursores descargados del sitio o importados quedan aquí. Toca uno para usar el tema completo.</string>
     <string name="cryo_packs_empty">Aún no hay packs guardados. Descarga uno en WebPage: se aplica solo y queda aquí.</string>
     <string name="cryo_packs_in_use">En uso</string>
@@ -3390,7 +3391,9 @@ En Fish Audio ya hay una voz personalizada de %1$s lista para usar: funciona en 
     <!-- Wallpapers salvos -->
     <string name="cryo_home_open">Abrir</string>
     <string name="cryo_home_wallpapers_text">Fondo, brillo y transiciones</string>
-    <string name="cryo_saved_wallpapers_hold">Mantén pulsada la tarjeta un segundo para ver los que ya usaste.</string>
+    <string name="cryo_home_themes_text">Temas listos, color propio y degradado</string>
+    <string name="cryo_wallpaper_other_side">Cambiar de lado</string>
+    <string name="cryo_saved_wallpapers_hold">Mantén pulsada la tarjeta para ver los que ya usaste.</string>
     <string name="cryo_saved_wallpapers">Fondos guardados</string>
     <string name="cryo_saved_wallpapers_main">Fondos principales guardados</string>
     <string name="cryo_saved_wallpapers_hero">Fondos 16:9</string>

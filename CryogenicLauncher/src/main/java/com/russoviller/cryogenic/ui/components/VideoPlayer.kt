@@ -44,11 +44,12 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.russoviller.cryogenic.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * 简单的沉浸式视频播放层
@@ -117,8 +118,10 @@ private fun VideoLayer(
     onRebuild: () -> Unit
 ) {
     val context = LocalContext.current
+    //o volume vai no próprio som, e não no player, para a live gravar o mesmo que a pessoa ouve
+    val gain = remember { SoundGain().apply { level = volume } }
     val player = remember {
-        val renderersFactory = DefaultRenderersFactory(context)
+        val renderersFactory = GainRenderersFactory(context, gain)
             .setEnableDecoderFallback(true) //开启解码器 fallback
 
         //Wallpaper é arquivo local em loop: um buffer de poucos segundos basta.
@@ -141,7 +144,6 @@ private fun VideoLayer(
             setAudioAttributes(audioAttr, false)
 
             this.repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-            this.volume = volume
         }
     }
 
@@ -181,16 +183,19 @@ private fun VideoLayer(
         player.repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
 
-    //Fade do som dos wallpapers durante a cutscene do Liquid Glass: muda só o volume do player
-    //(sem reativar/desativar a faixa de áudio a cada quadro)
+    //Fade do som dos wallpapers (cutscene do Liquid Glass, sala da Hyoka): muda só o volume, sem reativar/desativar a faixa de
+    //áudio a cada quadro
     val currentVolume = androidx.compose.runtime.rememberUpdatedState(volume)
     LaunchedEffect(player) {
-        androidx.compose.runtime.snapshotFlow { CryoInterface2.audioScale.floatValue * CryoInterface2.roomDuck.floatValue }
-            .collect { scale -> player.volume = currentVolume.value * scale }
+        androidx.compose.runtime.snapshotFlow { currentVolume.value * CryoInterface2.audioScale.floatValue * CryoInterface2.roomDuck.floatValue }
+            .collectLatest { level ->
+                gain.level = level
+                //em zero o player também cala, depois que o fim do fade (que já estava na fila) terminou de tocar
+                if (level > 0f) player.volume = 1f else { delay(700); player.volume = 0f }
+            }
     }
 
     LaunchedEffect(muted, volume) {
-        player.volume = volume * CryoInterface2.audioScale.floatValue * CryoInterface2.roomDuck.floatValue
         //Volume zero: não decodifica o áudio do vídeo (menos CPU e RAM).
         //Vale só o volume: o fundo do Launcher passa o volume sem mexer em "muted".
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()

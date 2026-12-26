@@ -179,7 +179,7 @@ private fun NavigationUI(
                     GameSettingsScreen(key, settingsScreenKey, mainScreenKey, eventViewModel)
                 }
                 entry<NormalNavKey.Settings.LauncherExtras> {
-                    com.russoviller.cryogenic.cmod.LauncherExtrasSettingsScreen(key, settingsScreenKey, mainScreenKey, submitError)
+                    com.russoviller.cryogenic.cmod.LauncherExtrasSettingsScreen(key, settingsScreenKey, mainScreenKey)
                 }
                 entry<NormalNavKey.Settings.Control> {
                     ControlSettingsScreen(key, settingsScreenKey, mainScreenKey, eventViewModel, submitError)

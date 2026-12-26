@@ -74,7 +74,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.ui.theme.cardColor
@@ -129,7 +129,7 @@ fun CryoAlertDialog(
         ),
         label = "scan"
     )
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest) {
+    com.russoviller.cryogenic.ui.components.CryoDialog(onDismissRequest = onDismissRequest) {
         val shape = cryoChamferShape(22.dp)
         Column(
             modifier = Modifier

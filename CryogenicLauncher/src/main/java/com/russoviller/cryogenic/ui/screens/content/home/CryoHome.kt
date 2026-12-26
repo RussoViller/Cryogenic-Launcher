@@ -38,15 +38,10 @@ import com.russoviller.cryogenic.ui.components.cryoFillFactor
 import com.russoviller.cryogenic.ui.components.CryoTheme
 import com.russoviller.cryogenic.ui.components.cryoGradient
 import com.russoviller.cryogenic.ui.components.cryoGlow
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,14 +58,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import com.russoviller.cryogenic.ui.components.CryoDropdownMenu as DropdownMenu
-import com.russoviller.cryogenic.ui.components.CryoDropdownMenuItem as DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -126,12 +118,14 @@ import com.russoviller.cryogenic.game.version.installed.VersionsManager
 import com.russoviller.cryogenic.game.versioninfo.MinecraftVersions
 import com.russoviller.cryogenic.ui.components.AnimatedDirection
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
+import com.russoviller.cryogenic.ui.components.SideSwap
 import com.russoviller.cryogenic.ui.components.animated
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.rememberAnimatedContext
 import com.russoviller.cryogenic.ui.screens.content.elements.PlayerFace
 import com.russoviller.cryogenic.ui.screens.content.elements.VersionIconImage
 import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 import com.russoviller.cryogenic.ui.components.safeRadialGradient
@@ -266,8 +260,8 @@ private fun CryoHomeContent(
     val savedMenu = SavedWallpapersMenu.open
     LaunchedEffect(savedMenu) {
         when (savedMenu) {
-            WallpaperSlot.HERO -> page.animateScrollToItem(0)
-            WallpaperSlot.PORTRAIT -> page.animateScrollToItem(1)
+            WallpaperSlot.HERO -> page.alignTo(0)
+            WallpaperSlot.PORTRAIT -> page.alignTo(1)
             else -> Unit
         }
     }
@@ -278,103 +272,96 @@ private fun CryoHomeContent(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Row(
+            //as setinhas do 16:9 mandam ele para o outro lado, no lugar do cartão da versão
+            SideSwap(
+                atStart = !AllSettings.cryoHomeHeroRight.state,
+                width = { row, gap -> ((row.width - gap) * HERO_SHARE).roundToInt() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(200.dp)
                     .animated(ctx1, from = AnimatedDirection.Top),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                HeroCard(
-                    modifier = Modifier
-                        .weight(1.65f)
-                        .fillMaxHeight(),
-                    account = account,
-                    version = version,
-                    versions = versions,
-                    isRefreshing = isRefreshing,
-                    actions = actions
-                )
-                MinecraftVersionCard(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    version = version,
-                    latestRelease = news?.release,
-                    actions = actions
-                )
-            }
+                card = {
+                    HeroCard(
+                        account = account,
+                        version = version,
+                        versions = versions,
+                        isRefreshing = isRefreshing,
+                        actions = actions
+                    )
+                },
+                rest = {
+                    MinecraftVersionCard(
+                        version = version,
+                        latestRelease = news?.release,
+                        actions = actions
+                    )
+                }
+            )
         }
         item {
-            Row(
+            //e as do 9:16 trocam ele de lado com os outros cartões desta altura
+            SideSwap(
+                atStart = AllSettings.cryoHomePortraitLeft.state,
+                width = { row, _ -> row.height * 9 / 16 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(352.dp)
                     .animated(ctx2, from = AnimatedDirection.Bottom),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    //segurar e arrastar um dos dois cartões troca a ordem
-                    com.russoviller.cryogenic.ui.components.SwappablePair(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(182.dp),
-                        swapped = AllSettings.cryoHomeSwapAccount.state,
-                        onSwap = { AllSettings.cryoHomeSwapAccount.save(it) },
-                        weightFirst = 1.2f,
-                        weightSecond = 0.95f,
-                        first = { m ->
-                            VersionsListCard(
-                                modifier = m,
-                                versions = versions,
-                                current = version,
-                                actions = actions
-                            )
-                        },
-                        second = { m ->
-                            AccountCard(
-                                modifier = m,
-                                account = account,
-                                onManage = actions.openAccounts,
-                                onSkins = if (account != null) actions.openWardrobe else actions.openAccounts
-                            )
-                        }
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        //as janelas das Configurações, direto na tela inicial
-                        var homeDialog by remember { mutableStateOf<String?>(null) }
-                        ShortcutDialogs(homeDialog, actions) { homeDialog = null }
-                        HomeFeature.entries.forEach { feature ->
-                            FeatureCard(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                iconRes = feature.iconRes,
-                                title = stringResource(feature.titleRes),
-                                text = stringResource(feature.textRes),
-                                action = stringResource(R.string.cryo_home_open),
-                                art = { CardImage(feature.imageRes, it) },
-                                onClick = { homeDialog = feature.dialog }
-                            )
+                card = { PortraitWallpaperCard() },
+                rest = {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        //segurar e arrastar um dos dois cartões troca a ordem
+                        com.russoviller.cryogenic.ui.components.SwappablePair(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(182.dp),
+                            swapped = AllSettings.cryoHomeSwapAccount.state,
+                            onSwap = { AllSettings.cryoHomeSwapAccount.save(it) },
+                            weightFirst = 1.2f,
+                            weightSecond = 0.95f,
+                            first = { m ->
+                                VersionsListCard(
+                                    modifier = m,
+                                    versions = versions,
+                                    current = version,
+                                    actions = actions
+                                )
+                            },
+                            second = { m ->
+                                AccountCard(
+                                    modifier = m,
+                                    account = account,
+                                    onManage = actions.openAccounts,
+                                    onSkins = if (account != null) actions.openWardrobe else actions.openAccounts
+                                )
+                            }
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            //as janelas das Configurações, direto na tela inicial
+                            var homeDialog by remember { mutableStateOf<String?>(null) }
+                            ShortcutDialogs(homeDialog, actions) { homeDialog = null }
+                            HomeFeature.entries.forEach { feature ->
+                                FeatureCard(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                    iconRes = feature.iconRes,
+                                    title = stringResource(feature.titleRes),
+                                    text = stringResource(feature.textRes),
+                                    action = stringResource(R.string.cryo_home_open),
+                                    art = { CardImage(feature.imageRes, it) },
+                                    onClick = { homeDialog = feature.dialog }
+                                )
+                            }
                         }
                     }
                 }
-                PortraitWallpaperCard(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(9f / 16f)
-                )
-            }
+            )
         }
         item {
             com.russoviller.cryogenic.ui.components.SwappablePair(
@@ -391,13 +378,16 @@ private fun CryoHomeContent(
     }
 }
 
+/** Quanto da primeira linha é do wallpaper 16:9; o resto é do cartão da versão. */
+private const val HERO_SHARE = 1.65f / 2.65f
+
 /** Opacidade dos cartões que não são wallpaper enquanto o modo inativo está ligado. */
 private const val IdleCardAlpha = 0.55f
 
 /**
  * Tela inicial no modo inativo: pensada para exibir os 3 wallpapers.
- * - o wallpaper 9:16 sobe e ocupa toda a altura, à direita;
- * - o wallpaper do cartão principal vai para a esquerda (a barra lateral some);
+ * - o wallpaper 9:16 sobe e ocupa toda a altura, do lado escolhido na tela normal;
+ * - o wallpaper do cartão principal fica ao lado dele (a barra lateral some);
  * - os demais cartões continuam visíveis, esmaecidos, e nada responde ao toque.
  */
 @Composable
@@ -417,6 +407,15 @@ private fun CryoIdleHome(
                 .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            val portrait: @Composable () -> Unit = {
+                PortraitWallpaperCard(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .aspectRatio(9f / 16f)
+                )
+            }
+            val portraitLeft = AllSettings.cryoHomePortraitLeft.state
+            if (portraitLeft) portrait()
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -429,6 +428,20 @@ private fun CryoIdleHome(
                         .height(200.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    val versionCard: @Composable RowScope.() -> Unit = {
+                        MinecraftVersionCard(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .alpha(IdleCardAlpha),
+                            version = version,
+                            latestRelease = latestRelease,
+                            actions = actions
+                        )
+                    }
+                    //cada wallpaper fica do lado escolhido na tela normal
+                    val heroRight = AllSettings.cryoHomeHeroRight.state
+                    if (heroRight) versionCard()
                     HeroCard(
                         modifier = Modifier
                             .weight(1.65f)
@@ -439,15 +452,7 @@ private fun CryoIdleHome(
                         isRefreshing = isRefreshing,
                         actions = actions
                     )
-                    MinecraftVersionCard(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .alpha(IdleCardAlpha),
-                        version = version,
-                        latestRelease = latestRelease,
-                        actions = actions
-                    )
+                    if (!heroRight) versionCard()
                 }
                 // O resto da tela inicial continua lá, cortado pela borda de baixo como na tela normal,
                 // e some aos poucos para deixar o wallpaper de fundo aparecer.
@@ -509,11 +514,7 @@ private fun CryoIdleHome(
                     }
                 }
             }
-            PortraitWallpaperCard(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(9f / 16f)
-            )
+            if (!portraitLeft) portrait()
         }
         // Camada que engole os toques: os cartões ficam visíveis, mas inutilizáveis.
         Box(
@@ -601,13 +602,18 @@ private fun PortraitWallpaperCard(modifier: Modifier = Modifier) {
             fontWeight = FontWeight.Black,
             color = CryoGlassColors.Ice
         )
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(10.dp)
-        ) {
-            RoundIconButton(R.drawable.ic_image_filled, onClick = { showDialog = true }, size = 36.dp)
-        }
+        WallpaperButton(
+            iconRes = R.drawable.ic_image_filled,
+            label = stringResource(R.string.cryo_portrait_wallpaper_title),
+            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+            onClick = { showDialog = true }
+        )
+        WallpaperButton(
+            iconRes = R.drawable.ic_cryo_swap,
+            label = stringResource(R.string.cryo_wallpaper_other_side),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
+            onClick = { AllSettings.cryoHomePortraitLeft.let { it.save(!it.getValue()) } }
+        )
         }
     }
 }
@@ -741,6 +747,27 @@ private fun RoundIconButton(iconRes: Int, onClick: () -> Unit, size: Dp = 44.dp)
     }
 }
 
+/** Botão por cima de um wallpaper: o fundo escuro deixa o ícone aparecer também nos wallpapers claros. */
+@Composable
+private fun WallpaperButton(iconRes: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 36.dp) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(CryoGlassColors.Deep.copy(alpha = 0.55f))
+            .border(1.5.dp, CryoGlassColors.Ice.copy(alpha = 0.75f), CircleShape)
+            .clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            modifier = Modifier.size(size * 0.54f),
+            painter = painterResource(iconRes),
+            contentDescription = label,
+            tint = Color.White
+        )
+    }
+}
+
 @Composable
 private fun HeroCard(
     account: Account?,
@@ -759,6 +786,8 @@ private fun HeroCard(
     val infoHidden = com.russoviller.cryogenic.setting.AllSettings.cryoHeroInfoHidden.state
     //no Modo Descanso o cartão é só o wallpaper, mesmo com as informações ligadas (a escolha da pessoa não muda)
     val resting = CryoIdleMode.active
+    val swapSides = { AllSettings.cryoHomeHeroRight.let { it.save(!it.getValue()) } }
+    val swapLabel = stringResource(R.string.cryo_wallpaper_other_side)
     Box(
         modifier = modifier
             .cryoGlass(shape = RoundedCornerShape(22.dp), cornerRadius = 22.dp)
@@ -780,16 +809,21 @@ private fun HeroCard(
         Box(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 22.dp, end = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .fillMaxSize()
+                .padding(start = 22.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Text(
-                text = stringResource(R.string.cryo_home_welcome) + ",",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+            //ao lado do botão da galeria, na altura dele; à direita fica o do Modo Descanso
+            Box(Modifier.height(36.dp).padding(start = 34.dp, end = 40.dp), contentAlignment = Alignment.CenterStart) {
+                Text(
+                    text = stringResource(R.string.cryo_home_welcome) + ",",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Text(
                 text = "Minecraft Java",
                 maxLines = 1,
@@ -816,7 +850,7 @@ private fun HeroCard(
                     info?.primaryLoader?.let { Badge(it.loader.displayName) }
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.weight(1f))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -826,15 +860,22 @@ private fun HeroCard(
                 GlowButton(
                     text = stringResource(R.string.cryo_home_reload),
                     iconRes = R.drawable.ic_refresh,
-                    onClick = reload
+                    onClick = reload,
+                    height = 42.dp
                 )
-                RoundIconButton(R.drawable.ic_image_filled, onClick = { showWallpaper = true })
+                WallpaperButton(R.drawable.ic_cryo_swap, swapLabel, onClick = swapSides, size = 42.dp)
             }
         }
         }
         }
         //Modo Descanso: olho meio transparente no canto do cartão (no modo descanso a saída fica na barra de cima)
         if (!resting) {
+            WallpaperButton(
+                iconRes = R.drawable.ic_image_filled,
+                label = stringResource(R.string.cryo_hero_wallpaper_title),
+                modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
+                onClick = { showWallpaper = true }
+            )
             val idleLabel = stringResource(R.string.cryo_idle_enter)
             Box(
                 modifier = Modifier
@@ -857,14 +898,14 @@ private fun HeroCard(
                 )
             }
         }
-        //informações escondidas: só o botão de trocar o wallpaper, no canto de baixo à esquerda (fora do Modo Descanso)
+        //informações escondidas: as setinhas de trocar de lado ficam no canto de baixo à esquerda (fora do Modo Descanso)
         androidx.compose.animation.AnimatedVisibility(
             visible = infoHidden && !resting,
             modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
             enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)),
             exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180))
         ) {
-            RoundIconButton(R.drawable.ic_image_filled, onClick = { showWallpaper = true })
+            WallpaperButton(R.drawable.ic_cryo_swap, swapLabel, onClick = swapSides, size = 44.dp)
         }
     }
 }
@@ -1659,10 +1700,10 @@ private fun EditPencilButton(onClick: () -> Unit) {
     }
 }
 
-/** Os dois cartões com imagem da tela inicial: abrem as mesmas janelas das Configurações do Launcher. */
+/** Os dois cartões com imagem da tela inicial. O wallpaper principal e o Estúdio de temas só ficam aqui. */
 private enum class HomeFeature(val dialog: String, val iconRes: Int, val titleRes: Int, val textRes: Int, val imageRes: Int) {
     WALLPAPERS("wallpapers", R.drawable.ic_image_outlined, R.string.cryo_tab_appearance, R.string.cryo_home_wallpapers_text, R.drawable.img_cryo_card_wallpapers),
-    LIQUID_GLASS("liquid_glass", R.drawable.ic_star_filled, R.string.cryo_settings_tab_liquid, R.string.cryo_liquid_entry_summary, R.drawable.img_cryo_card_glass)
+    THEMES("theme", R.drawable.ic_format_paint_outlined, R.string.cryo_theme_studio_title, R.string.cryo_home_themes_text, R.drawable.img_cryo_card_themes)
 }
 
 private class QuickShortcut(val id: String, val iconRes: Int, val labelRes: Int, val action: () -> Unit)
@@ -1680,14 +1721,7 @@ private fun ShortcutDialogs(id: String?, actions: CryoHomeActions, onDismiss: ()
                 com.russoviller.cryogenic.utils.CryoToast.makeText(context, msg.message.toAndroidString(context), android.widget.Toast.LENGTH_LONG).show()
             }
         )
-        "liquid_glass" -> com.russoviller.cryogenic.ui.screens.content.settings.LiquidGlassSettingsDialog(onDismiss = onDismiss)
-        "theme" -> com.russoviller.cryogenic.ui.screens.content.settings.ThemeStudioDialog(
-            onDismiss = onDismiss,
-            onEditCustomColor = {
-                onDismiss()
-                actions.openLauncherSettings()
-            }
-        )
+        "theme" -> com.russoviller.cryogenic.ui.screens.content.settings.ThemeStudioWindow(onDismiss = onDismiss)
         "idle" -> com.russoviller.cryogenic.ui.screens.content.settings.IdleModeDialog(onDismiss = onDismiss)
         "discord" -> com.russoviller.cryogenic.ui.screens.content.settings.DiscordSettingsDialog(onDismiss = onDismiss)
         "presets" -> PresetsDialog(onDismiss = onDismiss)
@@ -1750,7 +1784,7 @@ private fun QuickShortcutEditor(
     onDismiss: () -> Unit
 ) {
     val current = remember { androidx.compose.runtime.mutableStateListOf<String>().apply { addAll(selected) } }
-    androidx.compose.ui.window.Dialog(
+    com.russoviller.cryogenic.ui.components.CryoDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {
@@ -1915,7 +1949,7 @@ private fun CryoWallpaperDialog(
         }
     }
     androidx.compose.runtime.LaunchedEffect(Unit) { HeroWallpaperStore.ensureLoaded() }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    com.russoviller.cryogenic.ui.components.CryoDialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .width(420.dp)

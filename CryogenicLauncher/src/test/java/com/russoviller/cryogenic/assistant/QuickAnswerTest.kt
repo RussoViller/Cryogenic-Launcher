@@ -55,9 +55,13 @@ class QuickAnswerTest {
 
     @Test fun theRecommendedModelFitsTheProcessor() {
         fun phone(ram: Float, ghz: Float) = DeviceHardware(ram, ram / 2, 8, ghz, "", "", true)
-        assertEquals(LocalModel.GEMMA4_E2B, LocalModels.recommended(phone(10.9f, 3.2f)))
-        assertEquals(LocalModel.GEMMA4_E4B, LocalModels.recommended(phone(15.2f, 4.3f)))
-        assertEquals(LocalModel.GEMMA4_E2B, LocalModels.recommended(phone(7.3f, 2.8f)))
-        assertEquals(LocalModel.QWEN3_17B, LocalModels.recommended(phone(3.7f, 2.2f)))
+        for (lang in Lang.entries) {
+            assertEquals(LocalModel.GEMMA4_E2B, LocalModels.recommended(phone(10.9f, 3.2f), lang))
+            assertEquals(LocalModel.GEMMA4_E4B, LocalModels.recommended(phone(15.2f, 4.3f), lang))
+            assertEquals(LocalModel.GEMMA4_E2B, LocalModels.recommended(phone(7.3f, 2.8f), lang))
+            //celular de 6 GB ou menos: o mais leve, que em chinês escreve pior do que o Qwen
+            for (ram in listOf(3.7f, 5.4f, 5.7f)) assertEquals(if (lang == Lang.ZH) LocalModel.QWEN3_17B else LocalModel.LFM25_12B, LocalModels.recommended(phone(ram, 2.4f), lang))
+        }
+        assertEquals(LocalModel.entries.sortedBy { it.sizeBytes }, LocalModel.entries.toList()); assertEquals(6, LocalModel.entries.size)
     }
 }

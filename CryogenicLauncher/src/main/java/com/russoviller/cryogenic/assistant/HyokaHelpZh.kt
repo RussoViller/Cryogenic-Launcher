@@ -26,6 +26,7 @@ internal object HelpZh : HelpText() {
     override val calm = listOf("哎呀，真烦人！", "别急，我们一起解决。", "唉，我懂，这种事最让人着急了。", "嗯，让我来帮你看看。", "好，我们一起看看怎么回事。")
     override val think = listOf("问得好！", "好，我们来说说。", "嗯，让我想想……", "大家都爱问我这个！", "我跟你说实话哦。")
     override val sweet = listOf("当然可以呀，亲爱的！", "你真有礼貌，我喜欢！你看。", "满满的爱心来帮你！", "放心，我来帮你。")
+    override val kind = listOf("当然啦，我的小天使！", "别担心，亲爱的！", "放心，我来帮你。", "别急，很简单的，亲爱的！")
     override val anyPack = "大型整合包"
     override val yourGpu = "你手机的显卡是 %g。"
     override val comma = '.'

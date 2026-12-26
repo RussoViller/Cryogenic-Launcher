@@ -96,7 +96,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
+import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.assistant.AiMessage
@@ -201,6 +201,7 @@ fun CompanionScreen(
             )
             //o menu dos packs de setas: fica por cima da conversa, sem cobrir o campo de escrever
             PackMenuPanel(Modifier.fillMaxSize().padding(bottom = 70.dp))
+            VersionMenuPanel(Modifier.fillMaxSize().padding(bottom = 70.dp))
         }
     }
 
@@ -235,28 +236,29 @@ private class CompanionActor(private val context: android.content.Context, priva
     init {
         r.errand.onAway = { onCue?.invoke("away") }
         r.errand.onReady = { onCue?.invoke("ready") }
-        r.errand.onTap = { confirm -> onCue?.invoke(if (confirm) "confirm" else "tap") }
+        r.errand.onTap = { onCue?.invoke("tap") }
         r.errand.onRest = { onCue?.invoke("rest") }
         r.errand.onEnd = { onCue?.invoke("end") }
         r.errand.onOffer = { onCue?.invoke("offer") }
-        r.errand.onBye = { onCue?.invoke("bye") }
+        r.errand.onMenu = { onCue?.invoke(it) }
         r.onButtonTouched = { onCue?.invoke("touch") }
     }
     override val standing: Boolean get() = r.standing
     override fun begin(tone: com.russoviller.cryogenic.assistant.Tone) = r.startErrand(tone)
     override fun comeBack(withButton: Boolean) = r.errand.comeBack(withButton)
     override fun press() = r.errand.press()
-    override fun confirm() = r.errand.confirm()
+    override fun turnMenu(ways: IntArray) = r.errand.turnMenu(ways)
+    override fun openMenu(ways: IntArray): Boolean { r.propLabel(buttonLabel("", R.drawable.ic_play_arrow_filled, 124f), false); return r.startMenu(ways) }
+    override fun pick(bye: Boolean, kiss: Boolean) = r.errand.pick(bye, kiss)
+    override fun settle() = r.errand.settle()
     override fun finish() = r.errand.finish()
     override fun celebrate() = r.celebrate()
-    override fun label(small: String?, big: String, next: Boolean) = r.propLabel(buttonLabel(small, big), next)
-    override fun offer(invite: Boolean) = r.startOffer(invite)
-    override fun discordLabel() = r.propLabel(buttonLabel(null, "DISCORD", R.drawable.ic_cryo_discord, 104f), false)
-    override fun tapOffer(kiss: Boolean) = r.errand.tapOffer(kiss)
-    override fun playLabel(text: String, next: Boolean) = r.propLabel(buttonLabel(null, text, R.drawable.ic_play_arrow_filled, 124f), next)
+    override fun label(text: String) = r.propLabel(buttonLabel(text), false)
+    override fun offer() = r.startOffer()
+    override fun discordLabel() = r.propLabel(buttonLabel("DISCORD", R.drawable.ic_cryo_discord, 104f), false)
 
     /** O texto do botão: só a tinta (o raio da aba Otimização e as letras); quem dá cor e brilho é o [CompanionButton]. */
-    private fun buttonLabel(small: String?, big: String, glyph: Int = R.drawable.ic_bolt, alone: Float = 88f): android.graphics.Bitmap {
+    private fun buttonLabel(text: String, glyph: Int = R.drawable.ic_bolt, alone: Float = 88f): android.graphics.Bitmap {
         val w = 736; val h = 256; val side = 62f; val icon = if (alone > 100f) 128 else 84; val gap = if (alone > 100f) 8f else 16f
         val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
         val c = android.graphics.Canvas(bmp)
@@ -275,18 +277,13 @@ private class CompanionActor(private val context: android.content.Context, priva
         }
         p.color = white; p.textAlign = android.graphics.Paint.Align.CENTER
         //o raio e o texto ficam centralizados juntos
-        val wide = maxOf(fit(big, if (small == null) alone else 82f), if (small != null) fit(small, 42f) else 0f)
+        val wide = fit(text, alone)
         val from = (w - (icon + gap + wide)) / 2f
         androidx.core.content.ContextCompat.getDrawable(context, glyph)?.mutate()?.let { d ->
             d.setTint(white); d.setBounds(from.toInt(), (h - icon) / 2, from.toInt() + icon, (h + icon) / 2); d.draw(c)
         }
-        fun text(s: String, y: Float, size: Float) {
-            fit(s, size)
-            val m = p.fontMetrics
-            c.drawText(s, from + icon + gap + wide / 2f, y - (m.ascent + m.descent) / 2f, p)
-        }
-        if (small == null) text(big, h / 2f, alone)
-        else { text(small, h * 0.33f, 42f); text(big, h * 0.63f, 82f) }
+        val m = p.fontMetrics
+        c.drawText(text, from + icon + gap + wide / 2f, h / 2f - (m.ascent + m.descent) / 2f, p)
         return bmp
     }
 }

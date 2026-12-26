@@ -46,10 +46,12 @@ object AssistantIntent {
 
     private val pack = Regex("\\b(zal+[iy]?[a-z]{0,4}|zal[a-z]*th)\\b|\\b(optimized|otimized|optimizad[oa]|otimizad[oa] do russo)\\b")
     private val modpack = Regex("\\bmod ?pack[a-z]*\\b|\\bmod pack\\b")
-    private val order = Regex("\\b(instal[ae]|baix[ae]|bot[ae]|coloc[ae]|coloque|poe|ponha|peg[ae]|pegue|manda|install|download)\\b")
-    private val verb = Regex("\\b(instal[a-z]*|baix[aeo][a-z]*|bota|bote|botar|coloca|coloque|colocar|poe|ponha|por|manda|mandar|download|install|get|put|add|pega|pegue|pegar)\\b")
+    private val order = Regex("\\b(instal[ae]|baix[ae]|busc[ae]|busque|traz|traga|bot[ae]|coloc[ae]|coloque|poe|ponha|peg[ae]|pegue|manda|install|download)\\b")
+    private val verb = Regex("\\b(instal[a-z]*|baix[aeo][a-z]*|bota|bote|botar|coloca|coloque|colocar|poe|ponha|por|manda|mandar|download|install|get|put|add|pega|pegue|pegar|busca|busque|buscar|traz|traga|trazer|procura|procure|procurar|acha|ache|achar|fetch|bring)\\b")
     private val howTo = Regex("\\b(como|onde|aonde|qual|quais|o que e|que e|por que|porque|pra que|how|where|what|which|why)\\b")
-    private val forMe = Regex("\\b((pra|para|por|p) (mim|eu|min|nois|nos)|for me|(voce|vc|ce) (pode|consegue|poderia|instala|baixa)|pode (instalar|baixar|colocar|botar|por)|consegue (instalar|baixar)|tem como (voce|vc)|quero que (voce|vc)|preguica|can you|could you|please|por favor|pfv|pfvr|to com preguica|faz isso)\\b")
+    private val forMe = Regex("\\b((pra|para|por|p) (mim|eu|min|nois|nos)|for me|(voce|vc|ce) (pode|consegue|poderia|instala|baixa)|pode (instalar|baixar|colocar|botar|por)|consegue (instalar|baixar|buscar)|tem como (voce|vc)|quero que (voce|vc)|preguica|can you|could you|please|por favor|pfv|pfvr|to com preguica|faz isso)\\b")
+    /** "instala pra mim aí, tô com preguiça", sem dizer o quê: o que ela instala é o modpack */
+    private val alone = Regex("\\b(instal[ae]|instalar|baix[ae]|baixar|busc[ae]|buscar|busque|traz|traga|install|download)\\b")
     private val wish = Regex("\\b(quero|queria|preciso|gostaria de) (de )?(instalar|baixar|colocar|botar|o zal|zal)|\\b(i want|i wanna|i need) ")
     private val want = Regex("\\b(quero|queria|prefiro|preciso|manda|vai|pode ser|bora|i want|i wanna|give me)\\b")
     private val no = Regex("\\b(nao|don t|dont|do not|never|nunca) (quero|precisa|preciso|instal|baix|want|install|download)")
@@ -66,6 +68,10 @@ object AssistantIntent {
         "aqui ja so logo sim nao ok pode ser quero queria prefiro preciso vai bora manda faz favor pfv pfvr plis please hyoka mano meu bem amor linda gata bb moca fofa cara vei veio ne hein tambem ta to tou tu seu teu sua tua " +
         "versao versoes edicao modpack mod pack modpacks minecraft mine java launcher jogo mais nova novo recente ultima ultimo atual qualquer tanto fabric forge neo neoforge shader shaders pvp dh distant horizons opti " +
         "instala instale instalar baixa baixe baixar bota bote botar coloca coloque colocar poe ponha pega pegue pegar preguica russo russoviller otimizacao otimizado optimized melhor mesmo mesma outra outro que tem se der " +
+        //o cansaço, a educação e o "sou novo" de quem pede também não mudam o pedido
+        "busca busque buscar traz traga trazer procura procure procurar procurando acha ache achar consegue consigo cansado cansada cansadao cansando cansei exausto exausta sono deitado deitada cama paciencia saco animo vontade sem muito muita morrendo quero " +
+        "sou novato novata iniciante sei nunca instalei mexer mexo ajuda ajude ajudar facilitar facil primeira vez perdido perdida comecando comecei hoje porfavor obrigado obrigada valeu gentileza querida princesa anjo anjinho hihi estou gostaria favorzinho " +
+        "tired lazy sleepy bed new here help first time know how don t thanks thank " +
         "the an of on in for with to it this that one version edition latest newest any now then also and i me my you can could want wanna need give install download get put just yes sure ok okay minha meu").split(' ').toSet()
 
     fun plain(text: String): String = LauncherGuide.plain(
@@ -138,6 +144,8 @@ object AssistantIntent {
         }
         if (other.containsMatchIn(q)) return null
         if (modpack.containsMatchIn(q) && asksFor && !question && rest(q).isEmpty()) return request(text, topic?.takeIf { !it.installing })
+        //"busca pra mim aí, tô cansado": não disse o quê, mas é só o modpack que ela instala; falta perguntar a versão
+        if (topic == null && mine && !question && !says && alone.containsMatchIn(q) && rest(q).isEmpty()) return request(text, null)
         if (topic == null || question) return null
         //"instala a 26.3 pra mim", "agora baixa a neoforge": o modpack já estava em assunto
         if (asksFor && rest(q).size <= 1) return request(text, topic.takeIf { !it.installing } ?: Topic())

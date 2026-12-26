@@ -70,7 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.setting.AllSettings
@@ -160,70 +160,6 @@ private fun Modifier.specGradientFill(spec: CryoSpec, animated: Boolean): Modifi
         )
     } else {
         drawRect(specGradient(spec))
-    }
-}
-
-@Composable
-fun ThemeStudioCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val current = AllSettings.launcherColorTheme.state
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            //Sem fundo próprio: fica transparente como as outras opções (usa o vidro do bloco)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onOpen)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(54.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .cryoBackground(cryoGradient()),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                modifier = Modifier.size(28.dp),
-                painter = painterResource(R.drawable.ic_format_paint_outlined),
-                contentDescription = null,
-                tint = CryoGlassColors.Deep
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.cryo_theme_studio_title),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Black,
-                    brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice))
-                )
-            )
-            Text(
-                text = stringResource(R.string.cryo_theme_studio_summary),
-                style = MaterialTheme.typography.labelSmall,
-                color = CryoGlassColors.Frost.copy(alpha = 0.8f)
-            )
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                text = stringResource(R.string.cryo_theme_current).uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp, fontFamily = FontFamily.Monospace),
-                color = CryoGlassColors.Ice
-            )
-            Text(
-                text = themeTypeName(current),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                maxLines = 1
-            )
-        }
-        Icon(
-            modifier = Modifier.size(22.dp),
-            painter = painterResource(R.drawable.ic_keyboard_arrow_right),
-            contentDescription = null,
-            tint = CryoGlassColors.Ice
-        )
     }
 }
 

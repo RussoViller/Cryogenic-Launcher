@@ -244,7 +244,8 @@ fun CryoAnimatedLogo(modifier: Modifier = Modifier) {
             if (!CryoTheme.inGame) {
                 frame.intValue = (((now - start) / CRYO_LOGO_FRAME_NANOS) % frames).toInt()
             }
-            delay(if (CryoTheme.inGame) 500L else 40L)
+            //acorda só na hora do próximo quadro da logo
+            delay(if (CryoTheme.inGame) 500L else (CRYO_LOGO_FRAME_NANOS - (now - start) % CRYO_LOGO_FRAME_NANOS) / 1_000_000L + 1L)
         }
     }
     Canvas(modifier = modifier.clip(CircleShape)) {

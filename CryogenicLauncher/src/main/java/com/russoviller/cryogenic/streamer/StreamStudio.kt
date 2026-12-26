@@ -254,9 +254,7 @@ private fun PlaceButton(enabled: Boolean, onClick: () -> Unit) {
 
 /** Um item da lista: [lead] é o quadradinho dele; embaixo do nome, onde ele aparece. */
 @Composable
-private fun ItemRow(row: Boolean, selected: Boolean, title: String, on: Boolean, onlyLive: Boolean, lead: @Composable () -> Unit, onClick: () -> Unit) {
-    //na live em pé tudo é desenhado só no vídeo
-    val liveOnly = onlyLive || StreamFormatEditor.tall == true
+private fun ItemRow(row: Boolean, selected: Boolean, title: String, on: Boolean, liveOnly: Boolean, lead: @Composable () -> Unit, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
@@ -320,7 +318,7 @@ internal fun DetailHeader(title: String, on: Boolean, enabled: Boolean = true, o
 
 /** Onde aparece: na tela da pessoa e na live, ou só para quem assiste. */
 @Composable
-private fun WherePicker(liveOnly: Boolean, onPick: (Boolean) -> Unit) {
+private fun WherePicker(liveOnly: Boolean, both: Int = R.string.cryo_stream_where_both_note, onPick: (Boolean) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.cryo_stream_where), color = CryoGlassColors.Ice, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -328,7 +326,7 @@ private fun WherePicker(liveOnly: Boolean, onPick: (Boolean) -> Unit) {
             WhereCard(Modifier.weight(1f), R.drawable.ic_cryo_on_air, stringResource(R.string.cryo_stream_where_live), OnAir, liveOnly) { onPick(true) }
         }
         Text(
-            stringResource(if (liveOnly) R.string.cryo_stream_where_live_note else R.string.cryo_stream_where_both_note),
+            stringResource(if (liveOnly) R.string.cryo_stream_where_live_note else both),
             color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall
         )
     }
@@ -457,7 +455,7 @@ internal fun LinkList(row: Boolean) {
     val free = slots.indexOfFirst { it.url.isBlank() }
     slots.forEachIndexed { i, o ->
         if (o.url.isBlank()) return@forEachIndexed
-        ItemRow(row, Studio.link == i, WidgetSites.name(o.url) ?: stringResource(R.string.cryo_stream_overlay_n, i + 1), o.enabled, o.liveOnly, lead = { NumberTile(i + 1, o.enabled) }) { Studio.link = i }
+        ItemRow(row, Studio.link == i, WidgetSites.name(o.url) ?: stringResource(R.string.cryo_stream_overlay_n, i + 1), o.enabled, if (StreamFormatEditor.tall == true) !o.tallPhone else o.liveOnly, lead = { NumberTile(i + 1, o.enabled) }) { Studio.link = i }
     }
     if (free >= 0) AddRow(row, slots.getOrNull(Studio.link)?.url?.isBlank() != false, stringResource(R.string.cryo_stream_add_link)) { Studio.link = free }
 }
@@ -483,7 +481,11 @@ internal fun LinkDetail(form: Boolean? = null, place: (Int?) -> Unit) {
             if (!filled) Text(stringResource(R.string.cryo_stream_link_help), color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
         }
         if (filled) {
-            if (form != true) Card { WherePicker(o.liveOnly) { v -> StreamOverlayStore.update(i) { it.copy(liveOnly = v) } } }
+            //cada formato guarda a sua escolha; no 9:16 só os links podem ir para a tela da pessoa
+            Card {
+                if (form == true) WherePicker(!o.tallPhone, both = R.string.cryo_stream_where_both_tall_note) { v -> StreamOverlayStore.update(i) { it.copy(tallPhone = !v) } }
+                else WherePicker(o.liveOnly) { v -> StreamOverlayStore.update(i) { it.copy(liveOnly = v) } }
+            }
             Actions(
                 Act(R.drawable.ic_cryo_move, R.string.cryo_stream_place, enabled = StreamOverlayStore.shows(o)) { place(null) }.takeIf { form == null },
                 Act(R.drawable.ic_cryo_crop, R.string.cryo_stream_crop, enabled = StreamOverlayStore.shows(o)) { place(i) },
@@ -641,7 +643,7 @@ internal fun TextList(row: Boolean) {
     val texts = StreamExtrasStore.texts; val free = texts.indexOfFirst { it.text.isBlank() }
     texts.forEachIndexed { i, t ->
         if (t.text.isBlank()) return@forEachIndexed
-        ItemRow(row, Studio.text == i, t.text.replace('\n', ' ').trim(), t.enabled, t.liveOnly, lead = {
+        ItemRow(row, Studio.text == i, t.text.replace('\n', ' ').trim(), t.enabled, t.liveOnly || StreamFormatEditor.tall == true, lead = {
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(if (t.bg) Color(t.bgColor) else Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
                 Text("Aa", color = Color(t.color), fontWeight = if (t.bold) FontWeight.Black else FontWeight.Normal, style = MaterialTheme.typography.titleSmall)
             }

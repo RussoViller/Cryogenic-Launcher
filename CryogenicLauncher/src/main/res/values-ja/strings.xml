@@ -1656,8 +1656,6 @@
     <string name="cryo_theme_tag_custom">好きな色を選択</string>
     <string name="cryo_theme_tag_gradient">グラデーション</string>
     <string name="cryo_theme_studio_title">テーマスタジオ</string>
-    <string name="cryo_theme_studio_summary">ホーム画面のプレビュー、色の調整、アニメーショングラデーションでランチャーのテーマを変更します。</string>
-    <string name="cryo_theme_current">現在のテーマ</string>
     <string name="cryo_theme_pick">ランチャーのテーマを選択</string>
     <string name="cryo_theme_preview">ホーム画面のプレビュー</string>
     <string name="cryo_theme_in_use">● 使用中のテーマ</string>

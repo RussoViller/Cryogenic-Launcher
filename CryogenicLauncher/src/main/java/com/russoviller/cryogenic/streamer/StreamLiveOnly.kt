@@ -62,7 +62,8 @@ internal enum class StreamSpot {
  * (ver LiveOverlays), que continua funcionando com o jogo fechado ou em segundo plano.
  *
  * Na live em pé (9:16) tudo é desenhado no vídeo, no lugar escolhido no editor: a tela do celular ocupa só uma parte dele. As imagens
- * ficam atrás da tela: com o jogo deitado elas enfeitam as faixas de cima e de baixo, e com o celular em pé a tela cobre elas.
+ * ficam atrás da tela: com o jogo deitado elas enfeitam as faixas de cima e de baixo, e com o celular em pé a tela cobre elas. Só os
+ * links podem aparecer também para a pessoa (ver [twin]).
  */
 object StreamLiveOnly {
     /** Desenhar no vídeo não funcionou neste aparelho: melhor aparecer na tela do que quem assiste não ver nada. */
@@ -76,6 +77,18 @@ object StreamLiveOnly {
         else -> StreamSpot.FRONT
     }
 
+    /**
+     * Um link "Celular e live" na live em pé: além do lugar dele no vídeo, uma cópia sem som aparece na tela da pessoa, no lugar que ele
+     * tem deitado. A cópia fica numa janela que a live não grava (senão ele sairia de novo dentro do jogo); sem a permissão de aparecer
+     * sobre outros apps, quem mostra é o próprio jogo.
+     */
+    internal fun twin(tallPhone: Boolean, tall: Boolean, inGame: Boolean, outside: Boolean, canFloat: Boolean, broken: Boolean): StreamSpot = when {
+        !tallPhone || !tall || broken -> StreamSpot.NOWHERE
+        canFloat && (inGame || outside) -> StreamSpot.WINDOW
+        inGame -> StreamSpot.GAME
+        else -> StreamSpot.NOWHERE
+    }
+
     /** O jogo mostra isto na tela agora? (processo do jogo) */
     internal fun onGameScreen(liveOnly: Boolean): Boolean = when {
         StreamFormatEditor.open -> false
@@ -84,6 +97,17 @@ object StreamLiveOnly {
         !LiveClient.active -> !liveOnly
         else -> spot(false, liveOnly, LiveClient.tall, inGame = true, outside = true, canFloat = true, broken = LiveClient.overlaysBroken) == StreamSpot.GAME
     }
+
+    /** O mesmo para um link, que na live em pé também pode ir para a tela. */
+    internal fun onGameScreen(link: StreamOverlay, canFloat: Boolean): Boolean = when {
+        StreamFormatEditor.open -> false
+        !LiveClient.active && link.tallPhone -> true
+        LiveClient.active && twin(link.tallPhone, LiveClient.tall, inGame = true, outside = true, canFloat = canFloat, broken = LiveClient.overlaysBroken) == StreamSpot.GAME -> true
+        else -> onGameScreen(link.liveOnly)
+    }
+
+    /** Na live em pé quem tem o som dos links é o vídeo: na tela eles ficam mudos, para o alerta não tocar duas vezes. */
+    internal val mutedOnScreen: Boolean get() = LiveClient.active && LiveClient.tall && !LiveClient.overlaysBroken
 }
 
 /**

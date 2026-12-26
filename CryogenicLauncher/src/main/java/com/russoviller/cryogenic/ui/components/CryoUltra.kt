@@ -56,9 +56,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -172,72 +169,20 @@ fun Modifier.ultraPanel(
  * comum para as letras continuarem fáceis de ler.
  */
 private fun Modifier.ultraLiquidPanel(shape: Shape, ice: Color, strength: Float): Modifier {
-    val radius = shape.ultraRadius()
-    val deep = CryoGlassColors.Deep
-    val navy = CryoGlassColors.Navy
     val lens = CryoBackdrop.supported
-    val lensActive = lens && CryoBackdrop.layer != null
     //com a lente o fundo já vem refratado e escurecido pelo tom: fica um pouco mais aberto
-    val k = (if (lensActive) 0.74f else 0.82f) * strength
+    val k = (if (lens && CryoBackdrop.layer != null) 0.74f else 0.82f) * strength
+    val look = GlassLook(
+        top = CryoGlassColors.Navy.copy(alpha = 0.86f * k), bottom = CryoGlassColors.Deep.copy(alpha = 0.95f * k),
+        frostTop = 0.12f, frostMiddle = 0.04f, frostBottom = 0.08f,
+        sheenTop = 0.24f, sheenMiddle = 0.05f, sheenBottom = 0.18f,
+        corner = 0.16f, ring = 0.18f, innerRing = 0f,
+        ice = ice, rim = cryoLiquidRim(), refracts = lens
+    )
     return this
-        .drawBehind {
-            //sombra macia embaixo do vidro
-            val r = radius.toPx().coerceAtMost(size.minDimension / 2f)
-            for (i in 1..4) {
-                val grow = i * 1.6.dp.toPx()
-                drawRoundRect(
-                    color = Color.Black.copy(alpha = 0.11f / i),
-                    topLeft = Offset(-grow, -grow + 3.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size(size.width + grow * 2, size.height + grow * 2),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx())
-                )
-            }
-        }
+        .glassShadow(shape.ultraRadius())
         .clip(shape)
-        .then(if (lens) Modifier.cryoLens(radius) else Modifier)
-        .drawWithCache {
-            val fill = Brush.verticalGradient(
-                listOf(navy.copy(alpha = 0.86f * k), deep.copy(alpha = 0.95f * k))
-            )
-            val frost = Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.04f), ice.copy(alpha = 0.08f))
-            )
-            val band = minOf(size.height * 0.6f, 44.dp.toPx()).coerceAtLeast(1f)
-            val sheenTop = Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f), Color.Transparent),
-                startY = 0f, endY = band
-            )
-            val sheenBottom = Brush.verticalGradient(
-                listOf(Color.Transparent, ice.copy(alpha = 0.18f)),
-                startY = size.height - band, endY = size.height
-            )
-            val corner = Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
-                start = Offset.Zero,
-                end = Offset(minOf(size.width * 0.55f, 260.dp.toPx()), minOf(size.height * 0.9f, 200.dp.toPx()))
-            )
-            val stroke = 1.8.dp.toPx()
-            val inset1 = stroke + 1.dp.toPx()
-            val outline = shape.createOutline(size, layoutDirection, this)
-            val bevel = if (size.minDimension > inset1 * 4) {
-                shape.createOutline(androidx.compose.ui.geometry.Size(size.width - inset1 * 2, size.height - inset1 * 2), layoutDirection, this)
-            } else null
-            val borderOutline = shape.createOutline(androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke), layoutDirection, this)
-            val rim = cryoLiquidRim()
-            onDrawWithContent {
-                drawOutline(outline, fill)
-                drawOutline(outline, frost)
-                drawOutline(outline, corner)
-                drawOutline(outline, sheenTop)
-                drawOutline(outline, sheenBottom)
-                bevel?.let { translate(inset1, inset1) { drawOutline(it, Color.White.copy(alpha = 0.18f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx())) } }
-                drawContent()
-                translate(stroke / 2f, stroke / 2f) {
-                    drawOutline(borderOutline, rim, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
-                }
-            }
-        }
+        .glassPane(look, shape)
 }
 
 /** Superfície interna (cartões dentro de um painel). */

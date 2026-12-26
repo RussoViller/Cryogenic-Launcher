@@ -1657,8 +1657,6 @@
     <string name="cryo_theme_tag_custom">Kies je kleur</string>
     <string name="cryo_theme_tag_gradient">Verloop</string>
     <string name="cryo_theme_studio_title">Themastudio</string>
-    <string name="cryo_theme_studio_summary">Verander het thema van de launcher met een voorbeeld van het startscherm, kleuraanpassingen en een geanimeerd verloop.</string>
-    <string name="cryo_theme_current">Huidig thema</string>
     <string name="cryo_theme_pick">Kies het thema van de launcher</string>
     <string name="cryo_theme_preview">Voorbeeld van startscherm</string>
     <string name="cryo_theme_in_use">● Thema in gebruik</string>

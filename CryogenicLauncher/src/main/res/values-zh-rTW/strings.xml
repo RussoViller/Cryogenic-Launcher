@@ -1656,8 +1656,6 @@
     <string name="cryo_theme_tag_custom">選擇你的顏色</string>
     <string name="cryo_theme_tag_gradient">漸變</string>
     <string name="cryo_theme_studio_title">主題工作室</string>
-    <string name="cryo_theme_studio_summary">透過首頁預覽、顏色調整和動態漸變來更換啟動器主題。</string>
-    <string name="cryo_theme_current">當前主題</string>
     <string name="cryo_theme_pick">選擇啟動器主題</string>
     <string name="cryo_theme_preview">首頁預覽</string>
     <string name="cryo_theme_in_use">● 正在使用</string>
@@ -2170,7 +2168,7 @@
     <string name="cryo_stream_fill_top">上方</string>
     <string name="cryo_stream_fill_bottom">下方</string>
     <string name="cryo_stream_fill_all">整個背景</string>
-    <string name="cryo_stream_tall_note">直向格式下，這裡的內容只會在直播中顯示。圖片和 GIF 位於螢幕後面：填滿黑邊，手機直放時會被螢幕遮住。</string>
+    <string name="cryo_stream_tall_note">直向格式下，圖片和文字只會在直播中顯示。圖片和 GIF 位於螢幕後面：填滿黑邊，手機直放時會被螢幕遮住。</string>
     <string name="cryo_stream_outside">在遊戲外顯示</string>
     <string name="cryo_stream_outside_note">直播期間，即使遊戲關閉或在背景，疊加層仍會顯示。</string>
     <string name="cryo_stream_overlay_n">小工具 %1$d</string>
@@ -2187,6 +2185,7 @@
     <string name="cryo_stream_where_both">手機和直播</string>
     <string name="cryo_stream_where_live">僅直播</string>
     <string name="cryo_stream_where_both_note">你的螢幕和觀眾都看得到。</string>
+    <string name="cryo_stream_where_both_tall_note">你在手機上看到它（位置與 16:9 相同），觀眾則在這裡選定的位置看到它。</string>
     <string name="cryo_stream_where_live_note">只有觀眾看得到，你自己看不到。適用於啟動器內建的 TikTok 直播；其他應用程式只能錄到螢幕上的內容。</string>
     <string name="cryo_stream_add_link">新增連結</string>
     <string name="cryo_stream_add_text">新增文字</string>
@@ -3380,6 +3379,8 @@
     <string name="cryo_perf_show_temperature">顯示裝置溫度（°C）</string>
     <string name="cryo_perf_temperature_note">溫度：即時讀取電池感測器，這是 Android 唯一允許應用程式使用的溫度感測器。</string>
     <string name="cryo_packs_title">已儲存的主題包</string>
+    <string name="cryo_menu_installing">安裝中…</string>
+    <string name="cryo_menu_opening">啟動中…</string>
     <string name="cryo_packs_hint">從網站下載或匯入的游標主題包都會儲存在這裡。點一下即可使用整套主題。</string>
     <string name="cryo_packs_empty">還沒有儲存的主題包。在 WebPage 裡下載一個：會自動套用並儲存在這裡。</string>
     <string name="cryo_packs_in_use">使用中</string>
@@ -3395,7 +3396,9 @@
     <!-- Wallpapers salvos -->
     <string name="cryo_home_open">開啟</string>
     <string name="cryo_home_wallpapers_text">桌布、光效與轉場動畫</string>
-    <string name="cryo_saved_wallpapers_hold">長按卡片一秒，即可查看用過的桌布。</string>
+    <string name="cryo_home_themes_text">現成主題、自訂顏色與漸層</string>
+    <string name="cryo_wallpaper_other_side">換到另一邊</string>
+    <string name="cryo_saved_wallpapers_hold">長按卡片，即可查看用過的桌布。</string>
     <string name="cryo_saved_wallpapers">已儲存的桌布</string>
     <string name="cryo_saved_wallpapers_main">已儲存的主桌布</string>
     <string name="cryo_saved_wallpapers_hero">16:9 桌布</string>

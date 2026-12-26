@@ -1657,8 +1657,6 @@
     <string name="cryo_theme_tag_custom">Wybierz swój kolor</string>
     <string name="cryo_theme_tag_gradient">Gradient</string>
     <string name="cryo_theme_studio_title">Studio motywów</string>
-    <string name="cryo_theme_studio_summary">Zmień motyw launchera z podglądem ekranu głównego, regulacją kolorów i animowanym gradientem.</string>
-    <string name="cryo_theme_current">Obecny motyw</string>
     <string name="cryo_theme_pick">Wybierz motyw launchera</string>
     <string name="cryo_theme_preview">Podgląd ekranu głównego</string>
     <string name="cryo_theme_in_use">● Motyw w użyciu</string>

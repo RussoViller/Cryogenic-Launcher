@@ -1656,8 +1656,6 @@
     <string name="cryo_theme_tag_custom">Chọn màu của bạn</string>
     <string name="cryo_theme_tag_gradient">Chuyển màu</string>
     <string name="cryo_theme_studio_title">Xưởng giao diện</string>
-    <string name="cryo_theme_studio_summary">Đổi giao diện Launcher với bản xem trước màn hình chính, chỉnh màu và hiệu ứng chuyển màu động.</string>
-    <string name="cryo_theme_current">Giao diện hiện tại</string>
     <string name="cryo_theme_pick">Chọn giao diện Launcher</string>
     <string name="cryo_theme_preview">Xem trước màn hình chính</string>
     <string name="cryo_theme_in_use">● Đang dùng</string>

@@ -61,7 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.extras.SavedWallpaper
@@ -71,8 +71,7 @@ import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.CryoIconOrb
 import com.russoviller.cryogenic.ui.components.CryoRoundAction
 import com.russoviller.cryogenic.ui.components.IconTextButton
-import com.russoviller.cryogenic.ui.components.cryoSolid
-import com.russoviller.cryogenic.ui.components.cryoSolidRim
+import com.russoviller.cryogenic.ui.components.cryoSolidPanel
 import com.russoviller.cryogenic.ui.screens.content.home.CountPill
 import com.russoviller.cryogenic.ui.screens.content.home.EmptyNote
 import com.russoviller.cryogenic.ui.screens.content.home.SavedWallpaperGrid
@@ -212,15 +211,12 @@ internal fun SavedMainWallpapersDialog(onDismiss: () -> Unit) {
 @Composable
 internal fun SavedMainWallpapersPanel(onUse: (SavedWallpaper) -> Unit, onDismiss: () -> Unit) {
     val items = SavedWallpapers.lists[WallpaperSlot.MAIN].orEmpty()
-    val shape = RoundedCornerShape(26.dp)
     val accent = CryoGlassColors.Ice
     Column(
         modifier = Modifier
             .fillMaxWidth(0.92f)
             .fillMaxHeight(0.94f)
-            .clip(shape)
-            .background(cryoSolid(accent))
-            .border(1.5.dp, cryoSolidRim(accent), shape)
+            .cryoSolidPanel(accent, corner = 26.dp)
             .padding(top = 14.dp)
     ) {
         Row(

@@ -81,7 +81,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
+import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.cmod.api.CryoModApi
@@ -110,8 +110,7 @@ import kotlinx.coroutines.launch
 fun LauncherExtrasSettingsScreen(
     key: NestedNavKey.Settings,
     settingsScreenKey: TitledNavKey?,
-    mainScreenKey: TitledNavKey?,
-    submitError: (com.russoviller.cryogenic.viewmodel.ErrorViewModel.ThrowableMessage) -> Unit = {}
+    mainScreenKey: TitledNavKey?
 ) {
     BaseScreen(
         Triple(key, mainScreenKey, false),
@@ -140,15 +139,9 @@ fun LauncherExtrasSettingsScreen(
                 )
                 if (open) LauncherModsDialog(onDismiss = { open = false })
             }
-            //Estúdio de temas, Modo descanso e Wallpaper principal (vieram de Aparência)
-            AnimatedItem { ctx ->
-                com.russoviller.cryogenic.ui.screens.content.settings.ThemeStudioBlock(modifier = Modifier.animated(ctx))
-            }
+            //o Estúdio de temas e o Wallpaper principal ficam na tela inicial
             AnimatedItem { ctx ->
                 com.russoviller.cryogenic.ui.screens.content.settings.IdleModeBlock(modifier = Modifier.animated(ctx))
-            }
-            AnimatedItem { ctx ->
-                com.russoviller.cryogenic.ui.screens.content.settings.WallpaperBlock(modifier = Modifier.animated(ctx), submitError = submitError)
             }
             AnimatedItem { ctx ->
                 com.russoviller.cryogenic.ui.screens.content.settings.LiquidGlassBlock(modifier = Modifier.animated(ctx))

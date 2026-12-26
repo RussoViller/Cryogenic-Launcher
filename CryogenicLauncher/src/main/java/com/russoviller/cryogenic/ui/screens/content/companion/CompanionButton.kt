@@ -209,8 +209,8 @@ internal class CompanionButton(private val context: Context) {
     }
 
     // ---------------- quadro ----------------
-    /** [matrix] = onde ele está (null = guardado); [installing] = a luz corre pela borda; [hand] = pontas dos dedos da mão direita. */
-    fun update(engine: Engine, scene: Scene, prop: CompanionErrand.Prop, matrix: FloatArray?, installing: Boolean, hand: FloatArray?, dt: Float) {
+    /** [matrix] = onde ele está (null = guardado); [working] = a luz corre pela borda; [browsing] = ela está no menu; [hand] = pontas dos dedos da mão que mexe. */
+    fun update(engine: Engine, scene: Scene, prop: CompanionErrand.Prop, matrix: FloatArray?, working: Boolean, browsing: Boolean, hand: FloatArray?, dt: Float) {
         val look = body ?: return; val around = halo ?: return
         if (!ready) return
         val u = prop.wave
@@ -221,7 +221,7 @@ internal class CompanionButton(private val context: Context) {
             clock += dt
             val tm = engine.transformManager
             tm.setTransform(tm.getInstance(bodyEntity), matrix); tm.setTransform(tm.getInstance(haloEntity), matrix)
-            busy += ((if (installing) 1f else 0f) - busy) * (1f - exp(-dt * 3f))
+            busy += ((if (working) 1f else 0f) - busy) * (1f - exp(-dt * 3f))
             power += ((if (prop.held) 0.15f else 0.34f) - power) * (1f - exp(-dt * 3.5f))
             look.setParameter("time", clock)
             look.setParameter("phase", if (AllSettings.cryoGradientAnimated.state) CryoTheme.gradientPhase.floatValue else 0f)
@@ -238,7 +238,7 @@ internal class CompanionButton(private val context: Context) {
             around.setParameter("reach", if (u >= 0f) 0.135f else 0.215f)
         }
         val ice = CryoGlassColors.Ice; tint[0] = lin(ice.red); tint[1] = lin(ice.green); tint[2] = lin(ice.blue)
-        sparks.update(engine, scene, prop, prop.palm, hand, tint, dt)
+        sparks.update(engine, scene, prop, browsing, hand, tint, dt)
         if (show != shown) {
             if (show) { scene.addEntity(haloEntity); scene.addEntity(bodyEntity) } else { scene.remove(haloEntity); scene.remove(bodyEntity) }
             shown = show

@@ -1657,8 +1657,6 @@
     <string name="cryo_theme_tag_custom">Valitse värisi</string>
     <string name="cryo_theme_tag_gradient">Liukuväri</string>
     <string name="cryo_theme_studio_title">Teemastudio</string>
-    <string name="cryo_theme_studio_summary">Vaihda käynnistimen teema aloitusnäytön esikatselun, värisäätöjen ja animoidun liukuvärin avulla.</string>
-    <string name="cryo_theme_current">Nykyinen teema</string>
     <string name="cryo_theme_pick">Valitse käynnistimen teema</string>
     <string name="cryo_theme_preview">Aloitusnäytön esikatselu</string>
     <string name="cryo_theme_in_use">● Teema käytössä</string>

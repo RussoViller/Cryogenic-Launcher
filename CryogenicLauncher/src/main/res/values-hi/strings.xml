@@ -1657,8 +1657,6 @@
     <string name="cryo_theme_tag_custom">अपना रंग चुनें</string>
     <string name="cryo_theme_tag_gradient">ग्रेडिएंट</string>
     <string name="cryo_theme_studio_title">थीम स्टूडियो</string>
-    <string name="cryo_theme_studio_summary">होम स्क्रीन प्रीव्यू, रंग समायोजन और एनिमेटेड ग्रेडिएंट के साथ लॉन्चर की थीम बदलें।</string>
-    <string name="cryo_theme_current">मौजूदा थीम</string>
     <string name="cryo_theme_pick">लॉन्चर की थीम चुनें</string>
     <string name="cryo_theme_preview">होम स्क्रीन प्रीव्यू</string>
     <string name="cryo_theme_in_use">● इस्तेमाल में थीम</string>

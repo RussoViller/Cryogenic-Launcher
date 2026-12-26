@@ -48,6 +48,21 @@ class StreamFormatTest {
         assertEquals(StreamSpot.GAME, spot(tall = true, inGame = true, broken = true)); assertEquals(StreamSpot.WINDOW, spot(liveOnly = true, broken = true)); assertEquals(StreamSpot.NOWHERE, spot(canFloat = false, broken = true))
     }
 
+    /** "Celular e live" no 9:16: só os links, numa cópia que não sai de novo na gravação. */
+    @Test
+    fun linksOnThePhoneInPortrait() {
+        fun twin(phone: Boolean = true, tall: Boolean = true, inGame: Boolean = true, outside: Boolean = true, canFloat: Boolean = true, broken: Boolean = false) = StreamLiveOnly.twin(phone, tall, inGame, outside, canFloat, broken)
+        assertEquals(StreamSpot.WINDOW, twin()); assertEquals(StreamSpot.WINDOW, twin(inGame = false))
+        //sem a permissão de aparecer sobre outros apps, o jogo mostra ele mesmo
+        assertEquals(StreamSpot.GAME, twin(canFloat = false)); assertEquals(StreamSpot.NOWHERE, twin(canFloat = false, inGame = false))
+        //"fora do jogo" desligado vale para a cópia também
+        assertEquals(StreamSpot.WINDOW, twin(outside = false)); assertEquals(StreamSpot.NOWHERE, twin(outside = false, inGame = false))
+        //só na live, no 16:9 (quem mostra é o próprio overlay) e quando o vídeo não aceita desenho: sem cópia
+        for (inGame in listOf(true, false)) { assertEquals(StreamSpot.NOWHERE, twin(phone = false, inGame = inGame)); assertEquals(StreamSpot.NOWHERE, twin(tall = false, inGame = inGame)); assertEquals(StreamSpot.NOWHERE, twin(broken = true, inGame = inGame)) }
+        //no vídeo ele continua no lugar escolhido; o padrão de quem já usava é só na live
+        assertEquals(StreamSpot.FRONT, spot(tall = true, inGame = true)); assertTrue(!StreamOverlay().tallPhone)
+    }
+
     @Test
     fun screenInsideTheVideo() {
         //720 x 1280 com um celular de 2712 x 1220 deitado: 720 x 323,9 no meio

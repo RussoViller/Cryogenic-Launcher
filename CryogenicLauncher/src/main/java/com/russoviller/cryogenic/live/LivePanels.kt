@@ -689,7 +689,7 @@ private fun LiveFullscreenPreview(portrait: Boolean, onClose: () -> Unit) {
 /** Uma janela na tela inteira do celular, sem as barras do sistema. */
 @Composable
 private fun FullScreenDialog(onClose: () -> Unit, content: @Composable () -> Unit) {
-    androidx.compose.ui.window.Dialog(
+    com.russoviller.cryogenic.ui.components.CryoDialog(
         onDismissRequest = onClose,
         properties = androidx.compose.ui.window.DialogProperties(
             usePlatformDefaultWidth = false,

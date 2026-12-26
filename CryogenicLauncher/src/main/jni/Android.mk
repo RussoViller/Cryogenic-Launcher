@@ -45,6 +45,13 @@ endif
 include $(BUILD_SHARED_LIBRARY)
 
 
+# Live em pé: a cópia de um link que só a pessoa vê (ver OutOfCapture.kt)
+include $(CLEAR_VARS)
+LOCAL_MODULE := cryo_capture
+LOCAL_SRC_FILES := capture_hide.c
+include $(BUILD_SHARED_LIBRARY)
+
+
 # ChunkBase: biomas e estruturas a partir da seed (cubiomes, MIT)
 include $(CLEAR_VARS)
 LOCAL_MODULE := cryoseed

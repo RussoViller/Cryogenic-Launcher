@@ -1657,8 +1657,6 @@
     <string name="cryo_theme_tag_custom">Veldu þinn lit</string>
     <string name="cryo_theme_tag_gradient">Litastigull</string>
     <string name="cryo_theme_studio_title">Þemastúdíó</string>
-    <string name="cryo_theme_studio_summary">Breyttu þema ræsiforritsins með forskoðun heimaskjás, litastillingum og hreyfðum litastigli.</string>
-    <string name="cryo_theme_current">Núverandi þema</string>
     <string name="cryo_theme_pick">Veldu þema ræsiforritsins</string>
     <string name="cryo_theme_preview">Forskoðun heimaskjás</string>
     <string name="cryo_theme_in_use">● Þema í notkun</string>

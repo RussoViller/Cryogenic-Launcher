@@ -39,7 +39,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,7 +47,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,6 +64,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +78,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.live.LiveClient
+import com.russoviller.cryogenic.live.LiveConfigStore
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import kotlin.math.abs
 import kotlin.math.min
@@ -331,7 +331,10 @@ private fun OverlayView(
 @Composable
 fun StreamOverlayLayer(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { StreamOverlayStore.ensureLoaded() }
-    if (rememberGameInFront()) OverlayItems(modifier) { StreamLiveOnly.onGameScreen(it.liveOnly) }
+    val context = LocalContext.current
+    //a permissão pode ter sido dada depois que o jogo abriu
+    val canFloat = remember(LiveClient.active, LiveClient.tall) { LiveConfigStore.canDrawOverlays(context) }
+    if (rememberGameInFront()) OverlayItems(modifier, mute = StreamLiveOnly.mutedOnScreen) { StreamLiveOnly.onGameScreen(it, canFloat) }
 }
 
 /** Os widgets ligados que passam em [pick], no lugar deles em cada formato ([tall] = live em pé). */
@@ -371,9 +374,9 @@ internal fun OverlayItems(modifier: Modifier = Modifier, tall: Boolean = false, 
     }
 }
 
-/** Um widget sozinho, do tamanho do espaço que tiver (janela dele por cima dos outros apps). */
+/** Um widget sozinho, do tamanho do espaço que tiver (janela dele por cima dos outros apps); [mute] = o som já sai do vídeo da live. */
 @Composable
-internal fun FloatingOverlay(index: Int) {
+internal fun FloatingOverlay(index: Int, mute: Boolean = false) {
     val slot = StreamOverlayStore.slots.getOrNull(index) ?: return
     val url = StreamOverlayStore.normalizeUrl(slot.url) ?: return
     if (!slot.enabled || StreamOverlayStore.rendererPaused) return
@@ -381,7 +384,7 @@ internal fun FloatingOverlay(index: Int) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         key(StreamOverlayStore.reloads[index] ?: 0) {
-            OverlayView(Modifier.fillMaxSize(), url, slot, w, StreamOverlayStore.volume / 100f, slot.opacity / 100f)
+            OverlayView(Modifier.fillMaxSize(), url, slot, w, if (mute) 0f else StreamOverlayStore.volume / 100f, slot.opacity / 100f)
         }
     }
 }
@@ -398,6 +401,11 @@ internal fun FloatingOverlay(index: Int) {
 fun StreamOverlayEditor(modifier: Modifier = Modifier) {
     if (!StreamOverlayStore.editing) return
     StreamOverlayStore.ensureLoaded()
+    //o serviço da live guarda as cópias dele enquanto as molduras estão abertas
+    DisposableEffect(Unit) {
+        LiveClient.overlaysChanged()
+        onDispose { LiveClient.overlaysChanged() }
+    }
     val cropping = StreamOverlayStore.cropping
     if (cropping != null) {
         OverlayCropEditor(modifier = modifier, index = cropping)

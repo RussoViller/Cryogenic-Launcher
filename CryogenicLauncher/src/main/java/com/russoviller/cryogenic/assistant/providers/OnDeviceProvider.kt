@@ -136,8 +136,8 @@ class OnDeviceProvider(private val context: Context) : AiProvider {
             ConversationConfig(
                 systemInstruction = Contents.of(system),
                 initialMessages = ChatLedger.merged(seen).map { if (it.role == AiMessage.Role.USER) Message.user(it.text) else Message.model(it.text) },
-                //os Qwen inventam palavras quando ficam soltos demais
-                samplerConfig = if (model.name.startsWith("QWEN")) SamplerConfig(20, 0.8, 0.6, 0) else SamplerConfig(40, 0.95, 0.8, 0),
+                //os menores inventam palavras (e receitas do jogo) quando ficam soltos demais
+                samplerConfig = if (model == LocalModel.LFM25_12B) SamplerConfig(50, 0.9, 0.4, 0) else if (model.name.startsWith("QWEN")) SamplerConfig(20, 0.8, 0.6, 0) else SamplerConfig(40, 0.95, 0.8, 0),
                 prefillPrefaceOnInit = ahead,
                 thinkingConfig = ThinkingConfig(false)
             )

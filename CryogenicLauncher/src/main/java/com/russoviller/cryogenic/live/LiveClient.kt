@@ -58,7 +58,7 @@ internal object LiveProtocol {
     const val MSG_VOICE_PCM = 11
     /** prévia da live numa tela de outro processo (painel da live dentro do jogo) */
     const val MSG_PREVIEW = 12
-    /** os overlays mudaram (arg1 = página para abrir de novo + 1, ou 0) */
+    /** os overlays mudaram (arg1 = página para abrir de novo + 1, ou 0; arg2 = 1 enquanto a pessoa põe eles no lugar) */
     const val MSG_OVERLAYS = 13
 
     // serviço -> cliente
@@ -316,7 +316,7 @@ object LiveClient {
     // ---------------------------------------------------------------- overlays
 
     /** Os overlays, a posição deles ou o volume mudaram: o serviço lê de novo. [reload] = página para abrir de novo. */
-    fun overlaysChanged(reload: Int = -1) { send(LiveProtocol.MSG_OVERLAYS, reload + 1) }
+    fun overlaysChanged(reload: Int = -1) { send(LiveProtocol.MSG_OVERLAYS, reload + 1, if (com.russoviller.cryogenic.streamer.StreamOverlayStore.editing) 1 else 0) }
 
     /** A live de agora é em pé (9:16)? */
     var tall by mutableStateOf(false)

@@ -207,6 +207,7 @@ internal object HyokaHelp {
             hurry -> ""
             ask.id == Id.ELY && ask.part != "how" || ask.id == Id.LOGS && ask.part == "crash" -> d(t.calm)
             tone == Tone.SWEET -> d(t.sweet)
+            tone == Tone.NEW -> d(t.kind)
             ask.id == Id.RAM || ask.id == Id.RENDERER || ask.id == Id.FPS -> d(t.think)
             else -> d(t.easy)
         }
@@ -263,6 +264,8 @@ internal abstract class HelpText {
     abstract val calm: List<String>
     abstract val think: List<String>
     abstract val sweet: List<String>
+    /** para quem está começando ou pediu ajuda */
+    abstract val kind: List<String>
     abstract val lines: Map<String, List<String>>
     abstract val ends: Map<String, List<String>>
     abstract val shares: Map<Int, HyokaHelp.Share>

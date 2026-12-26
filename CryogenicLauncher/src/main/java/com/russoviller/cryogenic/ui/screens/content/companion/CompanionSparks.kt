@@ -46,7 +46,7 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * As partículas do botão Jogar. Só a conta, sem Android: dá para testar fora do aparelho.
+ * As partículas dos botões e do menu dela. Só a conta, sem Android: dá para testar fora do aparelho.
  *
  * Juntando o frio, elas vêm de longe em espiral e entram na luz, e os dedos da mão de cima deixam um rastro; quando o botão se
  * abre, um estouro de flocos que perdem força e caem devagar; com ele na palma, uns pontinhos sobem da mão até ele; no toque,
@@ -79,12 +79,12 @@ internal class SparkField(private val random: Random = Random.Default) {
         live += s; return s
     }
 
-    /** [hand] = pontas dos dedos da mão direita (null = não acompanha). */
-    fun update(dt: Float, prop: CompanionErrand.Prop, hand: FloatArray?) {
+    /** [hand] = pontas dos dedos da mão que faz a mágica (null = não acompanha); [browsing] = ela está passando o dedo no menu. */
+    fun update(dt: Float, prop: CompanionErrand.Prop, hand: FloatArray?, browsing: Boolean = false) {
         time += dt
         val now = prop.phase
         for (c in 0..2) { core[c] = prop.center[c]; palm[c] = prop.hand[c] }
-        if (now == 2 && phase == 1) bloom()
+        if (now == 2 && phase == 1 || prop.sparkle) { prop.sparkle = false; bloom() }
         if (now == 3 && phase != 3) phase = 3
         if (now == 0 && phase == 3) burst(26, 0.16f, 0.52f, 0.5f)
         phase = now
@@ -100,9 +100,9 @@ internal class SparkField(private val random: Random = Random.Default) {
         }
         if (now == 3) { owe += dt * 60f; while (owe > 1f) { owe -= 1f; crumble(prop) } }
         if (now == 2) { oweIdle += dt * 5.5f; while (oweIdle > 1f) { oweIdle -= 1f; rise() } }
-        trail(dt, hand, now == 1 || (now == 2 && prop.since < 1.5f))
+        trail(dt, hand, browsing || now == 1 || (now == 2 && prop.since < 1.5f))
         glow += ((if (now == 1) 0.55f * (prop.since / 1.4f).coerceIn(0f, 1f) else if (now == 3) 0.35f * prop.heat else 0.75f * prop.heat) - glow) * (1f - exp(-dt * 9f))
-        palmGlow += ((when (now) { 1 -> 0.55f * (prop.since / 0.9f).coerceIn(0f, 1f); 2 -> 0.34f + 0.05f * sin(time * 2.1f); else -> 0f }) - palmGlow) * (1f - exp(-dt * 5f))
+        palmGlow += ((when (now) { 1 -> if (prop.cup) 0.55f * (prop.since / 0.9f).coerceIn(0f, 1f) else 0f; 2 -> 0.34f + 0.05f * sin(time * 2.1f); else -> 0f }) - palmGlow) * (1f - exp(-dt * 5f))
 
         // ---- o que anda ----
         var i = 0
@@ -282,10 +282,10 @@ internal class CompanionSparks(private val context: Context) {
         }.onFailure { Logger.warning("CompanionSparks", "spark material unavailable", it); entity = 0 }
     }
 
-    fun update(engine: Engine, scene: Scene, prop: CompanionErrand.Prop, on: Boolean, hand: FloatArray?, color: FloatArray, dt: Float) {
+    fun update(engine: Engine, scene: Scene, prop: CompanionErrand.Prop, browsing: Boolean, hand: FloatArray?, color: FloatArray, dt: Float) {
         val vb = vertices ?: return
         if (entity == 0) return
-        if (on || field.active) field.update(dt, prop, hand)
+        if (prop.palm || prop.sparkle || browsing || field.active) field.update(dt, prop, hand, browsing)
         val show = field.active
         val page = if (show) page() else null
         if (page != null) {

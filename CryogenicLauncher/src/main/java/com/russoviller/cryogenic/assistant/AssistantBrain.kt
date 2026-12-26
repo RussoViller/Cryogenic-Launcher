@@ -515,7 +515,7 @@ object AssistantBrain {
         val offered = kotlinx.coroutines.CompletableDeferred<Unit>(); val touched = kotlinx.coroutines.CompletableDeferred<Unit>()
         stage.onCue = { when (it) { "offer" -> offered.complete(Unit); "touch" -> touched.complete(Unit) } }
         stage.discordLabel()
-        if (!stage.offer(invite = true)) return false
+        if (!stage.offer()) return false
         val text = HyokaHelp.scene(line, lang, LauncherGuide.label)
         if (voiceOn) voice.prepareLine(text)
         handing = scope.launch {
@@ -542,6 +542,8 @@ object AssistantBrain {
     // ------------------- "aplica as setas da Miku" -------------------
     /** O menu dos packs de setas, aberto do lado dela. */
     var packMenu by mutableStateOf<PackMenu?>(null); private set
+    /** o menu das versões que ela abriu na sala (instalando o modpack ou abrindo o jogo) */
+    var versionMenu by mutableStateOf<VersionMenu?>(null); private set
     /** quando ela perguntou qual pack: um nome solto, logo depois, é a resposta */
     private var packAskedAt = 0L
     @Volatile private var reactedTo: kotlinx.coroutines.CompletableDeferred<String>? = null
@@ -736,13 +738,14 @@ object AssistantBrain {
                 if (name != freshInstall) freshInstall = null
                 //para a IA a cena vira só o que aconteceu: repetindo as falas daqui ela prometia abrir e não abria nada
                 var lines = 0
-                val scene = PlayErrand(lang, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else lang.of("Pronto, abri a versão $name.", "Done, I opened $name.", "好了，我打开了$name。"), started) }, { if (voiceOn) voice.prepareLine(it) }, mood, tone, { !voiceOn || !voice.hasVoice() || voice.isLineDone(it) }, ::voiceStored) {
+                val menu = VersionMenu(VersionMenu.Kind.MINE, games.map { (g, v) -> VersionMenu.Row(g.name, g.name, listOfNotNull(g.minecraft, g.loader).joinToString(" • "), v) }, games.indexOfFirst { it.first.name == name })
+                val scene = PlayErrand(lang, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else lang.of("Pronto, abri a versão $name.", "Done, I opened $name.", "好了，我打开了$name。"), started) }, { if (voiceOn) voice.prepareLine(it) }, mood, tone, { !voiceOn || !voice.hasVoice() || voice.isLineDone(it) }, ::voiceStored, { versionMenu = it }) {
                     opening = true
                     playOrder = version
                 }
                 playScene = scene; playName = name; opening = false
                 //depois de abrir, a janela do Launcher ainda pode ser cancelada: a cena só é esquecida na próxima ou ao sair da sala
-                try { scene.run(scope, name) } finally { if (!opening && playScene === scene) playScene = null }
+                try { scene.run(scope, name, menu) } finally { if (!opening && playScene === scene) playScene = null }
             }
         }
     }
@@ -762,7 +765,7 @@ object AssistantBrain {
                         "当然可以帮你安装$kind！不过要哪个 Minecraft 版本呢？" + (if (list.isEmpty()) "" else "有 $list。") + "也可以直接说：最新的。"))
                     return@launch
                 }
-                val e = ZalithErrand(lang, tone, { actor }, { line, started -> sayLine(line, onStart = started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { setTopic(it) }, ::voiceStored, { if (voiceOn) voice.rushLine(it) }).also { errand = it }
+                val e = ZalithErrand(lang, tone, { actor }, { line, started -> sayLine(line, onStart = started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { versionMenu = it }, { setTopic(it) }, ::voiceStored, { if (voiceOn) voice.rushLine(it) }).also { errand = it }
                 e.run(this, order)
                 //"agora instala a 26.3 também": o modpack continua em assunto depois de instalar
                 if (zalithTopic() == null) setTopic(AssistantIntent.Topic(installing = true))
@@ -821,7 +824,7 @@ object AssistantBrain {
 
     /** A tela avisa como a instalação terminou. */
     fun installFinished(result: String, installed: String?) {
-        installOrder = null
+        installOrder = null; versionMenu = null
         val r = when (result) { "done" -> ZalithErrand.Result.DONE; "failed" -> ZalithErrand.Result.FAILED; else -> ZalithErrand.Result.CANCELLED }
         val name = installed?.takeIf { r == ZalithErrand.Result.DONE }
         if (name != null) { installedHere = name; freshInstall = name; installs += name; remember("instalou", name) }
@@ -861,7 +864,7 @@ object AssistantBrain {
         }
     }
 
-    fun stop() { replies++; handing?.cancel(); packMenu = null; providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
+    fun stop() { replies++; handing?.cancel(); packMenu = null; versionMenu = null; providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
 
     /** O botão de parar do chat. No meio da cena de abrir o jogo é desistir: ela guarda o botão e comenta. */
     fun stopByUser() {
@@ -1009,7 +1012,7 @@ object AssistantBrain {
     @Volatile var onReaction: ((String) -> Unit)? = null
 
     fun idleRemark() {
-        if (!initialized || !voiceOn || talkingSoon() || handing?.isActive == true || packMenu != null) return
+        if (!initialized || !voiceOn || talkingSoon() || handing?.isActive == true || packMenu != null || versionMenu != null) return
         val lines = HyokaLines.remarks(lang)
         val pool = lines.filter { it.text != lastRemark }
         var r = Random.nextInt(pool.sumOf { it.weight })

@@ -19,6 +19,7 @@
 
 package com.russoviller.cryogenic.ui.components
 
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -71,6 +72,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -218,10 +220,10 @@ object CryoInterface2 {
         val on = AllSettings.cryoInterface2.getValue()
         val canMorph = activity != null && android.os.Build.VERSION.SDK_INT >= 26
         when {
-            on && canMorph -> startMorph(activity!!, originInWindow, scope, target = false, extraWindow = extraWindow)
+            on && canMorph -> startMorph(activity, originInWindow, scope, target = false, extraWindow = extraWindow)
             on -> AllSettings.cryoInterface2.save(false)
             !AllSettings.cryoLiquidSkipCutscene.getValue() -> playing = true
-            canMorph -> startMorph(activity!!, originInWindow, scope, target = true, extraWindow = extraWindow)
+            canMorph -> startMorph(activity, originInWindow, scope, target = true, extraWindow = extraWindow)
             else -> AllSettings.cryoInterface2.save(true)
         }
     }
@@ -435,6 +437,16 @@ internal tailrec fun android.content.Context.findActivity(): android.app.Activit
 
 /** Foto exata da janela (inclui vídeo do wallpaper e efeitos), pelo PixelCopy. */
 private suspend fun captureWindow(window: android.view.Window): android.graphics.Bitmap? {
+    val photo = copyWindow(window) ?: return null
+    //vai para a memória da GPU antes da onda começar, fora da thread da interface: no primeiro quadro ela já está pronta
+    val ready = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        runCatching { photo.copy(android.graphics.Bitmap.Config.HARDWARE, false) }.getOrNull()
+    } ?: return photo
+    photo.recycle()
+    return ready
+}
+
+private suspend fun copyWindow(window: android.view.Window): android.graphics.Bitmap? {
     if (android.os.Build.VERSION.SDK_INT < 26) return null
     val view = window.decorView
     if (view.width <= 0 || view.height <= 0) return null
@@ -457,7 +469,7 @@ private suspend fun captureWindow(window: android.view.Window): android.graphics
 
 /** Contorno da onda: um círculo com ondulações em várias direções (forma orgânica, não um anel perfeito). */
 private fun morphWavePath(center: Offset, radius: Float, phase: Float, amp: Float): Path = Path().apply {
-    val steps = 120
+    val steps = 72
     for (i in 0..steps) {
         val a = i / steps.toFloat() * 6.2832f
         val wobble = 0.055f * sin(5f * a + phase) + 0.035f * sin(8f * a - phase * 1.7f) + 0.022f * sin(13f * a + phase * 0.6f)
@@ -488,7 +500,15 @@ fun Interface2Morph(
     var pos by remember { mutableStateOf(Offset.Zero) }
     var shift by remember { mutableStateOf(Offset.Zero) }
     if (!overWindow) LaunchedEffect(img) {
-        val start = withFrameNanos { it }
+        //a interface nova é montada agora, escondida atrás da foto: a onda só sai quando os quadros voltam ao ritmo normal
+        var start = withFrameNanos { it }
+        val limit = start + 700_000_000L
+        var calm = 0
+        while (calm < 3 && start < limit) {
+            val now = withFrameNanos { it }
+            calm = if (now - start < 28_000_000L) calm + 1 else 0
+            start = now
+        }
         val duration = 1500_000_000L
         while (true) {
             val now = withFrameNanos { it }
@@ -498,6 +518,7 @@ fun Interface2Morph(
         }
         CryoInterface2.endMorph()
     }
+    val wave = remember(img) { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) runCatching { MorphWave(img) }.getOrNull() else null }
     Canvas(modifier = modifier.onGloballyPositioned {
         pos = it.positionInWindow()
         shift = if (overWindow) it.positionOnScreen() - CryoInterface2.morphWindowOnScreen else pos
@@ -506,6 +527,27 @@ fun Interface2Morph(
         val full = CryoInterface2.morphSize.takeIf { it.width > 0f && it.height > 0f } ?: size
         val phase = p * 9f
         val fade = (1f - p).coerceIn(0f, 1f)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && wave != null && drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
+            with(wave) {
+                when (val style = CryoInterface2.morphStyle) {
+                    com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM ->
+                        round(listOf(WaveSpot(CryoInterface2.morphOrigin - shift, CryoInterface2.morphRadius(p))), pos, phase, 1f - p * 0.4f, fade)
+                    com.russoviller.cryogenic.setting.enums.CryoLiquidWave.THREE_POINTS -> {
+                        val circles = CryoInterface2.morphPoints.mapIndexed { index, point ->
+                            val delay = index * 0.09f
+                            WaveSpot(point - shift, easeOut(((p - delay) / (1f - delay)).coerceIn(0f, 1f)) * CryoInterface2.morphPointsReach, index * 2.1f)
+                        }
+                        round(circles, pos, phase, 1f - p * 0.4f, fade)
+                    }
+                    else -> {
+                        val along = if (style == com.russoviller.cryogenic.setting.enums.CryoLiquidWave.LEFT_RIGHT) full.width else full.height
+                        val amp = 22.dp.toPx() * (1f - p * 0.35f)
+                        straight(style, easeOut(p) * (along + amp * 2f + 64.dp.toPx()) - amp, full, shift, pos, phase, amp, fade)
+                    }
+                }
+            }
+            return@Canvas
+        }
         when (val style = CryoInterface2.morphStyle) {
             com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM -> {
                 val origin = CryoInterface2.morphOrigin - shift
@@ -562,7 +604,7 @@ fun Interface2Morph(
                     val x = a / across * 6.2832f
                     return amp * (0.55f * sin(3f * x + ph) + 0.3f * sin(7f * x - ph * 1.7f) + 0.15f * sin(13f * x + ph * 0.6f))
                 }
-                val steps = 90
+                val steps = 60
                 val line = Path()
                 val hole = Path().apply {
                     val m0 = map(0f, -band * 4f)

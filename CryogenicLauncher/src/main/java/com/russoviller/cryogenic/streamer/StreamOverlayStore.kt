@@ -57,7 +57,9 @@ data class StreamOverlay(
     /** o lugar dele na live em pé (frações do vídeo 9:16); [tw] negativo = ainda não foi posto, vai para o lugar inicial */
     val tx: Float = 0f,
     val ty: Float = 0f,
-    val tw: Float = -1f
+    val tw: Float = -1f,
+    /** na live em pé: aparece também na tela da pessoa, no lugar que ele tem deitado (ver StreamLiveOnly.twin) */
+    val tallPhone: Boolean = false
 ) {
     /** Tamanho do recorte, em pixels da página. */
     val cropWidth: Float get() = (cropR - cropL) * pageW

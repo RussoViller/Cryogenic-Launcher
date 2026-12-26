@@ -239,7 +239,7 @@ private val PanelWidth = 340.dp
 
 /**
  * Menu da troca rápida: vidro do tema mostrando a tela inicial desfocada por trás,
- * à esquerda do cartão da versão, no alto. Cada versão entra deslizando; a que está em uso
+ * ao lado do cartão da versão (do lado em que há espaço), no alto. Cada versão entra deslizando; a que está em uso
  * fica com o degradê do tema e o selo "EM USO".
  */
 @Composable
@@ -267,14 +267,19 @@ internal fun QuickVersionOverlay() {
             )
         }
 
-        //posição: à esquerda do cartão, alinhado ao topo dele
+        //posição: à esquerda do cartão, ou à direita quando o wallpaper 16:9 trocou de lado com ele; alinhado ao topo
         val panelW = with(density) { PanelWidth.toPx() }
         val margin = with(density) { 10.dp.toPx() }
         val maxW = constraints.maxWidth.toFloat()
         val maxH = constraints.maxHeight.toFloat()
         val cardLeft = lastAnchor.left - rootOffset.x
         val cardTop = lastAnchor.top - rootOffset.y
-        val x = (cardLeft - panelW - margin * 1.4f).coerceIn(margin, (maxW - panelW - margin).coerceAtLeast(margin))
+        val cardRight = lastAnchor.right - rootOffset.x
+        val onRight = maxW - cardRight > cardLeft
+        val x = (if (onRight) cardRight + margin * 1.4f else cardLeft - panelW - margin * 1.4f)
+            .coerceIn(margin, (maxW - panelW - margin).coerceAtLeast(margin))
+        val from = TransformOrigin(if (onRight) 0f else 1f, 0f)
+        val away = if (onRight) -1 else 1
         val minHeight = with(density) { 240.dp.toPx() }
         val y = cardTop.coerceIn(margin, (maxH - minHeight - margin).coerceAtLeast(margin))
         val maxPanelH = with(density) { (maxH - y - margin).toDp() }.coerceAtMost(420.dp)
@@ -283,10 +288,10 @@ internal fun QuickVersionOverlay() {
             modifier = Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) },
             visible = anchor != null,
             enter = fadeIn(tween(200)) +
-                scaleIn(spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow), initialScale = 0.86f, transformOrigin = TransformOrigin(1f, 0f)) +
-                slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 8 },
-            exit = fadeOut(tween(140)) + scaleOut(tween(160), targetScale = 0.92f, transformOrigin = TransformOrigin(1f, 0f)) +
-                slideOutHorizontally(tween(160)) { it / 10 }
+                scaleIn(spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow), initialScale = 0.86f, transformOrigin = from) +
+                slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { away * it / 8 },
+            exit = fadeOut(tween(140)) + scaleOut(tween(160), targetScale = 0.92f, transformOrigin = from) +
+                slideOutHorizontally(tween(160)) { away * it / 10 }
         ) {
             QuickVersionPanel(maxHeight = maxPanelH)
         }

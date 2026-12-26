@@ -79,7 +79,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.ui.screens.content.elements.ImportMultipleFileButton

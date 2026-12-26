@@ -1656,8 +1656,6 @@
     <string name="cryo_theme_tag_custom">Pick your color</string>
     <string name="cryo_theme_tag_gradient">Gradient</string>
     <string name="cryo_theme_studio_title">Theme studio</string>
-    <string name="cryo_theme_studio_summary">Change the Launcher theme with a home screen preview, color adjustments and an animated gradient.</string>
-    <string name="cryo_theme_current">Current theme</string>
     <string name="cryo_theme_pick">Choose the Launcher theme</string>
     <string name="cryo_theme_preview">Home screen preview</string>
     <string name="cryo_theme_in_use">● Theme in use</string>
@@ -2198,7 +2196,7 @@
     <string name="cryo_stream_fill_top">Top</string>
     <string name="cryo_stream_fill_bottom">Bottom</string>
     <string name="cryo_stream_fill_all">Whole background</string>
-    <string name="cryo_stream_tall_note">In portrait, everything here shows only on the live. Images and GIFs stay behind the screen: they fill the black bars, and the screen covers them when the phone is upright.</string>
+    <string name="cryo_stream_tall_note">In portrait, images and texts show only on the live. Images and GIFs stay behind the screen: they fill the black bars, and the screen covers them when the phone is upright.</string>
     <string name="cryo_stream_outside">Show outside the game</string>
     <string name="cryo_stream_outside_note">During the live, the overlays keep showing with the game closed or in the background.</string>
     <string name="cryo_stream_overlay_n">Widget %1$d</string>
@@ -2215,6 +2213,7 @@
     <string name="cryo_stream_where_both">Phone and live</string>
     <string name="cryo_stream_where_live">Live only</string>
     <string name="cryo_stream_where_both_note">Shows on your screen and to your viewers.</string>
+    <string name="cryo_stream_where_both_tall_note">You see it on your phone, in the same spot as in 16:9, and your viewers see it in the spot chosen here.</string>
     <string name="cryo_stream_where_live_note">Only your viewers see it, not you. Works with the Launcher\'s own TikTok live; other apps only record what is on the screen.</string>
     <string name="cryo_stream_add_link">Add link</string>
     <string name="cryo_stream_add_text">Add text</string>
@@ -3410,6 +3409,8 @@ On Fish Audio there is already a custom %1$s voice ready to use: it works as soo
     <string name="cryo_perf_show_temperature">Show the device temperature (°C)</string>
     <string name="cryo_perf_temperature_note">Temperature: read in real time from the battery sensor, the only one Android lets apps use.</string>
     <string name="cryo_packs_title">Saved packs</string>
+    <string name="cryo_menu_installing">Installing…</string>
+    <string name="cryo_menu_opening">Opening…</string>
     <string name="cryo_packs_hint">Every cursor pack you download from the site or import stays here. Tap one to use the whole theme.</string>
     <string name="cryo_packs_empty">No pack saved yet. Download one in WebPage: it is applied by itself and stays here.</string>
     <string name="cryo_packs_in_use">In use</string>
@@ -3425,7 +3426,9 @@ On Fish Audio there is already a custom %1$s voice ready to use: it works as soo
     <!-- Wallpapers salvos -->
     <string name="cryo_home_open">Open</string>
     <string name="cryo_home_wallpapers_text">Wallpaper, glow and transitions</string>
-    <string name="cryo_saved_wallpapers_hold">Hold the card for a second to see the ones you already used.</string>
+    <string name="cryo_home_themes_text">Ready themes, custom color and gradient</string>
+    <string name="cryo_wallpaper_other_side">Swap sides</string>
+    <string name="cryo_saved_wallpapers_hold">Hold the card to see the ones you already used.</string>
     <string name="cryo_saved_wallpapers">Saved wallpapers</string>
     <string name="cryo_saved_wallpapers_main">Saved main wallpapers</string>
     <string name="cryo_saved_wallpapers_hero">16:9 wallpapers</string>

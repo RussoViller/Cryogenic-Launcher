@@ -1656,8 +1656,6 @@
     <string name="cryo_theme_tag_custom">Выберите свой цвет</string>
     <string name="cryo_theme_tag_gradient">Градиент</string>
     <string name="cryo_theme_studio_title">Студия тем</string>
-    <string name="cryo_theme_studio_summary">Меняйте тему лаунчера с предпросмотром главного экрана, настройкой цветов и анимированным градиентом.</string>
-    <string name="cryo_theme_current">Текущая тема</string>
     <string name="cryo_theme_pick">Выберите тему лаунчера</string>
     <string name="cryo_theme_preview">Предпросмотр главного экрана</string>
     <string name="cryo_theme_in_use">● Тема используется</string>

@@ -26,6 +26,7 @@ internal object HelpEn : HelpText() {
     override val calm = listOf("Aw, that's annoying!", "Don't worry, we'll sort it out.", "Oh, I know how frustrating that is.", "Hmm, let me help you with that.", "Okay, let's look at it together.")
     override val think = listOf("Good question!", "Okay, here we go.", "Hmm, let me think...", "Everyone asks me this one!", "I'll be honest with you.")
     override val sweet = listOf("Of course, sweetie!", "So polite, I love it! Look.", "With all my heart!", "Sure thing, I'll help you.")
+    override val kind = listOf("Of course, my little angel!", "Don't worry, sweetie!", "Leave it to me, I'll help you.", "It's easy, sweetie, you'll see!")
     override val anyPack = "a heavy modpack"
     override val yourGpu = "Your phone's GPU is the %g."
     override val comma = '.'

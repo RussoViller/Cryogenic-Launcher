@@ -36,6 +36,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +71,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -197,6 +202,8 @@ internal fun TallWallpaperTile(item: SavedWallpaper, state: WallpaperTileState, 
 private fun Tile(state: WallpaperTileState, shape: Shape, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
+    val onHold by rememberUpdatedState(state.onHold)
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val scale by animateFloatAsState(
         if (pressed || state.trash) 0.97f else 1f,
         spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
@@ -216,7 +223,18 @@ private fun Tile(state: WallpaperTileState, shape: Shape, modifier: Modifier, co
                     onLongClickLabel = stringResource(R.string.generic_delete),
                     onLongClick = state.onHold,
                     onClick = state.onTap
-                ),
+                )
+                //segurar logo depois de arrastar: o toque que para a lista não chega ao clique acima
+                .onGloballyPositioned { place[0] = it }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val first = awaitTouch()
+                        if (first.stoppedPage && heldStill(first, viewConfiguration.longPressTimeoutMillis) { place[0] }) {
+                            onHold()
+                            swallowUntilUp()
+                        }
+                    }
+                },
             content = content
         )
         Box(Modifier.matchParentSize().border(if (state.inUse) 2.5.dp else 1.5.dp, rim, shape))

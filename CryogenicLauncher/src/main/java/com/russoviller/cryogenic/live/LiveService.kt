@@ -164,7 +164,7 @@ class LiveService : Service(), ConnectChecker {
                 LiveProtocol.MSG_RELOAD_CHAT -> if (stream != null) restartChat()
                 LiveProtocol.MSG_VOICE_PCM -> handleVoice(msg)
                 LiveProtocol.MSG_PREVIEW -> handleRemotePreview(clientId, msg.data)
-                LiveProtocol.MSG_OVERLAYS -> overlays?.changed(msg.arg1 - 1)
+                LiveProtocol.MSG_OVERLAYS -> overlays?.changed(msg.arg1 - 1, adjusting = msg.arg2 == 1)
                 else -> super.handleMessage(msg)
             }
         }

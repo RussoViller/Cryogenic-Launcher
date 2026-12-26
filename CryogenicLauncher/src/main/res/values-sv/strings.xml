@@ -1657,8 +1657,6 @@
     <string name="cryo_theme_tag_custom">Välj din färg</string>
     <string name="cryo_theme_tag_gradient">Gradient</string>
     <string name="cryo_theme_studio_title">Temastudio</string>
-    <string name="cryo_theme_studio_summary">Byt launcherns tema med förhandsvisning av startskärmen, färgjusteringar och en animerad gradient.</string>
-    <string name="cryo_theme_current">Aktuellt tema</string>
     <string name="cryo_theme_pick">Välj launcherns tema</string>
     <string name="cryo_theme_preview">Förhandsvisning av startskärmen</string>
     <string name="cryo_theme_in_use">● Tema används</string>

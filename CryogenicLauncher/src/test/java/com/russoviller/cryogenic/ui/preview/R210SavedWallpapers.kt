@@ -65,9 +65,11 @@ import com.russoviller.cryogenic.filemanager.ui.components.HeroWallpaperStore
 import com.russoviller.cryogenic.filemanager.ui.components.PortraitWallpaperStore
 import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.setting.AllSettings
+import com.russoviller.cryogenic.ui.components.CryoIdleMode
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.screens.content.home.CryoHome
 import com.russoviller.cryogenic.ui.screens.content.home.CryoHomeActions
+import com.russoviller.cryogenic.ui.screens.content.home.HOLD_WALLPAPER_MS
 import com.russoviller.cryogenic.ui.screens.content.home.SavedWallpapersMenu
 import com.russoviller.cryogenic.ui.screens.content.home.SavedWallpapersOverlay
 import com.russoviller.cryogenic.ui.screens.content.settings.MainWallpaperCard
@@ -104,6 +106,7 @@ class R210SavedWallpapers {
         PathManager.DIR_BACKGROUND = File(PathManager.DIR_FILES_PRIVATE, "background").apply { mkdirs() }
         PathManager.FILE_LAUNCHER_BACKGROUND = File(PathManager.DIR_BACKGROUND, "background01.file")
         SavedWallpapers.forget(); SavedWallpapersMenu.close()
+        listOf(AllSettings.cryoHomeHeroRight, AllSettings.cryoHomePortraitLeft, AllSettings.cryoHeroInfoHidden).forEach { it.save(false) }
     }
 
     /** arte da prévia, se existir na pasta dela; senão um degradê */
@@ -140,6 +143,8 @@ class R210SavedWallpapers {
     }
     private fun settle(ms: Long = 900) { repeat(6) { rule.mainClock.advanceTimeBy(ms / 6); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(40) }; rule.waitForIdle() }
 
+    private fun frames(n: Int) = repeat(n) { rule.mainClock.advanceTimeByFrame(); shadowOf(Looper.getMainLooper()).idle() }
+
     @Test fun homeCards() {
         rule.mainClock.autoAdvance = false; fill(WallpaperSlot.HERO, HeroWallpaperStore.file, 1); fill(WallpaperSlot.PORTRAIT, PortraitWallpaperStore.file, 1)
         rule.setContent { Launcher() }; settle(1500); save("inicio")
@@ -156,8 +161,8 @@ class R210SavedWallpapers {
         //2 toques continuam escondendo e mostrando as informações do cartão
         val hidden = AllSettings.cryoHeroInfoHidden.state
         repeat(2) { n -> rule.onRoot().performTouchInput { down(at); advanceEventTime(40); up(); advanceEventTime(90); down(at); advanceEventTime(40); up() }; settle(500); assertEquals(if (n == 0) !hidden else hidden, AllSettings.cryoHeroInfoHidden.state) }
-        rule.onRoot().performTouchInput { down(at) }; rule.mainClock.advanceTimeBy(800); shadowOf(Looper.getMainLooper()).idle(); save("16x9_segurando"); assertEquals(null, SavedWallpapersMenu.open)
-        rule.mainClock.advanceTimeBy(400); shadowOf(Looper.getMainLooper()).idle(); assertEquals(WallpaperSlot.HERO, SavedWallpapersMenu.open)
+        rule.onRoot().performTouchInput { down(at) }; rule.mainClock.advanceTimeBy(HOLD_WALLPAPER_MS - 100); shadowOf(Looper.getMainLooper()).idle(); save("16x9_segurando"); assertEquals(null, SavedWallpapersMenu.open)
+        rule.mainClock.advanceTimeBy(150); shadowOf(Looper.getMainLooper()).idle(); assertEquals("0,6 segundo basta", WallpaperSlot.HERO, SavedWallpapersMenu.open)
         rule.onRoot().performTouchInput { up() }; settle(1200); save("16x9"); assertEquals(WallpaperSlot.HERO, SavedWallpapersMenu.open)
         //segurar um wallpaper: lixeira no canto dele; tocar nela apaga só do menu
         val second = Offset(at.x * 1.75f, SavedWallpapersMenu.place(WallpaperSlot.HERO).bottom + 130f)
@@ -182,6 +187,67 @@ class R210SavedWallpapers {
         //tocar fora fecha sem trocar
         val was = SavedWallpapers.shown[WallpaperSlot.PORTRAIT]; rule.onRoot().performTouchInput { down(Offset(600f, 20f)); advanceEventTime(60); up() }; settle(900)
         assertEquals(null, SavedWallpapersMenu.open); assertEquals(was, SavedWallpapers.shown[WallpaperSlot.PORTRAIT])
+    }
+
+    /** Arrasta a página, solta, e segura no cartão com ela ainda deslizando. */
+    private fun fling(dy: Float) { rule.onRoot().performTouchInput { down(Offset(width * 0.45f, height * 0.62f)); repeat(5) { moveBy(Offset(0f, dy)); advanceEventTime(16) }; up() }; rule.mainClock.advanceTimeBy(96); shadowOf(Looper.getMainLooper()).idle() }
+
+    @Test fun holdingRightAfterDraggingThePage() {
+        rule.mainClock.autoAdvance = false; fill(WallpaperSlot.HERO, HeroWallpaperStore.file, 2); fill(WallpaperSlot.PORTRAIT, PortraitWallpaperStore.file, 2)
+        rule.setContent { Launcher() }; settle(1500)
+        fling(-60f)
+        val sliding = SavedWallpapersMenu.place(WallpaperSlot.PORTRAIT).top; rule.mainClock.advanceTimeBy(32); shadowOf(Looper.getMainLooper()).idle()
+        val card = SavedWallpapersMenu.place(WallpaperSlot.PORTRAIT); assertTrue("a página ainda desliza", card.top < sliding - 1f)
+        //o dedo treme um pouco, como num celular de verdade, e continua na tela quando o menu abre
+        rule.onRoot().performTouchInput { down(Offset(card.center.x, 330f)) }
+        repeat(38) { n -> rule.onRoot().performTouchInput { moveBy(Offset(0f, if (n % 2 == 0) 3f else -3f)) }; rule.mainClock.advanceTimeByFrame(); shadowOf(Looper.getMainLooper()).idle() }
+        assertEquals("abre mesmo com a página acabando de parar", WallpaperSlot.PORTRAIT, SavedWallpapersMenu.open)
+        repeat(30) { rule.onRoot().performTouchInput { moveBy(Offset(0f, 0.5f)) }; rule.mainClock.advanceTimeByFrame(); shadowOf(Looper.getMainLooper()).idle() }
+        assertEquals("a página se alinha com o dedo ainda na tela", 56f * 2, SavedWallpapersMenu.place(WallpaperSlot.PORTRAIT).top, 2f)
+        rule.onRoot().performTouchInput { up() }; settle(900); save("9x16_depois_de_arrastar"); assertEquals(WallpaperSlot.PORTRAIT, SavedWallpapersMenu.open)
+        SavedWallpapersMenu.close(); settle(900)
+        //parar a página e seguir arrastando não é segurar: o cartão anda junto com o dedo
+        fling(-60f)
+        rule.onRoot().performTouchInput { down(Offset(SavedWallpapersMenu.place(WallpaperSlot.PORTRAIT).center.x, 330f)) }
+        repeat(60) { rule.onRoot().performTouchInput { moveBy(Offset(0f, 3f)) }; rule.mainClock.advanceTimeByFrame(); shadowOf(Looper.getMainLooper()).idle(); assertEquals(null, SavedWallpapersMenu.open) }
+        rule.onRoot().performTouchInput { up() }; settle(600); assertEquals(null, SavedWallpapersMenu.holding)
+    }
+
+    @Test fun holdingAButtonOfTheCardIsStillTheButton() {
+        rule.mainClock.autoAdvance = false; fill(WallpaperSlot.HERO, HeroWallpaperStore.file, 1); rule.setContent { Launcher() }; settle(1500)
+        val card = SavedWallpapersMenu.place(WallpaperSlot.HERO)
+        //a galeria no canto de cima à esquerda, o olho no de cima à direita e as setinhas embaixo
+        listOf(Offset(card.left + 56f, card.top + 56f), Offset(card.right - 56f, card.top + 56f), rule.onAllNodesWithContentDescription("Trocar de lado")[0].fetchSemanticsNode().boundsInWindow.center).forEach { at ->
+            rule.onRoot().performTouchInput { down(at) }; rule.mainClock.advanceTimeBy(1500); shadowOf(Looper.getMainLooper()).idle()
+            assertEquals("botão em $at", null, SavedWallpapersMenu.open); rule.onRoot().performTouchInput { cancel() }; settle(300)
+        }
+    }
+
+    /** As setinhas mandam cada wallpaper para o outro lado, e o menu dos salvos abre onde sobrou espaço. */
+    @Test fun arrowsSwapSides() {
+        rule.mainClock.autoAdvance = false; fill(WallpaperSlot.HERO, HeroWallpaperStore.file, 3); fill(WallpaperSlot.PORTRAIT, PortraitWallpaperStore.file, 4)
+        AllSettings.cryoHeroInfoHidden.save(true); rule.setContent { Launcher() }; settle(1500); save("lados_antes")
+        val hero = SavedWallpapersMenu.place(WallpaperSlot.HERO); val portrait = SavedWallpapersMenu.place(WallpaperSlot.PORTRAIT)
+        rule.onAllNodesWithContentDescription("Trocar de lado")[0].performClick(); frames(15); save("lados_16x9_no_caminho"); settle(900); save("lados_16x9")
+        val right = SavedWallpapersMenu.place(WallpaperSlot.HERO)
+        assertEquals("mesma largura", hero.width, right.width, 1f); assertEquals("encosta na direita da linha", portrait.right, right.right, 1f); assertTrue(AllSettings.cryoHomeHeroRight.state)
+        rule.onRoot().performTouchInput { down(right.center) }; rule.mainClock.advanceTimeBy(HOLD_WALLPAPER_MS + 60); shadowOf(Looper.getMainLooper()).idle(); rule.onRoot().performTouchInput { up() }; settle(1200); save("lados_16x9_menu"); assertEquals(WallpaperSlot.HERO, SavedWallpapersMenu.open)
+        SavedWallpapersMenu.close(); settle(700)
+        //9:16: a página desce até as setinhas dele
+        rule.onRoot().performTouchInput { down(Offset(width * 0.45f, height * 0.9f)); repeat(12) { moveBy(Offset(0f, -45f)); advanceEventTime(16) }; up() }; settle(1500); save("lados_9x16_antes")
+        rule.onAllNodesWithContentDescription("Trocar de lado").let { it[it.fetchSemanticsNodes().size - 1] }.performClick(); frames(15); save("lados_9x16_no_caminho"); settle(900); save("lados_9x16")
+        val left = SavedWallpapersMenu.place(WallpaperSlot.PORTRAIT)
+        assertEquals("mesma largura", portrait.width, left.width, 1f); assertEquals("encosta na esquerda da linha", hero.left, left.left, 1f); assertTrue(AllSettings.cryoHomePortraitLeft.state)
+        rule.onRoot().performTouchInput { down(left.center) }; rule.mainClock.advanceTimeBy(HOLD_WALLPAPER_MS + 60); shadowOf(Looper.getMainLooper()).idle(); rule.onRoot().performTouchInput { up() }; settle(1800); save("lados_9x16_menu"); assertEquals(WallpaperSlot.PORTRAIT, SavedWallpapersMenu.open)
+        //puxar para a esquerda mostra os outros
+        rule.onRoot().performTouchInput { down(Offset(1500f, 400f)); repeat(20) { moveBy(Offset(-35f, 0f)); advanceEventTime(16) }; up() }; settle(900); save("lados_9x16_puxado")
+        SavedWallpapersMenu.close(); settle(700)
+        //Modo Descanso: cada wallpaper do lado escolhido, sem os botões
+        CryoIdleMode.active = true; settle(1200); save("lados_descanso"); assertEquals(0, rule.onAllNodesWithContentDescription("Trocar de lado").fetchSemanticsNodes().size); CryoIdleMode.active = false; settle(1500)
+        rule.onRoot().performTouchInput { down(Offset(width * 0.45f, height * 0.9f)); repeat(12) { moveBy(Offset(0f, -45f)); advanceEventTime(16) }; up() }; settle(1500)
+        //e de volta
+        rule.onAllNodesWithContentDescription("Trocar de lado").let { it[it.fetchSemanticsNodes().size - 1] }.performClick(); settle(1200)
+        assertEquals("volta ao lugar", portrait.left, SavedWallpapersMenu.place(WallpaperSlot.PORTRAIT).left, 1f)
     }
 
     @Test fun emptyMenu() {
