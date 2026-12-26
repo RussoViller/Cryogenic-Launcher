@@ -58,6 +58,8 @@ import androidx.compose.ui.window.Dialog
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.context.copyLocalFile
 import com.russoviller.cryogenic.contract.MediaPickerContract
+import com.russoviller.cryogenic.extras.SavedWallpapers
+import com.russoviller.cryogenic.extras.WallpaperSlot
 import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.ui.components.CryoButton
@@ -76,11 +78,31 @@ import kotlinx.coroutines.withContext
 import org.apache.commons.io.FileUtils
 import java.io.File
 
-val FmWallpaperStore = CryoMediaWallpaper("fm_wallpaper.file")
-val HeroWallpaperStore = CryoMediaWallpaper("hero_wallpaper.file")
-val PortraitWallpaperStore = CryoMediaWallpaper("portrait_wallpaper.file")
+/**
+ * Troca o wallpaper em [target] pelo que a pessoa escolheu na galeria. A cópia é feita ao lado e só entra no lugar quando está
+ * inteira: quem ler [target] no meio encontra o wallpaper de antes, nunca um pela metade.
+ */
+internal fun replaceWallpaper(context: Context, uri: Uri, target: File) {
+    target.parentFile?.mkdirs()
+    val copy = File(target.parentFile, target.name + ".new")
+    try {
+        FileUtils.deleteQuietly(copy)
+        context.copyLocalFile(uri, copy)
+        runCatching { copy.extractMotionPhotoVideo() }
+        if (!copy.isImageFile() && !copy.isVideoFile()) error("The selected file is not an image or a video!")
+        FileUtils.deleteQuietly(target)
+        if (!copy.renameTo(target)) FileUtils.copyFile(copy, target)
+    } finally {
+        FileUtils.deleteQuietly(copy)
+    }
+}
 
-class CryoMediaWallpaper(private val fileName: String) {
+val FmWallpaperStore = CryoMediaWallpaper("fm_wallpaper.file")
+val HeroWallpaperStore = CryoMediaWallpaper("hero_wallpaper.file", WallpaperSlot.HERO)
+val PortraitWallpaperStore = CryoMediaWallpaper("portrait_wallpaper.file", WallpaperSlot.PORTRAIT)
+
+/** [slot]: o menu de wallpapers salvos que guarda o que a pessoa colocar aqui (null = nenhum). */
+class CryoMediaWallpaper(private val fileName: String, private val slot: WallpaperSlot? = null) {
     val file: File get() = File(PathManager.DIR_BACKGROUND, fileName)
 
     var isImage by mutableStateOf(false)
@@ -129,17 +151,10 @@ class CryoMediaWallpaper(private val fileName: String) {
 
     suspend fun import(context: Context, uri: Uri) {
         withContext(Dispatchers.IO) {
-            val target = file
-            target.parentFile?.mkdirs()
-            FileUtils.deleteQuietly(target)
-            context.copyLocalFile(uri, target)
-            runCatching { target.extractMotionPhotoVideo() }
-            if (!target.isImageFile() && !target.isVideoFile()) {
-                FileUtils.deleteQuietly(target)
-                error("The selected file is not an image or a video!")
-            }
+            replaceWallpaper(context, uri, file)
         }
         refresh()
+        slot?.let { SavedWallpapers.keep(it) }
     }
 
     suspend fun delete() {

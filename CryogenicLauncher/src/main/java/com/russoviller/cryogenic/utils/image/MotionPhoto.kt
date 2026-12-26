@@ -26,8 +26,9 @@ private val MP4_BRANDS = setOf("isom", "iso2", "iso4", "iso5", "iso6", "mp41", "
 
 fun File.extractMotionPhotoVideo(): Boolean {
     if (!exists() || length() < 1024) return false
+    //só JPEG pode ter um vídeo dentro: um vídeo grande nem chega a ser lido para a memória
+    if (inputStream().use { it.read() != 0xFF || it.read() != 0xD8 }) return false
     val bytes = readBytes()
-    if (bytes.size < 4 || bytes[0] != 0xFF.toByte() || bytes[1] != 0xD8.toByte()) return false
     var index = 8
     while (index < bytes.size - 12) {
         if (bytes[index] == 'f'.code.toByte() &&

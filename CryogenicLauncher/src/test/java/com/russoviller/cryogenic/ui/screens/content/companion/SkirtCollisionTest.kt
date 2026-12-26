@@ -116,6 +116,24 @@ class SkirtCollisionTest {
         return bad to at
     }
 
+    /** no pulo a parte de trás abre para fora e sobe junto com a da frente (as coxas iam para a frente e puxavam ela para dentro), só até onde ainda cobre */
+    @Test fun theBackOpensTogetherWithTheFront() {
+        for (n in listOf("jump", "jump_b", "hi_happy")) {
+            val clip = Model.clip(n); val mo = CompanionMotion(Model.names, Model.parent, Model.rest, Model.base); val sc = CompanionMotion.Scene(); val dt = 1f / 60f
+            fun panel(k: Int) = IntArray(2) { mo.index("Skirt%02d_%s".format(k, if (it == 0) "0" else "e")) }
+            val front = panel(0); val back = listOf(5, 6, 7).map { panel(it) }; var frontMost = 0f; var backMost = 0f; var backIn = 0f; val hips = mo.index("Hips")
+            for (f in 0 until (clip.length / dt).toInt()) {
+                val pose = clip.pose(f * dt); for (i in pose.indices) if (!mo.isChain(i)) mo.setLocal(i, pose[i]); mo.update(dt, Model.base, sc); if (f < 18) continue
+                val w = world(Model.base) { i -> FloatArray(16).also { mo.getLocal(i, it) } }
+                //ângulo da raiz até a barra, para fora do quadril (0 = pendendo reto)
+                fun open(p: IntArray): Float { val r = w[p[0]]; val e = w[p[1]]; val ox = r[12] - w[hips][12]; val oz = r[14] - w[hips][14]; val l = hypot(ox, oz); return Math.toDegrees(atan2(((e[12] - r[12]) * ox + (e[14] - r[14]) * oz) / l, r[13] - e[13]).toDouble()).toFloat() }
+                frontMost = maxOf(frontMost, open(front)); val b = back.map { open(it) }; backMost = maxOf(backMost, b.max()); backIn = minOf(backIn, b.min())
+            }
+            println("%-9s frente %.0f, trás %.0f, para dentro %.0f graus".format(n, frontMost, backMost, backIn))
+            assertTrue("$n: a parte de trás quase não abriu ($backMost)", backMost > 42f); assertTrue("$n: abriu demais atrás ($backMost)", backMost < 66f); assertTrue("$n: foi puxada para dentro ($backIn)", backIn > -14f)
+        }
+    }
+
     @Test fun theSkirtNeverEntersHerBody() {
         val all = ArrayList<String>()
         for (n in listOf("jump", "jump_b", "hi_happy", "hair_look_l", "foot_left", "foot_right", "back_bug_l", "back_push_r", "heel_kick_l", "back_twirl")) { val (d, t) = worst(n, Model.clip(n).length); println("%-12s %.1f mm em %.2f s".format(n, d * 1000, t)); if (d > 0.003f) all += "$n: ${d * 1000} mm em $t" }

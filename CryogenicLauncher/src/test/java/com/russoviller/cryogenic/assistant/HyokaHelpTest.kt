@@ -93,7 +93,7 @@ class HyokaHelpTest {
 
     @Test fun theSameQuestionNeverGetsTheSameAnswerTwice() {
         for ((q, l) in listOf("minha conta ely.by não funciona" to Lang.PT, "how do I change the 16:9 background?" to Lang.EN, "启动器日志在哪里" to Lang.ZH, "o launcher dá mais fps?" to Lang.PT)) {
-            val said = List(12) { say(q, l).text }
+            val said = List(40) { say(q, l).text }
             for (i in 1 until said.size) assertFalse(said[i], said[i] == said[i - 1])
             assertTrue("$q ${said.toSet().size}", said.toSet().size >= 8)
         }

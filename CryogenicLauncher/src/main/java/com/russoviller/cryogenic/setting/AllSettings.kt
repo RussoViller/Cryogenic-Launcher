@@ -526,7 +526,6 @@ object AllSettings : SettingsRegistry() {
     val cryoHeroWallpaperOpacity = intSetting("cryoHeroWallpaperOpacity", 100, 0..100)
     val cryoPortraitWallpaperOpacity = intSetting("cryoPortraitWallpaperOpacity", 100, 0..100)
     val cryoQuickShortcuts = stringSetting("cryoQuickShortcuts", "renderer,game,control,launcher")
-    val cryoHomeFeatureCards = stringSetting("cryoHomeFeatureCards", "shaders,mods")
     val cryoDiscordAppId = stringSetting("cryoDiscordAppId", "")
     val cryoFmWallpaperVolume = intSetting("cryoFmWallpaperVolume", 0, 0..100)
     val cryoFmBackgroundOpacity = intSetting("cryoFmBackgroundOpacity", 55, 0..100)

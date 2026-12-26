@@ -1124,7 +1124,6 @@
     <string name="settings_launcher_mirror_official">من المصادر الرسمية</string>
     <string name="settings_launcher_mirror_mirror">من مرآة</string>
     <string name="settings_launcher_background_title">خلفية المشغّل</string>
-    <string name="settings_launcher_background_summary">اختر صورة أو GIF أو فيديو أو صورة متحركة (Live Photo / Motion Photo) كخلفية للمشغّل</string>
     <string name="settings_launcher_background_importing">جارٍ استيراد خلفية المشغّل</string>
     <string name="settings_launcher_background_reset_message">هل تريد إعادة تعيين خلفية المشغّل؟</string>
     <string name="settings_launcher_background_opacity_title">شفافية الواجهة</string>
@@ -1536,16 +1535,6 @@
     <string name="cryo_keyboard_release_all">تحرير الكل (%1$d)</string>
     <string name="cryo_install_kicker">تثبيت // MINECRAFT</string>
     <string name="cryo_addon_choose">اختيار</string>
-    <string name="cryo_home_modpacks_title">حزم المودات</string>
-    <string name="cryo_home_modpacks_text">ثبّت حزم مودات كاملة بلمسة واحدة.</string>
-    <string name="cryo_home_textures_text">غيّر مظهر اللعبة بخامات جديدة.</string>
-    <string name="cryo_home_worlds_text">نزّل خرائط وعوالم جاهزة للعب.</string>
-    <string name="cryo_home_see_modpacks">عرض حزم المودات</string>
-    <string name="cryo_home_see_textures">عرض الخامات</string>
-    <string name="cryo_home_see_worlds">عرض العوالم</string>
-    <string name="cryo_home_card_pick_title">اختيار الاختصار</string>
-    <string name="cryo_home_card_pick_summary">اختر ما يظهر في هذا الجانب. لا يمكن أن يتطابق الجانبان أبدًا.</string>
-    <string name="cryo_home_card_in_use">في الجانب الآخر</string>
     <string name="cryo_portrait_wallpaper_title">خلفية 9:16</string>
     <string name="cryo_portrait_wallpaper_summary">صورة أو GIF أو فيديو للوحة 9:16 في الشاشة الرئيسية فقط. الفيديوهات مكتومة دائمًا والشفافية هنا منفصلة عن غيرها.</string>
     <string name="cryo_discord_status_disabled">معطّل</string>
@@ -1729,8 +1718,6 @@
     <string name="cryo_selection_delete">حذف (%1$d)</string>
     <string name="cryo_selection_mode">تحديد متعدد</string>
     <string name="cryo_selection_delete_confirm">حذف العناصر المحددة (%1$d)؟ لا يمكن التراجع عن ذلك.</string>
-    <string name="cryo_home_mods_text">عزّز إصداراتك بمودات جديدة.</string>
-    <string name="cryo_home_see_mods">عرض المودات</string>
     <string name="cryo_home_edit_shortcuts">تعديل الاختصارات</string>
     <string name="cryo_home_edit_shortcuts_summary">اضغط للإضافة أو الإزالة. الترتيب يتبع الترقيم (بحد أقصى %1$d).</string>
     <string name="cryo_home_shortcuts_empty">اضغط على القلم لاختيار اختصاراتك</string>
@@ -1898,8 +1885,6 @@
     <string name="cryo_home_news_snapshot">لقطة تجريبية</string>
     <string name="cryo_home_no_account">لا يوجد حساب</string>
     <string name="cryo_home_manage_account">إدارة الحساب</string>
-    <string name="cryo_home_explore">استكشاف</string>
-    <string name="cryo_home_shaders_text">اجعل عالمك أجمل مع الشيدر.</string>
     <string name="cryo_home_quick_settings">إعدادات سريعة</string>
     <string name="cryo_home_appearance">المظهر</string>
     <string name="cryo_fm_locations">المواقع</string>

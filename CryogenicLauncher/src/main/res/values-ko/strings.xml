@@ -1124,7 +1124,6 @@
     <string name="settings_launcher_mirror_official">공식 소스</string>
     <string name="settings_launcher_mirror_mirror">미러</string>
     <string name="settings_launcher_background_title">런처 배경</string>
-    <string name="settings_launcher_background_summary">이미지, GIF, 동영상 또는 움직이는 사진(Live Photo / Motion Photo)을 런처 배경으로 선택합니다</string>
     <string name="settings_launcher_background_importing">런처 배경 파일 가져오는 중</string>
     <string name="settings_launcher_background_reset_message">런처 배경을 초기화할까요?</string>
     <string name="settings_launcher_background_opacity_title">인터페이스 불투명도</string>
@@ -1536,16 +1535,6 @@
     <string name="cryo_keyboard_release_all">모두 떼기 (%1$d)</string>
     <string name="cryo_install_kicker">설치 // MINECRAFT</string>
     <string name="cryo_addon_choose">선택</string>
-    <string name="cryo_home_modpacks_title">모드팩</string>
-    <string name="cryo_home_modpacks_text">한 번의 탭으로 완성된 모드팩을 설치하세요.</string>
-    <string name="cryo_home_textures_text">새 텍스처로 게임의 모습을 바꿔 보세요.</string>
-    <string name="cryo_home_worlds_text">바로 플레이할 수 있는 맵과 월드를 다운로드하세요.</string>
-    <string name="cryo_home_see_modpacks">모드팩 보기</string>
-    <string name="cryo_home_see_textures">텍스처 보기</string>
-    <string name="cryo_home_see_worlds">월드 보기</string>
-    <string name="cryo_home_card_pick_title">바로가기 선택</string>
-    <string name="cryo_home_card_pick_summary">이쪽에 표시할 항목을 선택하세요. 양쪽이 같을 수는 없습니다.</string>
-    <string name="cryo_home_card_in_use">반대쪽에 있음</string>
     <string name="cryo_portrait_wallpaper_title">9:16 배경화면</string>
     <string name="cryo_portrait_wallpaper_summary">홈 화면의 9:16 패널 전용 이미지, GIF 또는 동영상입니다. 동영상은 항상 음소거되며 여기의 불투명도는 다른 설정과 별개입니다.</string>
     <string name="cryo_discord_status_disabled">꺼짐</string>
@@ -1729,8 +1718,6 @@
     <string name="cryo_selection_delete">삭제 (%1$d)</string>
     <string name="cryo_selection_mode">여러 개 선택</string>
     <string name="cryo_selection_delete_confirm">선택한 항목 %1$d개를 삭제할까요? 되돌릴 수 없습니다.</string>
-    <string name="cryo_home_mods_text">새 모드로 버전을 강화하세요.</string>
-    <string name="cryo_home_see_mods">모드 보기</string>
     <string name="cryo_home_edit_shortcuts">바로가기 편집</string>
     <string name="cryo_home_edit_shortcuts_summary">눌러서 추가하거나 제거하세요. 순서는 번호를 따릅니다 (최대 %1$d개).</string>
     <string name="cryo_home_shortcuts_empty">연필을 눌러 바로가기를 선택하세요</string>
@@ -1898,8 +1885,6 @@
     <string name="cryo_home_news_snapshot">스냅샷</string>
     <string name="cryo_home_no_account">계정 없음</string>
     <string name="cryo_home_manage_account">계정 관리</string>
-    <string name="cryo_home_explore">둘러보기</string>
-    <string name="cryo_home_shaders_text">셰이더로 월드를 더 아름답게 꾸며 보세요.</string>
     <string name="cryo_home_quick_settings">빠른 설정</string>
     <string name="cryo_home_appearance">외관</string>
     <string name="cryo_fm_locations">위치</string>

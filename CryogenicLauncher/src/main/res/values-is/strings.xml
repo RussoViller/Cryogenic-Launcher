@@ -1124,7 +1124,6 @@
     <string name="settings_launcher_mirror_official">Opinberar uppsprettur</string>
     <string name="settings_launcher_mirror_mirror">Spegill</string>
     <string name="settings_launcher_background_title">Bakgrunnur ræsiforrits</string>
-    <string name="settings_launcher_background_summary">Veldu mynd, GIF, myndband eða lifandi mynd (Live Photo / Motion Photo) sem bakgrunn ræsiforritsins</string>
     <string name="settings_launcher_background_importing">Flytur inn bakgrunn ræsiforrits</string>
     <string name="settings_launcher_background_reset_message">Viltu örugglega endurstilla bakgrunn ræsiforritsins?</string>
     <string name="settings_launcher_background_opacity_title">Ógegnsæi viðmóts</string>
@@ -1536,16 +1535,6 @@
     <string name="cryo_keyboard_release_all">Sleppa öllu (%1$d)</string>
     <string name="cryo_install_kicker">SETJA UPP // MINECRAFT</string>
     <string name="cryo_addon_choose">VELJA</string>
-    <string name="cryo_home_modpacks_title">Viðbótapakkar</string>
-    <string name="cryo_home_modpacks_text">Settu upp heila viðbótapakka með einni snertingu.</string>
-    <string name="cryo_home_textures_text">Breyttu útliti leiksins með nýjum áferðum.</string>
-    <string name="cryo_home_worlds_text">Sæktu kort og heima tilbúna til spilunar.</string>
-    <string name="cryo_home_see_modpacks">Sjá viðbótapakka</string>
-    <string name="cryo_home_see_textures">Sjá áferðir</string>
-    <string name="cryo_home_see_worlds">Sjá heima</string>
-    <string name="cryo_home_card_pick_title">Velja flýtileið</string>
-    <string name="cryo_home_card_pick_summary">Veldu hvað birtist þessum megin. Báðar hliðar geta aldrei verið eins.</string>
-    <string name="cryo_home_card_in_use">Hinum megin</string>
     <string name="cryo_portrait_wallpaper_title">9:16-bakgrunnur</string>
     <string name="cryo_portrait_wallpaper_summary">Mynd, GIF eða myndband aðeins fyrir 9:16-spjaldið á heimaskjánum. Myndbönd eru alltaf hljóðlaus og ógegnsæið hér er aðskilið frá hinu.</string>
     <string name="cryo_discord_status_disabled">Óvirkt</string>
@@ -1729,8 +1718,6 @@
     <string name="cryo_selection_delete">Eyða (%1$d)</string>
     <string name="cryo_selection_mode">Velja mörg</string>
     <string name="cryo_selection_delete_confirm">Eyða %1$d völdum atriðum? Ekki er hægt að afturkalla þetta.</string>
-    <string name="cryo_home_mods_text">Efldu útgáfurnar þínar með nýjum mods.</string>
-    <string name="cryo_home_see_mods">Sjá mods</string>
     <string name="cryo_home_edit_shortcuts">Breyta flýtileiðum</string>
     <string name="cryo_home_edit_shortcuts_summary">Ýttu til að bæta við eða fjarlægja. Röðin fylgir númeruninni (hámark %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Ýttu á blýantinn til að velja flýtileiðir</string>
@@ -1898,8 +1885,6 @@
     <string name="cryo_home_news_snapshot">Prufuútgáfa</string>
     <string name="cryo_home_no_account">Enginn reikningur</string>
     <string name="cryo_home_manage_account">Stjórna reikningi</string>
-    <string name="cryo_home_explore">Skoða</string>
-    <string name="cryo_home_shaders_text">Gerðu heiminn þinn fallegri með skyggingum.</string>
     <string name="cryo_home_quick_settings">Flýtistillingar</string>
     <string name="cryo_home_appearance">Útlit</string>
     <string name="cryo_fm_locations">Staðsetningar</string>

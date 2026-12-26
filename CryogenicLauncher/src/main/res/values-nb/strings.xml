@@ -1124,7 +1124,6 @@
     <string name="settings_launcher_mirror_official">Offisielle kilder</string>
     <string name="settings_launcher_mirror_mirror">Speil</string>
     <string name="settings_launcher_background_title">Launcherbakgrunn</string>
-    <string name="settings_launcher_background_summary">Velg et bilde, en GIF, en video eller et levende bilde (Live Photo / Motion Photo) som launcherbakgrunn</string>
     <string name="settings_launcher_background_importing">Importerer launcherbakgrunn</string>
     <string name="settings_launcher_background_reset_message">Er du sikker på at du vil tilbakestille launcherbakgrunnen?</string>
     <string name="settings_launcher_background_opacity_title">Grensesnittets gjennomsiktighet</string>
@@ -1536,16 +1535,6 @@
     <string name="cryo_keyboard_release_all">Slipp alle (%1$d)</string>
     <string name="cryo_install_kicker">INSTALLER // MINECRAFT</string>
     <string name="cryo_addon_choose">VELG</string>
-    <string name="cryo_home_modpacks_title">Modpakker</string>
-    <string name="cryo_home_modpacks_text">Installer komplette modpakker med ett trykk.</string>
-    <string name="cryo_home_textures_text">Endre spillets utseende med nye teksturer.</string>
-    <string name="cryo_home_worlds_text">Last ned kart og verdener klare til å spilles.</string>
-    <string name="cryo_home_see_modpacks">Se modpakker</string>
-    <string name="cryo_home_see_textures">Se teksturer</string>
-    <string name="cryo_home_see_worlds">Se verdener</string>
-    <string name="cryo_home_card_pick_title">Velg snarvei</string>
-    <string name="cryo_home_card_pick_summary">Velg hva som vises på denne siden. Begge sidene kan aldri være like.</string>
-    <string name="cryo_home_card_in_use">På den andre siden</string>
     <string name="cryo_portrait_wallpaper_title">9:16-bakgrunn</string>
     <string name="cryo_portrait_wallpaper_summary">Bilde, GIF eller video bare for 9:16-panelet på startskjermen. Videoer er alltid dempet, og gjennomsiktigheten her er atskilt fra de andre.</string>
     <string name="cryo_discord_status_disabled">Av</string>
@@ -1729,8 +1718,6 @@
     <string name="cryo_selection_delete">Slett (%1$d)</string>
     <string name="cryo_selection_mode">Velg flere</string>
     <string name="cryo_selection_delete_confirm">Slette %1$d valgte element(er)? Dette kan ikke angres.</string>
-    <string name="cryo_home_mods_text">Gi versjonene dine et løft med nye modder.</string>
-    <string name="cryo_home_see_mods">Se modder</string>
     <string name="cryo_home_edit_shortcuts">Rediger snarveier</string>
     <string name="cryo_home_edit_shortcuts_summary">Trykk for å legge til eller fjerne. Rekkefølgen følger nummereringen (maks %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Trykk på blyanten for å velge snarveiene dine</string>
@@ -1898,8 +1885,6 @@
     <string name="cryo_home_news_snapshot">Snapshot</string>
     <string name="cryo_home_no_account">Ingen konto</string>
     <string name="cryo_home_manage_account">Administrer konto</string>
-    <string name="cryo_home_explore">Utforsk</string>
-    <string name="cryo_home_shaders_text">Gjør verdenen din vakrere med shadere.</string>
     <string name="cryo_home_quick_settings">Hurtiginnstillinger</string>
     <string name="cryo_home_appearance">Utseende</string>
     <string name="cryo_fm_locations">Steder</string>

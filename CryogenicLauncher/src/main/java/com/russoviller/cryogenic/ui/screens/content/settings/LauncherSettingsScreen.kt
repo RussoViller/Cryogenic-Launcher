@@ -98,12 +98,10 @@ import com.russoviller.cryogenic.setting.unit.floatRange
 import com.russoviller.cryogenic.ui.androidText
 import com.russoviller.cryogenic.ui.base.BaseScreen
 import com.russoviller.cryogenic.ui.components.AnimatedColumn
-import com.russoviller.cryogenic.ui.components.IconTextButton
 import com.russoviller.cryogenic.ui.components.MarqueeText
 import com.russoviller.cryogenic.ui.components.RadioCard
 import com.russoviller.cryogenic.ui.components.SimpleAlertDialog
 import com.russoviller.cryogenic.ui.components.SimpleEditDialog
-import com.russoviller.cryogenic.ui.components.TitleAndSummary
 import com.russoviller.cryogenic.ui.components.animated
 import com.russoviller.cryogenic.ui.components.fadeEdge
 import com.russoviller.cryogenic.ui.components.rememberDialogMaxHeight
@@ -1231,38 +1229,20 @@ private fun CustomBackground(
         }
     }
 
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clickable { filePicker.launch(Unit) }
-                .padding(all = 16.dp),
-        ) {
-            TitleAndSummary(
-                title = stringResource(R.string.settings_launcher_background_title),
-                summary = stringResource(R.string.settings_launcher_background_summary),
-            )
-        }
+    var showSaved by remember { mutableStateOf(false) }
+    if (showSaved) SavedMainWallpapersDialog(onDismiss = { showSaved = false })
 
-        AnimatedVisibility(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            visible = backgroundViewModel.isValid
-        ) {
-            IconTextButton(
-                painter = painterResource(R.drawable.ic_restart_alt),
-                text = stringResource(R.string.generic_reset),
-                onClick = {
-                    if (operation == BackgroundOperation.None) {
-                        operation = BackgroundOperation.PreReset
-                    }
-                }
-            )
-        }
-    }
+    MainWallpaperCard(
+        modifier = modifier,
+        canReset = backgroundViewModel.isValid,
+        onPick = { filePicker.launch(Unit) },
+        onReset = {
+            if (operation == BackgroundOperation.None) {
+                operation = BackgroundOperation.PreReset
+            }
+        },
+        onOpenSaved = { showSaved = true }
+    )
 }
 
 @Composable

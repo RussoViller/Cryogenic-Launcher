@@ -1124,7 +1124,6 @@
     <string name="settings_launcher_mirror_official">आधिकारिक स्रोत से</string>
     <string name="settings_launcher_mirror_mirror">मिरर से</string>
     <string name="settings_launcher_background_title">लॉन्चर बैकग्राउंड</string>
-    <string name="settings_launcher_background_summary">लॉन्चर बैकग्राउंड के लिए तस्वीर, GIF, वीडियो या मोशन फ़ोटो (Live Photo / Motion Photo) चुनें</string>
     <string name="settings_launcher_background_importing">लॉन्चर बैकग्राउंड इंपोर्ट हो रहा है</string>
     <string name="settings_launcher_background_reset_message">क्या आप सच में लॉन्चर बैकग्राउंड रीसेट करना चाहते हैं?</string>
     <string name="settings_launcher_background_opacity_title">इंटरफ़ेस की अपारदर्शिता</string>
@@ -1536,16 +1535,6 @@
     <string name="cryo_keyboard_release_all">सब छोड़ें (%1$d)</string>
     <string name="cryo_install_kicker">इंस्टॉल // MINECRAFT</string>
     <string name="cryo_addon_choose">चुनें</string>
-    <string name="cryo_home_modpacks_title">मॉडपैक</string>
-    <string name="cryo_home_modpacks_text">एक टैप में पूरे मॉडपैक इंस्टॉल करें।</string>
-    <string name="cryo_home_textures_text">नए टेक्सचर से गेम का रूप बदलें।</string>
-    <string name="cryo_home_worlds_text">खेलने के लिए तैयार मैप और वर्ल्ड डाउनलोड करें।</string>
-    <string name="cryo_home_see_modpacks">मॉडपैक देखें</string>
-    <string name="cryo_home_see_textures">टेक्सचर देखें</string>
-    <string name="cryo_home_see_worlds">वर्ल्ड देखें</string>
-    <string name="cryo_home_card_pick_title">शॉर्टकट चुनें</string>
-    <string name="cryo_home_card_pick_summary">चुनें कि इस तरफ़ क्या दिखे। दोनों तरफ़ कभी एक जैसी नहीं हो सकतीं।</string>
-    <string name="cryo_home_card_in_use">दूसरी तरफ़</string>
     <string name="cryo_portrait_wallpaper_title">9:16 वॉलपेपर</string>
     <string name="cryo_portrait_wallpaper_summary">होम स्क्रीन के 9:16 पैनल के लिए तस्वीर, GIF या वीडियो। वीडियो हमेशा म्यूट रहते हैं और यहाँ की अपारदर्शिता बाकी से अलग है।</string>
     <string name="cryo_discord_status_disabled">बंद</string>
@@ -1729,8 +1718,6 @@
     <string name="cryo_selection_delete">हटाएँ (%1$d)</string>
     <string name="cryo_selection_mode">कई चुनें</string>
     <string name="cryo_selection_delete_confirm">चुने गए %1$d आइटम हटाएँ? इसे वापस नहीं किया जा सकता।</string>
-    <string name="cryo_home_mods_text">नए मॉड से अपने वर्ज़न को और बेहतर बनाएँ।</string>
-    <string name="cryo_home_see_mods">मॉड देखें</string>
     <string name="cryo_home_edit_shortcuts">शॉर्टकट बदलें</string>
     <string name="cryo_home_edit_shortcuts_summary">जोड़ने या हटाने के लिए टैप करें। क्रम नंबर के हिसाब से है (अधिकतम %1$d)।</string>
     <string name="cryo_home_shortcuts_empty">शॉर्टकट चुनने के लिए पेंसिल पर टैप करें</string>
@@ -1898,8 +1885,6 @@
     <string name="cryo_home_news_snapshot">स्नैपशॉट</string>
     <string name="cryo_home_no_account">कोई अकाउंट नहीं</string>
     <string name="cryo_home_manage_account">अकाउंट मैनेज करें</string>
-    <string name="cryo_home_explore">खोजें</string>
-    <string name="cryo_home_shaders_text">शेडर से अपना वर्ल्ड और सुंदर बनाएँ।</string>
     <string name="cryo_home_quick_settings">तुरंत सेटिंग्स</string>
     <string name="cryo_home_appearance">दिखावट</string>
     <string name="cryo_fm_locations">जगहें</string>

@@ -159,7 +159,7 @@ Paths are relative to `CryogenicLauncher/src/main/` unless stated otherwise.
 - Hyoka and her armchair: `assets/companion/hyoka.glb`, `assets/companion/face/`, `assets/companion/sofa.glb`, `assets/companion/sofa.webp`
 - Logo and app icon: `ic_launcher-playstore.png`, `res/mipmap-*/ic_launcher*`, and, in `res/drawable-nodpi/`, `ic_launcher_*`, `img_cryo_brand.png`, `img_cryo_logo_frames.png`, `img_hud_cryogenic.webp` and `ic_live_avatar_default.png`
 - Nick icon: `CryogenicLauncher/bridge-src/res/cryogenic-nick/assets/cryogenic/textures/font/icon.png` (from the root of the repository)
-- Covers of other RussoViller projects, in `res/drawable-nodpi/`: `img_cryo_mods.webp` (Moracolus Shader), `img_cryo_shaders.webp` (VanillaEX Shader), `img_cryo_modpacks.webp` (ZALITH OPTIMIZED), `img_cryo_textures.webp` (RussoTweaks) and `img_cryo_worlds.webp` (Ultimate End Hub). Minecraft content that appears in them belongs to Mojang/Microsoft
+- Images of the home screen cards, made for Cryogenic Launcher, in `res/drawable-nodpi/`: `img_cryo_card_wallpapers.webp` (Hyoka appears in it) and `img_cryo_card_glass.webp`
 - Sound effects and example cursors made for Cryogenic Launcher: `res/raw/cryo_*.ogg` and `res/raw/cursor_example_*.gif`
 - Documentation written for Cryogenic Launcher: `README.md`, `BUILDING.md`, `CryoMod-Tutorial.txt` and this document (from the root of the repository)
 

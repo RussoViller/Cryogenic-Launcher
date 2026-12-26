@@ -709,6 +709,8 @@ fun BackgroundImage(
         ImageRequest.Builder(context)
             .data(imageFile)
             .memoryCacheKeyExtra("cryo_generation", refreshTrigger.toString())
+            //o arquivo troca de conteúdo com o mesmo nome: sem isto, voltar o sinal de recarga ao valor de antes mostrava a imagem antiga
+            .memoryCacheKeyExtra("cryo_file", "${imageFile.length()}:${imageFile.lastModified()}")
             .diskCachePolicy(CachePolicy.DISABLED)
             .allowHardware(false)
             .crossfade(false)

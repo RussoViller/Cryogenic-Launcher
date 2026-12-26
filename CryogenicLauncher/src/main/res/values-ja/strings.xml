@@ -1123,7 +1123,6 @@
     <string name="settings_launcher_mirror_official">可能な限り公式ソースを使用</string>
     <string name="settings_launcher_mirror_mirror">可能な限りミラーソースを使用</string>
     <string name="settings_launcher_background_title">ランチャーの背景</string>
-    <string name="settings_launcher_background_summary">画像、GIF、動画、モーションフォト（Live Photo / Motion Photo）をランチャーの背景に設定します</string>
     <string name="settings_launcher_background_importing">ランチャーの背景ファイルをインポートしています</string>
     <string name="settings_launcher_background_reset_message">ランチャーの背景をリセットしてもよろしいですか？</string>
     <string name="settings_launcher_background_opacity_title">インターフェースの不透明度</string>
@@ -1535,16 +1534,6 @@
     <string name="cryo_keyboard_release_all">すべて離す (%1$d)</string>
     <string name="cryo_install_kicker">インストール // MINECRAFT</string>
     <string name="cryo_addon_choose">選択</string>
-    <string name="cryo_home_modpacks_title">Modパック</string>
-    <string name="cryo_home_modpacks_text">Modパックをワンタップでまとめてインストール。</string>
-    <string name="cryo_home_textures_text">新しいテクスチャでゲームの見た目を変えよう。</string>
-    <string name="cryo_home_worlds_text">すぐに遊べるマップやワールドをダウンロード。</string>
-    <string name="cryo_home_see_modpacks">Modパックを見る</string>
-    <string name="cryo_home_see_textures">テクスチャを見る</string>
-    <string name="cryo_home_see_worlds">ワールドを見る</string>
-    <string name="cryo_home_card_pick_title">ショートカットを選択</string>
-    <string name="cryo_home_card_pick_summary">この側に表示するものを選択してください。左右を同じにすることはできません。</string>
-    <string name="cryo_home_card_in_use">反対側で使用中</string>
     <string name="cryo_portrait_wallpaper_title">9:16 壁紙</string>
     <string name="cryo_portrait_wallpaper_summary">ホーム画面の 9:16 パネル専用の画像、GIF、動画。動画は常にミュートで、ここの不透明度は他と独立しています。</string>
     <string name="cryo_discord_status_disabled">無効</string>
@@ -1728,8 +1717,6 @@
     <string name="cryo_selection_delete">削除 (%1$d)</string>
     <string name="cryo_selection_mode">複数選択</string>
     <string name="cryo_selection_delete_confirm">選択した %1$d 件を削除しますか？元に戻せません。</string>
-    <string name="cryo_home_mods_text">新しい Mod でバージョンを強化しよう。</string>
-    <string name="cryo_home_see_mods">Mod を見る</string>
     <string name="cryo_home_edit_shortcuts">ショートカットを編集</string>
     <string name="cryo_home_edit_shortcuts_summary">タップで追加・削除します。番号順に並びます（最大 %1$d 個）。</string>
     <string name="cryo_home_shortcuts_empty">鉛筆をタップしてショートカットを選択</string>
@@ -1897,8 +1884,6 @@
     <string name="cryo_home_news_snapshot">スナップショット</string>
     <string name="cryo_home_no_account">アカウントなし</string>
     <string name="cryo_home_manage_account">アカウント管理</string>
-    <string name="cryo_home_explore">探索</string>
-    <string name="cryo_home_shaders_text">シェーダーでワールドをもっと美しく。</string>
     <string name="cryo_home_quick_settings">クイック設定</string>
     <string name="cryo_home_appearance">外観</string>
     <string name="cryo_fm_locations">場所</string>

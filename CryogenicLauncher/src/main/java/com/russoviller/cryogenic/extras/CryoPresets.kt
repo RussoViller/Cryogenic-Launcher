@@ -182,6 +182,8 @@ object CryoPresets {
         if (preset.hasFm) FmWallpaperStore.refresh()
         background?.reload()
         withContext(Dispatchers.Main) { markActive(preset.id) }
+        SavedWallpapers.applied(preset)
+        Unit
     }
 
     suspend fun rename(id: String, name: String) = lock.withLock {
@@ -329,6 +331,7 @@ object CryoPresets {
         val updated = listOf(imported) + presets
         persist(updated)
         withContext(Dispatchers.Main) { presets = updated }
+        SavedWallpapers.keep(imported)
         imported
     }
 

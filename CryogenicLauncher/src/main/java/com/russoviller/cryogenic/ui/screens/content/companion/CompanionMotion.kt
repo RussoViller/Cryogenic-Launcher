@@ -123,6 +123,10 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         val dirL = FloatArray(n * 3); val dirR = FloatArray(n * 3)
         var side = 0.5f
         var skirt = false
+        /** saia: 1 = bem atrás dela, 0 = dos lados e na frente */
+        var back = 0f
+        /** saia: quanto a peça abre no pulo (a da frente não precisa: as coxas já levantam ela) */
+        var opens = 0f
         /** abas e fitas laterais: encostam na mão desse lado */
         var hand = false; var right = false; var handDepth = 0.03f
         /** onde o repouso estava no passo anterior (o ar freia a mecha em relação a isso) */
@@ -202,6 +206,12 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             list += end
             val ch = Chain(kind, list.toIntArray(), (chains.size * 2.399f) % TAU)
             ch.skirt = base.startsWith("Skirt")
+            if (ch.skirt && iHips >= 0) {
+                val x = wp[r * 3] - wp[iHips * 3]; val z = wp[r * 3 + 2] - wp[iHips * 3 + 2]
+                val rear = -z / sqrt(x * x + z * z).coerceAtLeast(1e-4f)
+                val u = (rear / 0.75f).coerceIn(0f, 1f); ch.back = u * u * (3 - 2 * u)
+                val o = ((rear + 0.8f) / 1.6f).coerceIn(0f, 1f); ch.opens = o * o * (3 - 2 * o)
+            }
             ch.hand = base.startsWith("Fin") || base.startsWith("Tail"); ch.right = base.endsWith("R")
             ch.handDepth = if (base.startsWith("Fin")) 0.09f else 0.04f
             for (s in 0 until ch.n) {
@@ -278,7 +288,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         forward(base)
         if (seat > 0f) { crossedLeg(); restHands(base); forward(base) }
         if (seat < 1f && handsApart(dt)) forward(base)
-        airflow(dt)
+        airflow(dt, sc.onSofa)
         simulate(dt, sc)
         frames++
     }
@@ -800,14 +810,26 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         if (out > 0f) { ch.v[o] -= lateral[0] * out * sg * 0.3f; ch.v[o + 2] -= lateral[2] * out * sg * 0.3f }
     }
 
-    /** direção de repouso do segmento [s] com o pai na rotação pq: presa ao pai, puxada pela gravidade ou levada pelas coxas */
-    private fun goalDir(ch: Chain, s: Int, rootQ: FloatArray, rootO: Int) {
+    /**
+     * direção de repouso do segmento [s] com o pai na rotação pq: presa ao pai, puxada pela gravidade ou levada pelas coxas.
+     * Na parte de trás da saia as coxas só empurram para fora: quando elas vão para a frente (pulo), o pano de trás pende do quadril
+     * em vez de ser puxado para dentro. [free]: 0 na poltrona, 1 em pé.
+     */
+    private fun goalDir(ch: Chain, s: Int, free: Float) {
         rotate(pq, 0, ch.dirP, s * 3, cdir, 0)
         val k = ch.kind
         if (ch.skirt && iLegL >= 0) {
             rotate(wq, iLegL * 4, ch.dirL, s * 3, legA, 0); rotate(wq, iLegR * 4, ch.dirR, s * 3, legB, 0)
             val w = ch.side
-            for (c in 0..2) goal[c] = cdir[c] * 0.22f + (legA[c] * w + legB[c] * (1 - w)) * 0.78f
+            for (c in 0..2) legA[c] = legA[c] * w + legB[c] * (1 - w)
+            val back = ch.back * free
+            if (free > 0f) backward(ch)
+            if (back > 0f) {
+                rotate(yawQ, 0, ch.dirW, s * 3, legB, 0)
+                val pull = (legA[0] - legB[0]) * away[0] + (legA[2] - legB[2]) * away[2]
+                if (pull < 0f) { legA[0] -= away[0] * pull * back; legA[2] -= away[2] * pull * back; val l = max(1e-5f, len(legA)); for (c in 0..2) legA[c] /= l }
+            }
+            for (c in 0..2) goal[c] = cdir[c] * 0.22f + legA[c] * 0.78f
         } else {
             //como ficaria com o corpo reto (só girado de lado): é para onde o peso puxa
             rotate(yawQ, 0, ch.dirW, s * 3, legA, 0)
@@ -822,14 +844,53 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             goal[0] += ox / ol * out; goal[1] += k.loft * up; goal[2] += oz / ol * out
             val n = max(1e-5f, len(goal)); for (c in 0..2) goal[c] /= n
         }
+        //no ar os lados e a parte de trás abrem junto com a da frente, até onde a saia ainda cobre ela
+        if (free > 0f && ch.opens > 0f) {
+            val open = ch.opens * free * aloft * (OPEN_FLOAT * drift + OPEN_FALL * max(0f, -air)); if (open < 0.01f) return
+            goal[0] += away[0] * open; goal[2] += away[2] * open
+            val n = max(1e-5f, len(goal)); for (c in 0..2) goal[c] /= n
+            modest(ch, goal, 1f)
+        }
     }
+
+    /** a parte de trás da saia nunca passa do ângulo em que ainda cobre ela: [d] volta para baixo na fração [k] do que passou */
+    private fun modest(ch: Chain, d: FloatArray, k: Float): Boolean {
+        val r = ch.nodes[0] * 3; val h = iHips * 3
+        val x = wp[r] - wp[h]; val z = wp[r + 2] - wp[h + 2]; val l = sqrt(x * x + z * z).coerceAtLeast(1e-4f)
+        val out = (d[0] * x + d[2] * z) / l; val most = OPEN_MAX + (1f - ch.back) * 0.45f
+        val over = atan2(out, -d[1]) - most; if (over <= 0f || out <= 0f) return false
+        //gira em volta do eixo que passa de lado pelo gomo
+        val a = over * k; val c = cos(a); val s = sin(a); val no = out * c + d[1] * s; val ny = d[1] * c - out * s
+        d[0] += (no - out) * x / l; d[2] += (no - out) * z / l; d[1] = ny
+        return true
+    }
+
+    /** para onde a parte de trás da saia abre: para trás dela e um pouco para fora (os gomos vão juntos, sem esticar o pano) */
+    private val away = FloatArray(3)
+    private fun backward(ch: Chain) {
+        val r = ch.nodes[0] * 3; val h = iHips * 3
+        var x = wp[r] - wp[h]; var z = wp[r + 2] - wp[h + 2]; var l = sqrt(x * x + z * z).coerceAtLeast(1e-4f); x /= l; z /= l
+        val b = 0.65f * ch.back; x = x * (1 - b) - depth[0] * b; z = z * (1 - b) - depth[2] * b; l = sqrt(x * x + z * z).coerceAtLeast(1e-4f); away[0] = x / l; away[2] = z / l
+    }
+
     /** velocidade para cima do quadril (m/s), suavizada */
     private var air = 0f
+    /** quanto o pano está sem peso (0 = normal, 1 = flutua), que é o que acontece no alto do pulo */
+    private var drift = 0f
+    /** 1 = os pés saíram do chão. Agachar ou abaixar rápido não levanta a saia, só o pulo */
+    private var aloft = 0f
+    /** quanto a saia já está livre da poltrona */
+    private var loose = 0f
     private var hipsY = 0f
-    private fun airflow(dt: Float) {
+    private fun airflow(dt: Float, onSofa: Boolean) {
         val y = if (iHips >= 0) wp[iHips * 3 + 1] else 0f
         val v = if (frames == 0) 0f else ((y - hipsY) / dt).coerceIn(-2.2f, 2.2f)
-        hipsY = y; air += (v - air) * (1f - exp(-dt * 34f)); if (frames == 0) air = 0f
+        hipsY = y; val was = air; air += (v - air) * (1f - exp(-dt * 34f)); if (frames == 0) air = 0f
+        val fall = if (frames == 0) 0f else ((was - air) / dt)
+        drift += (((fall - 2.5f) / 4f).coerceIn(0f, 1f) - drift) * (1f - exp(-dt * 16f)); if (frames == 0) drift = 0f
+        val high = if (iHips >= 0 && !onSofa) ((y - wp0[iHips * 3 + 1] - 0.005f) / 0.03f).coerceIn(0f, 1f) else 0f
+        aloft += (high - aloft) * (1f - exp(-dt * (if (high > aloft) 30f else 12f))); if (frames == 0) aloft = 0f
+        loose = if (onSofa) 0f else if (frames == 0) 1f else loose + (1f - loose) * (1f - exp(-dt * 6f))
     }
 
     private fun bodyYaw(node: Int, qa: FloatArray, qo: Int) {
@@ -851,7 +912,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             val node = ch.nodes[s]; val o = s * 3; val L = ch.len[s]
             for (c in 0..2) tmpA[c] = restT[node * 3 + c] * scale
             rotate(pq, 0, tmpA, 0, tmpB, 0); for (c in 0..2) piv[c] = pp[c] + tmpB[c]
-            goalDir(ch, s, pq, 0)
+            goalDir(ch, s, if (sc.onSofa) 0f else loose)
             if (ch.hand && !sc.onSofa) handPress(ch, s, L, h)
             if (first) { for (c in 0..2) { ch.x[o + c] = piv[c] + goal[c] * L; ch.v[o + c] = 0f; ch.goalPrev[o + c] = ch.x[o + c] } }
             else {
@@ -901,6 +962,10 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
                     val l = max(1e-5f, len(cur)); for (c in 0..2) ch.x[o + c] = piv[c] + cur[c] / l * L
                     for (c in 0..2) ch.v[o + c] *= 0.93f
                 }
+                if (ch.opens > 0f && !sc.onSofa) {
+                    for (c in 0..2) cur[c] = (ch.x[o + c] - piv[c]) / L
+                    if (modest(ch, cur, SOFT)) for (c in 0..2) { val n = piv[c] + cur[c] * L; ch.v[o + c] += (n - ch.x[o + c]) / h * 0.5f; ch.x[o + c] = n }
+                }
             }
             advance(ch, s)
         }
@@ -926,7 +991,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
     private fun ring(a: Chain, b: Chain) {
         for (s in 0 until min(a.n, b.n)) {
             val o = s * 3; val r = a.ringLen[s]; val d = dist(a.x, o, b.x, o); if (d < 1e-5f) continue
-            val want = d.coerceIn(r * 0.72f, r * 1.22f); if (want == d) continue
+            val want = d.coerceIn(r * 0.72f, r * (1.22f + 0.34f * aloft)); if (want == d) continue
             val g = (d - want) / d * 0.35f
             for (c in 0..2) { val e = (b.x[o + c] - a.x[o + c]) * g; a.x[o + c] += e; b.x[o + c] -= e }
         }
@@ -1132,6 +1197,10 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         private const val CLOTH_GAP = 0.010f
         /** as abas ficam por fora do pano da saia */
         private const val FLAP_GAP = 0.016f
+        /** parte de trás da saia no pulo: quanto ela abre solta no ar, quanto o vento da queda abre a mais e até que ângulo (radianos) */
+        private const val OPEN_FLOAT = 0.95f
+        private const val OPEN_FALL = 0.50f
+        private const val OPEN_MAX = 0.92f
         /** distância entre os ossos quando a canela de cima encosta na coxa e na canela de baixo (medida na malha dela) */
         private const val TOUCH_THIGH = 0.1068f
         private const val TOUCH_CALF = 0.1115f

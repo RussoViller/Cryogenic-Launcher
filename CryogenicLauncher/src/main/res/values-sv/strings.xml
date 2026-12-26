@@ -1124,7 +1124,6 @@
     <string name="settings_launcher_mirror_official">Officiella källor</string>
     <string name="settings_launcher_mirror_mirror">Spegel</string>
     <string name="settings_launcher_background_title">Launcherns bakgrund</string>
-    <string name="settings_launcher_background_summary">Välj en bild, GIF, video eller rörlig bild (Live Photo / Motion Photo) som launcherns bakgrund</string>
     <string name="settings_launcher_background_importing">Importerar launcherns bakgrund</string>
     <string name="settings_launcher_background_reset_message">Vill du verkligen återställa launcherns bakgrund?</string>
     <string name="settings_launcher_background_opacity_title">Gränssnittets opacitet</string>
@@ -1536,16 +1535,6 @@
     <string name="cryo_keyboard_release_all">Släpp alla (%1$d)</string>
     <string name="cryo_install_kicker">INSTALLERA // MINECRAFT</string>
     <string name="cryo_addon_choose">VÄLJ</string>
-    <string name="cryo_home_modpacks_title">Modpaket</string>
-    <string name="cryo_home_modpacks_text">Installera kompletta modpaket med ett tryck.</string>
-    <string name="cryo_home_textures_text">Ändra spelets utseende med nya texturer.</string>
-    <string name="cryo_home_worlds_text">Ladda ner kartor och världar som är redo att spelas.</string>
-    <string name="cryo_home_see_modpacks">Se modpaket</string>
-    <string name="cryo_home_see_textures">Se texturer</string>
-    <string name="cryo_home_see_worlds">Se världar</string>
-    <string name="cryo_home_card_pick_title">Välj genväg</string>
-    <string name="cryo_home_card_pick_summary">Välj vad som visas på den här sidan. Båda sidorna kan aldrig vara likadana.</string>
-    <string name="cryo_home_card_in_use">På andra sidan</string>
     <string name="cryo_portrait_wallpaper_title">9:16-bakgrund</string>
     <string name="cryo_portrait_wallpaper_summary">Bild, GIF eller video bara för 9:16-panelen på startskärmen. Videor är alltid ljudlösa och opaciteten här är separat från de andra.</string>
     <string name="cryo_discord_status_disabled">Avstängd</string>
@@ -1729,8 +1718,6 @@
     <string name="cryo_selection_delete">Ta bort (%1$d)</string>
     <string name="cryo_selection_mode">Välj flera</string>
     <string name="cryo_selection_delete_confirm">Ta bort %1$d valda objekt? Det går inte att ångra.</string>
-    <string name="cryo_home_mods_text">Förstärk dina versioner med nya moddar.</string>
-    <string name="cryo_home_see_mods">Se moddar</string>
     <string name="cryo_home_edit_shortcuts">Redigera genvägar</string>
     <string name="cryo_home_edit_shortcuts_summary">Tryck för att lägga till eller ta bort. Ordningen följer numreringen (högst %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Tryck på pennan för att välja dina genvägar</string>
@@ -1898,8 +1885,6 @@
     <string name="cryo_home_news_snapshot">Snapshot</string>
     <string name="cryo_home_no_account">Inget konto</string>
     <string name="cryo_home_manage_account">Hantera konto</string>
-    <string name="cryo_home_explore">Utforska</string>
-    <string name="cryo_home_shaders_text">Gör din värld vackrare med shaders.</string>
     <string name="cryo_home_quick_settings">Snabbinställningar</string>
     <string name="cryo_home_appearance">Utseende</string>
     <string name="cryo_fm_locations">Platser</string>

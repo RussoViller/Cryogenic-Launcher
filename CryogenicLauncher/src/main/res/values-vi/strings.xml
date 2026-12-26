@@ -1123,7 +1123,6 @@
     <string name="settings_launcher_mirror_official">Cố gắng sử dụng nguồn chính thức</string>
     <string name="settings_launcher_mirror_mirror">Cố gắng sử dụng nguồn mirror</string>
     <string name="settings_launcher_background_title">Nền launcher</string>
-    <string name="settings_launcher_background_summary">Chọn ảnh, GIF, video hoặc ảnh chuyển động (Live Photo / Motion Photo) làm hình nền Launcher</string>
     <string name="settings_launcher_background_importing">Đang nhập nền</string>
     <string name="settings_launcher_background_reset_message">Đặt lại nền hả?</string>
     <string name="settings_launcher_background_opacity_title">Độ mờ giao diện</string>
@@ -1535,16 +1534,6 @@
     <string name="cryo_keyboard_release_all">Nhả tất cả (%1$d)</string>
     <string name="cryo_install_kicker">CÀI ĐẶT // MINECRAFT</string>
     <string name="cryo_addon_choose">CHỌN</string>
-    <string name="cryo_home_modpacks_title">Modpack</string>
-    <string name="cryo_home_modpacks_text">Cài đặt trọn bộ gói mod chỉ với một chạm.</string>
-    <string name="cryo_home_textures_text">Thay đổi diện mạo trò chơi với gói kết cấu mới.</string>
-    <string name="cryo_home_worlds_text">Tải bản đồ và thế giới sẵn sàng để chơi.</string>
-    <string name="cryo_home_see_modpacks">Xem modpack</string>
-    <string name="cryo_home_see_textures">Xem kết cấu</string>
-    <string name="cryo_home_see_worlds">Xem thế giới</string>
-    <string name="cryo_home_card_pick_title">Chọn lối tắt</string>
-    <string name="cryo_home_card_pick_summary">Chọn nội dung hiển thị ở bên này. Hai bên không bao giờ được giống nhau.</string>
-    <string name="cryo_home_card_in_use">Ở bên kia</string>
     <string name="cryo_portrait_wallpaper_title">Hình nền 9:16</string>
     <string name="cryo_portrait_wallpaper_summary">Ảnh, GIF hoặc video chỉ cho khung 9:16 ở màn hình chính. Video luôn tắt tiếng và độ mờ ở đây tách biệt với các phần khác.</string>
     <string name="cryo_discord_status_disabled">Đã tắt</string>
@@ -1728,8 +1717,6 @@
     <string name="cryo_selection_delete">Xóa (%1$d)</string>
     <string name="cryo_selection_mode">Chọn nhiều</string>
     <string name="cryo_selection_delete_confirm">Xóa %1$d mục đã chọn? Không thể hoàn tác.</string>
-    <string name="cryo_home_mods_text">Nâng cấp phiên bản của bạn bằng mod mới.</string>
-    <string name="cryo_home_see_mods">Xem mod</string>
     <string name="cryo_home_edit_shortcuts">Sửa lối tắt</string>
     <string name="cryo_home_edit_shortcuts_summary">Chạm để thêm hoặc bỏ. Thứ tự theo số thứ tự (tối đa %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Chạm vào bút chì để chọn lối tắt</string>
@@ -1897,8 +1884,6 @@
     <string name="cryo_home_news_snapshot">Bản thử nghiệm</string>
     <string name="cryo_home_no_account">Không có tài khoản</string>
     <string name="cryo_home_manage_account">Quản lý tài khoản</string>
-    <string name="cryo_home_explore">Khám phá</string>
-    <string name="cryo_home_shaders_text">Làm thế giới đẹp hơn với shader.</string>
     <string name="cryo_home_quick_settings">Cài đặt nhanh</string>
     <string name="cryo_home_appearance">Giao diện</string>
     <string name="cryo_fm_locations">Vị trí</string>

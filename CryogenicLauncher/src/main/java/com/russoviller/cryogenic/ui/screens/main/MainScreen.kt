@@ -328,12 +328,15 @@ fun MainScreen(
     val idleAutoEnabled = AllSettings.cryoIdleAutoEnabled.state
     val idleTimeoutSeconds = AllSettings.cryoIdleTimeoutSeconds.state
     val lifecycleOwner = LocalLifecycleOwner.current
+    val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
     LaunchedEffect(inLauncherScreen, idle, idleAutoEnabled, idleTimeoutSeconds, lifecycleOwner) {
         if (!idleAutoEnabled || !inLauncherScreen || idle) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             CryoIdleMode.touch()
             val timeoutMs = CryoIdleMode.clampSeconds(idleTimeoutSeconds) * 1000L
             while (true) {
+                //com uma janela aberta por cima (ex.: a do wallpaper) os toques são dela: o tempo só conta com a tela livre
+                if (!windowInfo.isWindowFocused) CryoIdleMode.touch()
                 val remaining = timeoutMs - (SystemClock.elapsedRealtime() - CryoIdleMode.lastInteraction)
                 if (remaining <= 0L) {
                     CryoIdleMode.active = true
@@ -707,6 +710,15 @@ fun MainScreen(
 
                 if (sidebarRight && !inCompanionScreen) sidebarBlock()
             }
+        }
+
+        //segurar o cartão 16:9 ou o 9:16 da tela inicial: o menu dos wallpapers salvos, por cima de tudo
+        com.russoviller.cryogenic.ui.screens.content.home.SavedWallpapersOverlay()
+        com.russoviller.cryogenic.ui.screens.content.home.CloseSavedWallpapersWhen(away = !inLauncherScreen || idle)
+        //o que já está na tela entra nos menus mesmo que a pessoa nunca abra um deles (espera o Launcher terminar de abrir)
+        LaunchedEffect(Unit) {
+            delay(4000L)
+            com.russoviller.cryogenic.extras.SavedWallpapers.refresh()
         }
 
         //Cutscene da Interface 2.0: por cima de qualquer tela do Launcher

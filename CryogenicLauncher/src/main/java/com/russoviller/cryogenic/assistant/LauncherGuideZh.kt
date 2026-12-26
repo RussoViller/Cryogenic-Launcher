@@ -40,7 +40,7 @@ internal object LauncherGuideZh {
         "dMinecraft" to R.string.download_category_game, "dOpt" to R.string.cryo_download_category_optimization, "dMods" to R.string.download_category_mod, "dShaders" to R.string.download_category_shaders,
         "dPacks" to R.string.download_category_modpack, "dRes" to R.string.download_category_resource_pack, "dSchem" to R.string.cryo_schem_title, "dSaves" to R.string.download_category_saves,
         "dFav" to R.string.download_category_favorites, "dId" to R.string.download_category_by_id,
-        "wall" to R.string.cryo_tab_appearance, "launcherBg" to R.string.settings_launcher_background_title, "reset" to R.string.generic_reset, "pickWall" to R.string.cryo_fm_wallpaper_pick,
+        "wall" to R.string.cryo_tab_appearance, "savedWalls" to R.string.cryo_saved_wallpapers, "launcherBg" to R.string.settings_launcher_background_title, "reset" to R.string.generic_reset, "pickWall" to R.string.cryo_fm_wallpaper_pick,
         "useDefault" to R.string.cryo_hero_wallpaper_restore, "themes" to R.string.cryo_theme_studio_title, "applyTheme" to R.string.cryo_theme_apply, "liquid" to R.string.cryo_ui2_setting_title,
         "glow" to R.string.cryo_cat_glow, "transitions" to R.string.cryo_cat_transitions, "rest" to R.string.cryo_idle_title, "extras" to R.string.cryo_extras_title,
         "presets" to R.string.cryo_presets_title, "saveSettings" to R.string.cryo_configs_title, "language" to R.string.settings_launcher_language,
@@ -66,9 +66,9 @@ internal object LauncherGuideZh {
 
     val entries: Map<String, Entry> = mapOf(
         "wallpaper" to Entry("壁纸,背景,桌布,背景图,背景视频,换背景",
-            "更换启动器背景：点左侧菜单的{settings}，进入{launcher}标签页，打开{wall}，再点{launcherBg}，然后从相册里选视频、GIF或图片就行。同一个窗口里还能调界面透明度、模糊和视频音量，点{reset}可以恢复默认背景。"),
+            "更换启动器背景：点左侧菜单的{settings}，进入{launcher}标签页，打开{wall}，再点{launcherBg}，然后从相册里选视频、GIF或图片就行。同一个窗口里还能调界面透明度、模糊和视频音量，点{reset}可以恢复默认背景。旁边的{savedWalls}保存着你用过的所有壁纸。"),
         "hero" to Entry("主页壁纸,首页壁纸,主页卡片,首页卡片,主卡片,主页背景,首页背景",
-            "主页大卡片的壁纸和启动器背景是分开的：在{home}点卡片上的图片图标，再选{pickWall}。{useDefault}和透明度也在那里。"),
+            "主页大卡片的壁纸和启动器背景是分开的：在{home}点卡片上的图片图标，再选{pickWall}。{useDefault}和透明度也在那里。长按卡片一秒，就能看到用过的壁纸，竖版 9:16 的也一样。"),
         "theme" to Entry("主题,配色,颜色,换色,渐变,自定义颜色",
             "更换启动器颜色：{settings}，{launcher}标签页，{themes}。里面有现成的主题，也能自定义颜色，还能调饱和度、对比度和渐变，最后点{applyTheme}。"),
         "liquid" to Entry("液态玻璃,玻璃效果,liquid glass,毛玻璃",

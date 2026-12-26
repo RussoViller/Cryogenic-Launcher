@@ -1123,7 +1123,6 @@
     <string name="settings_launcher_mirror_official">From Official Sources</string>
     <string name="settings_launcher_mirror_mirror">From Mirror</string>
     <string name="settings_launcher_background_title">Launcher Background</string>
-    <string name="settings_launcher_background_summary">Choose an image, GIF, video or motion photo (Live Photo / Motion Photo) as the Launcher background</string>
     <string name="settings_launcher_background_importing">Importing launcher background file</string>
     <string name="settings_launcher_background_reset_message">Are you sure you want to reset the launcher background?</string>
     <string name="settings_launcher_background_opacity_title">Interface opacity</string>
@@ -1535,16 +1534,6 @@
     <string name="cryo_keyboard_release_all">Release all (%1$d)</string>
     <string name="cryo_install_kicker">INSTALL // MINECRAFT</string>
     <string name="cryo_addon_choose">CHOOSE</string>
-    <string name="cryo_home_modpacks_title">Modpacks</string>
-    <string name="cryo_home_modpacks_text">Install complete mod packs with one tap.</string>
-    <string name="cryo_home_textures_text">Change the look of the game with new textures.</string>
-    <string name="cryo_home_worlds_text">Download maps and worlds ready to play.</string>
-    <string name="cryo_home_see_modpacks">See modpacks</string>
-    <string name="cryo_home_see_textures">See textures</string>
-    <string name="cryo_home_see_worlds">See worlds</string>
-    <string name="cryo_home_card_pick_title">Choose shortcut</string>
-    <string name="cryo_home_card_pick_summary">Choose what appears on this side. Both sides can never be the same.</string>
-    <string name="cryo_home_card_in_use">On the other side</string>
     <string name="cryo_portrait_wallpaper_title">9:16 wallpaper</string>
     <string name="cryo_portrait_wallpaper_summary">Image, GIF or video just for the 9:16 panel on the home screen. Videos are always muted and the opacity here is separate from the others.</string>
     <string name="cryo_discord_status_disabled">Disabled</string>
@@ -1728,8 +1717,6 @@
     <string name="cryo_selection_delete">Delete (%1$d)</string>
     <string name="cryo_selection_mode">Select multiple</string>
     <string name="cryo_selection_delete_confirm">Delete %1$d selected item(s)? This cannot be undone.</string>
-    <string name="cryo_home_mods_text">Boost your versions with new mods.</string>
-    <string name="cryo_home_see_mods">See mods</string>
     <string name="cryo_home_edit_shortcuts">Edit shortcuts</string>
     <string name="cryo_home_edit_shortcuts_summary">Tap to add or remove. The order follows the numbering (maximum %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Tap the pencil to choose your shortcuts</string>
@@ -1900,8 +1887,6 @@
     <string name="cryo_home_news_snapshot">Snapshot</string>
     <string name="cryo_home_no_account">No account</string>
     <string name="cryo_home_manage_account">Manage Account</string>
-    <string name="cryo_home_explore">Explore</string>
-    <string name="cryo_home_shaders_text">Make your world prettier with shaders.</string>
     <string name="cryo_home_quick_settings">Quick Settings</string>
     <string name="cryo_home_appearance">Appearance</string>
     <string name="cryo_fm_locations">Locations</string>
@@ -3436,4 +3421,19 @@ On Fish Audio there is already a custom %1$s voice ready to use: it works as soo
     <string name="cryo_discord_leave_title">Open Discord?</string>
     <string name="cryo_discord_leave_text">You will leave the Launcher and go to RussoViller\'s official community on Discord.</string>
     <string name="cryo_discord_leave_open">Open Discord</string>
+
+    <!-- Wallpapers salvos -->
+    <string name="cryo_home_open">Open</string>
+    <string name="cryo_home_wallpapers_text">Wallpaper, glow and transitions</string>
+    <string name="cryo_saved_wallpapers_hold">Hold the card for a second to see the ones you already used.</string>
+    <string name="cryo_saved_wallpapers">Saved wallpapers</string>
+    <string name="cryo_saved_wallpapers_main">Saved main wallpapers</string>
+    <string name="cryo_saved_wallpapers_hero">16:9 wallpapers</string>
+    <string name="cryo_saved_wallpapers_portrait">9:16 wallpapers</string>
+    <string name="cryo_saved_wallpapers_hint">Tap to use, hold to delete</string>
+    <string name="cryo_saved_wallpapers_open">Go back to one you already used</string>
+    <string name="cryo_saved_wallpapers_empty">No saved wallpapers yet. The ones you use here are kept in this menu.</string>
+    <string name="cryo_saved_wallpapers_no_space">Not enough free space to save the new wallpaper</string>
+    <string name="cryo_saved_wallpapers_gif">GIF</string>
+    <string name="cryo_background_pick">Tap to pick an image, GIF or video from the gallery</string>
 </resources>

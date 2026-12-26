@@ -1124,7 +1124,6 @@
     <string name="settings_launcher_mirror_official">Officiële bronnen</string>
     <string name="settings_launcher_mirror_mirror">Mirror</string>
     <string name="settings_launcher_background_title">Launcherachtergrond</string>
-    <string name="settings_launcher_background_summary">Kies een afbeelding, GIF, video of bewegende foto (Live Photo / Motion Photo) als achtergrond van de launcher</string>
     <string name="settings_launcher_background_importing">Launcherachtergrond importeren</string>
     <string name="settings_launcher_background_reset_message">Weet je zeker dat je de achtergrond van de launcher wilt herstellen?</string>
     <string name="settings_launcher_background_opacity_title">Dekking van interface</string>
@@ -1536,16 +1535,6 @@
     <string name="cryo_keyboard_release_all">Alles loslaten (%1$d)</string>
     <string name="cryo_install_kicker">INSTALLEREN // MINECRAFT</string>
     <string name="cryo_addon_choose">KIES</string>
-    <string name="cryo_home_modpacks_title">Modpacks</string>
-    <string name="cryo_home_modpacks_text">Installeer complete modpacks met één tik.</string>
-    <string name="cryo_home_textures_text">Verander het uiterlijk van het spel met nieuwe textures.</string>
-    <string name="cryo_home_worlds_text">Download kaarten en werelden die klaar zijn om te spelen.</string>
-    <string name="cryo_home_see_modpacks">Modpacks bekijken</string>
-    <string name="cryo_home_see_textures">Textures bekijken</string>
-    <string name="cryo_home_see_worlds">Werelden bekijken</string>
-    <string name="cryo_home_card_pick_title">Snelkoppeling kiezen</string>
-    <string name="cryo_home_card_pick_summary">Kies wat aan deze kant verschijnt. Beide kanten kunnen nooit hetzelfde zijn.</string>
-    <string name="cryo_home_card_in_use">Aan de andere kant</string>
     <string name="cryo_portrait_wallpaper_title">Achtergrond 9:16</string>
     <string name="cryo_portrait_wallpaper_summary">Afbeelding, GIF of video alleen voor het 9:16-paneel op het startscherm. Video\'s zijn altijd gedempt en de dekking hier staat los van de andere.</string>
     <string name="cryo_discord_status_disabled">Uitgeschakeld</string>
@@ -1729,8 +1718,6 @@
     <string name="cryo_selection_delete">Verwijderen (%1$d)</string>
     <string name="cryo_selection_mode">Meerdere selecteren</string>
     <string name="cryo_selection_delete_confirm">%1$d geselecteerde item(s) verwijderen? Dit kan niet ongedaan worden gemaakt.</string>
-    <string name="cryo_home_mods_text">Geef je versies een boost met nieuwe mods.</string>
-    <string name="cryo_home_see_mods">Mods bekijken</string>
     <string name="cryo_home_edit_shortcuts">Snelkoppelingen bewerken</string>
     <string name="cryo_home_edit_shortcuts_summary">Tik om toe te voegen of te verwijderen. De volgorde volgt de nummering (maximaal %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Tik op het potlood om je snelkoppelingen te kiezen</string>
@@ -1898,8 +1885,6 @@
     <string name="cryo_home_news_snapshot">Snapshot</string>
     <string name="cryo_home_no_account">Geen account</string>
     <string name="cryo_home_manage_account">Account beheren</string>
-    <string name="cryo_home_explore">Ontdekken</string>
-    <string name="cryo_home_shaders_text">Maak je wereld mooier met shaders.</string>
     <string name="cryo_home_quick_settings">Snelle instellingen</string>
     <string name="cryo_home_appearance">Uiterlijk</string>
     <string name="cryo_fm_locations">Locaties</string>

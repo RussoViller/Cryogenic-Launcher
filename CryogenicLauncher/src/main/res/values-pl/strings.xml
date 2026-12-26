@@ -1124,7 +1124,6 @@
     <string name="settings_launcher_mirror_official">Źródła oficjalne</string>
     <string name="settings_launcher_mirror_mirror">Serwer lustrzany</string>
     <string name="settings_launcher_background_title">Tło launchera</string>
-    <string name="settings_launcher_background_summary">Wybierz obraz, GIF, wideo lub zdjęcie ruchome (Live Photo / Motion Photo) jako tło launchera</string>
     <string name="settings_launcher_background_importing">Importowanie tła launchera</string>
     <string name="settings_launcher_background_reset_message">Czy na pewno chcesz zresetować tło launchera?</string>
     <string name="settings_launcher_background_opacity_title">Przezroczystość interfejsu</string>
@@ -1536,16 +1535,6 @@
     <string name="cryo_keyboard_release_all">Puść wszystkie (%1$d)</string>
     <string name="cryo_install_kicker">INSTALACJA // MINECRAFT</string>
     <string name="cryo_addon_choose">WYBIERZ</string>
-    <string name="cryo_home_modpacks_title">Modpacki</string>
-    <string name="cryo_home_modpacks_text">Instaluj kompletne modpacki jednym dotknięciem.</string>
-    <string name="cryo_home_textures_text">Zmień wygląd gry dzięki nowym teksturom.</string>
-    <string name="cryo_home_worlds_text">Pobieraj mapy i światy gotowe do gry.</string>
-    <string name="cryo_home_see_modpacks">Zobacz modpacki</string>
-    <string name="cryo_home_see_textures">Zobacz tekstury</string>
-    <string name="cryo_home_see_worlds">Zobacz światy</string>
-    <string name="cryo_home_card_pick_title">Wybierz skrót</string>
-    <string name="cryo_home_card_pick_summary">Wybierz, co ma się pokazywać po tej stronie. Obie strony nigdy nie mogą być takie same.</string>
-    <string name="cryo_home_card_in_use">Po drugiej stronie</string>
     <string name="cryo_portrait_wallpaper_title">Tapeta 9:16</string>
     <string name="cryo_portrait_wallpaper_summary">Obraz, GIF lub wideo tylko dla panelu 9:16 na ekranie głównym. Wideo jest zawsze wyciszone, a przezroczystość tutaj jest niezależna od pozostałych.</string>
     <string name="cryo_discord_status_disabled">Wyłączone</string>
@@ -1729,8 +1718,6 @@
     <string name="cryo_selection_delete">Usuń (%1$d)</string>
     <string name="cryo_selection_mode">Zaznacz wiele</string>
     <string name="cryo_selection_delete_confirm">Usunąć wybrane elementy (%1$d)? Tego nie można cofnąć.</string>
-    <string name="cryo_home_mods_text">Ulepsz swoje wersje nowymi modami.</string>
-    <string name="cryo_home_see_mods">Zobacz mody</string>
     <string name="cryo_home_edit_shortcuts">Edytuj skróty</string>
     <string name="cryo_home_edit_shortcuts_summary">Dotknij, aby dodać lub usunąć. Kolejność wynika z numeracji (maksymalnie %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Dotknij ołówka, aby wybrać skróty</string>
@@ -1898,8 +1885,6 @@
     <string name="cryo_home_news_snapshot">Snapshot</string>
     <string name="cryo_home_no_account">Brak konta</string>
     <string name="cryo_home_manage_account">Zarządzaj kontem</string>
-    <string name="cryo_home_explore">Odkrywaj</string>
-    <string name="cryo_home_shaders_text">Upiększ swój świat shaderami.</string>
     <string name="cryo_home_quick_settings">Szybkie ustawienia</string>
     <string name="cryo_home_appearance">Wygląd</string>
     <string name="cryo_fm_locations">Lokalizacje</string>

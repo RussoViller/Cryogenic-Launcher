@@ -1124,7 +1124,6 @@
     <string name="settings_launcher_mirror_official">Viralliset lähteet</string>
     <string name="settings_launcher_mirror_mirror">Peilipalvelin</string>
     <string name="settings_launcher_background_title">Käynnistimen tausta</string>
-    <string name="settings_launcher_background_summary">Valitse kuva, GIF, video tai liikkuva kuva (Live Photo / Motion Photo) käynnistimen taustaksi</string>
     <string name="settings_launcher_background_importing">Tuodaan käynnistimen taustaa</string>
     <string name="settings_launcher_background_reset_message">Haluatko varmasti palauttaa käynnistimen taustan?</string>
     <string name="settings_launcher_background_opacity_title">Käyttöliittymän peittävyys</string>
@@ -1536,16 +1535,6 @@
     <string name="cryo_keyboard_release_all">Vapauta kaikki (%1$d)</string>
     <string name="cryo_install_kicker">ASENNA // MINECRAFT</string>
     <string name="cryo_addon_choose">VALITSE</string>
-    <string name="cryo_home_modpacks_title">Modipaketit</string>
-    <string name="cryo_home_modpacks_text">Asenna kokonaisia modipaketteja yhdellä napautuksella.</string>
-    <string name="cryo_home_textures_text">Muuta pelin ulkoasua uusilla tekstuureilla.</string>
-    <string name="cryo_home_worlds_text">Lataa valmiita karttoja ja maailmoja.</string>
-    <string name="cryo_home_see_modpacks">Näytä modipaketit</string>
-    <string name="cryo_home_see_textures">Näytä tekstuurit</string>
-    <string name="cryo_home_see_worlds">Näytä maailmat</string>
-    <string name="cryo_home_card_pick_title">Valitse pikakuvake</string>
-    <string name="cryo_home_card_pick_summary">Valitse, mitä tällä puolella näkyy. Molemmat puolet eivät voi koskaan olla samat.</string>
-    <string name="cryo_home_card_in_use">Toisella puolella</string>
     <string name="cryo_portrait_wallpaper_title">9:16-taustakuva</string>
     <string name="cryo_portrait_wallpaper_summary">Kuva, GIF tai video vain aloitusnäytön 9:16-paneelille. Videot ovat aina mykistettyjä, ja tämän peittävyys on erillinen muista.</string>
     <string name="cryo_discord_status_disabled">Pois käytöstä</string>
@@ -1729,8 +1718,6 @@
     <string name="cryo_selection_delete">Poista (%1$d)</string>
     <string name="cryo_selection_mode">Valitse useita</string>
     <string name="cryo_selection_delete_confirm">Poistetaanko %1$d valittua kohdetta? Tätä ei voi perua.</string>
-    <string name="cryo_home_mods_text">Tehosta versioitasi uusilla modeilla.</string>
-    <string name="cryo_home_see_mods">Näytä modit</string>
     <string name="cryo_home_edit_shortcuts">Muokkaa pikakuvakkeita</string>
     <string name="cryo_home_edit_shortcuts_summary">Napauta lisätäksesi tai poistaaksesi. Järjestys seuraa numerointia (enintään %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Napauta kynää valitaksesi pikakuvakkeesi</string>
@@ -1898,8 +1885,6 @@
     <string name="cryo_home_news_snapshot">Snapshot</string>
     <string name="cryo_home_no_account">Ei tiliä</string>
     <string name="cryo_home_manage_account">Hallitse tiliä</string>
-    <string name="cryo_home_explore">Tutki</string>
-    <string name="cryo_home_shaders_text">Tee maailmastasi kauniimpi varjostimilla.</string>
     <string name="cryo_home_quick_settings">Pika-asetukset</string>
     <string name="cryo_home_appearance">Ulkoasu</string>
     <string name="cryo_fm_locations">Sijainnit</string>

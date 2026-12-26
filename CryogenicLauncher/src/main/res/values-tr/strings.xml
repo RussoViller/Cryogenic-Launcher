@@ -1123,7 +1123,6 @@
     <string name="settings_launcher_mirror_official">Mümkün olduğunca resmi kaynağı kullan</string>
     <string name="settings_launcher_mirror_mirror">Mümkün olduğunca ayna kaynağı kullan</string>
     <string name="settings_launcher_background_title">Arka Plan</string>
-    <string name="settings_launcher_background_summary">Başlatıcı arka planı olarak bir resim, GIF, video veya hareketli fotoğraf (Live Photo / Motion Photo) seçin</string>
     <string name="settings_launcher_background_importing">İçe aktarılıyor</string>
     <string name="settings_launcher_background_reset_message">Başlatıcı arka planını sıfırlamak istediğinizden emin misiniz?</string>
     <string name="settings_launcher_background_opacity_title">Arayüz opaklığı</string>
@@ -1535,16 +1534,6 @@
     <string name="cryo_keyboard_release_all">Tümünü bırak (%1$d)</string>
     <string name="cryo_install_kicker">YÜKLE // MINECRAFT</string>
     <string name="cryo_addon_choose">SEÇ</string>
-    <string name="cryo_home_modpacks_title">Mod Paketleri</string>
-    <string name="cryo_home_modpacks_text">Tam mod paketlerini tek dokunuşla yükleyin.</string>
-    <string name="cryo_home_textures_text">Yeni dokularla oyunun görünümünü değiştirin.</string>
-    <string name="cryo_home_worlds_text">Oynamaya hazır haritaları ve dünyaları indirin.</string>
-    <string name="cryo_home_see_modpacks">Mod paketlerini gör</string>
-    <string name="cryo_home_see_textures">Dokuları gör</string>
-    <string name="cryo_home_see_worlds">Dünyaları gör</string>
-    <string name="cryo_home_card_pick_title">Kısayol seç</string>
-    <string name="cryo_home_card_pick_summary">Bu tarafta ne görüneceğini seçin. İki taraf asla aynı olamaz.</string>
-    <string name="cryo_home_card_in_use">Diğer tarafta</string>
     <string name="cryo_portrait_wallpaper_title">9:16 duvar kağıdı</string>
     <string name="cryo_portrait_wallpaper_summary">Yalnızca ana ekrandaki 9:16 panel için resim, GIF veya video. Videolar her zaman sessizdir ve buradaki opaklık diğerlerinden ayrıdır.</string>
     <string name="cryo_discord_status_disabled">Kapalı</string>
@@ -1728,8 +1717,6 @@
     <string name="cryo_selection_delete">Sil (%1$d)</string>
     <string name="cryo_selection_mode">Çoklu seçim</string>
     <string name="cryo_selection_delete_confirm">Seçili %1$d öğe silinsin mi? Bu işlem geri alınamaz.</string>
-    <string name="cryo_home_mods_text">Sürümlerinizi yeni modlarla güçlendirin.</string>
-    <string name="cryo_home_see_mods">Modları gör</string>
     <string name="cryo_home_edit_shortcuts">Kısayolları düzenle</string>
     <string name="cryo_home_edit_shortcuts_summary">Eklemek veya kaldırmak için dokunun. Sıra numaralandırmayı takip eder (en fazla %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Kısayollarınızı seçmek için kaleme dokunun</string>
@@ -1897,8 +1884,6 @@
     <string name="cryo_home_news_snapshot">Ön sürüm</string>
     <string name="cryo_home_no_account">Hesap yok</string>
     <string name="cryo_home_manage_account">Hesabı Yönet</string>
-    <string name="cryo_home_explore">Keşfet</string>
-    <string name="cryo_home_shaders_text">Dünyanızı shader\'larla güzelleştirin.</string>
     <string name="cryo_home_quick_settings">Hızlı Ayarlar</string>
     <string name="cryo_home_appearance">Görünüm</string>
     <string name="cryo_fm_locations">Konumlar</string>

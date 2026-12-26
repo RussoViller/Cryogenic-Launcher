@@ -1123,7 +1123,6 @@
     <string name="settings_launcher_mirror_official">Gunakan sumber resmi sedapat mungkin</string>
     <string name="settings_launcher_mirror_mirror">Gunakan sumber mirror sedapat mungkin</string>
     <string name="settings_launcher_background_title">Latar Belakang Launcher</string>
-    <string name="settings_launcher_background_summary">Pilih gambar, GIF, video, atau foto bergerak (Live Photo / Motion Photo) sebagai latar Launcher</string>
     <string name="settings_launcher_background_importing">Mengimpor file latar belakang launcher</string>
     <string name="settings_launcher_background_reset_message">Apakah anda yakin ingin mengatur ulang latar belakang launcher?</string>
     <string name="settings_launcher_background_opacity_title">Opasitas antarmuka</string>
@@ -1535,16 +1534,6 @@
     <string name="cryo_keyboard_release_all">Lepas semua (%1$d)</string>
     <string name="cryo_install_kicker">PASANG // MINECRAFT</string>
     <string name="cryo_addon_choose">PILIH</string>
-    <string name="cryo_home_modpacks_title">Modpack</string>
-    <string name="cryo_home_modpacks_text">Pasang paket mod lengkap dengan satu ketukan.</string>
-    <string name="cryo_home_textures_text">Ubah tampilan game dengan tekstur baru.</string>
-    <string name="cryo_home_worlds_text">Unduh peta dan dunia yang siap dimainkan.</string>
-    <string name="cryo_home_see_modpacks">Lihat modpack</string>
-    <string name="cryo_home_see_textures">Lihat tekstur</string>
-    <string name="cryo_home_see_worlds">Lihat dunia</string>
-    <string name="cryo_home_card_pick_title">Pilih pintasan</string>
-    <string name="cryo_home_card_pick_summary">Pilih apa yang muncul di sisi ini. Kedua sisi tidak boleh sama.</string>
-    <string name="cryo_home_card_in_use">Di sisi lain</string>
     <string name="cryo_portrait_wallpaper_title">Wallpaper 9:16</string>
     <string name="cryo_portrait_wallpaper_summary">Gambar, GIF, atau video khusus untuk panel 9:16 di layar beranda. Video selalu tanpa suara dan opasitas di sini terpisah dari yang lain.</string>
     <string name="cryo_discord_status_disabled">Nonaktif</string>
@@ -1728,8 +1717,6 @@
     <string name="cryo_selection_delete">Hapus (%1$d)</string>
     <string name="cryo_selection_mode">Pilih beberapa</string>
     <string name="cryo_selection_delete_confirm">Hapus %1$d item yang dipilih? Tindakan ini tidak dapat dibatalkan.</string>
-    <string name="cryo_home_mods_text">Tingkatkan versi kamu dengan mod baru.</string>
-    <string name="cryo_home_see_mods">Lihat mod</string>
     <string name="cryo_home_edit_shortcuts">Edit pintasan</string>
     <string name="cryo_home_edit_shortcuts_summary">Ketuk untuk menambah atau menghapus. Urutan mengikuti penomoran (maksimal %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Ketuk pensil untuk memilih pintasan kamu</string>
@@ -1897,8 +1884,6 @@
     <string name="cryo_home_news_snapshot">Snapshot</string>
     <string name="cryo_home_no_account">Tidak ada akun</string>
     <string name="cryo_home_manage_account">Kelola Akun</string>
-    <string name="cryo_home_explore">Jelajahi</string>
-    <string name="cryo_home_shaders_text">Buat duniamu lebih indah dengan shader.</string>
     <string name="cryo_home_quick_settings">Pengaturan Cepat</string>
     <string name="cryo_home_appearance">Tampilan</string>
     <string name="cryo_fm_locations">Lokasi</string>

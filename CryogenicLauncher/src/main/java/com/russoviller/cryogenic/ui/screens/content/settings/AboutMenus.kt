@@ -55,8 +55,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -69,6 +67,9 @@ import com.russoviller.cryogenic.library.LibraryInfo
 import com.russoviller.cryogenic.library.libraryData
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.CryoIconOrb
+import com.russoviller.cryogenic.ui.components.CryoRoundAction
+import com.russoviller.cryogenic.ui.components.cryoSolid
+import com.russoviller.cryogenic.ui.components.cryoSolidRim
 import com.russoviller.cryogenic.ui.components.fadeEdge
 import com.russoviller.cryogenic.ui.components.lazyScrollWithBar
 
@@ -88,14 +89,6 @@ internal enum class AboutMenu(
     val accent: Color get() = if (this == CREDITS) CryoGlassColors.Ice else CryoGlassColors.Aurora
 }
 
-/*
- * Os botões e os menus têm fundo fechado e escuro, sem depender da opacidade escolhida para a interface nem do vidro líquido:
- * o texto claro aparece com qualquer wallpaper atrás, até os bem claros.
- */
-private fun dark(color: Color): Color = if (color.luminance() > 0.05f) lerp(color, Color.Black, 0.65f) else color
-private fun solid(accent: Color, tint: Float = 0.12f): Brush = Brush.verticalGradient(listOf(lerp(dark(CryoGlassColors.Navy), accent, tint), dark(CryoGlassColors.Deep)))
-private fun rim(accent: Color): Brush = Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.28f), CryoGlassColors.Aurora.copy(alpha = 0.65f)))
-
 /** Os dois botões, lado a lado (em tela estreita, um embaixo do outro). */
 @Composable
 internal fun AboutMenuButtons(modifier: Modifier = Modifier, onOpen: (AboutMenu) -> Unit) {
@@ -114,8 +107,8 @@ private fun AboutMenuButton(menu: AboutMenu, modifier: Modifier, onClick: () -> 
     Row(
         modifier = modifier
             .clip(shape)
-            .background(solid(accent, 0.18f))
-            .border(1.5.dp, rim(accent), shape)
+            .background(cryoSolid(accent, 0.18f))
+            .border(1.5.dp, cryoSolidRim(accent), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 80.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -161,8 +154,8 @@ internal fun AboutMenuPanel(
             .fillMaxWidth(0.92f)
             .fillMaxHeight(0.94f)
             .clip(shape)
-            .background(solid(accent))
-            .border(1.5.dp, rim(accent), shape)
+            .background(cryoSolid(accent))
+            .border(1.5.dp, cryoSolidRim(accent), shape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -175,7 +168,7 @@ internal fun AboutMenuPanel(
                 )
                 Text(text = stringResource(menu.summary), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.88f))
             }
-            RoundAction(R.drawable.ic_close, stringResource(R.string.generic_close), accent, onDismiss)
+            CryoRoundAction(R.drawable.ic_close, stringResource(R.string.generic_close), accent, onDismiss)
         }
         Box(Modifier.fillMaxWidth().height(1.5.dp).background(Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.25f), Color.Transparent))))
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -239,14 +232,6 @@ private fun LibraryTile(info: LibraryInfo, accent: Color, modifier: Modifier, op
                 Text(modifier = Modifier.weight(1f, fill = false), text = info.license.name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = accent)
             }
         }
-        RoundAction(R.drawable.ic_link, stringResource(R.string.generic_open_link), accent, openLink)
+        CryoRoundAction(R.drawable.ic_link, stringResource(R.string.generic_open_link), accent, openLink)
     }
-}
-
-@Composable
-private fun RoundAction(@DrawableRes icon: Int, label: String, accent: Color, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier.size(38.dp).clip(CircleShape).background(accent.copy(alpha = 0.14f)).border(1.dp, accent.copy(alpha = 0.5f), CircleShape).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { Icon(painterResource(icon), label, Modifier.size(18.dp), tint = accent) }
 }

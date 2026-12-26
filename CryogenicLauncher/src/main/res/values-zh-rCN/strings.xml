@@ -1123,7 +1123,6 @@
     <string name="settings_launcher_mirror_official">尽量使用官方源</string>
     <string name="settings_launcher_mirror_mirror">尽量使用镜像源</string>
     <string name="settings_launcher_background_title">启动器背景</string>
-    <string name="settings_launcher_background_summary">选择图片、GIF、视频或动态照片（Live Photo / Motion Photo）作为启动器背景</string>
     <string name="settings_launcher_background_importing">导入启动器背景文件中</string>
     <string name="settings_launcher_background_reset_message">你确定要重置启动器的背景吗？</string>
     <string name="settings_launcher_background_opacity_title">界面不透明度</string>
@@ -1535,16 +1534,6 @@
     <string name="cryo_keyboard_release_all">全部松开 (%1$d)</string>
     <string name="cryo_install_kicker">安装 // MINECRAFT</string>
     <string name="cryo_addon_choose">选择</string>
-    <string name="cryo_home_modpacks_title">整合包</string>
-    <string name="cryo_home_modpacks_text">一键安装完整的模组整合包。</string>
-    <string name="cryo_home_textures_text">用新的材质改变游戏外观。</string>
-    <string name="cryo_home_worlds_text">下载可直接游玩的地图和世界。</string>
-    <string name="cryo_home_see_modpacks">查看整合包</string>
-    <string name="cryo_home_see_textures">查看材质</string>
-    <string name="cryo_home_see_worlds">查看世界</string>
-    <string name="cryo_home_card_pick_title">选择快捷方式</string>
-    <string name="cryo_home_card_pick_summary">选择此处显示的内容。两侧不能相同。</string>
-    <string name="cryo_home_card_in_use">已在另一侧</string>
     <string name="cryo_portrait_wallpaper_title">9:16 壁纸</string>
     <string name="cryo_portrait_wallpaper_summary">仅用于主页 9:16 面板的图片、GIF 或视频。视频始终静音，此处的不透明度独立设置。</string>
     <string name="cryo_discord_status_disabled">已关闭</string>
@@ -1728,8 +1717,6 @@
     <string name="cryo_selection_delete">删除 (%1$d)</string>
     <string name="cryo_selection_mode">多选</string>
     <string name="cryo_selection_delete_confirm">删除所选的 %1$d 项？此操作无法撤销。</string>
-    <string name="cryo_home_mods_text">用新模组强化你的版本。</string>
-    <string name="cryo_home_see_mods">查看模组</string>
     <string name="cryo_home_edit_shortcuts">编辑快捷方式</string>
     <string name="cryo_home_edit_shortcuts_summary">点击以添加或移除。顺序按编号排列（最多 %1$d 个）。</string>
     <string name="cryo_home_shortcuts_empty">点击铅笔选择你的快捷方式</string>
@@ -1900,8 +1887,6 @@
     <string name="cryo_home_news_snapshot">快照</string>
     <string name="cryo_home_no_account">无账户</string>
     <string name="cryo_home_manage_account">管理账户</string>
-    <string name="cryo_home_explore">探索</string>
-    <string name="cryo_home_shaders_text">用光影让你的世界更美。</string>
     <string name="cryo_home_quick_settings">快速设置</string>
     <string name="cryo_home_appearance">外观</string>
     <string name="cryo_fm_locations">位置</string>
@@ -3406,4 +3391,19 @@
     <string name="cryo_discord_leave_title">打开 Discord？</string>
     <string name="cryo_discord_leave_text">你将离开启动器，前往 RussoViller 在 Discord 的官方社区。</string>
     <string name="cryo_discord_leave_open">打开 Discord</string>
+
+    <!-- Wallpapers salvos -->
+    <string name="cryo_home_open">打开</string>
+    <string name="cryo_home_wallpapers_text">壁纸、光效与过渡动画</string>
+    <string name="cryo_saved_wallpapers_hold">长按卡片一秒，即可查看用过的壁纸。</string>
+    <string name="cryo_saved_wallpapers">已保存的壁纸</string>
+    <string name="cryo_saved_wallpapers_main">已保存的主壁纸</string>
+    <string name="cryo_saved_wallpapers_hero">16:9 壁纸</string>
+    <string name="cryo_saved_wallpapers_portrait">9:16 壁纸</string>
+    <string name="cryo_saved_wallpapers_hint">点按使用，长按删除</string>
+    <string name="cryo_saved_wallpapers_open">换回之前用过的壁纸</string>
+    <string name="cryo_saved_wallpapers_empty">还没有保存的壁纸。你在这里用过的壁纸都会保存在此菜单中。</string>
+    <string name="cryo_saved_wallpapers_no_space">存储空间不足，无法保存新壁纸</string>
+    <string name="cryo_saved_wallpapers_gif">GIF</string>
+    <string name="cryo_background_pick">点按从相册选择图片、GIF 或视频</string>
 </resources>

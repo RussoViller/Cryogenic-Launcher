@@ -1123,7 +1123,6 @@
     <string name="settings_launcher_mirror_official">จากแหล่งทางการ</string>
     <string name="settings_launcher_mirror_mirror">จากมิเรอร์</string>
     <string name="settings_launcher_background_title">พื้นหลังลันเชอร์</string>
-    <string name="settings_launcher_background_summary">เลือกรูปภาพ GIF วิดีโอ หรือภาพเคลื่อนไหว (Live Photo / Motion Photo) เป็นพื้นหลังของลันเชอร์</string>
     <string name="settings_launcher_background_importing">กำลังนำเข้าไฟล์พื้นหลังลันเชอร์</string>
     <string name="settings_launcher_background_reset_message">คุณแน่ใจหรือไม่ว่าต้องการรีเซ็ตพื้นหลังลันเชอร์?</string>
     <string name="settings_launcher_background_opacity_title">ความทึบของอินเทอร์เฟซ</string>
@@ -1535,16 +1534,6 @@
     <string name="cryo_keyboard_release_all">ปล่อยทั้งหมด (%1$d)</string>
     <string name="cryo_install_kicker">ติดตั้ง // MINECRAFT</string>
     <string name="cryo_addon_choose">เลือก</string>
-    <string name="cryo_home_modpacks_title">ม็อดแพ็ก</string>
-    <string name="cryo_home_modpacks_text">ติดตั้งม็อดแพ็กแบบครบชุดได้ในแตะเดียว</string>
-    <string name="cryo_home_textures_text">เปลี่ยนหน้าตาเกมด้วยเท็กซ์เจอร์ใหม่</string>
-    <string name="cryo_home_worlds_text">ดาวน์โหลดแผนที่และโลกที่พร้อมเล่น</string>
-    <string name="cryo_home_see_modpacks">ดูม็อดแพ็ก</string>
-    <string name="cryo_home_see_textures">ดูเท็กซ์เจอร์</string>
-    <string name="cryo_home_see_worlds">ดูโลก</string>
-    <string name="cryo_home_card_pick_title">เลือกทางลัด</string>
-    <string name="cryo_home_card_pick_summary">เลือกสิ่งที่จะแสดงในฝั่งนี้ ทั้งสองฝั่งต้องไม่เหมือนกัน</string>
-    <string name="cryo_home_card_in_use">ในอีกฝั่ง</string>
     <string name="cryo_portrait_wallpaper_title">วอลเปเปอร์ 9:16</string>
     <string name="cryo_portrait_wallpaper_summary">รูปภาพ GIF หรือวิดีโอสำหรับแผง 9:16 บนหน้าจอหลักเท่านั้น วิดีโอจะปิดเสียงเสมอ และความทึบที่นี่แยกจากส่วนอื่น</string>
     <string name="cryo_discord_status_disabled">ปิดใช้งาน</string>
@@ -1728,8 +1717,6 @@
     <string name="cryo_selection_delete">ลบ (%1$d)</string>
     <string name="cryo_selection_mode">เลือกหลายรายการ</string>
     <string name="cryo_selection_delete_confirm">ลบ %1$d รายการที่เลือกหรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้</string>
-    <string name="cryo_home_mods_text">เสริมพลังให้เวอร์ชันของคุณด้วยม็อดใหม่</string>
-    <string name="cryo_home_see_mods">ดูม็อด</string>
     <string name="cryo_home_edit_shortcuts">แก้ไขทางลัด</string>
     <string name="cryo_home_edit_shortcuts_summary">แตะเพื่อเพิ่มหรือลบ ลำดับจะเป็นไปตามหมายเลข (สูงสุด %1$d)</string>
     <string name="cryo_home_shortcuts_empty">แตะรูปดินสอเพื่อเลือกทางลัดของคุณ</string>
@@ -1897,8 +1884,6 @@
     <string name="cryo_home_news_snapshot">สแนปช็อต</string>
     <string name="cryo_home_no_account">ไม่มีบัญชี</string>
     <string name="cryo_home_manage_account">จัดการบัญชี</string>
-    <string name="cryo_home_explore">สำรวจ</string>
-    <string name="cryo_home_shaders_text">ทำให้โลกของคุณสวยขึ้นด้วยเชเดอร์</string>
     <string name="cryo_home_quick_settings">การตั้งค่าด่วน</string>
     <string name="cryo_home_appearance">รูปลักษณ์</string>
     <string name="cryo_fm_locations">ตำแหน่ง</string>

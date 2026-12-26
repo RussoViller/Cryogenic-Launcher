@@ -1123,7 +1123,6 @@
     <string name="settings_launcher_mirror_official">Aus offiziellen Quellen</string>
     <string name="settings_launcher_mirror_mirror">Vom Spiegelserver</string>
     <string name="settings_launcher_background_title">Launcher-Hintergrund</string>
-    <string name="settings_launcher_background_summary">Wähle ein Bild, GIF, Video oder Bewegungsfoto (Live Photo / Motion Photo) als Hintergrund des Launchers</string>
     <string name="settings_launcher_background_importing">Hintergrunddatei des Launchers wird importiert</string>
     <string name="settings_launcher_background_reset_message">Möchtest du den Hintergrund des Launchers wirklich zurücksetzen?</string>
     <string name="settings_launcher_background_opacity_title">Deckkraft der Oberfläche</string>
@@ -1535,16 +1534,6 @@
     <string name="cryo_keyboard_release_all">Alle loslassen (%1$d)</string>
     <string name="cryo_install_kicker">INSTALLIEREN // MINECRAFT</string>
     <string name="cryo_addon_choose">AUSWÄHLEN</string>
-    <string name="cryo_home_modpacks_title">Modpacks</string>
-    <string name="cryo_home_modpacks_text">Komplette Modpacks mit einem Tippen installieren.</string>
-    <string name="cryo_home_textures_text">Ändere das Aussehen des Spiels mit neuen Texturen.</string>
-    <string name="cryo_home_worlds_text">Lade spielbereite Karten und Welten herunter.</string>
-    <string name="cryo_home_see_modpacks">Modpacks ansehen</string>
-    <string name="cryo_home_see_textures">Texturen ansehen</string>
-    <string name="cryo_home_see_worlds">Welten ansehen</string>
-    <string name="cryo_home_card_pick_title">Verknüpfung wählen</string>
-    <string name="cryo_home_card_pick_summary">Wähle, was auf dieser Seite erscheint. Beide Seiten können nie gleich sein.</string>
-    <string name="cryo_home_card_in_use">Auf der anderen Seite</string>
     <string name="cryo_portrait_wallpaper_title">9:16-Hintergrund</string>
     <string name="cryo_portrait_wallpaper_summary">Bild, GIF oder Video nur für den 9:16-Bereich auf dem Startbildschirm. Videos sind immer stumm, und die Deckkraft hier ist unabhängig von den anderen.</string>
     <string name="cryo_discord_status_disabled">Deaktiviert</string>
@@ -1728,8 +1717,6 @@
     <string name="cryo_selection_delete">Löschen (%1$d)</string>
     <string name="cryo_selection_mode">Mehrere auswählen</string>
     <string name="cryo_selection_delete_confirm">%1$d ausgewählte Element(e) löschen? Dies kann nicht rückgängig gemacht werden.</string>
-    <string name="cryo_home_mods_text">Werte deine Versionen mit neuen Mods auf.</string>
-    <string name="cryo_home_see_mods">Mods ansehen</string>
     <string name="cryo_home_edit_shortcuts">Verknüpfungen bearbeiten</string>
     <string name="cryo_home_edit_shortcuts_summary">Tippe zum Hinzufügen oder Entfernen. Die Reihenfolge folgt der Nummerierung (maximal %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Tippe auf den Stift, um deine Verknüpfungen auszuwählen</string>
@@ -1897,8 +1884,6 @@
     <string name="cryo_home_news_snapshot">Snapshot</string>
     <string name="cryo_home_no_account">Kein Konto</string>
     <string name="cryo_home_manage_account">Konto verwalten</string>
-    <string name="cryo_home_explore">Entdecken</string>
-    <string name="cryo_home_shaders_text">Mach deine Welt mit Shadern schöner.</string>
     <string name="cryo_home_quick_settings">Schnelleinstellungen</string>
     <string name="cryo_home_appearance">Darstellung</string>
     <string name="cryo_fm_locations">Speicherorte</string>

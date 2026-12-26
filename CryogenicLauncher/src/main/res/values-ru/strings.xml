@@ -1123,7 +1123,6 @@
     <string name="settings_launcher_mirror_official">Из официальных источников</string>
     <string name="settings_launcher_mirror_mirror">Из зеркала</string>
     <string name="settings_launcher_background_title">Фон</string>
-    <string name="settings_launcher_background_summary">Выберите изображение, GIF, видео или живое фото (Live Photo / Motion Photo) в качестве фона лаунчера</string>
     <string name="settings_launcher_background_importing">Импорт файла фона</string>
     <string name="settings_launcher_background_reset_message">Вы уверены, что хотите сбросить фон?</string>
     <string name="settings_launcher_background_opacity_title">Прозрачность интерфейса</string>
@@ -1535,16 +1534,6 @@
     <string name="cryo_keyboard_release_all">Отпустить все (%1$d)</string>
     <string name="cryo_install_kicker">УСТАНОВКА // MINECRAFT</string>
     <string name="cryo_addon_choose">ВЫБРАТЬ</string>
-    <string name="cryo_home_modpacks_title">Сборки</string>
-    <string name="cryo_home_modpacks_text">Устанавливайте готовые сборки модов одним касанием.</string>
-    <string name="cryo_home_textures_text">Измените внешний вид игры с новыми текстурами.</string>
-    <string name="cryo_home_worlds_text">Скачивайте карты и миры, готовые к игре.</string>
-    <string name="cryo_home_see_modpacks">К сборкам</string>
-    <string name="cryo_home_see_textures">К текстурам</string>
-    <string name="cryo_home_see_worlds">К мирам</string>
-    <string name="cryo_home_card_pick_title">Выбрать ярлык</string>
-    <string name="cryo_home_card_pick_summary">Выберите, что будет на этой стороне. Обе стороны не могут совпадать.</string>
-    <string name="cryo_home_card_in_use">На другой стороне</string>
     <string name="cryo_portrait_wallpaper_title">Обои 9:16</string>
     <string name="cryo_portrait_wallpaper_summary">Изображение, GIF или видео только для панели 9:16 на главном экране. Видео всегда без звука, прозрачность настраивается отдельно.</string>
     <string name="cryo_discord_status_disabled">Выключено</string>
@@ -1728,8 +1717,6 @@
     <string name="cryo_selection_delete">Удалить (%1$d)</string>
     <string name="cryo_selection_mode">Выбрать несколько</string>
     <string name="cryo_selection_delete_confirm">Удалить выбранные элементы (%1$d)? Это действие нельзя отменить.</string>
-    <string name="cryo_home_mods_text">Прокачайте свои версии новыми модами.</string>
-    <string name="cryo_home_see_mods">Смотреть моды</string>
     <string name="cryo_home_edit_shortcuts">Изменить ярлыки</string>
     <string name="cryo_home_edit_shortcuts_summary">Нажмите, чтобы добавить или убрать. Порядок соответствует нумерации (максимум %1$d).</string>
     <string name="cryo_home_shortcuts_empty">Нажмите на карандаш, чтобы выбрать ярлыки</string>
@@ -1897,8 +1884,6 @@
     <string name="cryo_home_news_snapshot">Снапшот</string>
     <string name="cryo_home_no_account">Нет аккаунта</string>
     <string name="cryo_home_manage_account">Управление аккаунтом</string>
-    <string name="cryo_home_explore">Обзор</string>
-    <string name="cryo_home_shaders_text">Сделайте свой мир красивее с шейдерами.</string>
     <string name="cryo_home_quick_settings">Быстрые настройки</string>
     <string name="cryo_home_appearance">Внешний вид</string>
     <string name="cryo_fm_locations">Расположения</string>
