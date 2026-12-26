@@ -50,8 +50,8 @@ internal class TouchMemory(private val random: Random = Random.Default) {
         (first until size).filter { it != last[spot] }.random(random)
     }
 
-    /** a fala número 0 pode ser a próxima? Na cabeça é a de quem não sabe quem foi; no cabelo e nas costas, a da primeira vez */
-    private fun opens(spot: HyokaLines.Spot) = when (spot) { HyokaLines.Spot.HEAD -> last[spot] != 0; HyokaLines.Spot.HAIR, HyokaLines.Spot.BACK -> last[spot] == null; else -> false }
+    /** a fala número 0 pode ser a próxima? Na cabeça é a de quem não sabe quem foi; no cabelo, nas costas e nos pés por trás, a da primeira vez */
+    private fun opens(spot: HyokaLines.Spot) = when (spot) { HyokaLines.Spot.HEAD -> last[spot] != 0; HyokaLines.Spot.HAIR, HyokaLines.Spot.BACK, HyokaLines.Spot.HEEL -> last[spot] == null; else -> false }
 
     private companion object { const val CALM_MS = 35_000L }
 }

@@ -76,6 +76,16 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         return side * (ez * fx - ex * fz) + sqrt(1 - side * side) * seen < 0.0
     }
 
+    /** O toque pegou o pé por trás? A bota de costas para a câmera é toda calcanhar; de lado, é a metade de trás dela. [on] = o meio dela na tela */
+    private fun heel(ankle: DoubleArray, tip: DoubleArray, mid: DoubleArray, on: FloatArray): Boolean {
+        val fx = tip[0] - ankle[0]; val fz = tip[2] - ankle[2]; val ex = cam[0] - mid[0]; val ez = cam[2] - mid[2]
+        val seen = (fx * ex + fz * ez) / (hypot(fx, fz) * hypot(ex, ez)).coerceAtLeast(1e-9)
+        if (seen > SIDEWAYS) return false
+        if (seen < -SIDEWAYS) return true
+        val front = screen(tip) ?: return false
+        return (x - on[0]) * (front[0] - on[0]) < 0f
+    }
+
     fun test(px: Float, py: Float): Int {
         x = px; y = py
         val head = at("Head") ?: return NONE
@@ -110,7 +120,10 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
             val mid = along(ankle, tip, 0.5); val on = screen(mid) ?: continue
             val far = sqrt((0..2).sumOf { (mid[it] - cam[it]) * (mid[it] - cam[it]) })
             val score = abs(x - on[0]) / pxRad(mid, 0.10).coerceAtLeast(1f) + (far * 8.0).toFloat()
-            if (score < best) { best = score; foot = if (sd == "Left") LEFT_FOOT else RIGHT_FOOT }
+            if (score < best) {
+                best = score
+                foot = if (heel(ankle, tip, mid, on)) { if (sd == "Left") LEFT_HEEL else RIGHT_HEEL } else if (sd == "Left") LEFT_FOOT else RIGHT_FOOT
+            }
         }
         return foot
     }
@@ -127,6 +140,9 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         const val RIGHT_FOOT = 5
         /** as costas e os ombros vistos por trás, com ela de costas ou de lado */
         const val BACK = 6
+        /** os pés vistos por trás, com ela de costas ou de lado */
+        const val LEFT_HEEL = 7
+        const val RIGHT_HEEL = 8
         /**
          * O toque em (x, y) caiu num retângulo do espaço? [c] = o meio dele na tela, [r] e [u] = o meio da borda direita e da de cima.
          * Devolve onde, de -1 a 1 em cada eixo. Um dedo é grosso: passa um pouco da borda e ainda vale.

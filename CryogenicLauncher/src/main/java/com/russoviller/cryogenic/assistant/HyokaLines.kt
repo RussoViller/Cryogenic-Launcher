@@ -96,7 +96,11 @@ internal object HyokaLines {
     fun seen(lang: Lang): List<String> = lang.of(listOf("Calmaê!", "Ah, é você! Calmaê!", "Opa! Calmaê!"), listOf("Hang on!", "Oh, it's you! Hang on!", "Whoops! One second!"), listOf("等等！", "啊，是你呀！等一下！", "有人来啦！等一下！"))
 
     /** Onde a pessoa tocou nela: cada lugar tem as reações dele. */
-    enum class Spot { HEAD, HAIR, BACK, LEFT_FOOT, RIGHT_FOOT }
+    enum class Spot {
+        HEAD, HAIR, BACK, LEFT_FOOT, RIGHT_FOOT, HEEL;
+        /** ela responde por cima do ombro, com uma animação para cada lado */
+        val behind: Boolean get() = this == HAIR || this == BACK || this == HEEL
+    }
     /** Uma reação ao toque: a fala e a animação ([scene]) que combina com ela. */
     class Touch(val text: String, val scene: String)
 
@@ -104,6 +108,7 @@ internal object HyokaLines {
      * Cabeça (pela frente): a primeira é a de quem não sabe quem foi; as outras são de quem já se cansou da brincadeira.
      * Cabelo (ela de costas): vira a cabeça para trás para falar com a pessoa.
      * Costas (de costas ou de lado): cutucada no ombro, empurrão, "tem um bicho aqui?" e a postura; também fala por cima do ombro.
+     * Pés por trás: pisaram no calcanhar, "passou um ratinho?", o coice e a neve na bota; também fala por cima do ombro.
      * Pé esquerdo: sacode o pé e fica toda tsundere. Pé direito: pula para trás, sacode o pé e dá a bronca.
      */
     fun touches(spot: Spot, lang: Lang): List<Touch> = lines(spot, lang).map { (scene, line) -> Touch(line, scene) }
@@ -147,6 +152,24 @@ internal object HyokaLines {
                 "back_push" to "哎哎哎！别推我呀！我差点就摔倒了，知道吗？",
                 "back_bug" to "哎呀！我背上有虫子吗？快拿走，快拿走！啊，原来是你呀。",
                 "back_straight" to "好啦好啦，我站直了！这样可以了吧？"
+            )
+        )
+        Spot.HEEL -> lang.of(
+            listOf(
+                "heel_step" to "Ai! Você pisou no meu calcanhar! Quase que a minha bota sai do pé, viu?",
+                "heel_mouse" to "Ai! Passou um ratinho no meu pé? Sai, sai, sai! Ué, cadê ele?",
+                "heel_kick" to "Cuidado aí atrás, hein! Esse pé aqui dá coice!",
+                "heel_snow" to "Já sei, já sei! Tem neve grudada na minha bota, né? Pronto, limpinha!"
+            ), listOf(
+                "heel_step" to "Ow! You stepped on my heel! My boot almost came off, you know?",
+                "heel_mouse" to "Oh no! Did a mouse just run over my foot? Shoo, shoo, shoo! Huh, where did it go?",
+                "heel_kick" to "Careful back there, okay? This foot kicks like a mule!",
+                "heel_snow" to "I know, I know! There's snow stuck to my boot, right? There, all clean!"
+            ), listOf(
+                "heel_step" to "哎呀！你踩到我的脚后跟了！我的靴子差点就掉了，知道吗？",
+                "heel_mouse" to "哎呀！刚才有小老鼠从我脚上跑过去吗？走开，走开，走开！咦，它去哪儿了？",
+                "heel_kick" to "站在我后面可要小心哦！我这只脚会像小马一样踢人的！",
+                "heel_snow" to "我知道，我知道！我的靴子上粘着雪，对吧？好了，干干净净！"
             )
         )
         Spot.LEFT_FOOT -> lang.of(

@@ -117,6 +117,18 @@ class CompanionHitTest {
             val h = CompanionHit(r::get, ::screen, eye); val m = screen(mix(r.getValue("neck"), r.getValue("Hips"), 0.5))
             assertEquals("de lado $deg, atrás", CompanionHit.BACK, h.test(m[0] - front * 34f, m[1])); assertEquals("de lado $deg, na frente", CompanionHit.BODY, h.test(m[0] + front * 34f, m[1]))
         }
+        //os pés por trás são outra coisa: de costas a bota inteira; de lado, só a metade do calcanhar
+        for ((side, id) in listOf("Left" to CompanionHit.LEFT_HEEL, "Right" to CompanionHit.RIGHT_HEEL)) {
+            val ankle = turned.getValue(side + "Foot"); val toe = turned.getValue(side + "ToeBase"); val knee = turned.getValue(side + "Leg")
+            for (p in listOf(mix(ankle, knee, 0.25), ankle, mix(ankle, toe, 0.5))) for (dx in listOf(-24f, 0f, 24f)) assertEquals("$side por trás ${p.toList()} $dx", id, back(p, dx))
+        }
+        for (deg in listOf(90, 270)) {
+            val c = kotlin.math.cos(Math.toRadians(deg.toDouble())); val q = kotlin.math.sin(Math.toRadians(deg.toDouble()))
+            val r = b.mapValues { (_, p) -> doubleArrayOf(p[0] * c + (p[2] - 0.34) * q, p[1], 0.34 - p[0] * q + (p[2] - 0.34) * c) }; val h = CompanionHit(r::get, ::screen, eye)
+            val near = if (deg == 90) "Right" else "Left"; val ankle = screen(r.getValue(near + "Foot")); val tip = screen(mix(r.getValue(near + "Foot"), r.getValue(near + "ToeBase"), 1.5))
+            assertTrue("calcanhar de lado $deg", h.test(ankle[0], ankle[1]) in listOf(CompanionHit.LEFT_HEEL, CompanionHit.RIGHT_HEEL))
+            assertTrue("bico de lado $deg", h.test(tip[0], tip[1]) in listOf(CompanionHit.LEFT_FOOT, CompanionHit.RIGHT_FOOT))
+        }
         //saia e pernas não têm reação, nem o fundo
         assertEquals(CompanionHit.NONE, tap(mix(b.getValue("Hips"), b.getValue("LeftLeg"), 0.6)))
         assertEquals(CompanionHit.NONE, hit.test(40f, 900f))

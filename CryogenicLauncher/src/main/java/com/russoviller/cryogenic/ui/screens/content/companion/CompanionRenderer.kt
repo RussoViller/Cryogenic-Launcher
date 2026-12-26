@@ -235,7 +235,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         /** tocar no corpo dela: um pulo de cada vez */
         private val JUMPS = listOf("jump", "jump_b")
         /** cada lugar com reação própria */
-        private val TOUCHED = mapOf(CompanionHit.HEAD to HyokaLines.Spot.HEAD, CompanionHit.HEAD_BACK to HyokaLines.Spot.HAIR, CompanionHit.BACK to HyokaLines.Spot.BACK, CompanionHit.LEFT_FOOT to HyokaLines.Spot.LEFT_FOOT, CompanionHit.RIGHT_FOOT to HyokaLines.Spot.RIGHT_FOOT)
+        private val TOUCHED = mapOf(CompanionHit.HEAD to HyokaLines.Spot.HEAD, CompanionHit.HEAD_BACK to HyokaLines.Spot.HAIR, CompanionHit.BACK to HyokaLines.Spot.BACK, CompanionHit.LEFT_FOOT to HyokaLines.Spot.LEFT_FOOT, CompanionHit.RIGHT_FOOT to HyokaLines.Spot.RIGHT_FOOT, CompanionHit.LEFT_HEEL to HyokaLines.Spot.HEEL, CompanionHit.RIGHT_HEEL to HyokaLines.Spot.HEEL)
         /** quanto tempo ela fica distraída depois que a sala termina de clarear, e quanto mais ela espera a voz do susto */
         private const val DISTRACTED = 0.7f
         private const val STARTLED_WAIT = 0.6f
@@ -585,7 +585,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                     }
                     curName in CompanionTouch.SCENES || curName == "look_back" -> { poked.set(false); if (curDone(t, 0.5f)) play(afterGesture(t), t, 0.8f, true) }
                     //tocou na cabeça ou num pé: cada toque tem a reação dele
-                    hit in TOUCHED && curName !in JUMPS && touched(TOUCHED.getValue(hit), t) -> Unit
+                    hit in TOUCHED && curName !in JUMPS && touched(hit, t) -> Unit
                     poked.getAndSet(false) && curName !in JUMPS -> {
                         //mistura longa: o pulo começa com um instantinho parado, então vem macio de qualquer movimento (falando, olhando...)
                         lastJump = JUMPS.filter { it != lastJump && anims.containsKey(it) }.randomOrNull() ?: "jump"
@@ -693,9 +693,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     }
 
     /** Começa a reação de um toque; false = este modelo não tem a animação. */
-    private fun touched(spot: HyokaLines.Spot, t: Float): Boolean {
-        val behind = spot == HyokaLines.Spot.HAIR || spot == HyokaLines.Spot.BACK
-        if (behind) overSide = CompanionTouch.side(yaw)
+    private fun touched(hit: Int, t: Float): Boolean {
+        val spot = TOUCHED.getValue(hit); val behind = spot.behind
+        if (behind) overSide = if (spot == HyokaLines.Spot.HEEL) CompanionTouch.heelSide(yaw, hit == CompanionHit.LEFT_HEEL) else CompanionTouch.side(yaw)
         val name = runCatching { touchScene(spot) }.getOrDefault("").let { if (behind) CompanionTouch.sided(it, overSide) else it }; val s = CompanionTouch.SCENES[name] ?: return false
         if (!anims.containsKey(name)) return false
         play(name, t, 0.35f, false); touchSayAt = t + s.voiceAt; nextLook = t + 9f; markAnger(t)
