@@ -42,7 +42,7 @@ internal object StarTiles {
         }.getOrNull()
         fun use(layer: Int, name: String, tint: Int = 0xFFFFFF) { tile(name)?.let { out[layer] = tinted(it, tint) } }
         use(StarWorld.T_GRASS_TOP, "grass_block_top", GRASS); use(StarWorld.T_DIRT, "dirt"); use(StarWorld.T_SAND, "sand"); use(StarWorld.T_STONE, "stone"); use(StarWorld.T_SNOW, "snow"); use(StarWorld.T_OAK_LOG, "oak_log"); use(StarWorld.T_OAK_TOP, "oak_log_top")
-        use(StarWorld.T_OAK_LEAVES, "oak_leaves", FOLIAGE); use(StarWorld.T_CHERRY_LOG, "cherry_log"); use(StarWorld.T_CHERRY_TOP, "cherry_log_top"); use(StarWorld.T_CHERRY_LEAVES, "cherry_leaves"); use(StarWorld.T_PLANKS, "oak_planks"); use(StarWorld.T_TALL_GRASS, "short_grass", GRASS); use(StarWorld.T_FLOWER, "allium")
+        use(StarWorld.T_OAK_LEAVES, "oak_leaves", FOLIAGE); use(StarWorld.T_CHERRY_LOG, "cherry_log"); use(StarWorld.T_CHERRY_TOP, "cherry_log_top"); use(StarWorld.T_CHERRY_LEAVES, "cherry_leaves"); use(StarWorld.T_PLANKS, "oak_planks"); use(StarWorld.T_TALL_GRASS, "short_grass", GRASS); use(StarWorld.T_FLOWER, "allium"); use(StarWorld.T_LANTERN, "lantern")
         tile("grass_block_side")?.let { side -> val over = tile("grass_block_side_overlay"); out[StarWorld.T_GRASS_SIDE] = IntArray(256) { i -> val o = over?.get(i) ?: 0; if ((o ushr 24) > 100) tint(o, GRASS) else side[i] } }
         for (f in 0 until WATER_FRAMES) tile("water_still", f * 2)?.let { w -> out[StarWorld.T_WATER + f] = IntArray(256) { i -> val v = (w[i] shr 8) and 0xFF; (0xFF shl 24) or (v shl 16) or (v shl 8) or v } }
         return out
@@ -80,7 +80,8 @@ internal object StarTiles {
                 StarWorld.T_OAK_LEAVES -> if (hash(x, y, 9) < 0.20f) 0 else shade(0x4E8A2C, 0.62f + 0.55f * hash(x, y, 10))
                 StarWorld.T_CHERRY_LEAVES -> if (hash(x, y, 11) < 0.12f) 0 else shade(0xEFA9CC, 0.78f + 0.30f * hash(x, y, 12))
                 StarWorld.T_PLANKS -> shade(0xA9854F, (if (y % 4 == 3) 0.68f else grain(x / 3, y, 13, 0.10f)) * (if (x == (y / 4 * 7 + 3) % 16) 0.80f else 1f))
-                StarWorld.T_LANTERN -> { val edge = x < 2 || x > 13 || y < 2 || y > 13; if (edge) shade(0x4A5064, 1f) else shade(if (abs(x - 7.5f) + abs(y - 8f) < 5f) 0xFFF3C4 else 0xF7A84A, 0.9f + 0.2f * hash(x, y, 14)) }
+                //o mesmo recorte da lanterna do jogo: lados do corpo em (0, 2), tampa em (1, 0), tudo o mais é ferro
+                StarWorld.T_LANTERN -> { val glass = x < 6 && y in 3..7; val far = maxOf(abs(x - 2.5f) - 0.5f, abs(y - 5f)); if (glass) shade(if (far < 1f) 0xFFF4BE else if (far < 2f) 0xF6B95C else 0xA85A28, 0.94f + 0.12f * hash(x, y, 14)) else shade(0x464E60, 0.86f + 0.26f * hash(x, y, 14)) }
                 StarWorld.T_TALL_GRASS -> { val blade = (0 until 7).any { b -> val at = 1.5f + b * 2.1f + sin(b * 2.4f + (16 - y) * 0.16f) * (16 - y) * 0.16f; abs(x - at) < 0.75f && y > 1 + (hash(b, 3, 15) * 9f).toInt() }; if (blade) shade(0x6FA850, 0.66f + 0.030f * (16 - y)) else 0 }
                 StarWorld.T_FLOWER -> { val dx = x - 7.5f; val dy = y - 4f; if (dx * dx + dy * dy < 11f) shade(0xB878ED, 0.75f + 0.4f * hash(x, y, 16)) else if (abs(dx) < 1f && y > 6) shade(0x4E8A2C, 0.9f) else 0 }
                 else -> { val f = (layer - StarWorld.T_WATER) * 0.785f; val v = (150 + 34 * sin(x * 0.785f + sin(y * 0.785f + f) * 1.4f + f) + 26 * (noise(x * 0.5f, y * 0.5f + f, 17, 8) - 0.5f) * 2f).toInt().coerceIn(0, 255); (0xFF shl 24) or (v shl 16) or (v shl 8) or v }

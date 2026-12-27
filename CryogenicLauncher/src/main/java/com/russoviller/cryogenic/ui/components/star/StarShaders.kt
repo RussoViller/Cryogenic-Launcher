@@ -231,7 +231,7 @@ out vec3 vPos; out vec2 vUv; out float vAo; flat out int vTile; flat out int vSi
 void main() {
     vec3 p = aPos; float b = aShade.y * (0.6 + uWind);
     p.x += b * 0.16 * sin(uClock * 1.7 + p.x * 0.7 + p.z * 0.9); p.z += b * 0.12 * sin(uClock * 1.4 + p.z * 0.8 + p.y);
-    vPos = p; vUv = vec2(aTile.yz); vAo = aShade.x; vTile = int(aTile.x); vSide = int(aTile.w); gl_Position = uMatrix * vec4(p, 1.0);
+    vPos = p; vUv = vec2(aTile.yz) / 16.0; vAo = aShade.x; vTile = int(aTile.x); vSide = int(aTile.w); gl_Position = uMatrix * vec4(p, 1.0);
 }
 """
     private const val NORMALS = """
@@ -247,7 +247,11 @@ void main() {
     vec4 t = texture(uTiles, vec3(vUv, float(vTile)));
     if (t.a < 0.42) discard;
     vec3 n = sideOf(vSide); vec3 a = t.rgb * t.rgb; bool leaf = vTile == 8 || vTile == 11 || vTile == 14 || vTile == 15;
-    if (vTile == 13) { oColor = vec4(a * vec3(5.2, 3.0, 1.35) * (0.4 + 1.6 * dot(a, vec3(0.5))), 1.0); return; }
+    if (vTile == 13) {
+        //o vidro brilha sozinho; o ferro só pega a luz dele e a da noite
+        float glow = smoothstep(0.10, 0.42, t.r - t.b); vec3 iron = a * (night(vPos, n, 1.0, 0.2) * 0.75 + vec3(0.42, 0.23, 0.09));
+        oColor = vec4(mix(iron, a * vec3(5.6, 3.3, 1.5) * (0.45 + 1.6 * dot(a, vec3(0.5))), glow), 1.0); return;
+    }
     float wet = vTile == 3 || vTile == 4 ? 1.0 - smoothstep(0.05, 0.85, vPos.y) : 0.0;
     a *= 1.0 - 0.42 * wet;
     vec3 lit = night(vPos, n, vAo * vAo, leaf ? 0.55 : 0.0);
@@ -270,7 +274,7 @@ layout(location = 1) in vec4 aA;
 layout(location = 2) in vec4 aB;
 uniform mat4 uMatrix; uniform float uPlayer;
 out vec2 vUv; flat out int vTile;
-void main() { vUv = uPlayer > 0.5 ? aB.xy : aA.yz; vTile = uPlayer > 0.5 ? -1 : int(aA.x + 0.5); gl_Position = uMatrix * vec4(aPos, 1.0); }
+void main() { vUv = uPlayer > 0.5 ? aB.xy : aA.yz / 16.0; vTile = uPlayer > 0.5 ? -1 : int(aA.x + 0.5); gl_Position = uMatrix * vec4(aPos, 1.0); }
 """
     const val SHADOW_FRAG = HEAD + """
 in vec2 vUv; flat in int vTile;

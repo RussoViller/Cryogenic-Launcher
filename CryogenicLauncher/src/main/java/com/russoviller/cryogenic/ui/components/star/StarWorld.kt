@@ -61,6 +61,7 @@ internal class StarWorld {
     private fun put(x: Int, y: Int, z: Int, b: Int) { blocks[x, y, z] = b }
 
     private val placed = HashMap<Int, ArrayList<IntArray>>()
+    private val parts = HashMap<Int, ArrayList<Part>>()
     private val heights = IntArray(WIDE * DEEP) { UNKNOWN }
     private fun ground(x: Int, z: Int): Int {
         val a = x + WIDE / 2; val b = z + 260; if (a < 0 || a >= WIDE || b < 0 || b >= DEEP) return floor(shape(x + 0.5f, z + 0.5f)).toInt()
@@ -98,7 +99,7 @@ internal class StarWorld {
         return when {
             y == h && far && h > snow -> SNOW
             stone -> STONE
-            h <= 1 + (hash(x, z, 6) * 1.3f).toInt() -> SAND
+            h <= 1 -> SAND
             y == h -> GRASS
             else -> DIRT
         }
@@ -108,7 +109,7 @@ internal class StarWorld {
         cherry(-9, -8, 7, 11); cherry(-17, -15, 6, 12); oak(-14, -4, 5, 13); oak(-20, -22, 6, 14)
         for (i in 0 until 26) { val x = (hash(i, 1, 31) * 230f - 115f).toInt(); val z = -(104 + (hash(i, 2, 31) * 60f).toInt()); if (ground(x, z) in 3..18) oak(x, z, 4 + i % 3, 40 + i) }
         pier(); plants()
-        val out = Mesher(); val size = 20; blocks.each { x, y, z, b -> placed.getOrPut((Math.floorDiv(z, size) + 64) * 128 + Math.floorDiv(x, size) + 64) { ArrayList() } += intArrayOf(x, y, z, b) }
+        val out = Mesher(); val size = CHUNK; blocks.each { x, y, z, b -> placed.getOrPut((Math.floorDiv(z, size) + 64) * 128 + Math.floorDiv(x, size) + 64) { ArrayList() } += intArrayOf(x, y, z, b) }
         for (cz in -12..1) for (cx in -8..7) out.chunk(cx * size, cz * size, size)
         vertices = out.bytes(); indices = out.indices()
     }
@@ -133,13 +134,51 @@ internal class StarWorld {
 
     private fun oak(x: Int, z: Int, tall: Int, seed: Int) { val base = ground(x, z) + 1; for (y in 0 until tall) put(x, base + y, z, OAK_LOG); leaves(x, base + tall, z, 2.7f, 2.5f, OAK_LEAVES, seed) }
 
-    /** O píer: tábuas baixas sobre estacas, com uma lanterna a cada tantos passos. */
+    /** Uma peça menor que um bloco: do canto [lo] ao canto [hi], com a textura dos lados e a das pontas. */
+    private class Part(val lo: Vec, val hi: Vec, val tile: Int, val end: Int, val hidden: Int)
+    private fun part(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, tile: Int, end: Int = tile, hidden: Int = 0) {
+        parts.getOrPut((Math.floorDiv(floor(z0).toInt(), CHUNK) + 64) * 128 + Math.floorDiv(floor(x0).toInt(), CHUNK) + 64) { ArrayList() } += Part(Vec(x0, y0, z0), Vec(x1, y1, z1), tile, end, hidden)
+    }
+
+    /**
+     * O píer: sai da praia, passa ao lado da câmera e termina num deque largo sobre o mar. Tábuas em cima, vigas embaixo, estacas de
+     * tronco até o fundo, cerca dos dois lados e lanternas nas estacas.
+     */
     private fun pier() {
-        for (z in -21..-3) for (x in 6..7) put(x, 1, z, PLANKS)
-        for (z in -21..-3 step 6) for (x in intArrayOf(5, 8)) {
-            for (y in -6..2) if (y > ground(x, z)) put(x, y, z, OAK_LOG)
-            if ((x == 5) == (z % 12 == 3 || z % 12 == -9)) { put(x, 3, z, LANTERN); lamps += Vec(x + 0.5f, 3.4f + SINK, z + 0.5f) }
+        val from = -21; var to = 9; while (to < 22 && (6..8).any { ground(it, to) < 1 }) to++
+        fun deck(x: Int, z: Int, open: Int) = part(x.toFloat(), DECK - 0.4375f, z.toFloat(), x + 1f, DECK, z + 1f, T_PLANKS, hidden = 63 and open.inv() and (1 shl UP).inv() and (1 shl DOWN).inv())
+        for (z in from..to) for (x in 6..8) deck(x, z, (if (x == 6) 2 else 0) or (if (x == 8) 1 else 0) or (if (z == to) 16 else 0))
+        for (z in from - 6 until from) for (x in 4..10) deck(x, z, (if (x == 4) 2 else 0) or (if (x == 10) 1 else 0) or (if (z == from - 6) 32 else 0) or (if (z == from - 1 && x !in 6..8) 16 else 0))
+        /** uma estaca com o meio em ([x], [z]), do fundo até um bloco acima das tábuas */
+        fun stake(x: Float, z: Float, light: Boolean) {
+            val low = max(ground(floor(x).toInt(), floor(z).toInt()), -5); if (low > 2) return
+            for (y in low..2) part(x - 0.25f, y.toFloat(), z - 0.25f, x + 0.25f, y + 1f, z + 0.25f, T_OAK_LOG, T_OAK_TOP, (if (y < 2) 1 shl UP else 0) or (1 shl DOWN))
+            part(x - 0.3125f, 3f, z - 0.3125f, x + 0.3125f, 3.0625f, z + 0.3125f, T_PLANKS)
+            if (light) lantern(x, 3.0625f, z)
         }
+        fun beam(x0: Int, x1: Int, z: Float) { for (x in x0 until x1) part(x.toFloat(), DECK - 0.75f, z - 0.125f, x + 1f, DECK - 0.4375f, z + 0.125f, T_OAK_LOG) }
+        /** cerca de um ponto a outro, reta em x ou em z: moirões a cada dois blocos e duas travessas */
+        fun fence(x0: Float, z0: Float, x1: Float, z1: Float) {
+            val along = z0 != z1; val n = kotlin.math.round(if (along) z1 - z0 else x1 - x0).toInt()
+            for (i in 0 until n) {
+                val x = if (along) x0 else x0 + i; val z = if (along) z0 + i else z0
+                if (i % 2 == 1) part(x - 0.125f, DECK, z - 0.125f, x + 0.125f, DECK + 0.9375f, z + 0.125f, T_PLANKS)
+                for (y in floatArrayOf(0.375f, 0.75f)) if (along) part(x - 0.0625f, DECK + y, z, x + 0.0625f, DECK + y + 0.1875f, z + 1f, T_PLANKS, hidden = 48) else part(x, DECK + y, z - 0.0625f, x + 1f, DECK + y + 0.1875f, z + 0.0625f, T_PLANKS, hidden = 3)
+            }
+        }
+        //as três primeiras lanternas são as que iluminam a cena: as mais perto do personagem
+        for ((i, z) in intArrayOf(-3, -9, -15, 3, 9).withIndex()) { if (z > to) continue; stake(5.75f, z + 0.5f, i % 2 == 1); stake(9.25f, z + 0.5f, i % 2 == 0); beam(6, 9, z + 0.5f) }
+        val corner = from - 5.75f; for (x in floatArrayOf(3.75f, 11.25f)) { stake(x, corner, true); stake(x, from - 0.25f, false) }; beam(4, 11, corner + 0.25f); beam(4, 11, from - 0.5f)
+        for (x in floatArrayOf(6.125f, 8.875f)) fence(x, from.toFloat(), x, to + 1f)
+        for (x in floatArrayOf(4.125f, 10.875f)) fence(x, from - 6f, x, from.toFloat()); fence(4f, from - 5.875f, 11f, from - 5.875f); fence(4f, from - 0.125f, 6f, from - 0.125f); fence(9f, from - 0.125f, 11f, from - 0.125f)
+    }
+
+    /** A lanterna do Minecraft: o corpo de vidro, a tampa e, na ponta, a argola. */
+    private fun lantern(x: Float, y: Float, z: Float) {
+        fun px(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, look: Int) = part(x + x0 / 16f, y + y0 / 16f, z + z0 / 16f, x + x1 / 16f, y + y1 / 16f, z + z1 / 16f, T_LANTERN, look)
+        px(-3f, 0f, -3f, 3f, 7f, 3f, BODY_LOOK); px(-2f, 7f, -2f, 2f, 9f, 2f, CAP_LOOK)
+        px(-1.5f, 9f, -0.5f, -0.5f, 11.5f, 0.5f, RING_LOOK); px(0.5f, 9f, -0.5f, 1.5f, 11.5f, 0.5f, RING_LOOK); px(-1.5f, 11.5f, -0.5f, 1.5f, 12.5f, 0.5f, RING_LOOK)
+        lamps += Vec(x, y + 0.22f + SINK, z)
     }
 
     private fun plants() {
@@ -168,16 +207,16 @@ internal class StarWorld {
                 if (!deep) for (y in bottom..h) block(x, y, z, get(x, y, z)).also { top = max(top, y + 1f); low = min(low, y.toFloat()) }
             }
             for (p in placed[(Math.floorDiv(z0, size) + 64) * 128 + Math.floorDiv(x0, size) + 64].orEmpty()) { val x = p[0]; val y = p[1]; val z = p[2]; block(x, y, z, p[3]); top = max(top, y + 1f); low = min(low, y.toFloat()) }
+            for (p in parts[(Math.floorDiv(z0, size) + 64) * 128 + Math.floorDiv(x0, size) + 64].orEmpty()) { part(p); top = max(top, p.hi.y); low = min(low, p.lo.y) }
             if (n > first) chunks += Chunk(first, n - first, Vec(x0.toFloat(), low + SINK, z0.toFloat()), Vec(x0 + size.toFloat(), top + SINK, z0 + size.toFloat()))
         }
 
-        private fun hides(b: Int) = b != AIR && b != OAK_LEAVES && b != CHERRY_LEAVES && b != TALL_GRASS && b != FLOWER && b != LANTERN
-        private fun shades(x: Int, y: Int, z: Int) = get(x, y, z).let { it != AIR && it != TALL_GRASS && it != FLOWER && it != LANTERN }
+        private fun hides(b: Int) = b != AIR && b != OAK_LEAVES && b != CHERRY_LEAVES && b != TALL_GRASS && b != FLOWER
+        private fun shades(x: Int, y: Int, z: Int) = get(x, y, z).let { it != AIR && it != TALL_GRASS && it != FLOWER }
 
         private fun block(x: Int, y: Int, z: Int, b: Int) {
             if (b == AIR) return
             if (b == TALL_GRASS || b == FLOWER) { cross(x, y, z, if (b == FLOWER) T_FLOWER else T_TALL_GRASS); return }
-            if (b == LANTERN) { lantern(x, y, z); return }
             val sway = if (b == OAK_LEAVES || b == CHERRY_LEAVES) 0.35f else 0f
             for (side in 0..5) {
                 val dx = DX[side]; val dy = DY[side]; val dz = DZ[side]; val next = get(x + dx, y + dy, z + dz)
@@ -194,7 +233,7 @@ internal class StarWorld {
                     if (dy != 0) { s1 = shades(x + ox, y + dy, z); s2 = shades(x, y + dy, z + oz) } else if (dx != 0) { s1 = shades(x + dx, y + oy, z); s2 = shades(x + dx, y, z + oz) } else { s1 = shades(x + ox, y, z + dz); s2 = shades(x, y + oy, z + dz) }
                     val s3 = shades(x + ox, y + oy, z + oz)
                     ao[k] = AO[if (s1 && s2) 0 else 3 - (if (s1) 1 else 0) - (if (s2) 1 else 0) - (if (s3) 1 else 0)]
-                    vertex(x + cx.toFloat(), y + cy.toFloat(), z + cz.toFloat(), tile, U[k], V[k], side, ao[k], sway)
+                    vertex(x + cx.toFloat(), y + cy.toFloat(), z + cz.toFloat(), tile, U[k] * 16, V[k] * 16, side, ao[k], sway)
                 }
                 order(ao[0] + ao[2] < ao[1] + ao[3])
             }
@@ -202,16 +241,39 @@ internal class StarWorld {
 
         private fun cross(x: Int, y: Int, z: Int, tile: Int) {
             val a = 0.15f; val b = 0.85f; val ox = (hash(x, z, 91) - 0.5f) * 0.35f; val oz = (hash(x, z, 92) - 0.5f) * 0.35f
-            for (d in arrayOf(floatArrayOf(a, a, b, b), floatArrayOf(b, a, a, b))) { room(); for (k in 0..3) { val end = U[k] == 1; val up = V[k] == 0; vertex(x + ox + (if (end) d[2] else d[0]), y + (if (up) 0.95f else 0f), z + oz + (if (end) d[3] else d[1]), tile, U[k], V[k], UP, if (up) 1f else 0.55f, if (up) 1f else 0f) }; order(false) }
+            for (d in arrayOf(floatArrayOf(a, a, b, b), floatArrayOf(b, a, a, b))) { room(); for (k in 0..3) { val end = U[k] == 1; val up = V[k] == 0; vertex(x + ox + (if (end) d[2] else d[0]), y + (if (up) 0.95f else 0f), z + oz + (if (end) d[3] else d[1]), tile, U[k] * 16, V[k] * 16, UP, if (up) 1f else 0.55f, if (up) 1f else 0f) }; order(false) }
         }
 
-        private fun lantern(x: Int, y: Int, z: Int) {
-            for ((lo, hi) in listOf(floatArrayOf(0.31f, 0f, 0.31f) to floatArrayOf(0.69f, 0.44f, 0.69f), floatArrayOf(0.37f, 0.44f, 0.37f) to floatArrayOf(0.63f, 0.56f, 0.63f))) for (side in 0..5) { room(); for (k in 0..3) { val c = CORNERS[side][k]; vertex(x + (if (c and 1 == 1) hi else lo)[0], y + (if (c and 2 == 2) hi else lo)[1], z + (if (c and 4 == 4) hi else lo)[2], T_LANTERN, U[k], V[k], side, 1f, 0f) }; order(false) }
+        /** Uma peça: a textura cai no lugar em que cairia num bloco inteiro; a da lanterna tem o próprio recorte. */
+        fun part(p: Part) {
+            val base = Vec(floor(p.lo.x), floor(p.lo.y), floor(p.lo.z)); val lamp = p.tile == T_LANTERN
+            for (side in 0..5) {
+                if (p.hidden and (1 shl side) != 0) continue
+                room(); val flat = side == UP || side == DOWN; val tile = if (flat && !lamp) p.end else p.tile; val shade = if (lamp) 1f else if (side == UP) 1f else if (side == DOWN) 0.55f else 0.82f
+                for (k in 0..3) {
+                    val c = CORNERS[side][k]; val x = if (c and 1 == 1) p.hi.x else p.lo.x; val y = if (c and 2 == 2) p.hi.y else p.lo.y; val z = if (c and 4 == 4) p.hi.z else p.lo.z; var u: Int; var v: Int
+                    if (lamp) {
+                        val look = LOOKS[p.end]; val r = if (flat) 4 else 0; u = look[r] + U[k] * look[r + 2]; v = look[r + 1] + V[k] * look[r + 3]
+                    } else {
+                        u = Math.round((if (flat || side >= 4) x - base.x else z - base.z) * 16f); v = Math.round((if (flat) z - base.z else 1f - (y - base.y)) * 16f)
+                        //viga deitada: as fibras acompanham o comprimento
+                        if (p.tile == T_OAK_LOG && p.hi.y - p.lo.y < 0.4f) { val w = u; u = v; v = w }
+                    }
+                    vertex(x, y, z, tile, u.coerceIn(0, 16), v.coerceIn(0, 16), side, shade, 0f)
+                }
+                order(false)
+            }
         }
     }
 
     companion object {
         const val STRIDE = 20
+        private const val CHUNK = 20
+        /** o alto das tábuas do píer, em blocos */
+        private const val DECK = 2f
+        /** recortes da lanterna: canto e tamanho dos lados, canto e tamanho de cima */
+        private const val BODY_LOOK = 0; private const val CAP_LOOK = 1; private const val RING_LOOK = 2
+        private val LOOKS = arrayOf(intArrayOf(0, 2, 6, 7, 0, 9, 6, 6), intArrayOf(1, 0, 4, 2, 1, 10, 4, 4), intArrayOf(2, 11, 1, 1, 2, 11, 1, 1))
         /** o topo do bloco 0 fica logo abaixo da água (y = 0) */
         const val SINK = -1.22f
         private const val NONE = -1; private const val UNKNOWN = Int.MIN_VALUE; private const val WIDE = 384; private const val DEEP = 320
