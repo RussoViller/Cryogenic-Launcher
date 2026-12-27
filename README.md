@@ -48,6 +48,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Automatic touch:** hold to break blocks, tap to hit, place or interact.
 - **Nick icon:** the launcher icon next to the nick of everyone who plays with Cryogenic Launcher (white = mobile, blue = PC).
 - **Floating tasks:** downloads and installs run in a small menu that you can drag and minimize anywhere on the screen.
+- **Modpack export:** pick the files and folders of your modpack in a clear list, with the number of files selected.
 - **Gamepad support**
 - **File manager**
 - **CryoMods:** mods for the launcher itself.

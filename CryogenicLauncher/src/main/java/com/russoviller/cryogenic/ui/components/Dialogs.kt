@@ -282,9 +282,7 @@ fun CryoAlertDialog(
 
 @Composable
 private fun isDangerTitle(title: String): Boolean {
-    val delete = stringResource(R.string.generic_delete)
-    val force = stringResource(R.string.game_button_force_close)
-    return title == delete || title == force
+    return title == stringResource(R.string.generic_delete)
 }
 
 @Composable

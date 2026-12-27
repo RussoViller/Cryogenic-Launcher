@@ -159,6 +159,10 @@ private class ExportModpackViewModel(
     /** 当前是否选则了文件 */
     val selectedFiles = _selectedFiles.asStateFlow()
 
+    private val _selectedCount = MutableStateFlow(0)
+    /** quantos arquivos vão para o pacote (só muda depois de contar tudo) */
+    val selectedCount = _selectedCount.asStateFlow()
+
     private val _isRefreshingFiles = MutableStateFlow(false)
     /** 当前是否正在刷新文件列表 */
     val isRefreshingFiles = _isRefreshingFiles.asStateFlow()
@@ -317,6 +321,7 @@ private class ExportModpackViewModel(
             val count = FileSelectionData.refreshTreeSelect(_allFiles.value)
             //根据选中的文件数量来判断是否选择了文件
             _selectedFiles.update { count > 0 }
+            _selectedCount.update { count }
         } catch (_: CancellationException) {
 
         }
@@ -549,6 +554,7 @@ private fun NavigationUI(
                 entry<NormalNavKey.VersionExports.SelectFiles> {
                     val allFiles by viewModel.allFiles.collectAsStateWithLifecycle()
                     val selectedFiles by viewModel.selectedFiles.collectAsStateWithLifecycle()
+                    val selectedCount by viewModel.selectedCount.collectAsStateWithLifecycle()
                     val isSelectingFolder by viewModel.selectingFolder.collectAsStateWithLifecycle()
                     val isRefreshingFiles by viewModel.isRefreshingFiles.collectAsStateWithLifecycle()
 
@@ -609,6 +615,7 @@ private fun NavigationUI(
                     ExportSelectFilesScreen(
                         allFiles = allFiles,
                         selectedFiles = selectedFiles,
+                        selectedCount = selectedCount,
                         onRefreshRootSelect = { viewModel.refreshRootSelect() },
                         isSelectingFolder = isSelectingFolder,
                         isRefreshingFiles = isRefreshingFiles,

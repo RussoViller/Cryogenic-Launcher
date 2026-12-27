@@ -811,7 +811,8 @@ fun GameScreen(
             com.russoviller.cryogenic.terracotta.Terracotta.setWaiting(false)
             ZLNativeInvoker.jvmExit(0, false)
         },
-        text = stringResource(R.string.game_menu_option_force_close_text)
+        text = stringResource(R.string.game_dialog_force_close_message),
+        warning = stringResource(R.string.game_menu_option_force_close_text)
     )
 
     ReplacementControlOperation(

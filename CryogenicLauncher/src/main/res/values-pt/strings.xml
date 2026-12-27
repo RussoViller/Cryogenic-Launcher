@@ -407,7 +407,7 @@
     <string name="game_button_log_output">Saída de Log</string>
     <string name="game_button_mouse_left">Clique Esquerdo</string>
     <string name="game_button_mouse_right">Clique Direito</string>
-    <string name="game_dialog_force_close_message">Tem certeza de que deseja fechar de maneira forçada e voltar para à tela principal?</string>
+    <string name="game_dialog_force_close_message">Tem certeza de que deseja fechar de maneira forçada e voltar para a tela principal?</string>
     <string name="game_loading">O jogo está em execução, Aguardando a tela do jogo aparecer…</string>
     <string name="game_loading_version_name">Versão do jogo: %s</string>
     <string name="game_loading_version_info">Info da versão: %s</string>

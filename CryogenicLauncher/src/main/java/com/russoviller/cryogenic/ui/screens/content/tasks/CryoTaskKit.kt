@@ -172,10 +172,13 @@ internal fun rememberRemaining(progress: Float): String? {
 
 // ------------------------------------------------------------------ a janela
 
-/** A tela inteira, por cima de tudo e sem as barras do sistema. O conteúdo tem sempre a mesma composição: o que muda é o tamanho. */
+/**
+ * A tela inteira, por cima de tudo e sem as barras do sistema. O conteúdo tem sempre a mesma composição: o que muda é o tamanho.
+ * [onBack] = o que o botão voltar faz (nada, sem ele).
+ */
 @Composable
-internal fun TaskWindow(content: @Composable BoxScope.() -> Unit) {
-    Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+internal fun TaskWindow(onBack: (() -> Unit)? = null, content: @Composable BoxScope.() -> Unit) {
+    Dialog(onDismissRequest = { onBack?.invoke() }, properties = DialogProperties(dismissOnBackPress = onBack != null, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val view = LocalView.current
         DisposableEffect(view) {
             (view.parent as? DialogWindowProvider)?.window?.let { window ->

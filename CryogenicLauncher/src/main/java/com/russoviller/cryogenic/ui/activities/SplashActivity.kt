@@ -127,6 +127,7 @@ class SplashActivity : BaseAppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        com.russoviller.cryogenic.game.launch.GameReturn.onLauncherOpened(this)
 
         initUnpackItems()
 

@@ -184,8 +184,6 @@ class FileSelectionData(
                                     else -> Selected.Selected
                                 }
                             }
-
-                            selectedFiles += selected
                         }
                     }
                 }

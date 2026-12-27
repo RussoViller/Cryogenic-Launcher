@@ -104,6 +104,7 @@ import com.russoviller.cryogenic.game.input.AWTCharSender
 import com.russoviller.cryogenic.game.input.CharacterSenderStrategy
 import com.russoviller.cryogenic.game.input.LWJGLCharSender
 import com.russoviller.cryogenic.game.launch.GameLauncher
+import com.russoviller.cryogenic.game.launch.GameReturn
 import com.russoviller.cryogenic.game.launch.GameService
 import com.russoviller.cryogenic.game.launch.JvmLaunchInfo
 import com.russoviller.cryogenic.game.launch.JvmLauncher
@@ -715,12 +716,13 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         runCatching { com.russoviller.cryogenic.music.CryoPlayer.onForeground() }
     }
 
-    /** Abre o Launcher no lugar do jogo, direto daqui: a tela do jogo está na frente, então o Android nunca barra a abertura. */
+    /** Fecha a tela do jogo: o Launcher está guardado embaixo dela (GameReturn), e o Android mostra ele sozinho. */
     private fun backToLauncher() {
         ZLNativeInvoker.returning = true
         runCatching {
-            val intent = packageManager.getLaunchIntentForPackage(packageName) ?: Intent(this, SplashActivity::class.java)
-            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            //sem nada embaixo (tela do jogo aberta por fora): abre o Launcher no lugar dela
+            if (isTaskRoot) startActivity(GameReturn.launcherIntent(this).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            else finish()
         }.onFailure {
             ZLNativeInvoker.returning = false
             com.russoviller.cryogenic.utils.logging.Logger.warning("VMActivity", "Could not go straight back to the launcher", it)
@@ -730,13 +732,13 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
 
     override fun onStop() {
         super.onStop()
-        //o Launcher já apareceu: agora sim o processo do jogo pode acabar
-        if (ZLNativeInvoker.returning) com.russoviller.cryogenic.utils.killProgress()
         CallbackBridge.nativeSetWindowAttrib(LwjglGlfwKeycode.GLFW_HOVERED, 0)
         //Painel da Live: fora do app aparece o botão flutuante da live
         com.russoviller.cryogenic.live.LiveClient.setForeground(false)
         //Música do Launcher: pausa quando o app sai da tela
         runCatching { com.russoviller.cryogenic.music.CryoPlayer.onBackground() }
+        //fechando de vez: daqui em diante a imagem do jogo seria desmontada com ele ainda desenhando, e ele cairia no meio do caminho
+        if (ZLNativeInvoker.returning) ZLNativeInvoker.holdUntilClosed()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -1317,7 +1319,7 @@ fun runGame(
         putExtra(INTENT_RUN_GAME, true)
         putExtra(INTENT_GAME_CONFIG, LaunchConfig(version, account))
     }
-    context.startActivity(intent)
+    GameReturn.openGame(context, intent)
 }
 
 /**
