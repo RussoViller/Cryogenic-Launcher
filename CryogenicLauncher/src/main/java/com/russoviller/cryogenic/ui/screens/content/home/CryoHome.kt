@@ -88,6 +88,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -749,6 +754,22 @@ private fun RoundIconButton(iconRes: Int, onClick: () -> Unit, size: Dp = 44.dp)
     }
 }
 
+/** Texto direto em cima de um wallpaper: o contorno escuro e macio faz ele aparecer em qualquer imagem, sem precisar escurecer ela. */
+@Composable
+private fun WallpaperText(text: String, style: TextStyle, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) {
+    val dark = lerp(CryoGlassColors.Deep, Color.Black, 0.35f); val density = LocalDensity.current
+    val edge = remember(style.fontSize, density) { with(density) { (style.fontSize.value * 0.09f).coerceIn(1.5f, 2.6f).dp.toPx() } }
+    Box(modifier) {
+        Text(
+            text = text,
+            modifier = Modifier.clearAndSetSemantics { },
+            style = style.copy(color = dark.copy(alpha = 0.50f), drawStyle = Stroke(edge, join = StrokeJoin.Round), shadow = Shadow(dark.copy(alpha = 0.80f), Offset(0f, edge * 0.5f), edge * 3.2f)),
+            maxLines = maxLines, overflow = TextOverflow.Ellipsis
+        )
+        Text(text = text, style = style.copy(shadow = null), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 /** Botão por cima de um wallpaper: transparente, para não tapar ele. A sombra fina deixa o ícone aparecer também nos wallpapers claros. */
 @Composable
 private fun WallpaperButton(iconRes: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 36.dp) {
@@ -756,13 +777,13 @@ private fun WallpaperButton(iconRes: Int, label: String, onClick: () -> Unit, mo
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .border(2.dp, Color.Black.copy(alpha = 0.16f), CircleShape)
+            .border(2.dp, Color.Black.copy(alpha = 0.26f), CircleShape)
             .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape)
             .clickable(onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         val icon = painterResource(iconRes); val iconSize = Modifier.size(size * 0.54f)
-        for (side in listOf(-1, 1)) Icon(icon, null, iconSize.offset(x = (side * 0.7f).dp, y = 0.8.dp), tint = Color.Black.copy(alpha = 0.28f))
+        for (side in listOf(-1, 1)) Icon(icon, null, iconSize.offset(x = (side * 0.7f).dp, y = 0.8.dp), tint = Color.Black.copy(alpha = 0.42f))
         Icon(icon, label, iconSize, tint = Color.White.copy(alpha = 0.92f))
     }
 }
@@ -798,7 +819,7 @@ private fun HeroCard(
             }
             .holdForSavedWallpapers(WallpaperSlot.HERO)
     ) {
-        HeroBackdrop(modifier = Modifier.fillMaxSize(), shade = !resting)
+        HeroBackdrop(modifier = Modifier.fillMaxSize())
         androidx.compose.animation.AnimatedVisibility(
             visible = !infoHidden && !resting,
             modifier = Modifier.fillMaxSize(),
@@ -814,31 +835,19 @@ private fun HeroCard(
         ) {
             //ao lado do botão da galeria, na altura dele; à direita fica o do Modo Descanso
             Box(Modifier.height(36.dp).padding(start = 34.dp, end = 40.dp), contentAlignment = Alignment.CenterStart) {
-                Text(
-                    text = stringResource(R.string.cryo_home_welcome) + ",",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                WallpaperText(stringResource(R.string.cryo_home_welcome) + ",", MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = Color.White), maxLines = 1)
             }
-            Text(
-                text = "Minecraft Java",
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = TextStyle(
+            WallpaperText(
+                "Minecraft Java",
+                TextStyle(
                     brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice, CryoGlassColors.IceSoft)),
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Black,
                     lineHeight = 34.sp
-                )
+                ),
+                maxLines = 1
             )
-            Text(
-                text = stringResource(R.string.cryo_home_tagline),
-                style = MaterialTheme.typography.bodyMedium,
-                color = CryoGlassColors.Frost.copy(alpha = 0.85f)
-            )
+            WallpaperText(stringResource(R.string.cryo_home_tagline), MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, color = Color.White))
             if (version != null) {
                 val info = remember(version) { version.getVersionInfo() }
                 Row(
@@ -2059,11 +2068,7 @@ private fun rememberArtTime(duration: Int): androidx.compose.runtime.State<Float
     remember(duration) { androidx.compose.runtime.mutableFloatStateOf(0.18f) }
 
 @Composable
-private fun HeroBackdrop(
-    modifier: Modifier = Modifier,
-    /** escurece a esquerda para o texto aparecer bem; sem texto (Modo Descanso) o wallpaper fica limpo */
-    shade: Boolean = true
-) {
+internal fun HeroBackdrop(modifier: Modifier = Modifier) {
     androidx.compose.runtime.LaunchedEffect(Unit) { HeroWallpaperStore.ensureLoaded() }
     val custom = HeroWallpaperStore.isValid
     val artAlpha = if (custom) {
@@ -2071,7 +2076,6 @@ private fun HeroBackdrop(
     } else {
         cryoFillFactor().coerceIn(0.2f, 1f)
     }
-    val deep = CryoGlassColors.Deep
     Box(modifier = modifier.graphicsLayer { alpha = artAlpha }) {
         if (custom) {
             val generation = HeroWallpaperStore.generation
@@ -2100,15 +2104,7 @@ private fun HeroBackdrop(
                 alignment = Alignment.CenterEnd
             )
         }
-        if (shade) Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(deep.copy(alpha = 0.92f), deep.copy(alpha = 0.55f), Color.Transparent)
-                    )
-                )
-        )
+        //nada escurece o wallpaper: quem cuida de aparecer é o texto por cima dele (WallpaperText)
     }
 }
 

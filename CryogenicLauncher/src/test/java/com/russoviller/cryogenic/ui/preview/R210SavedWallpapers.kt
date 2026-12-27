@@ -152,6 +152,19 @@ class R210SavedWallpapers {
         settle(1500); save("cartoes")
     }
 
+    /** o 16:9 aparece com as cores dele, do lado esquerdo também, com e sem as informações por cima */
+    @Test fun nothingDarkensTheLandscapeWallpaper() {
+        rule.mainClock.autoAdvance = false
+        Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888).run { eraseColor(android.graphics.Color.rgb(244, 238, 214)); HeroWallpaperStore.file.parentFile?.mkdirs(); HeroWallpaperStore.file.outputStream().use { compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val hidden = com.russoviller.cryogenic.setting.AllSettings.cryoHeroInfoHidden
+        try {
+            hidden.save(true); rule.setContent { Launcher() }; settle(1500)
+            val card = SavedWallpapersMenu.place(WallpaperSlot.HERO); val shot = rule.onRoot().captureToImage().asAndroidBitmap()
+            for (x in listOf(0.03f, 0.25f, 0.5f, 0.9f)) { val c = shot.getPixel((card.left + card.width * x).toInt(), (card.top + card.height * 0.5f).toInt()); assertTrue("em $x: ${Integer.toHexString(c)}", kotlin.math.abs(android.graphics.Color.red(c) - 244) < 6 && kotlin.math.abs(android.graphics.Color.blue(c) - 214) < 6) }
+        } finally { hidden.save(false) }
+        settle(900); save("sem_sombra")
+    }
+
     @Test fun holdingTheLandscapeCard() {
         rule.mainClock.autoAdvance = false; fill(WallpaperSlot.HERO, HeroWallpaperStore.file, 5); fill(WallpaperSlot.PORTRAIT, PortraitWallpaperStore.file, 1)
         rule.setContent { Launcher() }; settle(1500)
