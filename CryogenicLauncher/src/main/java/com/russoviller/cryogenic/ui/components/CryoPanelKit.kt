@@ -106,7 +106,10 @@ fun Modifier.cryoTile(active: Boolean = false, accent: Color = CryoGlassColors.I
 
 /** Título de seção: texto pequeno espaçado com linha de destaque. */
 @Composable
-fun CryoSectionHeader(text: String, modifier: Modifier = Modifier) {
+fun CryoSectionHeader(text: String, modifier: Modifier = Modifier) = CryoSectionHeader(text, CryoGlassColors.Ice, modifier)
+
+@Composable
+fun CryoSectionHeader(text: String, color: Color, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -118,13 +121,13 @@ fun CryoSectionHeader(text: String, modifier: Modifier = Modifier) {
             text = text.uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 2.sp, shadow = null),
             fontWeight = FontWeight.Bold,
-            color = CryoGlassColors.Ice
+            color = color
         )
         Box(
             modifier = Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(Brush.horizontalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.5f), Color.Transparent)))
+                .background(Brush.horizontalGradient(listOf(color.copy(alpha = 0.5f), Color.Transparent)))
         )
     }
 }

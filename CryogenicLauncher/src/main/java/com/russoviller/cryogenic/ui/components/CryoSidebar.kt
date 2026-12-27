@@ -179,8 +179,7 @@ fun CryoSidebar(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .cryoGlass(shape = cryoGlassShape(PanelRadius), cornerRadius = PanelRadius)
-                .coldShade(PanelRadius, 0.36f, 0.50f)
+                .then(if (cryoLiquid) Modifier.cryoSmokedGlass(PanelRadius, depth = 0.62f) else Modifier.cryoGlass(shape = cryoGlassShape(PanelRadius), cornerRadius = PanelRadius).coldShade(PanelRadius, 0.36f, 0.50f))
                 //deslizar para o lado troca de página (a rolagem para cima/baixo continua igual)
                 .pointerInput(pageCount) {
                     if (pageCount <= 1) return@pointerInput
@@ -200,7 +199,7 @@ fun CryoSidebar(
                 }
                 .verticalScroll(rememberScrollState())
                 .padding(8.dp)
-                .then(if (showSlab) Modifier.alone(SlabPainter(slab, slabColors, CryoGlassColors.Ice, CryoGlassColors.Deep)) else Modifier),
+                .then(if (showSlab) Modifier.alone(SlabPainter(slab, slabColors, CryoGlassColors.Ice, CryoGlassColors.Deep, cryoLiquid)) else Modifier),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             pageEntries.forEach { NavPlate(it, slab, pageLayer) }
@@ -231,8 +230,7 @@ private fun BrandPlate(version: String) {
         modifier = Modifier
             .fillMaxWidth()
             .height(60.dp)
-            .cryoGlass(shape = cryoGlassShape(PanelRadius), glow = true, cornerRadius = PanelRadius)
-            .coldShade(PanelRadius, 0.62f, 0.74f)
+            .then(if (cryoLiquid) Modifier.cryoSmokedGlass(PanelRadius, depth = 0.95f) else Modifier.cryoGlass(shape = cryoGlassShape(PanelRadius), glow = true, cornerRadius = PanelRadius).coldShade(PanelRadius, 0.62f, 0.74f))
             .drawWithCache {
                 //cristais crescendo do canto de baixo, atrás do nome
                 fun shard(x: Float, tall: Float, wide: Float, lean: Float) = Path().apply { moveTo(x - wide, size.height); lineTo(x + lean - wide * 0.55f, size.height - tall * 0.72f); lineTo(x + lean, size.height - tall); lineTo(x + lean + wide * 0.6f, size.height - tall * 0.60f); lineTo(x + wide, size.height); close() }
@@ -279,7 +277,9 @@ private fun BrandPlate(version: String) {
 /** Um botão: o ícone numa pastilha, o nome e, na ponta, a luzinha que vira floco quando ele é o escolhido. */
 @Composable
 private fun NavPlate(entry: CryoNavEntry, slab: IceSlab, layer: Modifier = Modifier) {
-    val on by animateFloatAsState(if (entry.selected) 1f else 0f, tween(220), label = "plate")
+    val on by animateFloatAsState(if (entry.selected) 1f else 0f, tween(220), label = "plate"); val liquid = cryoLiquid
+    //Liquid Glass: a pastilha do ícone é uma gota acesa, como as da barra de cima
+    val gem = liquid && entry.tintIcon
     val interaction = remember { MutableInteractionSource() }
     val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora; val deep = CryoGlassColors.Deep; val frost = CryoGlassColors.Frost
     Row(
@@ -289,8 +289,7 @@ private fun NavPlate(entry: CryoNavEntry, slab: IceSlab, layer: Modifier = Modif
             .fillMaxWidth()
             .height(40.dp)
             .cryoLiquidPress(interaction)
-            .clip(PlateShape)
-            .drawWithCache {
+            .then(if (liquid) Modifier.cryoGlassTile(PlateRadius, fade = { 1f - on }) else Modifier.clip(PlateShape).drawWithCache {
                 val sw = 1.dp.toPx(); val round = CornerRadius(PlateRadius.toPx()); val edge = CornerRadius(PlateRadius.toPx() - sw / 2f)
                 val fill = Brush.verticalGradient(listOf(lerp(deep, ice, 0.10f).copy(alpha = 0.50f), deep.copy(alpha = 0.62f)))
                 val rim = Brush.verticalGradient(listOf(lerp(ice, Color.White, 0.35f).copy(alpha = 0.42f), ice.copy(alpha = 0.12f)))
@@ -300,7 +299,7 @@ private fun NavPlate(entry: CryoNavEntry, slab: IceSlab, layer: Modifier = Modif
                     drawRoundRect(fill, cornerRadius = round, alpha = a)
                     drawRoundRect(rim, Offset(sw / 2f, sw / 2f), Size(size.width - sw, size.height - sw), edge, alpha = a, style = Stroke(sw))
                 }
-            }
+            })
             .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = entry.onClick)
             .padding(start = 5.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -310,17 +309,19 @@ private fun NavPlate(entry: CryoNavEntry, slab: IceSlab, layer: Modifier = Modif
             modifier = Modifier
                 .size(30.dp)
                 .clip(TileShape)
+                .then(if (gem) Modifier.cryoGlassGem(10.dp, fade = { 1f - on }) else Modifier)
                 .drawWithCache {
                     val sw = 1.dp.toPx(); val r = 10.dp.toPx(); val edge = CornerRadius(r - sw / 2f)
                     val cold = Brush.linearGradient(listOf(ice.copy(alpha = 0.38f), aurora.copy(alpha = 0.13f))); val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), ice.copy(alpha = 0.20f)))
                     onDrawBehind {
-                        drawRect(cold, alpha = 1f - on); drawRect(deep.copy(alpha = 0.90f), alpha = on)
+                        if (!gem) drawRect(cold, alpha = 1f - on)
+                        drawRect(deep.copy(alpha = 0.90f), alpha = on)
                         drawRoundRect(rim, Offset(sw / 2f, sw / 2f), Size(size.width - sw, size.height - sw), edge, style = Stroke(sw))
                     }
                 },
             contentAlignment = Alignment.Center
         ) {
-            if (entry.tintIcon) Icon(entry.icon, null, Modifier.size(18.dp), tint = lerp(Color.White, ice, on))
+            if (entry.tintIcon) Icon(entry.icon, null, Modifier.size(18.dp), tint = lerp(if (gem) deep else Color.White, ice, on))
             else Image(entry.icon, null, Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
         }
         val style = MaterialTheme.typography.labelLarge
@@ -336,7 +337,7 @@ private fun NavPlate(entry: CryoNavEntry, slab: IceSlab, layer: Modifier = Modif
             color = lerp(lerp(Color.White, frost, 0.5f), deep, on)
         )
         Box(Modifier.width(14.dp), contentAlignment = Alignment.CenterEnd) {
-            if (on < 0.99f) Box(Modifier.size(4.dp, 14.dp).graphicsLayer { alpha = 1f - on }.clip(CircleShape).background(Brush.verticalGradient(listOf(ice.copy(alpha = 0.75f), aurora.copy(alpha = 0.30f)))))
+            if (on < 0.99f && !liquid) Box(Modifier.size(4.dp, 14.dp).graphicsLayer { alpha = 1f - on }.clip(CircleShape).background(Brush.verticalGradient(listOf(ice.copy(alpha = 0.75f), aurora.copy(alpha = 0.30f)))))
             if (on > 0.01f) Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(14.dp).graphicsLayer { alpha = on; rotationZ = -120f * (1f - on); scaleX = on; scaleY = on }, tint = deep.copy(alpha = 0.85f))
         }
     }
@@ -380,8 +381,7 @@ private fun SidebarPager(count: Int, page: Int, onPage: (Int) -> Unit) {
                         .width(width)
                         .height(24.dp)
                         .cryoLiquidPress(interaction)
-                        .clip(CircleShape)
-                        .background(if (selected) Brush.horizontalGradient(listOf(ice, aurora)) else Brush.verticalGradient(listOf(deep.copy(alpha = 0.55f), deep.copy(alpha = 0.55f))))
+                        .then(if (selected) Modifier.cryoGlassGem(12.dp) else if (cryoLiquid) Modifier.cryoGlassTile(12.dp) else Modifier.clip(CircleShape).background(deep.copy(alpha = 0.55f)))
                         .clickable(interactionSource = interaction, indication = LocalIndication.current) { onPage(index) },
                     contentAlignment = Alignment.Center
                 ) { BootText("${index + 1}", 13.sp, if (selected) deep else Color.White.copy(alpha = 0.85f)) }
@@ -397,8 +397,7 @@ private fun PagerArrow(left: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(28.dp)
-            .clip(TileShape)
-            .background(Brush.linearGradient(listOf(ice.copy(alpha = if (enabled) 0.40f else 0.10f), CryoGlassColors.Deep.copy(alpha = 0.55f))))
+            .then(if (cryoLiquid) Modifier.cryoGlassTile(10.dp, active = enabled) else Modifier.clip(TileShape).background(Brush.linearGradient(listOf(ice.copy(alpha = if (enabled) 0.40f else 0.10f), CryoGlassColors.Deep.copy(alpha = 0.55f)))))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -442,7 +441,8 @@ internal class IceSlab {
         }
     }
 
-    fun DrawScope.draw(colors: List<Color>, glow: Color, deep: Color) {
+    /** [liquid] = uma gota de vidro lisa, com o brilho em cima, em vez das faces do cristal */
+    fun DrawScope.draw(colors: List<Color>, glow: Color, deep: Color, liquid: Boolean) {
         if (!ready) return
         val a = minOf(top.value, bottom.value); val h = maxOf(top.value, bottom.value) - a; val out = 2.dp.toPx(); val x = left - out; val w = right - left + out * 2
         if (w <= 0f || h <= 0f) return
@@ -452,21 +452,24 @@ internal class IceSlab {
         drawPath(body, Brush.linearGradient(colors, Offset(x, a), Offset(x + w, a + h * 0.5f)))
         clipPath(body) {
             fun face(alpha: Float, color: Color, vararg p: Float) = drawPath(Path().apply { moveTo(x + w * p[0], a + h * p[1]); for (i in 2 until p.size step 2) lineTo(x + w * p[i], a + h * p[i + 1]); close() }, color.copy(alpha = alpha))
+            if (liquid) drawPath(body, Brush.verticalGradient(0f to Color.White.copy(alpha = 0.62f), 0.42f to Color.White.copy(alpha = 0.10f), 0.70f to Color.Transparent, 1f to Color.White.copy(alpha = 0.26f), startY = a, endY = a + h))
+            else {
             //as faces do cristal
             face(0.22f, Color.White, 0f, 0f, 0.27f, 0f, 0.14f, 1f, 0f, 1f)
             face(0.15f, Color.White, 0.50f, 0f, 0.63f, 0f, 0.49f, 1f, 0.36f, 1f)
             face(0.30f, Color.White, 0.78f, 0f, 1f, 0f, 1f, 0.62f)
             face(0.12f, deep, 0.70f, 1f, 1f, 0.62f, 1f, 1f)
+            }
             val s = shine.value
             if (s < 1f) { val cx = x - w * 0.2f + w * 1.4f * s; val band = w * 0.20f; drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.75f), Color.Transparent), Offset(cx - band, a), Offset(cx + band, a + h * 0.7f)), Offset(x, a), Size(w, h)) }
         }
-        val sw = 1.4.dp.toPx()
+        val sw = (if (liquid) 1.8.dp else 1.4.dp).toPx()
         drawRoundRect(Brush.linearGradient(listOf(Color.White, Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.85f)), Offset(x, a), Offset(x + w, a + h)), Offset(x + sw / 2f, a + sw / 2f), Size(w - sw, h - sw), CornerRadius(round.x - sw / 2f), style = Stroke(sw))
     }
 }
 
-private data class SlabPainter(val slab: IceSlab, val colors: List<Color>, val glow: Color, val deep: Color) : AlonePainter {
+private data class SlabPainter(val slab: IceSlab, val colors: List<Color>, val glow: Color, val deep: Color, val liquid: Boolean) : AlonePainter {
     //o brilho em volta, e o balanço da mola quando ela chega
     override fun Density.outset(): Float = 24.dp.toPx()
-    override fun DrawScope.paint() = with(slab) { draw(colors, glow, deep) }
+    override fun DrawScope.paint() = with(slab) { draw(colors, glow, deep, liquid) }
 }

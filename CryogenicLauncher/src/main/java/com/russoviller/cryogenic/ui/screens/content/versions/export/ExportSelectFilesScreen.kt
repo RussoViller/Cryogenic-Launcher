@@ -78,6 +78,10 @@ import com.russoviller.cryogenic.ui.base.BaseScreen
 import com.russoviller.cryogenic.ui.components.CryoButton
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.animated
+import com.russoviller.cryogenic.ui.components.cryoGlassGem
+import com.russoviller.cryogenic.ui.components.cryoGlassTile
+import com.russoviller.cryogenic.ui.components.cryoLiquid
+import com.russoviller.cryogenic.ui.components.cryoSmokedGlass
 import com.russoviller.cryogenic.ui.components.rememberAnimatedContext
 import com.russoviller.cryogenic.ui.screens.NestedNavKey
 import com.russoviller.cryogenic.ui.screens.NormalNavKey
@@ -127,15 +131,10 @@ fun ExportSelectFilesScreen(
     }
 }
 
-private val PanelShape = RoundedCornerShape(22.dp)
 private val RowShape = RoundedCornerShape(14.dp)
-private val TileShape = RoundedCornerShape(10.dp)
 private val BoxShape = RoundedCornerShape(8.dp)
 
-/**
- * Os arquivos que vão para o pacote. O painel tem fundo próprio e quase opaco, e não segue a opacidade nem o Liquid Glass do Launcher:
- * é uma lista para ler, e precisa aparecer em cima de qualquer wallpaper.
- */
+/** Os arquivos que vão para o pacote. É uma lista para ler em cima de qualquer wallpaper: vidro fumê no Liquid Glass, painel fechado sem ele. */
 @Composable
 internal fun ExportFilesPanel(
     files: List<FileSelectionData>,
@@ -146,31 +145,29 @@ internal fun ExportFilesPanel(
     onExport: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val ice = CryoGlassColors.Ice; val deep = CryoGlassColors.Deep; val navy = CryoGlassColors.Navy
+    val ice = CryoGlassColors.Ice; val deep = CryoGlassColors.Deep
     var refreshExpand by remember { mutableStateOf(false) }
     val visibleNodes = rememberVisibleNodes(files, refreshExpand)
     Column(
         modifier
             .fillMaxSize()
             .padding(12.dp)
-            .clip(PanelShape)
-            .background(Brush.verticalGradient(listOf(lerp(deep, navy, 0.55f).copy(alpha = 0.95f), deep.copy(alpha = 0.97f))))
-            .border(1.2.dp, Brush.linearGradient(listOf(ice.copy(alpha = 0.70f), ice.copy(alpha = 0.18f), CryoGlassColors.Aurora.copy(alpha = 0.45f))), PanelShape)
+            .cryoSmokedGlass(22.dp, depth = 0.72f)
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp, top = 11.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(36.dp).clip(TileShape).background(Brush.linearGradient(listOf(ice, CryoGlassColors.Aurora))), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).cryoGlassGem(10.dp), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_package_2_outlined), null, Modifier.size(22.dp), tint = deep)
             }
             Text(stringResource(R.string.versions_export_pack_files), Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = ice, strokeWidth = 2.5.dp)
-            else Row(Modifier.height(32.dp).clip(CircleShape).background(ice.copy(alpha = 0.16f)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = ice)
+            else Row(Modifier.height(32.dp).cryoGlassTile(16.dp, active = true).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = if (cryoLiquid) Color.White else ice)
                 Text("$count", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black)
             }
             HeaderAction(R.drawable.ic_select_all, stringResource(R.string.fm_select_all), enabled = files.isNotEmpty()) { onSelect(files, Selected.Selected) }
             HeaderAction(R.drawable.ic_deselect, null, enabled = count > 0) { onSelect(files, Selected.Unselected) }
         }
-        Spacer(Modifier.fillMaxWidth().height(1.dp).background(ice.copy(alpha = 0.22f)))
+        Spacer(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, (if (cryoLiquid) Color.White else ice).copy(alpha = 0.40f), Color.Transparent))))
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -194,9 +191,9 @@ internal fun ExportFilesPanel(
 
 @Composable
 private fun HeaderAction(icon: Int, text: String?, enabled: Boolean, onClick: () -> Unit) {
-    val ice = CryoGlassColors.Ice; val ink = Color.White.copy(alpha = if (enabled) 1f else 0.35f)
+    val ink = Color.White.copy(alpha = if (enabled) 1f else 0.35f)
     Row(
-        Modifier.height(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.07f)).border(1.dp, ice.copy(alpha = if (enabled) 0.55f else 0.18f), CircleShape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = if (text == null) 8.dp else 12.dp),
+        Modifier.height(32.dp).cryoGlassTile(16.dp).clickable(enabled = enabled, onClick = onClick).padding(horizontal = if (text == null) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(painterResource(icon), null, Modifier.size(17.dp), tint = ink)
@@ -225,16 +222,14 @@ private fun FileRow(node: VisibleNode, modifier: Modifier, onSelect: (List<FileS
                 modifier
                     .fillMaxWidth()
                     .then(guides)
-                    .clip(RowShape)
-                    .background(if (on) ice.copy(alpha = 0.17f) else Color.White.copy(alpha = 0.055f))
-                    .border(1.dp, if (on) ice.copy(alpha = 0.50f) else Color.White.copy(alpha = 0.10f), RowShape)
+                    .cryoGlassTile(14.dp, active = on)
                     .clickable { if (children == null) toggle() else { data.expandDirs(!expand); onExpandChange() } }
                     .heightIn(min = 46.dp)
                     .padding(end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CheckTile(selected, data.file.name, toggle)
-                Icon(painterResource(iconOf(data)), null, Modifier.size(21.dp), tint = if (children != null) ice else frost.copy(alpha = 0.85f))
+                Icon(painterResource(iconOf(data)), null, Modifier.size(21.dp), tint = if (children == null) frost.copy(alpha = 0.90f) else if (on && cryoLiquid) lerp(ice, Color.White, 0.55f) else ice)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f).padding(vertical = 5.dp)) {
                     val alias = data.alias?.let { stringResource(it) }
@@ -242,9 +237,9 @@ private fun FileRow(node: VisibleNode, modifier: Modifier, onSelect: (List<FileS
                     if (alias != null) Text(data.file.name, color = frost.copy(alpha = 0.80f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                 }
                 if (children != null) {
-                    Text("${children.size}", Modifier.padding(start = 10.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)).padding(horizontal = 9.dp, vertical = 2.dp), color = Color.White.copy(alpha = 0.90f), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text("${children.size}", Modifier.padding(start = 10.dp).clip(CircleShape).background(Color.White.copy(alpha = if (cryoLiquid) 0.20f else 0.10f)).padding(horizontal = 9.dp, vertical = 2.dp), color = Color.White.copy(alpha = 0.90f), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     val turn by animateFloatAsState(if (expand) 90f else 0f, tween(180), label = "expand")
-                    Icon(painterResource(R.drawable.ic_keyboard_arrow_right), null, Modifier.padding(start = 6.dp).size(22.dp).rotate(turn), tint = ice)
+                    Icon(painterResource(R.drawable.ic_keyboard_arrow_right), null, Modifier.padding(start = 6.dp).size(22.dp).rotate(turn), tint = if (cryoLiquid) Color.White else ice)
                 }
             }
         }
@@ -254,7 +249,7 @@ private fun FileRow(node: VisibleNode, modifier: Modifier, onSelect: (List<FileS
 /** O quadradinho: cheio = tudo, traço = só uma parte da pasta. A área de toque é bem maior que ele. */
 @Composable
 private fun CheckTile(selected: Selected, name: String, onClick: () -> Unit) {
-    val ice = CryoGlassColors.Ice; val deep = CryoGlassColors.Deep; val on = selected != Selected.Unselected
+    val deep = CryoGlassColors.Deep; val on = selected != Selected.Unselected
     Box(
         Modifier.size(50.dp, 46.dp).clip(RowShape).clickable(role = Role.Checkbox, onClick = onClick).semantics {
             contentDescription = name
@@ -263,9 +258,7 @@ private fun CheckTile(selected: Selected, name: String, onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Box(
-            Modifier.size(24.dp).clip(BoxShape)
-                .background(if (on) Brush.linearGradient(listOf(ice, CryoGlassColors.Aurora)) else Brush.linearGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.35f))))
-                .border(if (on) 1.dp else 2.dp, if (on) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.70f), BoxShape),
+            Modifier.size(24.dp).then(if (on) Modifier.cryoGlassGem(8.dp) else Modifier.clip(BoxShape).background(Color.Black.copy(alpha = 0.32f)).border(1.8.dp, Color.White.copy(alpha = 0.80f), BoxShape)),
             contentAlignment = Alignment.Center
         ) {
             when (selected) {

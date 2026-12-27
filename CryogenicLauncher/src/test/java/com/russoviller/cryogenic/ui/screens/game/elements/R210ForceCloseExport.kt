@@ -101,4 +101,36 @@ class R210ForceCloseExport {
         assertEquals(4, count); assertEquals(Selected.Indeterminate, mods.selected.value); save("export_2.png")
         rule.onNodeWithText("Selecionar tudo", ignoreCase = true).performClick(); settle(200); assertEquals(8, count)
     }
+
+    /** as três telas de exportar e a barra lateral com o Liquid Glass ligado, sobre o wallpaper claro (desfocado, como ele aparece atrás do vidro) */
+    private fun liquid(name: String, content: @Composable () -> Unit) {
+        com.russoviller.cryogenic.setting.AllSettings.cryoInterface2.save(true)
+        try {
+            show { androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                com.russoviller.cryogenic.ui.components.CryoSidebar(
+                    entries = listOf("Início" to R.drawable.ic_home_filled, "Versões" to R.drawable.ic_videogame_asset_outlined, "Download" to R.drawable.ic_download_2_filled, "Contas" to R.drawable.ic_person_outlined, "Configs" to R.drawable.ic_settings_filled).mapIndexed { i, (l, ic) -> com.russoviller.cryogenic.ui.components.CryoNavEntry(androidx.compose.ui.res.painterResource(ic), l, i == 1) {} },
+                    bottomEntries = listOf("Página Web" to R.drawable.ic_public, "Doação" to R.drawable.ic_favorite_filled).map { (l, ic) -> com.russoviller.cryogenic.ui.components.CryoNavEntry(androidx.compose.ui.res.painterResource(ic), l, false) {} },
+                    footer = "r2.1.0", moreEntries = (1..3).map { com.russoviller.cryogenic.ui.components.CryoNavEntry(androidx.compose.ui.res.painterResource(R.drawable.ic_extension_outlined), "Mod $it", false) {} })
+                Box(Modifier.weight(1f)) { androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) { content() } }
+            } }
+            settle(1200); save(name)
+        } finally { com.russoviller.cryogenic.setting.AllSettings.cryoInterface2.save(false) }
+    }
+
+    @Test fun liquidFiles() {
+        val all = listOf(".cache", ".fabric", ".mixin.out", ".replay_cache", "CryogenicLauncher", "mods").map { FileSelectionData(File("/v/$it"), if (it == "CryogenicLauncher") R.string.versions_export_alias_launcher else null, listOf(FileSelectionData(File("/v/$it/a.jar")))).apply { updateSelectState(if (it.endsWith("cache")) Selected.Selected else Selected.Unselected) } }
+        liquid("liq_files.png") { ExportFilesPanel(all, 4295, false, true, { _, _ -> }, {}) }
+    }
+
+    @Test fun liquidInfo() = liquid("liq_info.png") {
+        com.russoviller.cryogenic.ui.screens.content.versions.export.ExportInfoPreviewHost(com.russoviller.cryogenic.game.version.export.ExportInfo(gamePath = File("/x"), name = "26.3 RUSSO SURVIVAL TÉCNICO", version = "1.0", packType = com.russoviller.cryogenic.game.version.export.PackType.Modrinth, packModrinth = true))
+    }
+
+    @Test fun liquidFormat() {
+        var picked: Any? = null
+        liquid("liq_format.png") { com.russoviller.cryogenic.ui.screens.content.versions.export.ExportTypeContent({ picked = it }) }
+        rule.onNodeWithText(".mrpack").performClick(); assertEquals(com.russoviller.cryogenic.game.version.export.PackType.Modrinth, picked)
+    }
+
+    @Test fun plainFormat() { show { com.russoviller.cryogenic.ui.screens.content.versions.export.ExportTypeContent({}) }; settle(400); save("plain_format.png") }
 }
