@@ -27,6 +27,7 @@ import com.russoviller.cryogenic.game.addons.modloader.ModLoader
 import com.russoviller.cryogenic.game.path.getLibrariesHome
 import com.russoviller.cryogenic.game.path.getVersionsHome
 import com.russoviller.cryogenic.game.version.installed.Version
+import com.russoviller.cryogenic.game.account.isLocalAccount
 import com.russoviller.cryogenic.path.LibPath
 import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.setting.AllSettings
@@ -155,7 +156,12 @@ object CmodClientBridge {
         if (wantStats) lines += "stats=1"
         if (aim) lines += "aim=1"
         if (nick) lines += "nick=1"
-        if (nick && AllSettings.ownNick.getValue()) lines += "ownNick=1"
+        if (nick) {
+            if (AllSettings.ownNick.getValue()) lines += "ownNick=1"
+            lines += "device=phone"
+            //a capa do Guarda-roupa só existe neste aparelho: para os outros jogadores ela não conta
+            lines += "cape=" + capeOf(com.russoviller.cryogenic.game.account.AccountsManager.currentAccountFlow.value)
+        }
         if (lite) lines += "lite=1"
         if (ns != "named") {
             if (mojang != null) lines += "mojang=${mojang.absolutePath}"
@@ -183,6 +189,14 @@ object CmodClientBridge {
         jvmArgs = listOf("-javaagent:${agent.absolutePath}=${cfg.absolutePath}")
         LoggerBridge.appendInfo("CryoMods: client bridge for ${(infos.map { it.id } + listOfNotNull("touch controls".takeIf { aim }, "nick icon".takeIf { nick })).joinToString()} (Minecraft $mc, $loaderName, names: $ns${if (wantStats) ", game info" else ""})")
         acceptLoop(srv)
+    }
+
+    /** "local" = só neste aparelho, "none" = nenhuma, "maybe" = a conta pode ter uma. */
+    private fun capeOf(account: com.russoviller.cryogenic.game.account.Account?): String = when {
+        account == null -> "maybe"
+        account.isLocalAccount() -> if (account.getCapeFile().isFile) "local" else "none"
+        account.getCapeOverrideFile().isFile -> "local"
+        else -> "maybe"
     }
 
     /**

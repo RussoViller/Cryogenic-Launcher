@@ -85,6 +85,10 @@ class GameLaunchFlow(scope: CoroutineScope) {
     private val taskExecutor = TaskFlowExecutor(scope)
     val tasksFlow: StateFlow<List<TitledTask>> = taskExecutor.tasksFlow
 
+    /** A versão que está abrindo (para a tela). */
+    var version: Version? = null
+        private set
+
     /**
      * 启动游戏
      * @param version 指定版本
@@ -107,6 +111,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
             return
         }
 
+        this.version = version
         val account = AccountsManager.currentAccountFlow.value ?: return
         var errorReported = false
         val handleError: (ErrorViewModel.ThrowableMessage) -> Unit = { message ->

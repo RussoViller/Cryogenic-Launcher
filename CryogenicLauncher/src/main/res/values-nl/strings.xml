@@ -1777,6 +1777,10 @@
     <string name="cryo_unpack_state_done">KLAAR</string>
     <string name="cryo_unpack_state_missing">ONTBREEKT</string>
     <string name="cryo_task_step">STAP %1$d VAN %2$d</string>
+    <string name="cryo_tasks_title">Taken</string>
+    <string name="cryo_task_next">HIERNA</string>
+    <string name="cryo_task_done">Klaar</string>
+    <string name="cryo_task_left">nog %1$s</string>
     <string name="cryo_version_actions_title">ACTIES // VERSIE</string>
     <string name="cryo_version_action_rename_desc">Wijzig de naam van de versiemap</string>
     <string name="cryo_version_action_copy_desc">Maak een kopie met een andere naam</string>
@@ -1949,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Stijl van virtuele muis</string>
     <string name="cryo_mouse_studio_summary">Wijzig elk type cursor van de virtuele muis met een stapsgewijze gids en geanimeerde voorbeelden.</string>
     <string name="cryo_nick_title">Cryogenic-icoon bij de naam</string>
-    <string name="cryo_nick_summary">Toont het launcher-icoon naast de naam van iedereen die met Cryogenic Launcher speelt</string>
+    <string name="cryo_nick_summary">Toont het launcher-icoon naast de naam van iedereen die met Cryogenic speelt: wit = mobiel, blauw = pc</string>
     <string name="cryo_nick_own">Mijn eigen naam zien</string>
     <string name="cryo_nick_own_summary">Toont je naam in de derde persoon. Beide gelden vanaf de volgende keer dat het spel opent.</string>
     <string name="terracotta_device_pc">PC</string>

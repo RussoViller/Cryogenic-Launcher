@@ -1777,6 +1777,10 @@
     <string name="cryo_unpack_state_done">VALMIS</string>
     <string name="cryo_unpack_state_missing">PUUTTUU</string>
     <string name="cryo_task_step">VAIHE %1$d/%2$d</string>
+    <string name="cryo_tasks_title">Tehtävät</string>
+    <string name="cryo_task_next">SEURAAVAKSI</string>
+    <string name="cryo_task_done">Valmis</string>
+    <string name="cryo_task_left">%1$s jäljellä</string>
     <string name="cryo_version_actions_title">TOIMINNOT // VERSIO</string>
     <string name="cryo_version_action_rename_desc">Muuta version kansion nimeä</string>
     <string name="cryo_version_action_copy_desc">Luo kopio toisella nimellä</string>
@@ -1949,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Virtuaalisen hiiren tyyli</string>
     <string name="cryo_mouse_studio_summary">Vaihda virtuaalisen hiiren jokainen osoitintyyppi vaiheittaisen oppaan ja animoitujen esimerkkien avulla.</string>
     <string name="cryo_nick_title">Cryogenic-kuvake nimen vieressä</string>
-    <string name="cryo_nick_summary">Näyttää käynnistimen kuvakkeen kaikkien Cryogenic Launcherilla pelaavien nimen vieressä</string>
+    <string name="cryo_nick_summary">Näyttää käynnistimen kuvakkeen kaikkien Cryogenicilla pelaavien nimen vieressä: valkoinen = puhelin, sininen = PC</string>
     <string name="cryo_nick_own">Näe oma nimeni</string>
     <string name="cryo_nick_own_summary">Näyttää nimesi kolmannessa persoonassa. Molemmat tulevat voimaan, kun peli avataan seuraavan kerran.</string>
     <string name="terracotta_device_pc">PC</string>

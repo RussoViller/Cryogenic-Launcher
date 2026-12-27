@@ -1776,6 +1776,10 @@
     <string name="cryo_unpack_state_done">SIAP</string>
     <string name="cryo_unpack_state_missing">TIDAK ADA</string>
     <string name="cryo_task_step">LANGKAH %1$d DARI %2$d</string>
+    <string name="cryo_tasks_title">Tugas</string>
+    <string name="cryo_task_next">BERIKUTNYA</string>
+    <string name="cryo_task_done">Selesai</string>
+    <string name="cryo_task_left">sisa %1$s</string>
     <string name="cryo_version_actions_title">TINDAKAN // VERSI</string>
     <string name="cryo_version_action_rename_desc">Ubah nama folder versi</string>
     <string name="cryo_version_action_copy_desc">Buat salinan dengan nama lain</string>
@@ -1948,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">Gaya mouse virtual</string>
     <string name="cryo_mouse_studio_summary">Ubah setiap jenis kursor mouse virtual dengan panduan langkah demi langkah dan contoh animasi.</string>
     <string name="cryo_nick_title">Ikon Cryogenic di nama</string>
-    <string name="cryo_nick_summary">Menampilkan ikon launcher di samping nama semua orang yang bermain dengan Cryogenic Launcher</string>
+    <string name="cryo_nick_summary">Menampilkan ikon launcher di samping nama semua orang yang bermain dengan Cryogenic: putih = ponsel, biru = PC</string>
     <string name="cryo_nick_own">Lihat namaku sendiri</string>
     <string name="cryo_nick_own_summary">Menampilkan namamu dalam sudut pandang orang ketiga. Keduanya berlaku saat game dibuka berikutnya.</string>
     <string name="terracotta_device_pc">PC</string>

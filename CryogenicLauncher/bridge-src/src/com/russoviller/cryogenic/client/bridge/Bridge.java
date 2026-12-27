@@ -103,6 +103,9 @@ final class Bridge {
         installBuiltins();
         if (config.nick) {
             NickIcon.INSTANCE.own = config.ownNick;
+            NickIcon.INSTANCE.pc = config.pc;
+            NickIcon.INSTANCE.localCape = config.localCape;
+            NickIcon.INSTANCE.capePossible = config.capePossible;
             NickIcon.INSTANCE.dir = new File(config.dir, "nick");
             NickIcon.INSTANCE.install();
         }
@@ -393,6 +396,11 @@ final class Bridge {
             if (lastLevel != null) for (ClientImpl c : clients) c.fireWorldLeave();
             if (level != null) for (ClientImpl c : clients) c.fireWorldJoin();
             lastLevel = level;
+        }
+        if (config.nick) {
+            Object player = null;
+            try { player = Ref.of(minecraft).get("player").raw(); } catch (Throwable ignored) {}
+            NickIcon.INSTANCE.onTick(player);
         }
         if (config.lite) return;
         if (ticks % 20 == 0) camera.readWindow(minecraft);

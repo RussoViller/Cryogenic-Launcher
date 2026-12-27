@@ -1777,6 +1777,10 @@
     <string name="cryo_unpack_state_done">GOTOWE</string>
     <string name="cryo_unpack_state_missing">BRAK</string>
     <string name="cryo_task_step">KROK %1$d Z %2$d</string>
+    <string name="cryo_tasks_title">Zadania</string>
+    <string name="cryo_task_next">NASTĘPNIE</string>
+    <string name="cryo_task_done">Gotowe</string>
+    <string name="cryo_task_left">zostało %1$s</string>
     <string name="cryo_version_actions_title">AKCJE // WERSJA</string>
     <string name="cryo_version_action_rename_desc">Zmień nazwę folderu wersji</string>
     <string name="cryo_version_action_copy_desc">Utwórz kopię pod inną nazwą</string>
@@ -1949,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Styl wirtualnej myszy</string>
     <string name="cryo_mouse_studio_summary">Zmień każdy typ kursora wirtualnej myszy dzięki przewodnikowi krok po kroku i animowanym przykładom.</string>
     <string name="cryo_nick_title">Ikona Cryogenic przy nicku</string>
-    <string name="cryo_nick_summary">Pokazuje ikonę launchera obok nicku każdego, kto gra w Cryogenic Launcher</string>
+    <string name="cryo_nick_summary">Pokazuje ikonę launchera obok nicku każdego, kto gra w Cryogenic: biała = telefon, niebieska = PC</string>
     <string name="cryo_nick_own">Widzę własny nick</string>
     <string name="cryo_nick_own_summary">Pokazuje twój nick w widoku z trzeciej osoby. Obie opcje działają od następnego uruchomienia gry.</string>
     <string name="terracotta_device_pc">PC</string>

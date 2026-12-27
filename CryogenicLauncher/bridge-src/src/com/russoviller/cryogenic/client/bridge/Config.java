@@ -50,6 +50,10 @@ final class Config {
     boolean aim;
     /** The launcher icon next to the nick of who uses the Launcher, and the player's own nick in third person. */
     boolean nick, ownNick;
+    /** The PC version (device=pc): its nick icon is blue. */
+    boolean pc;
+    /** cape=local (only on this device), none, or maybe (the account may have one). */
+    boolean localCape, capePossible = true;
     /** No client mod in this game: only the hooks and the names that the Launcher itself needs. */
     boolean lite;
     /** Folder of this config (the bridge keeps its own files there). */
@@ -85,6 +89,11 @@ final class Config {
                 else if ("aim".equals(k)) c.aim = "1".equals(v);
                 else if ("nick".equals(k)) c.nick = "1".equals(v);
                 else if ("ownNick".equals(k)) c.ownNick = "1".equals(v);
+                else if ("device".equals(k)) c.pc = "pc".equals(v);
+                else if ("cape".equals(k)) {
+                    c.localCape = "local".equals(v);
+                    c.capePossible = !c.localCape && !"none".equals(v);
+                }
                 else if ("lite".equals(k)) c.lite = "1".equals(v);
                 else if ("mod".equals(k)) {
                     String[] p = v.split("\\|", -1);

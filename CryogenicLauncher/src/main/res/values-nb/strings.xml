@@ -1777,6 +1777,10 @@
     <string name="cryo_unpack_state_done">KLAR</string>
     <string name="cryo_unpack_state_missing">MANGLER</string>
     <string name="cryo_task_step">TRINN %1$d AV %2$d</string>
+    <string name="cryo_tasks_title">Oppgaver</string>
+    <string name="cryo_task_next">NESTE</string>
+    <string name="cryo_task_done">Ferdig</string>
+    <string name="cryo_task_left">%1$s igjen</string>
     <string name="cryo_version_actions_title">HANDLINGER // VERSJON</string>
     <string name="cryo_version_action_rename_desc">Endre navnet på versjonsmappen</string>
     <string name="cryo_version_action_copy_desc">Lag en kopi med et annet navn</string>
@@ -1949,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Den virtuelle musens stil</string>
     <string name="cryo_mouse_studio_summary">Endre hver type peker for den virtuelle musen med en trinnvis veiledning og animerte eksempler.</string>
     <string name="cryo_nick_title">Cryogenic-ikon ved navnet</string>
-    <string name="cryo_nick_summary">Viser launcherens ikon ved siden av navnet til alle som spiller med Cryogenic Launcher</string>
+    <string name="cryo_nick_summary">Viser launcherens ikon ved siden av navnet til alle som spiller med Cryogenic: hvit = mobil, blå = PC</string>
     <string name="cryo_nick_own">Se mitt eget navn</string>
     <string name="cryo_nick_own_summary">Viser navnet ditt i tredje person. Begge gjelder fra neste gang spillet åpnes.</string>
     <string name="terracotta_device_pc">PC</string>

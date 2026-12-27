@@ -1777,6 +1777,10 @@
     <string name="cryo_unpack_state_done">준비됨</string>
     <string name="cryo_unpack_state_missing">없음</string>
     <string name="cryo_task_step">%2$d단계 중 %1$d단계</string>
+    <string name="cryo_tasks_title">작업</string>
+    <string name="cryo_task_next">다음</string>
+    <string name="cryo_task_done">완료</string>
+    <string name="cryo_task_left">%1$s 남음</string>
     <string name="cryo_version_actions_title">작업 // 버전</string>
     <string name="cryo_version_action_rename_desc">버전 폴더 이름을 바꿉니다</string>
     <string name="cryo_version_action_copy_desc">다른 이름으로 복사본을 만듭니다</string>
@@ -1949,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">가상 마우스 스타일</string>
     <string name="cryo_mouse_studio_summary">단계별 안내와 움직이는 예시로 가상 마우스 커서 종류를 하나씩 바꿉니다.</string>
     <string name="cryo_nick_title">이름 옆 Cryogenic 아이콘</string>
-    <string name="cryo_nick_summary">Cryogenic Launcher로 플레이하는 사람의 이름 옆에 런처 아이콘을 표시합니다</string>
+    <string name="cryo_nick_summary">Cryogenic으로 플레이하는 사람의 이름 옆에 런처 아이콘을 표시합니다: 흰색 = 모바일, 파란색 = PC</string>
     <string name="cryo_nick_own">내 이름 보기</string>
     <string name="cryo_nick_own_summary">3인칭 시점에서 내 이름을 표시합니다. 두 옵션 모두 다음에 게임을 열 때부터 적용됩니다.</string>
     <string name="terracotta_device_pc">PC</string>

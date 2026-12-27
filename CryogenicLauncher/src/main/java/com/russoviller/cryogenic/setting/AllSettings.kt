@@ -626,6 +626,10 @@ object AllSettings : SettingsRegistry() {
      */
     val launcherTaskMenuExpanded = boolSetting("launcherTaskMenuExpanded", true)
 
+    /** Onde as tarefas flutuam: milésimos do espaço livre da tela, da esquerda para a direita e de cima para baixo */
+    val cryoTasksX = intSetting("cryoTasksX", 300, 0..1000)
+    val cryoTasksY = intSetting("cryoTasksY", 1000, 0..1000)
+
     /**
      * 在游戏菜单悬浮窗上显示帧率
      */

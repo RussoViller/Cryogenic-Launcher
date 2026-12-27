@@ -122,7 +122,7 @@ object CryoConfigs {
         "cryoFmBackgroundOpacity", "cryoFmWallpaperVolume", "videoBackgroundVolume",
         "cryoActivePresetId", "cryoActivePresetSignature",
         //estado interno
-        "currentAccount", "currentGamePathId", "launcherTaskMenuExpanded", "lastIgnoredVersion",
+        "currentAccount", "currentGamePathId", "launcherTaskMenuExpanded", "cryoTasksX", "cryoTasksY", "lastIgnoredVersion",
         "lastUpgradeCheck", "finishedGame", "gamepadInputModePrompted",
         //secretos
         "cryoCurseForgeApiKey"

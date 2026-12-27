@@ -1777,6 +1777,10 @@
     <string name="cryo_unpack_state_done">جاهز</string>
     <string name="cryo_unpack_state_missing">مفقود</string>
     <string name="cryo_task_step">الخطوة %1$d من %2$d</string>
+    <string name="cryo_tasks_title">المهام</string>
+    <string name="cryo_task_next">التالي</string>
+    <string name="cryo_task_done">تم</string>
+    <string name="cryo_task_left">متبقٍ %1$s</string>
     <string name="cryo_version_actions_title">الإجراءات // الإصدار</string>
     <string name="cryo_version_action_rename_desc">تغيير اسم مجلد الإصدار</string>
     <string name="cryo_version_action_copy_desc">إنشاء نسخة باسم آخر</string>
@@ -1949,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">نمط الفأرة الافتراضية</string>
     <string name="cryo_mouse_studio_summary">غيّر كل نوع من مؤشرات الفأرة الافتراضية بدليل خطوة بخطوة وأمثلة متحركة.</string>
     <string name="cryo_nick_title">أيقونة Cryogenic بجانب الاسم</string>
-    <string name="cryo_nick_summary">تعرض أيقونة اللانشر بجانب اسم كل من يلعب عبر Cryogenic Launcher</string>
+    <string name="cryo_nick_summary">تعرض أيقونة اللانشر بجانب اسم كل من يلعب عبر Cryogenic: الأبيض = الهاتف، الأزرق = الكمبيوتر</string>
     <string name="cryo_nick_own">رؤية اسمي</string>
     <string name="cryo_nick_own_summary">تعرض اسمك في منظور الشخص الثالث. يسري الخياران عند فتح اللعبة في المرة القادمة.</string>
     <string name="terracotta_device_pc">حاسوب</string>

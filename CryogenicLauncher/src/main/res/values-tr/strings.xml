@@ -1776,6 +1776,10 @@
     <string name="cryo_unpack_state_done">HAZIR</string>
     <string name="cryo_unpack_state_missing">EKSİK</string>
     <string name="cryo_task_step">ADIM %1$d / %2$d</string>
+    <string name="cryo_tasks_title">Görevler</string>
+    <string name="cryo_task_next">SIRADAKİ</string>
+    <string name="cryo_task_done">Tamam</string>
+    <string name="cryo_task_left">%1$s kaldı</string>
     <string name="cryo_version_actions_title">İŞLEMLER // SÜRÜM</string>
     <string name="cryo_version_action_rename_desc">Sürüm klasörünün adını değiştir</string>
     <string name="cryo_version_action_copy_desc">Başka bir adla kopyasını oluştur</string>
@@ -1948,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">Sanal fare stili</string>
     <string name="cryo_mouse_studio_summary">Adım adım rehber ve hareketli örneklerle sanal fare imlecinin her türünü değiştirin.</string>
     <string name="cryo_nick_title">Takma adda Cryogenic simgesi</string>
-    <string name="cryo_nick_summary">Cryogenic Launcher ile oynayan herkesin takma adının yanında başlatıcının simgesini gösterir</string>
+    <string name="cryo_nick_summary">Cryogenic ile oynayan herkesin takma adının yanında başlatıcının simgesini gösterir: beyaz = telefon, mavi = PC</string>
     <string name="cryo_nick_own">Kendi adımı gör</string>
     <string name="cryo_nick_own_summary">Üçüncü şahıs görünümünde adını gösterir. İkisi de oyunun bir sonraki açılışında geçerli olur.</string>
     <string name="terracotta_device_pc">PC</string>

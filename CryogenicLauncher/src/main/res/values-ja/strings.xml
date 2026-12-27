@@ -1776,6 +1776,10 @@
     <string name="cryo_unpack_state_done">完了</string>
     <string name="cryo_unpack_state_missing">なし</string>
     <string name="cryo_task_step">ステップ %1$d / %2$d</string>
+    <string name="cryo_tasks_title">タスク</string>
+    <string name="cryo_task_next">次</string>
+    <string name="cryo_task_done">完了</string>
+    <string name="cryo_task_left">残り %1$s</string>
     <string name="cryo_version_actions_title">操作 // バージョン</string>
     <string name="cryo_version_action_rename_desc">バージョンフォルダーの名前を変更</string>
     <string name="cryo_version_action_copy_desc">別の名前でコピーを作成</string>
@@ -1948,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">仮想マウスのスタイル</string>
     <string name="cryo_mouse_studio_summary">ステップごとのガイドとアニメーション例で、仮想マウスのカーソルを種類ごとに変更できます。</string>
     <string name="cryo_nick_title">名前の横にCryogenicアイコン</string>
-    <string name="cryo_nick_summary">Cryogenic Launcherで遊んでいる人の名前の横に、ランチャーのアイコンを表示します</string>
+    <string name="cryo_nick_summary">Cryogenicで遊んでいる人の名前の横に、ランチャーのアイコンを表示します：白 = スマホ、青 = PC</string>
     <string name="cryo_nick_own">自分の名前を表示</string>
     <string name="cryo_nick_own_summary">三人称視点で自分の名前を表示します。どちらも次にゲームを開いたときから有効です。</string>
     <string name="terracotta_device_pc">PC</string>

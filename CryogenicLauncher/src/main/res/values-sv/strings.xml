@@ -1777,6 +1777,10 @@
     <string name="cryo_unpack_state_done">KLAR</string>
     <string name="cryo_unpack_state_missing">SAKNAS</string>
     <string name="cryo_task_step">STEG %1$d AV %2$d</string>
+    <string name="cryo_tasks_title">Uppgifter</string>
+    <string name="cryo_task_next">HÄRNÄST</string>
+    <string name="cryo_task_done">Klart</string>
+    <string name="cryo_task_left">%1$s kvar</string>
     <string name="cryo_version_actions_title">ÅTGÄRDER // VERSION</string>
     <string name="cryo_version_action_rename_desc">Ändra namnet på versionens mapp</string>
     <string name="cryo_version_action_copy_desc">Skapa en kopia med ett annat namn</string>
@@ -1949,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Den virtuella musens stil</string>
     <string name="cryo_mouse_studio_summary">Byt varje typ av pekare för den virtuella musen med en steg-för-steg-guide och animerade exempel.</string>
     <string name="cryo_nick_title">Cryogenic-ikon vid namnet</string>
-    <string name="cryo_nick_summary">Visar launcherns ikon bredvid namnet på alla som spelar med Cryogenic Launcher</string>
+    <string name="cryo_nick_summary">Visar launcherns ikon bredvid namnet på alla som spelar med Cryogenic: vit = mobil, blå = PC</string>
     <string name="cryo_nick_own">Se mitt eget namn</string>
     <string name="cryo_nick_own_summary">Visar ditt namn i tredje person. Båda gäller från nästa gång spelet öppnas.</string>
     <string name="terracotta_device_pc">Dator</string>

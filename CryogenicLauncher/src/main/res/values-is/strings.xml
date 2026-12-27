@@ -1777,6 +1777,10 @@
     <string name="cryo_unpack_state_done">TILBÚIÐ</string>
     <string name="cryo_unpack_state_missing">VANTAR</string>
     <string name="cryo_task_step">SKREF %1$d AF %2$d</string>
+    <string name="cryo_tasks_title">Verkefni</string>
+    <string name="cryo_task_next">NÆST</string>
+    <string name="cryo_task_done">Tilbúið</string>
+    <string name="cryo_task_left">%1$s eftir</string>
     <string name="cryo_version_actions_title">AÐGERÐIR // ÚTGÁFA</string>
     <string name="cryo_version_action_rename_desc">Breyta heiti útgáfumöppunnar</string>
     <string name="cryo_version_action_copy_desc">Búa til afrit með öðru heiti</string>
@@ -1949,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Stíll sýndarmúsar</string>
     <string name="cryo_mouse_studio_summary">Breyttu hverri gerð bendils sýndarmúsarinnar með leiðsögn skref fyrir skref og hreyfðum dæmum.</string>
     <string name="cryo_nick_title">Cryogenic-tákn við nafnið</string>
-    <string name="cryo_nick_summary">Sýnir tákn ræsisins við nafn allra sem spila með Cryogenic Launcher</string>
+    <string name="cryo_nick_summary">Sýnir tákn ræsisins við nafn allra sem spila með Cryogenic: hvítt = sími, blátt = tölva</string>
     <string name="cryo_nick_own">Sjá mitt eigið nafn</string>
     <string name="cryo_nick_own_summary">Sýnir nafnið þitt í þriðju persónu. Hvort tveggja gildir næst þegar leikurinn opnast.</string>
     <string name="terracotta_device_pc">Tölva</string>

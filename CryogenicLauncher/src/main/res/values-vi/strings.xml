@@ -1776,6 +1776,10 @@
     <string name="cryo_unpack_state_done">XONG</string>
     <string name="cryo_unpack_state_missing">THIẾU</string>
     <string name="cryo_task_step">BƯỚC %1$d / %2$d</string>
+    <string name="cryo_tasks_title">Tác vụ</string>
+    <string name="cryo_task_next">TIẾP THEO</string>
+    <string name="cryo_task_done">Xong</string>
+    <string name="cryo_task_left">còn %1$s</string>
     <string name="cryo_version_actions_title">THAO TÁC // PHIÊN BẢN</string>
     <string name="cryo_version_action_rename_desc">Đổi tên thư mục phiên bản</string>
     <string name="cryo_version_action_copy_desc">Tạo bản sao với tên khác</string>
@@ -1948,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">Kiểu chuột ảo</string>
     <string name="cryo_mouse_studio_summary">Đổi từng loại con trỏ của chuột ảo với hướng dẫn từng bước và ví dụ động.</string>
     <string name="cryo_nick_title">Biểu tượng Cryogenic cạnh tên</string>
-    <string name="cryo_nick_summary">Hiện biểu tượng của launcher cạnh tên của những ai chơi bằng Cryogenic Launcher</string>
+    <string name="cryo_nick_summary">Hiện biểu tượng của launcher cạnh tên của những ai chơi bằng Cryogenic: trắng = điện thoại, xanh = PC</string>
     <string name="cryo_nick_own">Xem tên của tôi</string>
     <string name="cryo_nick_own_summary">Hiện tên của bạn ở góc nhìn thứ ba. Cả hai có hiệu lực từ lần mở trò chơi tiếp theo.</string>
     <string name="terracotta_device_pc">PC</string>

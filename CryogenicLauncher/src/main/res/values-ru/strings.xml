@@ -1776,6 +1776,10 @@
     <string name="cryo_unpack_state_done">ГОТОВО</string>
     <string name="cryo_unpack_state_missing">НЕТ</string>
     <string name="cryo_task_step">ШАГ %1$d ИЗ %2$d</string>
+    <string name="cryo_tasks_title">Задачи</string>
+    <string name="cryo_task_next">ДАЛЕЕ</string>
+    <string name="cryo_task_done">Готово</string>
+    <string name="cryo_task_left">осталось %1$s</string>
     <string name="cryo_version_actions_title">ДЕЙСТВИЯ // ВЕРСИЯ</string>
     <string name="cryo_version_action_rename_desc">Изменить имя папки версии</string>
     <string name="cryo_version_action_copy_desc">Создать копию с другим именем</string>
@@ -1948,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">Стиль виртуальной мыши</string>
     <string name="cryo_mouse_studio_summary">Меняйте каждый тип курсора виртуальной мыши с пошаговым руководством и анимированными примерами.</string>
     <string name="cryo_nick_title">Значок Cryogenic у ника</string>
-    <string name="cryo_nick_summary">Показывает значок лаунчера рядом с ником всех, кто играет через Cryogenic Launcher</string>
+    <string name="cryo_nick_summary">Показывает значок лаунчера рядом с ником всех, кто играет через Cryogenic: белый = телефон, синий = ПК</string>
     <string name="cryo_nick_own">Видеть свой ник</string>
     <string name="cryo_nick_own_summary">Показывает ваш ник от третьего лица. Обе настройки действуют со следующего запуска игры.</string>
     <string name="terracotta_device_pc">ПК</string>

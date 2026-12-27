@@ -183,20 +183,9 @@ fun MainScreen(
     modifyVersionViewModel: ModifyVersionViewModel,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit
 ) {
-    //监控当前是否有任务正在进行
-    var taskRunning by remember { mutableStateOf(true) }
+    //com alguma tarefa rodando, a tela não apaga
     LaunchedEffect(Unit) {
-        TaskSystem.tasksFlow.collect { tasks ->
-            val noTasks = tasks.isEmpty()
-            eventViewModel.sendKeepScreen(!noTasks)
-            taskRunning = noTasks
-        }
-    }
-
-    val isTaskMenuExpanded = AllSettings.launcherTaskMenuExpanded.state
-
-    fun changeTasksExpandedState() {
-        AllSettings.launcherTaskMenuExpanded.save(!isTaskMenuExpanded)
+        TaskSystem.tasksFlow.collect { tasks -> eventViewModel.sendKeepScreen(tasks.isNotEmpty()) }
     }
 
     /** 回到主页面通用函数 */
@@ -661,17 +650,12 @@ fun MainScreen(
                             .height(50.dp),
                         mainScreenKey = mainScreenKey,
                         inLauncherScreen = inLauncherScreen,
-                        taskRunning = taskRunning,
-                        isTasksExpanded = isTaskMenuExpanded,
                         contentColor = onBackgroundColor(),
                         onScreenBack = {
                             screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
                         },
                         toAccountsScreen = toAccountsScreen,
                         openFileManager = openFileManager,
-                        changeExpandedState = {
-                            changeTasksExpandedState()
-                        },
                         idle = idle,
                         onToggleIdle = toggleIdle,
                         inCompanionScreen = inCompanionScreen,
@@ -695,22 +679,15 @@ fun MainScreen(
                             )
                         }
 
-                        if (!inCompanionScreen) TaskMenu(
-                            isExpanded = isTaskMenuExpanded && !idle,
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(0.3f)
-                                .align(Alignment.CenterStart)
-                                .padding(all = 6.dp)
-                        ) {
-                            changeTasksExpandedState()
-                        }
                     }
                 }
 
                 if (sidebarRight && !inCompanionScreen) sidebarBlock()
             }
         }
+
+        //downloads e instalações rodando por trás: flutuam por cima de qualquer tela
+        com.russoviller.cryogenic.ui.screens.content.tasks.CryoTaskIsland(visible = !inCompanionScreen && !idle)
 
         //segurar o cartão 16:9 ou o 9:16 da tela inicial: o menu dos wallpapers salvos, por cima de tudo
         com.russoviller.cryogenic.ui.screens.content.home.SavedWallpapersOverlay()
@@ -746,14 +723,11 @@ fun MainScreen(
 private fun <E: TitledNavKey> TopBar(
     mainScreenKey: E?,
     inLauncherScreen: Boolean,
-    taskRunning: Boolean,
-    isTasksExpanded: Boolean,
     modifier: Modifier = Modifier,
     contentColor: Color,
     onScreenBack: () -> Unit,
     toAccountsScreen: () -> Unit,
     openFileManager: () -> Unit,
-    changeExpandedState: () -> Unit,
     idle: Boolean,
     onToggleIdle: () -> Unit,
     inCompanionScreen: Boolean = false,
@@ -833,30 +807,6 @@ private fun <E: TitledNavKey> TopBar(
                 com.russoviller.cryogenic.ui.screens.content.extras.QuickThemesButton()
             }
             Spacer(Modifier.weight(1f))
-
-            AnimatedVisibility(
-                visible = !(isTasksExpanded || taskRunning) && !idle,
-                enter = slideInVertically(initialOffsetY = { -50 }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { -50 }) + fadeOut()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .padding(end = 8.dp)
-                        .clip(shape = MaterialTheme.shapes.large)
-                        .clickable { changeExpandedState() }
-                        .padding(all = 8.dp)
-                        .width(120.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    LinearProgressIndicator(modifier = Modifier.weight(1f))
-                    Icon(
-                        modifier = Modifier.size(22.dp),
-                        painter = painterResource(R.drawable.ic_assignment_filled),
-                        contentDescription = stringResource(R.string.main_task_menu)
-                    )
-                }
-            }
 
             if (!idle) {
                 com.russoviller.cryogenic.ui.components.Interface2Button(modifier = Modifier.padding(end = 8.dp))
@@ -1293,177 +1243,5 @@ private fun NavigationUI(
         )
     } else {
         Box(modifier)
-    }
-}
-
-@Composable
-private fun TaskMenu(
-    isExpanded: Boolean,
-    modifier: Modifier = Modifier,
-    changeExpandedState: () -> Unit = {}
-) {
-    val tasks by TaskSystem.tasksFlow.collectAsStateWithLifecycle()
-    val show = isExpanded && tasks.isNotEmpty()
-
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    AnimatedVisibility(
-        modifier = modifier,
-        enter = slideInHorizontally(
-            initialOffsetX = { if (isRtl) it else -it },
-            animationSpec = getAnimateTween()
-        ) + fadeIn(),
-        exit = slideOutHorizontally(
-            targetOffsetX = { if (isRtl) it else -it },
-            animationSpec = getAnimateTween()
-        ) + fadeOut(),
-        visible = show
-    ) {
-        BackgroundCard(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(all = 6.dp),
-            influencedByBackground = false,
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(
-                containerColor = backgroundColor(),
-                contentColor = onBackgroundColor()
-            ),
-            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp)
-        ) {
-            Column {
-                CardTitleLayout(blur = 0) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                            .padding(top = 8.dp, bottom = 4.dp)
-                    ) {
-                        IconButton(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .align(Alignment.CenterStart),
-                            onClick = changeExpandedState
-                        ) {
-                            Icon(
-                                modifier = Modifier.size(28.dp),
-                                painter = painterResource(R.drawable.ic_arrow_left_rounded),
-                                contentDescription = stringResource(R.string.generic_collapse)
-                            )
-                        }
-
-                        Text(
-                            modifier = Modifier.align(Alignment.Center),
-                            text = stringResource(R.string.main_task_menu)
-                        )
-                    }
-                }
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .weight(1f),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    items(tasks, key = { it.id }) { task ->
-                        val taskProgress by task.progress.collectAsStateWithLifecycle()
-                        val taskMessage by task.message.collectAsStateWithLifecycle()
-                        val rateBytesPerSec by task.rateBytesPerSec.collectAsStateWithLifecycle()
-
-                        TaskItem(
-                            taskProgress = taskProgress,
-                            taskMessage = taskMessage,
-                            rateBytesPerSec = rateBytesPerSec,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                        ) {
-                            //取消任务
-                            TaskSystem.cancelTask(task.id)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TaskItem(
-    taskProgress: Float,
-    taskMessage: AndroidStringText?,
-    rateBytesPerSec: Long?,
-    modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
-    color: Color = cardColor(false),
-    contentColor: Color = onCardColor(),
-    onCancelClick: () -> Unit = {}
-) {
-    Surface(
-        modifier = modifier,
-        shape = shape,
-        color = color,
-        contentColor = contentColor,
-    ) {
-        Row(
-            modifier = Modifier.padding(all = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            IconButton(
-                modifier = Modifier
-                    .size(24.dp)
-                    .align(Alignment.CenterVertically),
-                onClick = onCancelClick
-            ) {
-                Icon(
-                    modifier = Modifier.size(20.dp),
-                    painter = painterResource(R.drawable.ic_close),
-                    contentDescription = stringResource(R.string.generic_cancel)
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .align(Alignment.CenterVertically)
-            ) {
-                taskMessage?.let { message ->
-                    AndroidStringText(
-                        text = message,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-
-                if (taskProgress < 0) { //负数则代表不确定
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else {
-                    LinearProgressIndicator(
-                        progress = { taskProgress },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    taskProgress.takeIf { it >= 0f }?.let { progress ->
-                        Text(
-                            text = "${(progress * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                    rateBytesPerSec?.let { bytes ->
-                        val text = remember(bytes) { "${formatFileSize(bytes)}/s" }
-                        Text(
-                            text = text,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                }
-            }
-        }
     }
 }

@@ -1776,6 +1776,10 @@
     <string name="cryo_unpack_state_done">พร้อม</string>
     <string name="cryo_unpack_state_missing">ขาดหาย</string>
     <string name="cryo_task_step">ขั้นตอนที่ %1$d จาก %2$d</string>
+    <string name="cryo_tasks_title">งาน</string>
+    <string name="cryo_task_next">ถัดไป</string>
+    <string name="cryo_task_done">เสร็จแล้ว</string>
+    <string name="cryo_task_left">เหลือ %1$s</string>
     <string name="cryo_version_actions_title">การกระทำ // เวอร์ชัน</string>
     <string name="cryo_version_action_rename_desc">เปลี่ยนชื่อโฟลเดอร์เวอร์ชัน</string>
     <string name="cryo_version_action_copy_desc">สร้างสำเนาด้วยชื่ออื่น</string>
@@ -1948,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">รูปแบบเมาส์เสมือน</string>
     <string name="cryo_mouse_studio_summary">เปลี่ยนเคอร์เซอร์เมาส์เสมือนแต่ละประเภท พร้อมคำแนะนำทีละขั้นตอนและตัวอย่างแบบเคลื่อนไหว</string>
     <string name="cryo_nick_title">ไอคอน Cryogenic ข้างชื่อ</string>
-    <string name="cryo_nick_summary">แสดงไอคอนของ Launcher ข้างชื่อของทุกคนที่เล่นด้วย Cryogenic Launcher</string>
+    <string name="cryo_nick_summary">แสดงไอคอนของ Launcher ข้างชื่อของทุกคนที่เล่นด้วย Cryogenic: ขาว = มือถือ, น้ำเงิน = PC</string>
     <string name="cryo_nick_own">เห็นชื่อของฉันเอง</string>
     <string name="cryo_nick_own_summary">แสดงชื่อของคุณในมุมมองบุคคลที่สาม ทั้งสองตัวเลือกจะมีผลเมื่อเปิดเกมครั้งถัดไป</string>
     <string name="terracotta_device_pc">พีซี</string>

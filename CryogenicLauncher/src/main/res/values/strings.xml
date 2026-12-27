@@ -1781,6 +1781,10 @@
     <string name="cryo_unpack_state_done">READY</string>
     <string name="cryo_unpack_state_missing">MISSING</string>
     <string name="cryo_task_step">STEP %1$d OF %2$d</string>
+    <string name="cryo_tasks_title">Tasks</string>
+    <string name="cryo_task_next">NEXT</string>
+    <string name="cryo_task_done">Done</string>
+    <string name="cryo_task_left">%1$s left</string>
     <string name="cryo_version_actions_title">ACTIONS // VERSION</string>
     <string name="cryo_version_action_rename_desc">Change the version folder name</string>
     <string name="cryo_version_action_copy_desc">Create a copy with another name</string>
@@ -1953,7 +1957,7 @@
     <string name="cryo_mouse_studio_title">Virtual mouse style</string>
     <string name="cryo_mouse_studio_summary">Change each type of virtual mouse cursor with a step-by-step guide and animated examples.</string>
     <string name="cryo_nick_title">Cryogenic icon on the nick</string>
-    <string name="cryo_nick_summary">Shows the launcher icon next to the nick of everyone who plays with Cryogenic Launcher</string>
+    <string name="cryo_nick_summary">Shows the launcher icon next to the nick of everyone who plays with Cryogenic: white = mobile, blue = PC</string>
     <string name="cryo_nick_own">See my own nick</string>
     <string name="cryo_nick_own_summary">Shows your nick in third person. Both take effect the next time the game opens.</string>
     <string name="terracotta_device_pc">PC</string>

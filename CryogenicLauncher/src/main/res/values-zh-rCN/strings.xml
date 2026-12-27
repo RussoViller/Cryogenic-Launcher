@@ -1781,6 +1781,10 @@
     <string name="cryo_unpack_state_done">就绪</string>
     <string name="cryo_unpack_state_missing">缺失</string>
     <string name="cryo_task_step">第 %1$d 步，共 %2$d 步</string>
+    <string name="cryo_tasks_title">任务</string>
+    <string name="cryo_task_next">接下来</string>
+    <string name="cryo_task_done">完成</string>
+    <string name="cryo_task_left">剩余 %1$s</string>
     <string name="cryo_version_actions_title">操作 // 版本</string>
     <string name="cryo_version_action_rename_desc">更改版本文件夹名称</string>
     <string name="cryo_version_action_copy_desc">以其他名称创建副本</string>
@@ -1953,7 +1957,7 @@
     <string name="cryo_mouse_studio_title">虚拟鼠标样式</string>
     <string name="cryo_mouse_studio_summary">通过分步指南和动画示例更换虚拟鼠标的每种光标。</string>
     <string name="cryo_nick_title">名字旁的 Cryogenic 图标</string>
-    <string name="cryo_nick_summary">在使用 Cryogenic Launcher 游玩的玩家名字旁显示启动器图标</string>
+    <string name="cryo_nick_summary">在使用 Cryogenic 的玩家名字旁显示启动器图标：白色 = 手机，蓝色 = 电脑</string>
     <string name="cryo_nick_own">显示自己的名字</string>
     <string name="cryo_nick_own_summary">第三人称视角下显示你的名字。两个选项都在下次打开游戏时生效。</string>
     <string name="terracotta_device_pc">电脑</string>

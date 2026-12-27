@@ -72,7 +72,6 @@ import com.russoviller.cryogenic.ui.screens.NestedNavKey
 import com.russoviller.cryogenic.ui.screens.NormalNavKey
 import com.russoviller.cryogenic.ui.screens.content.elements.Background
 import com.russoviller.cryogenic.ui.screens.content.elements.LaunchGameOperation
-import com.russoviller.cryogenic.ui.screens.content.elements.TitleTaskFlowDialog
 import com.russoviller.cryogenic.ui.screens.content.navigateToLogView
 import com.russoviller.cryogenic.ui.screens.content.navigateToWeb
 import com.russoviller.cryogenic.ui.screens.main.MainScreen
@@ -386,8 +385,8 @@ class MainActivity : BaseAppCompatActivity() {
                     val flow = launchFlow
                     if (flow != null) {
                         val launchTasks by flow.tasksFlow.collectAsStateWithLifecycle()
-                        TitleTaskFlowDialog(
-                            title = stringResource(R.string.main_launch_game),
+                        com.russoviller.cryogenic.ui.screens.content.tasks.CryoLaunchWindow(
+                            version = flow.version,
                             tasks = launchTasks,
                             onCancel = {
                                 launchGameViewModel.cancel()

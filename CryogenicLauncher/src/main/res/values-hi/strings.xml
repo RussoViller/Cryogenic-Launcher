@@ -1777,6 +1777,10 @@
     <string name="cryo_unpack_state_done">तैयार</string>
     <string name="cryo_unpack_state_missing">नहीं है</string>
     <string name="cryo_task_step">चरण %1$d / %2$d</string>
+    <string name="cryo_tasks_title">कार्य</string>
+    <string name="cryo_task_next">अगला</string>
+    <string name="cryo_task_done">पूरा</string>
+    <string name="cryo_task_left">%1$s बाकी</string>
     <string name="cryo_version_actions_title">कार्रवाई // वर्ज़न</string>
     <string name="cryo_version_action_rename_desc">वर्ज़न फ़ोल्डर का नाम बदलें</string>
     <string name="cryo_version_action_copy_desc">दूसरे नाम से कॉपी बनाएँ</string>
@@ -1949,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">वर्चुअल माउस स्टाइल</string>
     <string name="cryo_mouse_studio_summary">चरण-दर-चरण गाइड और एनिमेटेड उदाहरणों के साथ वर्चुअल माउस का हर कर्सर प्रकार बदलें।</string>
     <string name="cryo_nick_title">नाम के पास Cryogenic आइकन</string>
-    <string name="cryo_nick_summary">Cryogenic Launcher से खेलने वाले सभी लोगों के नाम के पास लॉन्चर का आइकन दिखाता है</string>
+    <string name="cryo_nick_summary">Cryogenic से खेलने वाले सभी लोगों के नाम के पास लॉन्चर का आइकन दिखाता है: सफ़ेद = मोबाइल, नीला = PC</string>
     <string name="cryo_nick_own">अपना नाम देखें</string>
     <string name="cryo_nick_own_summary">थर्ड पर्सन में आपका नाम दिखाता है। दोनों विकल्प अगली बार गेम खुलने पर लागू होंगे।</string>
     <string name="terracotta_device_pc">पीसी</string>
