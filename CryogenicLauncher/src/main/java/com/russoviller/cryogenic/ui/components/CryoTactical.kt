@@ -118,7 +118,9 @@ fun Modifier.cryoChamferTile(
         addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(c)))
     }
     val liquid = cryoLiquid
-    val fill = if (liquid) Brush.verticalGradient(
+    val fill = if (liquid && cryoLiquidSmoked) Brush.verticalGradient(
+        listOf(androidx.compose.ui.graphics.lerp(CryoGlassColors.Deep, if (selected) ice else Color.White, if (selected) 0.40f else 0.24f).copy(alpha = 0.56f), CryoGlassColors.Deep.copy(alpha = if (selected) 0.46f else 0.42f), androidx.compose.ui.graphics.lerp(CryoGlassColors.Deep, ice, if (selected) 0.36f else 0.16f).copy(alpha = 0.58f))
+    ) else if (liquid) Brush.verticalGradient(
         listOf(Color.White.copy(alpha = if (selected) 0.28f else 0.15f), ice.copy(alpha = if (selected) 0.16f else 0.04f), Color.White.copy(alpha = 0.05f))
     ) else Brush.horizontalGradient(
         listOf(ice.copy(alpha = if (selected) 0.24f else 0.10f), ice.copy(alpha = 0.02f))

@@ -2465,6 +2465,7 @@
     <string name="cryo_ui2_hold_hint">长按 3.5 秒开启液态玻璃</string>
     <string name="cryo_ui2_setting_title">液态玻璃</string>
     <string name="cryo_ui2_setting_summary">将启动器的整体外观改为液态玻璃风格。</string>
+    <string name="cryo_ui2_classic_summary">让所有界面像以前一样透明。关闭时：Liquid Glass 2.0，在任何壁纸上都更易阅读。</string>
     <string name="cryo_ui2_cutscene_title">跳过过场动画</string>
     <string name="cryo_ui2_cutscene_summary">直接开启液态玻璃，不播放星星动画。</string>
     <string name="cryo_ui2_off_toast">已恢复默认界面</string>

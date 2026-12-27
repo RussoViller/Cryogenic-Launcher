@@ -2459,6 +2459,7 @@
     <string name="cryo_ui2_hold_hint">Tahan 3,5 detik untuk mengaktifkan Liquid Glass</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Mengubah seluruh tampilan Launcher ke gaya Liquid Glass.</string>
+    <string name="cryo_ui2_classic_summary">Membuat semuanya transparan seperti sebelumnya. Nonaktif: Liquid Glass 2.0, lebih mudah dibaca di wallpaper apa pun.</string>
     <string name="cryo_ui2_cutscene_title">Lewati cutscene</string>
     <string name="cryo_ui2_cutscene_summary">Mengaktifkan Liquid Glass langsung, tanpa animasi bintang.</string>
     <string name="cryo_ui2_off_toast">Kembali ke antarmuka bawaan</string>

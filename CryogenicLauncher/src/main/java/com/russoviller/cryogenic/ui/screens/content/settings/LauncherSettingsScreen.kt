@@ -384,6 +384,13 @@ internal fun LiquidGlassSettingsDialog(onDismiss: () -> Unit) {
                 SwitchSettingsCard(
                     modifier = Modifier.fillMaxWidth(),
                     position = CardPosition.Middle,
+                    unit = AllSettings.cryoLiquidClassic,
+                    title = "Liquid Glass 1.0",
+                    summary = stringResource(R.string.cryo_ui2_classic_summary)
+                )
+                SwitchSettingsCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    position = CardPosition.Middle,
                     unit = AllSettings.cryoLiquidSkipCutscene,
                     title = stringResource(R.string.cryo_ui2_cutscene_title),
                     summary = stringResource(R.string.cryo_ui2_cutscene_summary)

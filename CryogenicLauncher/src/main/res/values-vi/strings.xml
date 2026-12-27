@@ -2459,6 +2459,7 @@
     <string name="cryo_ui2_hold_hint">Giữ 3,5 giây để bật Liquid Glass</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Đổi toàn bộ giao diện Launcher sang phong cách Liquid Glass.</string>
+    <string name="cryo_ui2_classic_summary">Làm mọi thứ trong suốt như trước đây. Tắt: Liquid Glass 2.0, dễ đọc hơn trên mọi hình nền.</string>
     <string name="cryo_ui2_cutscene_title">Bỏ qua đoạn chuyển cảnh</string>
     <string name="cryo_ui2_cutscene_summary">Bật Liquid Glass ngay, không có hoạt ảnh ngôi sao.</string>
     <string name="cryo_ui2_off_toast">Đã trở lại giao diện mặc định</string>

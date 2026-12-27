@@ -2460,6 +2460,7 @@
     <string name="cryo_ui2_hold_hint">Hold i 3,5 sekunder for å slå på Liquid Glass</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Endrer utseendet på hele launcheren til Liquid Glass-stilen.</string>
+    <string name="cryo_ui2_classic_summary">Gjør alt gjennomsiktig, slik det var før. Av: Liquid Glass 2.0, lettere å lese mot alle bakgrunner.</string>
     <string name="cryo_ui2_cutscene_title">Hopp over mellomsekvens</string>
     <string name="cryo_ui2_cutscene_summary">Slår på Liquid Glass med en gang, uten stjerneanimasjonen.</string>
     <string name="cryo_ui2_off_toast">Tilbake til standardgrensesnittet</string>

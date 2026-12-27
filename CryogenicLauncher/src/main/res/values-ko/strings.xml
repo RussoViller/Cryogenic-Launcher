@@ -2460,6 +2460,7 @@
     <string name="cryo_ui2_hold_hint">3.5초 동안 길게 눌러 리퀴드 글래스 켜기</string>
     <string name="cryo_ui2_setting_title">리퀴드 글래스</string>
     <string name="cryo_ui2_setting_summary">런처 전체의 모습을 리퀴드 글래스 스타일로 바꿉니다.</string>
+    <string name="cryo_ui2_classic_summary">예전처럼 모든 것을 투명하게 만듭니다. 끄면: Liquid Glass 2.0, 어떤 배경에서도 읽기 쉽습니다.</string>
     <string name="cryo_ui2_cutscene_title">컷신 건너뛰기</string>
     <string name="cryo_ui2_cutscene_summary">별 애니메이션 없이 리퀴드 글래스를 바로 켭니다.</string>
     <string name="cryo_ui2_off_toast">기본 인터페이스로 돌아갔습니다</string>

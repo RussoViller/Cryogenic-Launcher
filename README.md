@@ -25,7 +25,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 ## ✨ Features
 
 - **Customization:** themes, custom colors, home screen wallpapers, rest mode, the theme studio and presets (the ones you download from the WebPage in the launcher are added automatically).
-- **Liquid Glass**
+- **Liquid Glass 2.0:** smoked glass that stays readable over any wallpaper, with a 3D opening animation (the transparent Liquid Glass 1.0 is still there as an option).
 - **Skins:** save your skins in the Wardrobe and install new skins and capes from skin sites right inside the launcher.
 - **Download center:** mods, shaders, modpacks, textures, schematics and worlds.
 - **Schematics:** search and download builds, farms and machines from The Schematic Index straight into your version's `schematics` folder, also from the in-game menu.

@@ -485,6 +485,9 @@ private data class GradientPainter(val brush: CryoGradientBrush, val shape: Shap
 /** Interface 2.0 (Liquid Glass) ligada. */
 val cryoLiquid: Boolean get() = AllSettings.cryoInterface2.state
 
+/** Liquid Glass 2.0: o vidro fumê, com o tom do tema dentro dele. Com o "Liquid Glass 1.0" ligado, tudo volta a ser transparente. */
+val cryoLiquidSmoked: Boolean get() = cryoLiquid && !AllSettings.cryoLiquidClassic.state
+
 /** Aro de vidro: claro em cima à esquerda, some no meio e volta embaixo à direita. */
 fun cryoLiquidRim(strength: Float = 1f): Brush = Brush.linearGradient(
     listOf(
@@ -880,7 +883,7 @@ fun Modifier.cryoGlass(
         //nas janelas e no Android 12 ou menos ele fica mais fechado para dar para ler
         val lens = !solid && !CryoTheme.inGame && CryoBackdrop.supported
         val k = if (lens && CryoBackdrop.layer != null) 0.30f else if (solid) 0.9f else 0.62f
-        val look = GlassLook(
+        val look = if (cryoLiquidSmoked) smokedLook(alpha, selected, solid, lens, window || opaque) else GlassLook(
             top = top.copy(alpha = top.alpha * k), bottom = bottom.copy(alpha = bottom.alpha * (k + 0.1f)),
             frostTop = 0.17f * alpha, frostMiddle = 0.06f * alpha, frostBottom = 0.10f * alpha,
             sheenTop = 0.30f * alpha, sheenMiddle = 0.06f * alpha, sheenBottom = 0.24f * alpha,
@@ -905,6 +908,25 @@ fun Modifier.cryoGlass(
             stroke = if (selected) 1.5.dp else 1.dp,
             shape = shape
         )
+}
+
+/**
+ * O vidro do Liquid Glass 2.0. O tom escuro quase não depende da opacidade da interface: é ele que deixa o texto branco aparecer em
+ * cima de um wallpaper claro. Dentro das janelas, que já são escuras, a peça fica mais leve; [closed] = a própria janela.
+ */
+private fun smokedLook(alpha: Float, selected: Boolean, solid: Boolean, lens: Boolean, closed: Boolean): GlassLook {
+    val deep = CryoGlassColors.Deep; val navy = CryoGlassColors.Navy
+    val opacity = 0.86f + 0.16f * cryoFillFactor().coerceAtMost(1f)
+    val k = if (lens && CryoBackdrop.layer != null) 1.12f else 1.28f
+    val top = if (closed) 0.80f else if (solid) 0.44f else (0.58f * k * opacity * alpha).coerceAtMost(0.92f)
+    val bottom = if (closed) 0.88f else if (solid) 0.56f else (0.70f * k * opacity * alpha).coerceAtMost(0.94f)
+    return GlassLook(
+        top = androidx.compose.ui.graphics.lerp(deep, navy, 0.6f).copy(alpha = top), bottom = deep.copy(alpha = bottom),
+        frostTop = 0.09f * alpha, frostMiddle = 0.02f * alpha, frostBottom = 0.07f * alpha,
+        sheenTop = 0.26f * alpha, sheenMiddle = 0.03f * alpha, sheenBottom = 0.23f * alpha,
+        corner = 0.16f * alpha, ring = 0.24f * alpha, innerRing = 0.09f * alpha,
+        ice = CryoGlassColors.Ice, rim = cryoLiquidRim(if (selected) 1.2f else 1f), refracts = lens
+    )
 }
 
 /** O painel da interface padrão: tom do tema, borda e uma linha clara no alto. */

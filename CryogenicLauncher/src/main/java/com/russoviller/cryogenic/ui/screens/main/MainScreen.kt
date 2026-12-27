@@ -19,6 +19,7 @@
 package com.russoviller.cryogenic.ui.screens.main
 
 import com.russoviller.cryogenic.ui.components.cryoShockwave
+import androidx.compose.ui.draw.drawWithContent
 import com.russoviller.cryogenic.ui.components.cryoBackground
 
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
@@ -383,8 +384,12 @@ fun MainScreen(
                 .cryoShockwave(
                     radiusFraction = { com.russoviller.cryogenic.ui.components.CryoInterface2.revealFraction() },
                     amplitude = { com.russoviller.cryogenic.ui.components.CryoInterface2.waveAmplitude() },
-                    centerInWindow = { com.russoviller.cryogenic.ui.components.CryoInterface2.waveCenter() }
-                ),
+                    centerInWindow = { com.russoviller.cryogenic.ui.components.CryoInterface2.waveCenter() },
+                    wobble = { com.russoviller.cryogenic.ui.components.CryoInterface2.waveWobble() },
+                    time = { com.russoviller.cryogenic.ui.components.CryoInterface2.time.floatValue }
+                )
+                //com a cena do Liquid Glass cobrindo tudo, a GPU fica só para ela
+                .drawWithContent { if (!com.russoviller.cryogenic.ui.components.CryoInterface2.covered) drawContent() },
             color = Color.Transparent,
             contentColor = onBackgroundColor()
         ) {

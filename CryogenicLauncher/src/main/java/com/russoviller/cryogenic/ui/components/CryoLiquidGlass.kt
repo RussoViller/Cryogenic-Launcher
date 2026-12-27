@@ -479,7 +479,10 @@ fun Modifier.cryoShockwave(
     radiusFraction: () -> Float,
     amplitude: () -> Float,
     /** centro da onda na janela (null = centro da tela) */
-    centerInWindow: () -> Offset? = { null }
+    centerInWindow: () -> Offset? = { null },
+    /** quanto a borda ondula (a abertura da cena não é um círculo perfeito) */
+    wobble: () -> Float = { 0f },
+    time: () -> Float = { 0f }
 ): Modifier {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
     val shader = androidx.compose.runtime.remember { RuntimeShader(agslSource(SHOCKWAVE_SHADER)) }
@@ -502,6 +505,8 @@ fun Modifier.cryoShockwave(
         shader.setFloatUniform("uRadius", size.maxDimension * radiusFraction())
         shader.setFloatUniform("uWidth", 46.dp.toPx())
         shader.setFloatUniform("uAmp", a * 14.dp.toPx())
+        shader.setFloatUniform("uWobble", wobble())
+        shader.setFloatUniform("uTime", time())
         renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
     }
 }
@@ -512,19 +517,28 @@ uniform float2 uCenter;
 uniform float uRadius;
 uniform float uWidth;
 uniform float uAmp;
+uniform float uWobble;
+uniform float uTime;
 
 half4 main(float2 p) {
     float2 d = p - uCenter;
     float dist = length(d);
-    float x = (dist - uRadius) / uWidth;
-    float w = exp(-x * x * 2.5);
     float2 n = dist > 0.001 ? d / dist : float2(0.0);
-    float off = sin(x * 3.14159) * w * uAmp;
+    //a mesma borda ondulada que a cena desenha
+    float a = atan(-d.y, d.x);
+    float edge = uRadius * (1.0 + uWobble * (0.040 * sin(a * 3.0 + uTime * 1.9) + 0.026 * sin(a * 7.0 - uTime * 2.7) + 0.014 * sin(a * 13.0 + uTime * 3.9)));
+    float x = (dist - edge) / uWidth;
+    float w = exp(-x * x * 2.5);
+    //atrás da frente, a interface ainda balança como água que acabou de ser tocada
+    float back = max(-x, 0.0);
+    float swell = sin(back * 2.3) * exp(-back * 0.42) * step(x, 0.0) * (1.0 - w);
+    float off = (sin(x * 3.14159) * w + swell * 0.62) * uAmp;
     half4 g = content.eval(p - n * off);
-    half4 r = content.eval(p - n * off * 1.12);
-    half4 b = content.eval(p - n * off * 0.88);
+    half4 r = content.eval(p - n * off * 1.14);
+    half4 b = content.eval(p - n * off * 0.86);
     half4 col = half4(r.r, g.g, b.b, g.a);
-    col.rgb = col.rgb + half3(0.6, 0.85, 1.0) * half(w * 0.18) * col.a;
+    float light = w * 0.18 + max(cos(back * 2.3), 0.0) * exp(-back * 0.60) * step(x, 0.0) * (1.0 - w) * 0.07;
+    col.rgb = col.rgb + half3(0.6, 0.85, 1.0) * half(light * min(uAmp / uWidth * 4.0, 1.0)) * col.a;
     return col;
 }
 """

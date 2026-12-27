@@ -483,6 +483,8 @@ object AllSettings : SettingsRegistry() {
 
     /** Liquid Glass: todo o visual do launcher em vidro líquido. */
     val cryoInterface2 = boolSetting("cryoInterface2", false)
+    /** "Liquid Glass 1.0": o vidro transparente de antes. Desligado, vale o 2.0, fumê, que dá para ler em cima de qualquer wallpaper. */
+    val cryoLiquidClassic = boolSetting("cryoLiquidClassic", false)
     /** Ignorar a cutscene (estrela) ao ligar o Liquid Glass pelo botão. */
     val cryoLiquidSkipCutscene = boolSetting("cryoLiquidSkipCutscene", false)
     /** Ligar o Liquid Glass com um toque, sem segurar o botão. */

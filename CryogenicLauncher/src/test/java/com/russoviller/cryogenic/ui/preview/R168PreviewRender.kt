@@ -156,6 +156,8 @@ class R168PreviewRender {
                         setFloatUniform("uRadius", w * 0.3f)
                         setFloatUniform("uWidth", 46f * 3f)
                         setFloatUniform("uAmp", 28f * 3f)
+                        setFloatUniform("uWobble", 1f)
+                        setFloatUniform("uTime", 12.8f)
                     }
                     withTransform({ scale(sx, sy, Offset.Zero) }) {
                         drawRect(androidx.compose.ui.graphics.ShaderBrush(ws), size = Size(w.toFloat(), h.toFloat()))
