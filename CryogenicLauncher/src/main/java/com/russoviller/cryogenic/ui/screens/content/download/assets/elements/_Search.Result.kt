@@ -18,6 +18,11 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download.assets.elements
 
+import com.russoviller.cryogenic.ui.components.cryoLiquid
+import com.russoviller.cryogenic.ui.components.GlassPill
+import com.russoviller.cryogenic.ui.components.glassGemOr
+import com.russoviller.cryogenic.ui.components.glassPanelOr
+import com.russoviller.cryogenic.ui.components.glassTileOr
 import com.russoviller.cryogenic.ui.components.cryoChamferTile
 import com.russoviller.cryogenic.ui.components.CryoShardShape
 import androidx.compose.ui.graphics.Brush
@@ -191,7 +196,8 @@ fun ResultListLayout(
 
                     val targetScale = 1f - (1f - controllerMinScale) * fraction
                     val animatedScale by animateFloatAsState(targetScale)
-                    val targetAlpha = 1f - (1f - controllerMinAlpha) * fraction
+                    //no vidro ela não fica transparente: os cartões passando por baixo atrapalhavam a leitura
+                    val targetAlpha = if (cryoLiquid) 1f else 1f - (1f - controllerMinAlpha) * fraction
                     val animatedAlpha by animateFloatAsState(targetAlpha)
 
                     //paginação flutuante embaixo, no centro
@@ -284,8 +290,8 @@ internal fun PageController(
                 .alpha(if (enabled) 1f else 0.35f)
                 .clip(androidx.compose.foundation.shape.CircleShape)
                 .then(
-                    if (enabled) Modifier.background(Brush.horizontalGradient(listOf(CryoGlassColors.IceSoft, CryoGlassColors.Aurora)))
-                    else Modifier.background(Color.White.copy(alpha = 0.08f))
+                    if (enabled) Modifier.glassGemOr(GlassPill, CryoGlassColors.IceSoft) { background(Brush.horizontalGradient(listOf(CryoGlassColors.IceSoft, CryoGlassColors.Aurora))) }
+                    else Modifier.glassTileOr(GlassPill) { background(Color.White.copy(alpha = 0.08f)) }
                 )
                 .clickable(enabled = enabled) {
                     editPageNumber = false
@@ -310,9 +316,11 @@ internal fun PageController(
 
     Row(
         modifier = modifier
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .background(CryoGlassColors.Deep.copy(alpha = 0.94f))
-            .border(1.dp, com.russoviller.cryogenic.ui.components.cryoBorderBrush(), androidx.compose.foundation.shape.CircleShape)
+            .glassPanelOr(GlassPill, depth = 1.5f) {
+                clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(CryoGlassColors.Deep.copy(alpha = 0.94f))
+                    .border(1.dp, com.russoviller.cryogenic.ui.components.cryoBorderBrush(), androidx.compose.foundation.shape.CircleShape)
+            }
             .padding(horizontal = 6.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -351,8 +359,10 @@ internal fun PageController(
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(Brush.horizontalGradient(listOf(CryoGlassColors.IceSoft, CryoGlassColors.Aurora)))
+                    .glassGemOr(GlassPill, CryoGlassColors.IceSoft) {
+                        clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(Brush.horizontalGradient(listOf(CryoGlassColors.IceSoft, CryoGlassColors.Aurora)))
+                    }
                     .clickable { confirm() },
                 contentAlignment = Alignment.Center
             ) {
@@ -375,9 +385,10 @@ internal fun PageController(
                             .widthIn(min = 34.dp)
                             .clip(androidx.compose.foundation.shape.CircleShape)
                             .then(
-                                if (current) Modifier.background(CryoGlassColors.Ice.copy(alpha = 0.22f))
-                                    .border(1.5.dp, CryoGlassColors.Ice, androidx.compose.foundation.shape.CircleShape)
-                                else Modifier.background(Color.White.copy(alpha = 0.06f))
+                                if (current) Modifier.glassTileOr(GlassPill, active = true) {
+                                    background(CryoGlassColors.Ice.copy(alpha = 0.22f))
+                                        .border(1.5.dp, CryoGlassColors.Ice, androidx.compose.foundation.shape.CircleShape)
+                                } else Modifier.glassTileOr(GlassPill) { background(Color.White.copy(alpha = 0.06f)) }
                             )
                             .clickable {
                                 if (current) {
@@ -565,8 +576,10 @@ fun ResultProjectLayout(
         ) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Brush.horizontalGradient(listOf(CryoGlassColors.IceSoft, CryoGlassColors.Aurora)))
+                    .glassGemOr(GlassPill, CryoGlassColors.IceSoft) {
+                        clip(RoundedCornerShape(50))
+                            .background(Brush.horizontalGradient(listOf(CryoGlassColors.IceSoft, CryoGlassColors.Aurora)))
+                    }
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically

@@ -303,7 +303,7 @@ class R160PreviewRender {
             File(dir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         rule.mainClock.advanceTimeBy(300L)
-        snap("ui2_0_classic.png")
+        snap("ui2_0_default.png")
         rule.runOnUiThread { com.russoviller.cryogenic.ui.components.CryoInterface2.toggle() }
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(4000L); snap("ui2_1_star.png")

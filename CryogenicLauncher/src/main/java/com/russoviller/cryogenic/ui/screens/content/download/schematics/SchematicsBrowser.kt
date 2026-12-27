@@ -19,6 +19,10 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download.schematics
 
+import com.russoviller.cryogenic.ui.components.cryoLiquid
+import com.russoviller.cryogenic.ui.components.GlassPill
+import com.russoviller.cryogenic.ui.components.glassTileOr
+import com.russoviller.cryogenic.ui.components.glassPanelOr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -249,9 +253,11 @@ private fun SearchCapsule(value: String, onChange: (String) -> Unit, modifier: M
     Row(
         modifier = modifier
             .height(44.dp)
-            .clip(shape)
-            .background(Brush.horizontalGradient(listOf(CryoGlassColors.Navy.copy(alpha = 0.78f), CryoGlassColors.Deep.copy(alpha = 0.72f))))
-            .border(1.dp, Brush.horizontalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.55f), CryoGlassColors.Aurora.copy(alpha = 0.35f))), shape)
+            .glassPanelOr(GlassPill) {
+                clip(shape)
+                    .background(Brush.horizontalGradient(listOf(CryoGlassColors.Navy.copy(alpha = 0.78f), CryoGlassColors.Deep.copy(alpha = 0.72f))))
+                    .border(1.dp, Brush.horizontalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.55f), CryoGlassColors.Aurora.copy(alpha = 0.35f))), shape)
+            }
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -269,7 +275,7 @@ private fun SearchCapsule(value: String, onChange: (String) -> Unit, modifier: M
             )
         }
         if (value.isNotEmpty()) {
-            Box(Modifier.size(26.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)).clickable { onChange("") }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(26.dp).glassTileOr(GlassPill) { clip(CircleShape).background(Color.White.copy(alpha = 0.10f)) }.clickable { onChange("") }, contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_close), null, tint = Color.White, modifier = Modifier.size(14.dp))
             }
         }
@@ -280,8 +286,10 @@ private fun SearchCapsule(value: String, onChange: (String) -> Unit, modifier: M
 private fun RefreshButton(onClick: () -> Unit) {
     val loading = CryoSchematics.state == CryoSchematics.LoadState.LOADING
     Box(
-        modifier = Modifier.size(44.dp).clip(CircleShape).background(CryoGlassColors.Ice.copy(alpha = 0.14f))
-            .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.45f), CircleShape).clickable(enabled = !loading, onClick = onClick),
+        modifier = Modifier.size(44.dp).glassPanelOr(GlassPill) {
+            clip(CircleShape).background(CryoGlassColors.Ice.copy(alpha = 0.14f))
+                .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.45f), CircleShape)
+        }.clickable(enabled = !loading, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         if (loading) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = CryoGlassColors.Ice)
@@ -292,8 +300,10 @@ private fun RefreshButton(onClick: () -> Unit) {
 @Composable
 private fun CountBadge(n: Int) {
     Column(
-        Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 4.dp),
+        Modifier.glassPanelOr(16.dp) {
+            clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f))
+                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
+        }.padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(compact(n), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
@@ -309,8 +319,8 @@ private fun Pill(text: String, icon: Int, selected: Boolean, count: Int?, onClic
         modifier = Modifier
             .height(34.dp)
             .clip(shape)
-            .then(if (selected) Modifier.cryoBackground(cryoGradient()) else Modifier.background(Color.White.copy(alpha = 0.07f)))
-            .border(1.dp, if (selected) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.12f), shape)
+            .then(if (selected) Modifier.cryoBackground(cryoGradient()) else Modifier.glassTileOr(GlassPill) { background(Color.White.copy(alpha = 0.07f)) })
+            .then(if (cryoLiquid) Modifier else Modifier.border(1.dp, if (selected) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.12f), shape))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -359,8 +369,13 @@ private fun RailRow(text: String, icon: Int, selected: Boolean, trailing: String
             .fillMaxWidth()
             .height(38.dp)
             .clip(shape)
-            .then(if (selected) Modifier.background(Brush.horizontalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.32f), CryoGlassColors.Aurora.copy(alpha = 0.14f)))) else Modifier)
-            .border(1.dp, if (selected) CryoGlassColors.Ice.copy(alpha = 0.6f) else Color.Transparent, shape)
+            .then(
+                if (!selected) Modifier
+                else Modifier.glassTileOr(16.dp, active = true) {
+                    background(Brush.horizontalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.32f), CryoGlassColors.Aurora.copy(alpha = 0.14f))))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.6f), shape)
+                }
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -368,7 +383,7 @@ private fun RailRow(text: String, icon: Int, selected: Boolean, trailing: String
     ) {
         Box(
             Modifier.size(24.dp).clip(RoundedCornerShape(8.dp))
-                .then(if (selected) Modifier.cryoBackground(cryoGradient()) else Modifier.background(Color.White.copy(alpha = 0.08f))),
+                .then(if (selected) Modifier.cryoBackground(cryoGradient()) else Modifier.glassTileOr(8.dp) { background(Color.White.copy(alpha = 0.08f)) }),
             contentAlignment = Alignment.Center
         ) { Icon(painterResource(icon), null, tint = if (selected) CryoGlassColors.Deep else accentText, modifier = Modifier.size(14.dp)) }
         Text(text, Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Black else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -429,7 +444,7 @@ private fun FilterRail(
 private fun DestinationCard(version: Version?) {
     val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = 0.06f)).border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.25f), shape).padding(10.dp),
+        Modifier.fillMaxWidth().glassTileOr(18.dp) { clip(shape).background(Color.White.copy(alpha = 0.06f)).border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.25f), shape) }.padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -505,9 +520,11 @@ private fun SchematicCard(post: SchematicPost, version: Version?, onOpen: () -> 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(CryoGlassColors.Navy.copy(alpha = 0.85f), CryoGlassColors.Deep.copy(alpha = 0.92f))))
-            .border(1.dp, Brush.verticalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.45f), Color.White.copy(alpha = 0.06f))), shape)
+            .glassPanelOr(22.dp, depth = 1.2f) {
+                clip(shape)
+                    .background(Brush.verticalGradient(listOf(CryoGlassColors.Navy.copy(alpha = 0.85f), CryoGlassColors.Deep.copy(alpha = 0.92f))))
+                    .border(1.dp, Brush.verticalGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.45f), Color.White.copy(alpha = 0.06f))), shape)
+            }
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).padding(5.dp).clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.35f))) {
@@ -785,7 +802,7 @@ private fun Info(post: SchematicPost, version: Version?, modifier: Modifier, scr
                 }
             }
             Box(
-                Modifier.size(46.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)).border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape).clickable(onClick = onOpenSite),
+                Modifier.size(46.dp).glassTileOr(GlassPill) { clip(CircleShape).background(Color.White.copy(alpha = 0.08f)).border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape) }.clickable(onClick = onOpenSite),
                 contentAlignment = Alignment.Center
             ) { Icon(painterResource(R.drawable.ic_link), stringResource(R.string.cryo_schem_open_site), tint = Color.White, modifier = Modifier.size(20.dp)) }
         }
@@ -800,7 +817,7 @@ private fun Info(post: SchematicPost, version: Version?, modifier: Modifier, scr
             SectionLabel(stringResource(R.string.cryo_schem_materials))
             post.materials.sortedByDescending { it.count }.take(40).forEach { m ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.05f)).padding(horizontal = 10.dp, vertical = 5.dp),
+                    Modifier.fillMaxWidth().glassTileOr(12.dp) { clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.05f)) }.padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(prettyBlock(m.name), Modifier.weight(1f), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -826,7 +843,7 @@ private fun SectionLabel(text: String) {
 private fun StatTile(icon: Int, label: String, value: String, modifier: Modifier) {
     val shape = RoundedCornerShape(16.dp)
     Row(
-        modifier.clip(shape).background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.08f), shape).padding(horizontal = 10.dp, vertical = 8.dp),
+        modifier.glassTileOr(16.dp) { clip(shape).background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.08f), shape) }.padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

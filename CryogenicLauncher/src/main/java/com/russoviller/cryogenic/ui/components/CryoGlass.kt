@@ -485,9 +485,6 @@ private data class GradientPainter(val brush: CryoGradientBrush, val shape: Shap
 /** Interface 2.0 (Liquid Glass) ligada. */
 val cryoLiquid: Boolean get() = AllSettings.cryoInterface2.state
 
-/** Liquid Glass 2.0: o vidro fumê, com o tom do tema dentro dele. Com o "Liquid Glass 1.0" ligado, tudo volta a ser transparente. */
-val cryoLiquidSmoked: Boolean get() = cryoLiquid && !AllSettings.cryoLiquidClassic.state
-
 /** Aro de vidro: claro em cima à esquerda, some no meio e volta embaixo à direita. */
 fun cryoLiquidRim(strength: Float = 1f): Brush = Brush.linearGradient(
     listOf(
@@ -879,17 +876,9 @@ fun Modifier.cryoGlass(
     val framed = if (glow) this.cryoGlow(cornerRadius, selected) else this
     if (liquid) {
         val solid = opaque || window || fixed
-        //vidro real (Android 13+): o fundo refratado aparece por trás, então o tom pode ser bem mais leve;
-        //nas janelas e no Android 12 ou menos ele fica mais fechado para dar para ler
+        //vidro real (Android 13+): o fundo refratado aparece por trás; nas janelas e no Android 12 ou menos, só o tom
         val lens = !solid && !CryoTheme.inGame && CryoBackdrop.supported
-        val k = if (lens && CryoBackdrop.layer != null) 0.30f else if (solid) 0.9f else 0.62f
-        val look = if (cryoLiquidSmoked) smokedLook(alpha, selected, solid, lens, window || opaque) else GlassLook(
-            top = top.copy(alpha = top.alpha * k), bottom = bottom.copy(alpha = bottom.alpha * (k + 0.1f)),
-            frostTop = 0.17f * alpha, frostMiddle = 0.06f * alpha, frostBottom = 0.10f * alpha,
-            sheenTop = 0.30f * alpha, sheenMiddle = 0.06f * alpha, sheenBottom = 0.24f * alpha,
-            corner = 0.22f * alpha, ring = 0.20f * alpha, innerRing = 0.08f * alpha,
-            ice = ice, rim = cryoLiquidRim(if (selected) 1.2f else 1f), refracts = lens
-        )
+        val look = smokedLook(alpha, selected, solid, lens, window || opaque)
         return framed
             .then(if (CryoTheme.inGame) Modifier else Modifier.glassShadow(cornerRadius))
             .clip(shape)

@@ -2459,7 +2459,6 @@
     <string name="cryo_ui2_hold_hint">Удерживайте 3,5 секунды, чтобы включить Жидкое стекло</string>
     <string name="cryo_ui2_setting_title">Жидкое стекло</string>
     <string name="cryo_ui2_setting_summary">Меняет весь внешний вид лаунчера на стиль Жидкое стекло.</string>
-    <string name="cryo_ui2_classic_summary">Делает всё прозрачным и возвращает старую анимацию, как было раньше. Выключено: Liquid Glass 2.0, легче читать на любых обоях.</string>
     <string name="cryo_ui2_cutscene_title">Пропускать заставку</string>
     <string name="cryo_ui2_cutscene_summary">Включает Жидкое стекло сразу, без анимации звезды.</string>
     <string name="cryo_ui2_off_toast">Возврат к стандартному интерфейсу</string>

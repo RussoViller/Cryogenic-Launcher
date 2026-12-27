@@ -50,19 +50,28 @@ fun Modifier.cryoSmokedGlass(radius: Dp, depth: Float = 1f, glow: Boolean = true
     val lens = !CryoTheme.inGame && CryoBackdrop.supported
     //sem o fundo refratado (Android 12 ou menos) o wallpaper passa nítido por trás: precisa de um pouco mais de tom
     val k = depth * if (lens && CryoBackdrop.layer != null) 1.12f else 1.25f
-    val clear = if (lens && CryoBackdrop.layer != null) 0.30f else 0.62f
-    val look = if (!cryoLiquidSmoked) GlassLook(
-        //Liquid Glass 1.0: quase só o vidro
-        top = navy.copy(alpha = 0.58f * clear), bottom = deep.copy(alpha = 0.70f * (clear + 0.1f)),
-        frostTop = 0.17f, frostMiddle = 0.06f, frostBottom = 0.10f, sheenTop = 0.30f, sheenMiddle = 0.06f, sheenBottom = 0.24f,
-        corner = 0.22f, ring = 0.20f, innerRing = 0.08f, ice = ice, rim = cryoLiquidRim(1f), refracts = lens
-    ) else GlassLook(
+    val look = GlassLook(
         top = lerp(deep, navy, 0.6f).copy(alpha = (0.50f * k).coerceAtMost(0.92f)), bottom = deep.copy(alpha = (0.62f * k).coerceAtMost(0.94f)),
         frostTop = 0.08f, frostMiddle = 0.02f, frostBottom = 0.07f, sheenTop = 0.24f, sheenMiddle = 0.03f, sheenBottom = 0.22f,
         corner = 0.15f, ring = 0.24f, innerRing = 0.09f, ice = ice, rim = cryoLiquidRim(1f), refracts = lens
     )
     return this.then(if (glow) Modifier.cryoGlow(radius) else Modifier).glassShadow(radius).clip(shape).glassPane(look, shape)
 }
+
+/** Raio para pílulas e esferas nas peças daqui (o canto nunca passa da metade da peça). */
+val GlassPill = 100.dp
+
+/** Painel do Liquid Glass 2.0; na interface padrão fica [plain], o fundo que a tela já tinha. */
+inline fun Modifier.glassPanelOr(radius: Dp, depth: Float = 1f, plain: Modifier.() -> Modifier): Modifier =
+    if (cryoLiquid) cryoSmokedGlass(radius, depth, glow = false) else plain()
+
+/** Peça de dentro de um painel ([cryoGlassTile]) no Liquid Glass 2.0; na interface padrão fica [plain]. */
+inline fun Modifier.glassTileOr(radius: Dp, active: Boolean = false, accent: Color = Color.Unspecified, plain: Modifier.() -> Modifier): Modifier =
+    if (cryoLiquid) cryoGlassTile(radius, active, accent) else plain()
+
+/** Pastilha cheia ([cryoGlassGem]) no Liquid Glass 2.0; na interface padrão fica [plain]. */
+inline fun Modifier.glassGemOr(radius: Dp, from: Color = CryoGlassColors.Ice, to: Color = CryoGlassColors.Aurora, plain: Modifier.() -> Modifier): Modifier =
+    if (cryoLiquid) cryoGlassGem(radius, from, to) else plain()
 
 /**
  * Peça de vidro dentro de um painel: botão, linha de lista, campo. Não refrata de novo (o painel já faz isso): é um degradê só com o
@@ -78,12 +87,7 @@ fun Modifier.cryoGlassTile(radius: Dp, active: Boolean = false, accent: Color = 
             drawRoundRect(edge, Offset(line / 2f, line / 2f), Size(size.width - line, size.height - line), CornerRadius(r - line / 2f), Stroke(line), alpha = a)
         }
     }
-    val clear = !cryoLiquidSmoked
-    val look = if (clear) GlassLook(
-        top = Color.White.copy(alpha = if (active) 0.20f else 0.07f), bottom = ice.copy(alpha = if (active) 0.20f else 0.05f),
-        frostTop = 0.08f, frostMiddle = 0.02f, frostBottom = 0.04f, sheenTop = if (active) 0.30f else 0.20f, sheenMiddle = 0.02f, sheenBottom = if (active) 0.34f else 0.18f,
-        corner = 0f, ring = 0f, innerRing = 0f, ice = ice, rim = cryoLiquidRim(), refracts = false
-    ) else GlassLook(
+    val look = GlassLook(
         top = (if (active) lerp(deep, ice, 0.42f) else deep).copy(alpha = if (active) 0.60f else 0.38f), bottom = (if (active) lerp(deep, CryoGlassColors.Aurora, 0.26f) else deep).copy(alpha = if (active) 0.66f else 0.52f),
         frostTop = 0.08f, frostMiddle = 0.02f, frostBottom = 0.08f, sheenTop = if (active) 0.34f else 0.27f, sheenMiddle = 0.02f, sheenBottom = if (active) 0.42f else 0.26f,
         corner = 0f, ring = 0f, innerRing = 0f, ice = ice, rim = cryoLiquidRim(), refracts = false

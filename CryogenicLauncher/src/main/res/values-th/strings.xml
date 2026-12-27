@@ -2459,7 +2459,6 @@
     <string name="cryo_ui2_hold_hint">กดค้าง 3.5 วินาทีเพื่อเปิด ลิควิดกลาส</string>
     <string name="cryo_ui2_setting_title">ลิควิดกลาส</string>
     <string name="cryo_ui2_setting_summary">เปลี่ยนหน้าตาทั้งหมดของ Launcher เป็นสไตล์ ลิควิดกลาส</string>
-    <string name="cryo_ui2_classic_summary">ทำให้ทุกอย่างโปร่งใสและใช้แอนิเมชันเดิมเหมือนเมื่อก่อน ปิด: Liquid Glass 2.0 อ่านง่ายกว่าบนวอลเปเปอร์ทุกแบบ</string>
     <string name="cryo_ui2_cutscene_title">ข้ามคัตซีน</string>
     <string name="cryo_ui2_cutscene_summary">เปิด ลิควิดกลาส ทันทีโดยไม่มีแอนิเมชันดาว</string>
     <string name="cryo_ui2_off_toast">กลับสู่อินเทอร์เฟซเริ่มต้นแล้ว</string>

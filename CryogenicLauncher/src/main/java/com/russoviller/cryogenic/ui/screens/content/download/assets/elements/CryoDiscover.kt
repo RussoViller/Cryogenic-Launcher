@@ -19,6 +19,10 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download.assets.elements
 
+import com.russoviller.cryogenic.ui.components.GlassPill
+import com.russoviller.cryogenic.ui.components.glassTileOr
+import com.russoviller.cryogenic.ui.components.glassPanelOr
+import com.russoviller.cryogenic.ui.components.cryoSmokedGlass
 import coil3.request.crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -92,7 +96,6 @@ import com.russoviller.cryogenic.ui.components.cryoBackground
 import com.russoviller.cryogenic.ui.components.cryoBorderBrush
 import com.russoviller.cryogenic.ui.components.cryoGradient
 import com.russoviller.cryogenic.ui.components.cryoLiquid
-import com.russoviller.cryogenic.ui.components.cryoLiquidRim
 import com.russoviller.cryogenic.game.download.assets.favorites.FavoriteProjectsRepository
 import com.russoviller.cryogenic.game.download.assets.utils.getMcmodTitle
 import com.russoviller.cryogenic.utils.formatNumberByLocale
@@ -104,11 +107,11 @@ import org.jackhuang.hmcl.addon.AddonProjectInfo
  * verticais e paginação flutuante. Tudo com cantos redondos por igual.
  */
 
-/** Fundo de vidro arredondado usado pelas peças do Discover. */
+/** Fundo de vidro arredondado usado pelas peças do Discover: no Liquid Glass, o vidro fumê do 2.0. */
 @Composable
 internal fun Modifier.discoverGlass(radius: androidx.compose.ui.unit.Dp = 24.dp, strong: Boolean = false): Modifier {
+    if (cryoLiquid) return this.cryoSmokedGlass(radius, depth = if (strong) 1.3f else 1.2f, glow = false)
     val shape = RoundedCornerShape(radius)
-    val liquid = cryoLiquid
     return this
         .clip(shape)
         .background(
@@ -119,7 +122,7 @@ internal fun Modifier.discoverGlass(radius: androidx.compose.ui.unit.Dp = 24.dp,
                 )
             )
         )
-        .border(1.dp, if (liquid) cryoLiquidRim(0.55f) else Brush.linearGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.45f), CryoGlassColors.Ice.copy(alpha = 0.10f))), shape)
+        .border(1.dp, Brush.linearGradient(listOf(CryoGlassColors.Ice.copy(alpha = 0.45f), CryoGlassColors.Ice.copy(alpha = 0.10f))), shape)
 }
 
 /**
@@ -150,9 +153,11 @@ fun DiscoverCommandBar(
             modifier = Modifier
                 .weight(1f)
                 .height(44.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.26f))
-                .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (searchName.isEmpty()) 0.25f else 0.6f), CircleShape)
+                .glassTileOr(GlassPill) {
+                    clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.26f))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (searchName.isEmpty()) 0.25f else 0.6f), CircleShape)
+                }
                 .padding(start = 14.dp, end = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -261,9 +266,11 @@ fun DiscoverPlatformSwitch(
     Row(
         modifier = modifier
             .height(42.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.24f))
-            .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.25f), CircleShape)
+            .glassTileOr(GlassPill) {
+                clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.24f))
+                    .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.25f), CircleShape)
+            }
             .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -313,9 +320,11 @@ fun DiscoverVersionField(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(42.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.24f))
-                .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (focused) 0.8f else 0.3f), CircleShape)
+                .glassTileOr(GlassPill, active = focused) {
+                    clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.24f))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (focused) 0.8f else 0.3f), CircleShape)
+                }
                 .padding(start = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -360,9 +369,11 @@ fun DiscoverVersionField(
                 shown.forEach { version ->
                     Text(
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(CryoGlassColors.Ice.copy(alpha = 0.14f))
-                            .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.4f), CircleShape)
+                            .glassTileOr(GlassPill) {
+                                clip(CircleShape)
+                                    .background(CryoGlassColors.Ice.copy(alpha = 0.14f))
+                                    .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.4f), CircleShape)
+                            }
                             .clickable {
                                 onValueChange(version)
                                 focus.clearFocus()
@@ -394,9 +405,11 @@ fun DiscoverSortSelector(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(42.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.24f))
-                .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (sortOpen) 0.8f else 0.3f), CircleShape)
+                .glassTileOr(GlassPill, active = sortOpen) {
+                    clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.24f))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (sortOpen) 0.8f else 0.3f), CircleShape)
+                }
                 .clickable { sortOpen = true }
                 .padding(start = 14.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -468,9 +481,11 @@ private fun RemovableChip(text: String, onRemove: () -> Unit) {
     Row(
         modifier = Modifier
             .height(30.dp)
-            .clip(CircleShape)
-            .background(CryoGlassColors.Ice.copy(alpha = 0.16f))
-            .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.6f), CircleShape)
+            .glassPanelOr(GlassPill) {
+                clip(CircleShape)
+                    .background(CryoGlassColors.Ice.copy(alpha = 0.16f))
+                    .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.6f), CircleShape)
+            }
             .clickable(onClick = onRemove)
             .padding(start = 12.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -490,7 +505,7 @@ internal fun DiscoverOrb(iconRes: Int, size: Int, active: Boolean, enabled: Bool
             .clip(CircleShape)
             .then(
                 if (active) Modifier.cryoBackground(cryoGradient())
-                else Modifier.background(CryoGlassColors.Ice.copy(alpha = 0.12f))
+                else Modifier.glassTileOr(GlassPill) { background(CryoGlassColors.Ice.copy(alpha = 0.12f)) }
             )
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
@@ -512,9 +527,9 @@ private fun DiscoverPill(iconRes: Int, text: String, active: Boolean, onClick: (
             .clip(CircleShape)
             .then(
                 if (active) Modifier.cryoBackground(cryoGradient())
-                else Modifier.background(Color.Black.copy(alpha = 0.22f))
+                else Modifier.glassTileOr(GlassPill) { background(Color.Black.copy(alpha = 0.22f)) }
             )
-            .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (active) 0.9f else 0.3f), CircleShape)
+            .then(if (cryoLiquid) Modifier else Modifier.border(1.dp, CryoGlassColors.Ice.copy(alpha = if (active) 0.9f else 0.3f), CircleShape))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -622,9 +637,11 @@ fun DiscoverCard(
                         .align(Alignment.TopEnd)
                         .padding(12.dp)
                         .size(34.dp)
-                        .clip(CircleShape)
-                        .background(if (isFavorite) Color(0xFFFF6B8A).copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.35f))
-                        .border(1.dp, if (isFavorite) Color(0xFFFF8FA6) else CryoGlassColors.Ice.copy(alpha = 0.4f), CircleShape)
+                        .glassTileOr(GlassPill, active = isFavorite, accent = if (isFavorite) Color(0xFFFF6B8A) else Color.Unspecified) {
+                            clip(CircleShape)
+                                .background(if (isFavorite) Color(0xFFFF6B8A).copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.35f))
+                                .border(1.dp, if (isFavorite) Color(0xFFFF8FA6) else CryoGlassColors.Ice.copy(alpha = 0.4f), CircleShape)
+                        }
                         .clickable(onClick = fav),
                     contentAlignment = Alignment.Center
                 ) {
@@ -873,9 +890,11 @@ fun DiscoverRowCard(
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(CircleShape)
-                        .background(if (isFavorite) Color(0xFFFF6B8A).copy(alpha = 0.3f) else Color.Black.copy(alpha = 0.3f))
-                        .border(1.dp, if (isFavorite) Color(0xFFFF8FA6) else CryoGlassColors.Ice.copy(alpha = 0.4f), CircleShape)
+                        .glassTileOr(GlassPill, active = isFavorite, accent = if (isFavorite) Color(0xFFFF6B8A) else Color.Unspecified) {
+                            clip(CircleShape)
+                                .background(if (isFavorite) Color(0xFFFF6B8A).copy(alpha = 0.3f) else Color.Black.copy(alpha = 0.3f))
+                                .border(1.dp, if (isFavorite) Color(0xFFFF8FA6) else CryoGlassColors.Ice.copy(alpha = 0.4f), CircleShape)
+                        }
                         .clickable(onClick = fav),
                     contentAlignment = Alignment.Center
                 ) {

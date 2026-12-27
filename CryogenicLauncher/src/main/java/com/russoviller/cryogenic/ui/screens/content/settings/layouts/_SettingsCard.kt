@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.Brush
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.cryoGlassTile
-import com.russoviller.cryogenic.ui.components.cryoLiquidSmoked
+import com.russoviller.cryogenic.ui.components.cryoLiquid
 import com.russoviller.cryogenic.ui.components.cryoSmokedGlass
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
@@ -315,7 +315,7 @@ fun SettingsCardColumn(
     content: @Composable ColumnScope.() -> Unit
 ) {
     //Liquid Glass 2.0: um painel de vidro com uma peça para cada opção, como os botões da barra lateral
-    val plates = cryoLiquidSmoked
+    val plates = cryoLiquid
     val fixed = com.russoviller.cryogenic.ui.components.LocalCryoGlassFixed.current
     Column(
         modifier = modifier
@@ -347,7 +347,7 @@ private fun CryoSettingsSurface(
         modifier = modifier
             .then(
                 if (single) Modifier.cryoGlass(shape = shape, glow = false)
-                else if (cryoLiquidSmoked) Modifier.cryoGlassTile(16.dp)
+                else if (cryoLiquid) Modifier.cryoGlassTile(16.dp)
                 else Modifier
                     .drawBehind {
                         if (divider) {

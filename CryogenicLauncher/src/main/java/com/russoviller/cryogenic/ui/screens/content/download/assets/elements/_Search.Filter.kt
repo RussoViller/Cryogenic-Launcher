@@ -18,6 +18,8 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download.assets.elements
 
+import com.russoviller.cryogenic.ui.components.GlassPill
+import com.russoviller.cryogenic.ui.components.glassTileOr
 import com.russoviller.cryogenic.ui.components.cryoBackground
 
 import com.russoviller.cryogenic.ui.components.cryoChamferTile
@@ -414,7 +416,7 @@ fun BaseFilterLayout(
     CompositionLocalProvider(LocalContentColor provides CryoGlassColors.Frost) {
         Column(
             modifier = modifier
-                .cryoChamferTile(12.dp)
+                .glassTileOr(21.dp) { cryoChamferTile(12.dp) }
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(start = 10.dp)
         ) { content() }
@@ -650,11 +652,13 @@ private fun FilterListItem(
     Row(
         modifier = modifier
             .clip(shape)
-            .cryoBackground(
-                if (selected) cryoGradient()
-                else Brush.linearGradient(listOf(Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.03f)))
+            .then(
+                if (selected) Modifier.cryoBackground(cryoGradient())
+                else Modifier.glassTileOr(GlassPill) {
+                    background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.03f))))
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.3f), shape)
+                }
             )
-            .border(1.dp, CryoGlassColors.Ice.copy(alpha = if (selected) 0f else 0.3f), shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically

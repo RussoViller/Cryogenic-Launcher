@@ -19,6 +19,10 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download
 
+import com.russoviller.cryogenic.ui.components.cryoLiquid
+import com.russoviller.cryogenic.ui.components.GlassPill
+import com.russoviller.cryogenic.ui.components.glassTileOr
+import com.russoviller.cryogenic.ui.components.glassPanelOr
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -135,7 +139,7 @@ fun CryoOptimizationPacksScreen(
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        item { CryoSectionHeader(stringResource(R.string.cryo_optim_official)) }
+        item { SectionBar(stringResource(R.string.cryo_optim_official)) }
         item {
             PackCard(
                 bitmap = null,
@@ -147,11 +151,11 @@ fun CryoOptimizationPacksScreen(
                 onClick = { onOpenProject(Platform.CURSEFORGE, NestedNavKey.DownloadModPack.OPTIMIZATION_MODPACK_ID) }
             )
         }
-        item { CryoSectionHeader(stringResource(R.string.cryo_optim_mods_section)) }
+        item { SectionBar(stringResource(R.string.cryo_optim_mods_section)) }
         if (packs.isEmpty()) {
             item {
                 Text(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().glassPanelOr(20.dp) { this }.padding(horizontal = if (cryoLiquid) 16.dp else 6.dp, vertical = if (cryoLiquid) 14.dp else 8.dp),
                     text = stringResource(R.string.cryo_optim_mods_empty),
                     style = MaterialTheme.typography.bodySmall,
                     color = CryoGlassColors.Frost.copy(alpha = 0.8f)
@@ -205,6 +209,10 @@ fun CryoOptimizationPacksScreen(
     }
 }
 
+/** Título da seção: no Liquid Glass fica numa barra de vidro, senão some em cima de um wallpaper claro. */
+@Composable
+private fun SectionBar(text: String) = CryoSectionHeader(text, Modifier.glassPanelOr(GlassPill, depth = 1.2f) { this }.then(if (cryoLiquid) Modifier.padding(start = 10.dp, end = 16.dp, top = 1.dp, bottom = 5.dp) else Modifier))
+
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun PackCard(
@@ -219,7 +227,7 @@ private fun PackCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .cryoTile()
+            .glassPanelOr(20.dp, depth = 1.2f) { cryoTile() }
             .clickable(enabled = enabled, onClick = onClick)
             .heightIn(min = 72.dp)
             .padding(10.dp),
@@ -258,7 +266,7 @@ private fun PackCard(
             }
         }
         Box(
-            modifier = Modifier.size(30.dp).clip(CircleShape).background(CryoGlassColors.Ice.copy(alpha = 0.14f)),
+            modifier = Modifier.size(30.dp).glassTileOr(GlassPill) { clip(CircleShape).background(CryoGlassColors.Ice.copy(alpha = 0.14f)) },
             contentAlignment = Alignment.Center
         ) {
             Text(text = "›", style = MaterialTheme.typography.titleMedium, color = CryoGlassColors.Ice, fontWeight = FontWeight.Black)

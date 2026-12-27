@@ -2460,7 +2460,6 @@
     <string name="cryo_ui2_hold_hint">लिक्विड ग्लास चालू करने के लिए 3.5 सेकंड दबाए रखें</string>
     <string name="cryo_ui2_setting_title">लिक्विड ग्लास</string>
     <string name="cryo_ui2_setting_summary">पूरे लॉन्चर का रूप लिक्विड ग्लास स्टाइल में बदलता है।</string>
-    <string name="cryo_ui2_classic_summary">सब कुछ पहले की तरह पारदर्शी कर देता है और पुराना एनिमेशन वापस लाता है। बंद: Liquid Glass 2.0, किसी भी वॉलपेपर पर पढ़ना आसान।</string>
     <string name="cryo_ui2_cutscene_title">कटसीन छोड़ें</string>
     <string name="cryo_ui2_cutscene_summary">तारों के एनिमेशन के बिना तुरंत लिक्विड ग्लास चालू करता है।</string>
     <string name="cryo_ui2_off_toast">डिफ़ॉल्ट इंटरफ़ेस पर वापस</string>

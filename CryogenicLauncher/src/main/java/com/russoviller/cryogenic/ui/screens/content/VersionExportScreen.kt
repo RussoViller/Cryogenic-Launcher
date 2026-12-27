@@ -57,7 +57,7 @@ import com.russoviller.cryogenic.game.version.export.ExportInfo
 import com.russoviller.cryogenic.game.version.export.PackExporter
 import com.russoviller.cryogenic.game.version.export.PackType
 import com.russoviller.cryogenic.game.version.export.data.FileSelectionData
-import com.russoviller.cryogenic.game.version.export.data.Selected
+import com.russoviller.cryogenic.game.version.export.data.selectExportDefaults
 import com.russoviller.cryogenic.game.version.export.data.getSelectedFiles
 import com.russoviller.cryogenic.game.version.installed.Version
 import com.russoviller.cryogenic.game.version.installed.VersionsManager
@@ -113,30 +113,6 @@ private sealed interface PackExportOperation {
     /** 导出过程出现异常 */
     data class Error(val throwable: Throwable) : PackExportOperation
 }
-
-/**
- * 默认不选择的文件/文件夹
- */
-private val selectBlackList = listOf(
-    //Fabric的一些运行库，不需要打包
-    ".fabric",
-    //游戏配置文件默认不选择
-    "options.txt",
-    //包含natives的文件夹，一般是某些驱动文件
-    //没有打包的必要
-    "natives",
-    "downloads",
-    //各启动器的配置文件
-    "PCL", BuildKeys.LAUNCHER_IDENTIFIER, "fclversion.cfg",
-    //一般来说不需要打包游戏存档
-    "saves",
-    //Realms配置
-    "realms_persistence.json",
-    //登录过的账号uuid缓存
-    "usercache.json",
-    //XXX日志
-    ".log", "logs"
-)
 
 /**
  * @param versionName 当前游戏版本的自定义名称
@@ -288,13 +264,7 @@ private class ExportModpackViewModel(
 
             if (isInit) {
                 //如果是初始化，则预先选择部分文件
-                temp.forEach { data ->
-                    if (selectBlackList.any { data.file.name.contains(it) }) {
-                        data.updateSelectState(Selected.Unselected)
-                        return@forEach
-                    }
-                    data.updateSelectState(Selected.Selected)
-                }
+                temp.selectExportDefaults()
             }
 
             withContext(Dispatchers.Main) {

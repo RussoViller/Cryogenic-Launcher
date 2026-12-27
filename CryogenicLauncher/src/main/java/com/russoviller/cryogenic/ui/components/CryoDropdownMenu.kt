@@ -110,29 +110,31 @@ fun CryoMenuPanel(modifier: Modifier = Modifier, content: @Composable ColumnScop
         modifier = modifier
             .padding(horizontal = 6.dp)
             .widthIn(min = 210.dp, max = 340.dp)
-            .clip(MenuShape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        CryoGlassColors.Navy.copy(alpha = 0.97f),
-                        CryoGlassColors.Deep.copy(alpha = 0.98f)
+            .glassPanelOr(22.dp, depth = 1.7f) {
+                clip(MenuShape)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                CryoGlassColors.Navy.copy(alpha = 0.97f),
+                                CryoGlassColors.Deep.copy(alpha = 0.98f)
+                            )
+                        )
                     )
-                )
-            )
-            .border(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        CryoGlassColors.Ice.copy(alpha = 0.75f),
-                        CryoGlassColors.Aurora.copy(alpha = 0.25f),
-                        CryoGlassColors.Ice.copy(alpha = 0.45f)
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.linearGradient(
+                            listOf(
+                                CryoGlassColors.Ice.copy(alpha = 0.75f),
+                                CryoGlassColors.Aurora.copy(alpha = 0.25f),
+                                CryoGlassColors.Ice.copy(alpha = 0.45f)
+                            )
+                        ),
+                        shape = MenuShape
                     )
-                ),
-                shape = MenuShape
-            )
+            }
     ) {
-        //faixa de destaque
-        Box(
+        //faixa de destaque (no Liquid Glass o aro de vidro já faz esse papel)
+        if (!cryoLiquid) Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(3.dp)

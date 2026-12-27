@@ -2494,7 +2494,6 @@
     <string name="cryo_ui2_hold_hint">Hold for 3.5 seconds to turn on Liquid Glass</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Changes the whole Launcher look to the Liquid Glass style.</string>
-    <string name="cryo_ui2_classic_summary">Makes everything transparent and brings the old animation back, as it was before. Off: Liquid Glass 2.0, easier to read over any wallpaper.</string>
     <string name="cryo_ui2_cutscene_title">Skip cutscene</string>
     <string name="cryo_ui2_cutscene_summary">Turns on Liquid Glass right away, without the star animation.</string>
     <string name="cryo_ui2_off_toast">Back to the default interface</string>

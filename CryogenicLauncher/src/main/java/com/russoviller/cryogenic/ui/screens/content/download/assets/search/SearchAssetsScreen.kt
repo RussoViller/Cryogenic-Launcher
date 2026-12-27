@@ -18,6 +18,8 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download.assets.search
 
+import com.russoviller.cryogenic.ui.components.GlassPill
+import com.russoviller.cryogenic.ui.components.glassTileOr
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
@@ -459,8 +461,10 @@ fun SearchAssetsScreen(
                         if (activeFilters > 0) {
                             Text(
                                 modifier = Modifier
-                                    .clip(androidx.compose.foundation.shape.CircleShape)
-                                    .background(CryoGlassColors.Ice.copy(alpha = 0.16f))
+                                    .glassTileOr(GlassPill) {
+                                        clip(androidx.compose.foundation.shape.CircleShape)
+                                            .background(CryoGlassColors.Ice.copy(alpha = 0.16f))
+                                    }
                                     .clickable {
                                         viewModel.updateVersionFilter("")
                                         viewModel.researchWithFilter(

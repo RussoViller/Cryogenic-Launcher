@@ -69,22 +69,7 @@ private val tileShape = RoundedCornerShape(18.dp)
 /** Fundo dos cartões dos painéis. */
 @Composable
 fun Modifier.cryoTile(active: Boolean = false, accent: Color = CryoGlassColors.Ice): Modifier {
-    if (cryoLiquidSmoked) return this.cryoGlassTile(18.dp, active, if (accent == CryoGlassColors.Ice) Color.Unspecified else accent)
-    if (cryoLiquid) {
-        //Liquid Glass 1.0: vidro claro com brilho em cima e aro branco
-        return this
-            .clip(tileShape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = if (active) 0.26f else 0.14f),
-                        accent.copy(alpha = if (active) 0.20f else 0.05f),
-                        Color.White.copy(alpha = 0.05f)
-                    )
-                )
-            )
-            .border(if (active) 1.5.dp else 1.dp, cryoLiquidRim(if (active) 1.1f else 0.7f), tileShape)
-    }
+    if (cryoLiquid) return this.cryoGlassTile(18.dp, active, if (accent == CryoGlassColors.Ice) Color.Unspecified else accent)
     return this
         .clip(tileShape)
         .background(

@@ -2460,7 +2460,6 @@
     <string name="cryo_ui2_hold_hint">Tieni premuto 3,5 secondi per attivare Liquid Glass</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Cambia l\'aspetto di tutto il launcher nello stile Liquid Glass.</string>
-    <string name="cryo_ui2_classic_summary">Rende tutto trasparente e riporta la vecchia animazione, com\'era prima. Disattivato: Liquid Glass 2.0, più leggibile su qualsiasi sfondo.</string>
     <string name="cryo_ui2_cutscene_title">Salta la cutscene</string>
     <string name="cryo_ui2_cutscene_summary">Attiva subito Liquid Glass, senza l\'animazione delle stelle.</string>
     <string name="cryo_ui2_off_toast">Tornato all\'interfaccia predefinita</string>

@@ -64,7 +64,7 @@ fun CryoItemSurface(
     val navy = CryoGlassColors.Navy
     val aurora = CryoGlassColors.Aurora
     //Liquid Glass: um pouco mais aberto (o vidro do painel aparece), ainda escuro para ler
-    val glassK = if (cryoLiquid && !CryoTheme.inGame) (if (cryoLiquidSmoked) 0.80f else 0.72f) else 1f
+    val glassK = if (cryoLiquid && !CryoTheme.inGame) 0.80f else 1f
     Box(
         modifier = modifier
             .clip(itemShape)

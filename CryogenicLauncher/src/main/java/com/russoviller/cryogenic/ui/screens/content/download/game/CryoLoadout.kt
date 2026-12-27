@@ -19,6 +19,7 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download.game
 
+import com.russoviller.cryogenic.ui.components.glassTileOr
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.heightIn
@@ -84,13 +85,15 @@ fun LoadoutFrame(
             modifier = Modifier
                 .width(LoadoutSideWidth)
                 .fillMaxHeight()
-                .clip(panel)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(CryoGlassColors.Ice.copy(alpha = 0.22f), CryoGlassColors.Deep.copy(alpha = 0.92f))
-                    )
-                )
-                .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.6f), panel)
+                .glassTileOr(18.dp) {
+                    clip(panel)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(CryoGlassColors.Ice.copy(alpha = 0.22f), CryoGlassColors.Deep.copy(alpha = 0.92f))
+                            )
+                        )
+                        .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.6f), panel)
+                }
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
