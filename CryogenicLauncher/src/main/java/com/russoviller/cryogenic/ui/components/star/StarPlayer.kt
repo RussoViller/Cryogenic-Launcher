@@ -58,8 +58,8 @@ internal class Ripple(val x: Float, val z: Float, val at: Float, val power: Floa
 
 /**
  * O personagem: a skin da conta no modelo do Minecraft, com os braços, as pernas e o tronco cortados em fatias para dobrarem de leve
- * nas juntas. Ele não anda: percebe a luz, levanta o rosto, a cabeça puxa os ombros, os ombros puxam o quadril, e os pés se ajeitam na
- * água, um de cada vez, só o quanto o corpo pede.
+ * nas juntas. Ele não anda, ele se vira: os olhos acham a luz, a cabeça vai por cima do ombro, os joelhos cedem, o peito puxa o quadril,
+ * o pé esquerdo se abre, o peso passa para ele e o direito dá a volta por fora. No fim o corpo passa um pouco do ponto e se acomoda.
  */
 internal class StarPlayer(private val slim: Boolean, private val cape: Boolean) {
     val ripples = ArrayList<Ripple>()
@@ -68,8 +68,10 @@ internal class StarPlayer(private val slim: Boolean, private val cape: Boolean) 
 
     private var clock = START
     private val lookYaw = Spring(-0.10f, 5.2f, 0.92f); private val lookPitch = Spring(-0.24f, 5.0f, 0.86f)
-    private val chestYaw = Spring(0f, 4.0f, 0.74f); private val hipsYaw = Spring(0f, 3.1f, 0.80f)
-    private val crouch = Spring(0f, 9f, 0.7f); private val lean = Spring(0f, 4.6f, 0.62f); private val sway = Spring(0f, 4.2f, 0.7f)
+    private val chestYaw = Spring(0f, 13f, 0.62f); private val hipsYaw = Spring(0f, 15f, 0.80f)
+    private val crouch = Spring(0f, 11f, 0.7f); private val lean = Spring(0f, 5.2f, 0.62f); private val bank = Spring(0f, 6f, 0.60f)
+    /** o lugar do quadril sobre os pés, e quanto do peso está no pé esquerdo (0 a 1) */
+    private val overX = Spring(0f, 9f, 0.85f); private val overZ = Spring(0f, 9f, 0.85f); private val weight = Spring(0.5f, 8.5f, 0.85f)
     private val headRoll = Spring(0f, 5f, 0.8f); private val headBack = Spring(0f, 6f, 0.8f)
     private val swing = Spring(0f, 6.2f, 0.34f); private val spread = Spring(0f, 5f, 0.6f)
     private val shield = Spring(0f, 5.4f, 0.70f)
@@ -78,10 +80,23 @@ internal class StarPlayer(private val slim: Boolean, private val cape: Boolean) 
     private val capeSide = Spring(0f, 4.4f, 0.32f)
 
     private class Foot(val side: Float) {
-        var yaw = side * 0.10f; var x = side * 0.132f; var z = -side * 0.028f
-        var fromYaw = 0f; var fromX = 0f; var fromZ = 0f; var toYaw = 0f; var toX = 0f; var toZ = 0f
-        var since = -1f; var raise = 0f
+        var yaw = side * 0.12f; var x = side * 0.135f; var z = -side * 0.030f
+        /** quanto ele saiu do chão (0 a 1) e quanto o calcanhar subiu, girando na ponta do pé */
+        var raise = 0f; var heel = 0f
     }
+
+    /** Um pé trocando de lugar: sai em [at], leva [time] segundos e dá a volta em torno do pé que ficou. */
+    private class Pace(val foot: Int, val at: Float, val time: Float, val x: Float, val z: Float, val yaw: Float, val high: Float) {
+        var fromX = 0f; var fromZ = 0f; var fromYaw = 0f; var begun = false; var ended = false
+    }
+    private val paces = arrayOf(
+        Pace(1, 7.84f, 0.42f, 0.045f, -0.225f, 1.72f, 1f),
+        Pace(0, 8.27f, 0.47f, 0.300f, -0.120f, FACE - 0.13f, 1.05f),
+        Pace(1, 8.90f, 0.30f, 0.020f, -0.205f, FACE + 0.14f, 0.42f)
+    )
+    /** O pé de apoio não escorrega: gira na ponta, com o calcanhar solto, enquanto o corpo passa por cima dele. */
+    private class Pivot(val foot: Int, val from: Float, val to: Float, val turn: Float)
+    private val pivots = arrayOf(Pivot(0, 7.92f, 8.27f, 0.80f), Pivot(1, 8.34f, 8.80f, 0.98f))
 
     /** Vive até [t], em passos curtos e iguais. */
     fun advance(t: Float) { while (clock < t) { step(STEP); clock += STEP } }
@@ -92,42 +107,45 @@ internal class StarPlayer(private val slim: Boolean, private val cape: Boolean) 
         //antes de perceber, ele olha a água; o rosto sobe em dois tempos, como quem confere o que viu
         val seen = 0.45f * step01(StarStory.NOTICE - 0.12f, StarStory.NOTICE + 0.22f, t) + 0.55f * step01(StarStory.NOTICE + 0.30f, StarStory.NOTICE + 0.95f, t)
         lookYaw.to(mix(-0.10f + 0.05f * sin(t * 0.8f), aim, seen), dt); lookPitch.to(mix(-0.24f, high, seen), dt)
-        //um instante antes de girar, o corpo cede para o outro lado
-        val wind = bump(t, 7.42f, 0.17f)
-        val turnChest = step01(7.38f, 7.95f, t); val turnHips = step01(7.55f, 8.25f, t); val end = lookYaw.x.coerceAtMost(2.86f)
-        chestYaw.to(mix(0.16f * seen, end - 0.10f, turnChest) - wind * 0.16f, dt); hipsYaw.to(mix(0.03f * seen, end - 0.24f, turnHips) - wind * 0.10f, dt)
-        val hit = step01(StarStory.BOOM + 0.10f, StarStory.BOOM + 0.35f, t); val gust = step01(8.7f, 11.0f, t)
-        crouch.to(0.10f + wind * 0.75f + 0.45f * feet.maxOf { it.raise } + 0.9f * hit + 0.15f * gust, dt)
-        lean.to(0.075f * seen * (1f - turnChest) + 0.05f * bump(t, 7.05f, 0.25f) - 0.055f * gust * (1f - hit) + 0.15f * hit, dt)
-        headRoll.to(0.10f * bump(t, 7.25f, 0.35f) - chestYaw.v * 0.030f, dt); headBack.to(0.20f * hit, dt)
-        swing.to(-chestYaw.v * 0.17f, dt); spread.to(0.085f + 0.085f * abs(chestYaw.v) + 0.10f * gust + 0.10f * hit, dt)
+        //um instante antes de girar, os joelhos cedem e o corpo dá um tiquinho para o outro lado
+        val wind = bump(t, 7.70f, 0.13f)
+        chestYaw.to(0.15f * seen * (1f - ease5(7.58f, 8.0f, t)) + (FACE + 0.06f) * ease5(7.60f, 8.90f, t) - wind * 0.13f, dt)
+        hipsYaw.to(0.04f * seen * (1f - ease5(7.7f, 8.0f, t)) + FACE * ease5(7.74f, 9.00f, t) - wind * 0.08f, dt)
+        val turning = chestYaw.v; val hit = step01(StarStory.BOOM + 0.10f, StarStory.BOOM + 0.35f, t); val gust = step01(8.9f, 11.0f, t)
+        pace(t, dt)
+        //o peso: sai do pé que vai levantar um pouco antes, e fica mais numa perna quando ele para para olhar
+        val stand = 0.5f + 0.06f * sin(t * 0.7f)
+        weight.to(when { t < 7.66f -> stand; t < 8.17f -> 0.10f; t < 8.66f -> 0.93f; t < 9.14f -> 0.30f; else -> mix(0.60f, 0.66f + 0.05f * sin(t * 0.8f), gust) }, dt)
+        val a = feet[0]; val b = feet[1]; val w = mix(0.5f, weight.x, 0.62f); overX.to(mix(a.x, b.x, w), dt); overZ.to(mix(a.z, b.z, w), dt)
+        //cada pé que pousa pede um pouco do joelho
+        val land = 0.34f * bump(t, 8.31f, 0.10f) + 0.62f * bump(t, 8.80f, 0.12f) + 0.25f * bump(t, 9.24f, 0.10f)
+        crouch.to(0.12f + wind * 1.05f + land + 0.9f * hit + 0.15f * gust, dt)
+        lean.to(-0.055f * seen * (1f - ease5(7.6f, 8.1f, t)) + 0.13f * wind + 0.016f * abs(turning) + 0.05f * bump(t, 8.98f, 0.20f) - 0.050f * gust * (1f - hit) + 0.15f * hit, dt)
+        //quem gira se inclina para dentro da curva, e a cabeça tomba um pouco para o lado do ombro
+        bank.to(-0.030f * turning, dt)
+        headRoll.to(0.10f * bump(t, 7.25f, 0.35f) - 0.14f * bump(t, 7.95f, 0.26f) - turning * 0.012f, dt); headBack.to(0.20f * hit, dt)
+        swing.to(-turning * 0.150f, dt); spread.to(0.085f + 0.062f * abs(turning) + 0.10f * gust + 0.10f * hit, dt)
         shield.to(step01(StarStory.BOOM - 0.92f, StarStory.BOOM - 0.10f, t), dt)
-        plant(t, dt)
-        sway.to(feet.sumOf { (it.side * it.raise).toDouble() }.toFloat() * -0.030f, dt)
         //a capa fica para trás no giro, balança com a brisa e é jogada pela luz no fim
-        val breeze = 0.10f + 0.06f * sin(t * 1.7f) + 0.10f * gust; var before = breeze + 0.17f * abs(hipsYaw.v) + 0.55f * hit
+        val breeze = 0.10f + 0.06f * sin(t * 1.7f) + 0.10f * gust; var before = breeze + 0.13f * abs(hipsYaw.v) + 0.55f * hit
         for ((i, f) in folds.withIndex()) { val ripple = 0.055f * sin(t * (3.1f + gust * 2.5f + hit * 6f) - i * 0.75f) * (0.5f + i * 0.16f) * (1f + gust + 2f * hit); before = f.to(before * 0.90f + ripple, dt) }
-        capeSide.to(-hipsYaw.v * 0.22f, dt)
+        capeSide.to(-hipsYaw.v * 0.115f, dt)
     }
 
-    /** Os pés: um de cada vez, e só quando o quadril já girou mais do que a perna aguenta torcer. */
-    private fun plant(t: Float, dt: Float) {
-        val yaw = hipsYaw.x
-        for (f in feet) {
-            if (f.since >= 0f) {
-                f.since += dt; val k = (f.since / PIVOT).coerceAtMost(1f); val e = step01(0f, 1f, k)
-                f.yaw = mix(f.fromYaw, f.toYaw, e); f.x = mix(f.fromX, f.toX, e); f.z = mix(f.fromZ, f.toZ, e); f.raise = sin(k * StarStory.TURN).let { it * it * 0.3f + it * 0.7f }
-                if (k >= 1f) { f.since = -1f; f.raise = 0f; ripples += Ripple(f.x, f.z, t, 0.85f) }
-            }
-        }
-        if (feet.any { it.since >= 0f }) return
-        val late = feet.maxBy { abs(yaw - it.yaw + it.side * 0.10f) }; val twist = yaw - late.yaw
-        if (abs(twist) < 0.52f && !(abs(hipsYaw.v) < 0.35f && abs(twist) > 0.26f)) return
-        late.apply {
-            since = 0f; fromYaw = this.yaw; fromX = x; fromZ = z; toYaw = yaw + (hipsYaw.v * 0.20f).coerceIn(-0.45f, 0.45f) + side * 0.10f
-            val c = cos(toYaw); val s = sin(toYaw); val out = side * 0.132f; val fore = -side * 0.028f
-            toX = c * out + s * fore; toZ = -s * out + c * fore
-            ripples += Ripple(x, z, t, 0.55f)
+    /** Os pés: os que trocam de lugar e o que serve de apoio enquanto isso. */
+    private fun pace(t: Float, dt: Float) {
+        for (f in feet) { f.raise = 0f; f.heel = 0f }
+        for (p in pivots) { val k = ((t - p.from) / (p.to - p.from)); if (k <= 0f || k >= 1f) continue; val f = feet[p.foot]; f.yaw += p.turn * 1.875f * (4f * k * (1f - k)).let { it * it } * dt / (p.to - p.from); f.heel = sin(k * StarStory.TURN) }
+        for (p in paces) {
+            val k = (t - p.at) / p.time; if (k < 0f || p.ended) continue; val f = feet[p.foot]; val hold = feet[1 - p.foot]
+            if (!p.begun) { p.begun = true; p.fromX = f.x; p.fromZ = f.z; p.fromYaw = f.yaw; ripples += Ripple(f.x, f.z, t, 0.40f + 0.25f * p.high) }
+            if (k >= 1f) { p.ended = true; f.x = p.x; f.z = p.z; f.yaw = p.yaw; ripples += Ripple(f.x, f.z, t, 0.35f + 0.60f * p.high); continue }
+            //a volta: o lugar dele em ângulo e distância do pé que ficou
+            val e = ease5(0f, 1f, k); val a0 = atan2(p.fromX - hold.x, p.fromZ - hold.z); var turn = atan2(p.x - hold.x, p.z - hold.z) - a0; while (turn < 0f) turn += 2f * StarStory.TURN; while (turn > StarStory.TURN) turn -= 2f * StarStory.TURN
+            val r0 = sqrt((p.fromX - hold.x).let { it * it } + (p.fromZ - hold.z).let { it * it }); val r1 = sqrt((p.x - hold.x).let { it * it } + (p.z - hold.z).let { it * it }); val r = mix(r0, r1, e) + 0.03f * sin(k * StarStory.TURN) * p.high
+            f.x = hold.x + sin(a0 + turn * e) * r; f.z = hold.z + cos(a0 + turn * e) * r; f.yaw = mix(p.fromYaw, p.yaw, e)
+            //sobe depressa, desce com cuidado
+            f.raise = p.high * sin(StarStory.TURN * kotlin.math.sqrt(k).let { 0.62f * it + 0.38f * k }).coerceAtLeast(0f); f.heel = (1f - k * 2.6f).coerceAtLeast(0f) * sin((k * 5f).coerceAtMost(1f) * StarStory.TURN * 0.5f) * 0.8f
         }
     }
 
@@ -197,10 +215,12 @@ internal class StarPlayer(private val slim: Boolean, private val cape: Boolean) 
 
     private fun pose(): Array<Array<Bone>> {
         val t = clock; val breath = sin(t * 1.85f); val low = crouch.x * 0.055f
-        val hips = Bone.move(sway.x * cos(hipsYaw.x), GROUND + 12f * PX - low + breath * 0.0022f, -sway.x * sin(hipsYaw.x)) * Bone.yaw(hipsYaw.x) * Bone.roll(sway.x * 0.9f)
+        //o quadril cai um pouco para o lado da perna que está no ar, e o tronco compensa
+        val drop = (weight.x - 0.5f) * 0.11f
+        val hips = Bone.move(overX.x, GROUND + 12f * PX - low + breath * 0.0022f, overZ.x) * Bone.yaw(hipsYaw.x) * Bone.roll(drop + bank.x * 0.5f)
         val root = hips * Bone.scale(PX) * Bone.move(0f, -12f, 0f)
         val twist = chestYaw.x - hipsYaw.x; val bend = lean.x + breath * 0.012f
-        fun spine(k: Float) = root * Bone.move(0f, 12f, 0f) * Bone.yaw(twist * k) * Bone.lift(bend * k) * Bone.roll(-sway.x * 1.6f * k) * Bone.move(0f, -12f, 0f)
+        fun spine(k: Float) = root * Bone.move(0f, 12f, 0f) * Bone.yaw(twist * k) * Bone.lift(bend * k) * Bone.roll((bank.x * 0.6f - drop * 1.35f) * k) * Bone.move(0f, -12f, 0f)
         val chest = spine(1f)
         val body = Array(7) { i -> spine(step01(0f, 1f, 1f - i / 6f)) }
         middle = chest.point(Vec(0f, 20f, 0f))
@@ -213,12 +233,13 @@ internal class StarPlayer(private val slim: Boolean, private val cape: Boolean) 
             return Array(13) { i -> val k = step01(4.2f, 7.8f, i.toFloat()); shoulder * Bone.move(0f, -4f, 0f) * Bone.lift(elbow * k) * Bone.move(-side * 5f, -18f, 0f) }
         }
         fun leg(f: Foot): Array<Bone> {
-            val joint = root.point(Vec(f.side * 2f, 12f, 0f)); val foot = Vec(f.x, GROUND + f.raise * 0.105f, f.z); val mid = (hipsYaw.x + f.yaw) * 0.5f
+            //a perna gira quase inteira no quadril, para onde o pé aponta; só um resto torce no joelho
+            val joint = root.point(Vec(f.side * 2f, 12f, 0f)); val foot = Vec(f.x, GROUND + f.raise * 0.088f + f.heel * 0.022f, f.z); val mid = hipsYaw.x + 0.72f * (f.yaw - hipsYaw.x)
             val d = Bone.yaw(-mid).point(foot - joint); val far = d.len(); val knee = 2f * acos((far / (12f * PX)).coerceIn(0.2f, 1f))
             val roll = atan2(d.x, sqrt(d.y * d.y + d.z * d.z)); val lift = atan2(d.z, -d.y)
             val top = Bone.move(joint.x, joint.y, joint.z) * Bone.yaw(mid) * Bone.roll(roll) * Bone.lift(lift + knee * 0.5f) * Bone.scale(PX)
             return Array(13) { i ->
-                val k = step01(4.2f, 7.8f, i.toFloat()); val turn = mix(hipsYaw.x - mid, f.yaw - mid, i / 12f)
+                val k = step01(4.2f, 7.8f, i.toFloat()); val turn = mix((hipsYaw.x - mid) * 0.45f, f.yaw - mid, k)
                 top * Bone.move(0f, -6f, 0f) * Bone.lift(-knee * k) * Bone.move(0f, 6f, 0f) * Bone.yaw(turn) * Bone.move(-f.side * 2f, -12f, 0f)
             }
         }
@@ -234,8 +255,8 @@ internal class StarPlayer(private val slim: Boolean, private val cape: Boolean) 
         private const val PX = 1.8f / 32f
         private const val START = StarStory.LAND - 0.8f
         private const val STEP = 1f / 120f
-        /** quanto dura cada pé se ajeitando */
-        private const val PIVOT = 0.36f
+        /** para onde ele termina virado: quase de costas, com um resto de perfil */
+        private const val FACE = 2.84f
         private const val CAPE_ROWS = 8
         private const val HEAD = 0; private const val BODY = 1; private const val RIGHT_ARM = 2; private const val LEFT_ARM = 3; private const val RIGHT_LEG = 4; private const val LEFT_LEG = 5; private const val CAPE = 6
         private val ORDER = intArrayOf(0, 2, 1, 0, 3, 2)

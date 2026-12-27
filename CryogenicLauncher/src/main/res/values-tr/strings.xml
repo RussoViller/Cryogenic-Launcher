@@ -2459,7 +2459,7 @@
     <string name="cryo_ui2_hold_hint">Liquid Glass\'ı açmak için 3,5 saniye basılı tut</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Launcher\'ın tüm görünümünü Liquid Glass tarzına çevirir.</string>
-    <string name="cryo_ui2_classic_summary">Her şeyi eskisi gibi saydam yapar. Kapalı: Liquid Glass 2.0, her duvar kâğıdında daha kolay okunur.</string>
+    <string name="cryo_ui2_classic_summary">Her şeyi eskisi gibi saydam yapar ve eski animasyonu geri getirir. Kapalı: Liquid Glass 2.0, her duvar kâğıdında daha kolay okunur.</string>
     <string name="cryo_ui2_cutscene_title">Ara sahneyi atla</string>
     <string name="cryo_ui2_cutscene_summary">Liquid Glass\'ı yıldız animasyonu olmadan hemen açar.</string>
     <string name="cryo_ui2_off_toast">Varsayılan arayüze dönüldü</string>

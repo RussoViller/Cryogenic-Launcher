@@ -2460,7 +2460,7 @@
     <string name="cryo_ui2_hold_hint">Houd 3,5 seconden vast om Liquid Glass aan te zetten</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Verandert het uiterlijk van de hele launcher naar de Liquid Glass-stijl.</string>
-    <string name="cryo_ui2_classic_summary">Maakt alles doorzichtig, zoals het eerder was. Uit: Liquid Glass 2.0, beter leesbaar op elke achtergrond.</string>
+    <string name="cryo_ui2_classic_summary">Maakt alles doorzichtig met de oude animatie, zoals het eerder was. Uit: Liquid Glass 2.0, beter leesbaar op elke achtergrond.</string>
     <string name="cryo_ui2_cutscene_title">Tussenfilmpje overslaan</string>
     <string name="cryo_ui2_cutscene_summary">Zet Liquid Glass direct aan, zonder de sterrenanimatie.</string>
     <string name="cryo_ui2_off_toast">Terug naar de standaardinterface</string>

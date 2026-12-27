@@ -2459,7 +2459,7 @@
     <string name="cryo_ui2_hold_hint">3.5 秒長押しでリキッドグラスをオン</string>
     <string name="cryo_ui2_setting_title">リキッドグラス</string>
     <string name="cryo_ui2_setting_summary">ランチャー全体の見た目をリキッドグラススタイルに変更します。</string>
-    <string name="cryo_ui2_classic_summary">以前のようにすべてを透明にします。オフ：Liquid Glass 2.0（どの壁紙でも読みやすい）</string>
+    <string name="cryo_ui2_classic_summary">以前のようにすべてを透明にし、前のアニメーションに戻します。オフ：Liquid Glass 2.0（どの壁紙でも読みやすい）</string>
     <string name="cryo_ui2_cutscene_title">カットシーンをスキップ</string>
     <string name="cryo_ui2_cutscene_summary">星のアニメーションなしで、すぐにリキッドグラスをオンにします。</string>
     <string name="cryo_ui2_off_toast">標準のインターフェースに戻しました</string>

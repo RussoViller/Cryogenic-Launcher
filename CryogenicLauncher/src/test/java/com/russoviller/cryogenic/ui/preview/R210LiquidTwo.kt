@@ -26,6 +26,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.R
@@ -94,13 +97,28 @@ class R210LiquidTwo {
         AllSettings.cryoInterface2.save(false); AllSettings.cryoLiquidSkipCutscene.save(false); rule.mainClock.autoAdvance = false
         val face = com.russoviller.cryogenic.ui.components.CryoInterface2
         rule.setContent { MaterialTheme(colorScheme = darkColorScheme()) { com.russoviller.cryogenic.ui.components.Interface2Cutscene(Modifier.fillMaxSize()) } }
-        face.toggle(); assertTrue(face.playing); assertFalse(AllSettings.cryoInterface2.getValue())
+        face.toggle(); assertTrue(face.playing); assertFalse(face.classic); assertFalse(AllSettings.cryoInterface2.getValue())
         repeat(100) { rule.mainClock.advanceTimeBy(50L); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
         assertTrue(face.playing); assertFalse(face.covered); assertEquals(1f, face.time.floatValue, 0.1f); assertEquals(0f, face.audioScale.floatValue, 0.01f)
         repeat(120) { rule.mainClock.advanceTimeBy(50L); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
         repeat(20) { Thread.sleep(50); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
         assertFalse(face.playing); assertTrue(AllSettings.cryoInterface2.getValue()); assertEquals(1f, face.audioScale.floatValue, 0.01f); face.endMorph(); AllSettings.cryoInterface2.save(false)
     }
+
+    private fun walk(seconds: Float, until: () -> Boolean = { false }) { repeat((seconds * 20).toInt()) { if (until()) return; rule.mainClock.advanceTimeBy(50L); org.robolectric.shadows.ShadowLooper.idleMainLooper() } }
+
+    /** Com o "Liquid Glass 1.0" ligado toca a primeira abertura, com o nome dela no fim. */
+    @Test fun classicPlaysTheFirstOpening() {
+        AllSettings.cryoInterface2.save(false); AllSettings.cryoLiquidSkipCutscene.save(false); AllSettings.cryoLiquidClassic.save(true); rule.mainClock.autoAdvance = false
+        val face = com.russoviller.cryogenic.ui.components.CryoInterface2
+        rule.setContent { MaterialTheme(colorScheme = darkColorScheme()) { Box(Modifier.fillMaxSize().background(Color(0xFF6FAE7A))) { com.russoviller.cryogenic.ui.components.Interface2Cutscene(Modifier.fillMaxSize()) } } }
+        face.toggle(); assertTrue(face.playing && face.classic)
+        walk(12f) { face.time.floatValue > 5f }; assertFalse(AllSettings.cryoInterface2.getValue()); shot("old_1.png")
+        walk(12f) { face.time.floatValue > 9.4f }; assertTrue(AllSettings.cryoInterface2.getValue()); assertTrue(face.revealFraction() > 0.5f); assertEquals(0f, face.waveWobble(), 0f); shot("old_2.png")
+        rule.onNodeWithText("LIQUID GLASS 1.0").assertExists(); rule.onAllNodesWithText("LIQUID GLASS 2.0").assertCountEquals(0)
+        walk(6f) { !face.playing }; assertFalse(face.playing); assertEquals(1f, face.audioScale.floatValue, 0.01f); AllSettings.cryoInterface2.save(false); AllSettings.cryoLiquidClassic.save(false)
+    }
+    private fun shot(name: String) { val dir = System.getProperty("cryo.previewDir") ?: return; File(dir).mkdirs(); File(dir, name).outputStream().use { rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) } }
 
     @Test fun classicIsClear() { assertFalse(AllSettings.cryoLiquidClassic.getValue()); val b = page("one_wall.png", white = true, classic = true); assertTrue("${contrast(b, 640f, 200f)}", contrast(b, 640f, 200f) < 3f) }
 }

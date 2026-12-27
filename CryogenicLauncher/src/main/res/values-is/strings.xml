@@ -2460,7 +2460,7 @@
     <string name="cryo_ui2_hold_hint">Haltu inni í 3,5 sekúndur til að kveikja á Liquid Glass</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Breytir útliti alls ræsiforritsins í Liquid Glass-stíl.</string>
-    <string name="cryo_ui2_classic_summary">Gerir allt gegnsætt, eins og það var áður. Slökkt: Liquid Glass 2.0, auðveldara að lesa á hvaða bakgrunni sem er.</string>
+    <string name="cryo_ui2_classic_summary">Gerir allt gegnsætt með gömlu hreyfimyndinni, eins og það var áður. Slökkt: Liquid Glass 2.0, auðveldara að lesa á hvaða bakgrunni sem er.</string>
     <string name="cryo_ui2_cutscene_title">Sleppa millikafla</string>
     <string name="cryo_ui2_cutscene_summary">Kveikir strax á Liquid Glass, án stjörnuhreyfimyndarinnar.</string>
     <string name="cryo_ui2_off_toast">Aftur í sjálfgefið viðmót</string>

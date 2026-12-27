@@ -104,6 +104,15 @@ object CryoInterface2 {
     var playing by mutableStateOf(false)
         private set
 
+    /** A abertura que está tocando é a primeira, do "Liquid Glass 1.0" (decidido quando ela começa). */
+    var classic by mutableStateOf(false)
+        private set
+
+    private fun play() {
+        classic = AllSettings.cryoLiquidClassic.getValue()
+        playing = true
+    }
+
     val enabled: Boolean get() = AllSettings.cryoInterface2.state
 
     // ------------------------------------------------ transformação sem cutscene
@@ -219,7 +228,7 @@ object CryoInterface2 {
         when {
             on && canMorph -> startMorph(activity, originInWindow, scope, target = false, extraWindow = extraWindow)
             on -> AllSettings.cryoInterface2.save(false)
-            !AllSettings.cryoLiquidSkipCutscene.getValue() -> playing = true
+            !AllSettings.cryoLiquidSkipCutscene.getValue() -> play()
             canMorph -> startMorph(activity, originInWindow, scope, target = true, extraWindow = extraWindow)
             else -> AllSettings.cryoInterface2.save(true)
         }
@@ -244,7 +253,7 @@ object CryoInterface2 {
     }
 
     /** Quanto a borda da abertura ondula (0 = círculo perfeito): a mesma forma que a cena desenha. */
-    fun waveWobble(): Float = if (playing) 1f - 0.55f * StarStory.reveal(time.floatValue) else 0f
+    fun waveWobble(): Float = if (playing && !classic) 1f - 0.55f * StarStory.reveal(time.floatValue) else 0f
 
     /** Onde a estrela toca o mar (na janela): centro da explosão e da abertura. */
     internal var cutsceneImpact: Offset? = null
@@ -272,6 +281,7 @@ object CryoInterface2 {
     fun revealFraction(): Float {
         if (morphing) return if (morphStyle == com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM) morphRadius() / morphMaxDim else 0f
         if (!playing) return 0f
+        if (classic) return classicReveal(time.floatValue)
         return StarStory.reveal(time.floatValue) * cutsceneReach
     }
 
@@ -284,6 +294,7 @@ object CryoInterface2 {
             return (p / 0.08f).coerceIn(0f, 1f) * (1f - p).coerceIn(0f, 1f) * 0.85f
         }
         if (!playing) return 0f
+        if (classic) return classicAmplitude(time.floatValue)
         val open = StarStory.reveal(time.floatValue)
         return if (open <= 0f || open >= 1f) 0f else (open / 0.12f).coerceIn(0f, 1f) * (1f - open).coerceIn(0f, 1f) * 1.35f
     }
@@ -295,7 +306,7 @@ object CryoInterface2 {
             //voltar para a interface padrão é direto, sem cutscene
             AllSettings.cryoInterface2.getValue() -> AllSettings.cryoInterface2.save(false)
             AllSettings.cryoLiquidSkipCutscene.getValue() -> AllSettings.cryoInterface2.save(true)
-            else -> playing = true
+            else -> play()
         }
     }
 
@@ -391,7 +402,7 @@ fun Interface2Button(modifier: Modifier = Modifier) {
                         return@awaitEachGesture
                     }
                     var completed = false
-                    if (!AllSettings.cryoLiquidSkipCutscene.getValue()) StarPrelude.warm(starGatherer(context))
+                    if (!AllSettings.cryoLiquidSkipCutscene.getValue() && !AllSettings.cryoLiquidClassic.getValue()) StarPrelude.warm(starGatherer(context))
                     val job: Job = scope.launch {
                         progress.snapTo(0f)
                         var tick = 1
@@ -715,6 +726,11 @@ private fun easeOut(x: Float): Float {
 @Composable
 fun Interface2Cutscene(modifier: Modifier = Modifier) {
     if (!CryoInterface2.playing) return
+    if (CryoInterface2.classic) ClassicCutscene(modifier) else StarCutscene(modifier)
+}
+
+@Composable
+private fun StarCutscene(modifier: Modifier) {
     val context = LocalContext.current
     val view = androidx.compose.ui.platform.LocalView.current
     val time = CryoInterface2.time
@@ -831,7 +847,7 @@ private fun StarTitle(time: androidx.compose.runtime.FloatState) {
         },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        GlowText("LIQUID GLASS", MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 6.sp), Color.White)
+        GlowText("LIQUID GLASS 2.0", MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 6.sp), Color.White)
         GlowText("CRYOGENIC LAUNCHER", MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 8.sp), CryoGlassColors.Ice)
     }
 }

@@ -77,12 +77,12 @@ internal object StarStory {
     private val skyRoll = keys(OPEN to 0.10f, BIRTH to -0.05f, FALL to 0.02f, FALL + 0.7f to 0.20f, LAND to 0.34f)
 
     private val landEye = Path3(
-        LAND to Vec(0.62f, 1.28f, 1.95f), 6.9f to Vec(0.18f, 1.20f, 2.20f), 7.9f to Vec(-0.86f, 1.02f, 3.00f), 8.9f to Vec(-1.55f, 0.88f, 3.85f), 10.1f to Vec(-1.90f, 0.94f, 4.35f), 11.1f to Vec(-1.76f, 1.06f, 4.10f), WHITE to Vec(-1.50f, 1.20f, 3.40f)
+        LAND to Vec(0.62f, 1.28f, 1.95f), 6.9f to Vec(0.18f, 1.20f, 2.20f), 7.7f to Vec(-0.72f, 0.96f, 3.35f), 8.4f to Vec(-1.22f, 0.84f, 3.92f), 9.1f to Vec(-1.62f, 0.82f, 4.12f), 10.1f to Vec(-1.90f, 0.92f, 4.38f), 11.1f to Vec(-1.76f, 1.06f, 4.10f), WHITE to Vec(-1.50f, 1.20f, 3.40f)
     )
     private val landAt = Path3(
-        LAND to Vec(0.10f, 1.30f, 0f), 6.9f to Vec(0.10f, 1.36f, 0f), 7.9f to Vec(-0.02f, 1.58f, -0.6f), 8.9f to Vec(0.26f, 2.15f, -4f), 10.1f to Vec(0.95f, 2.45f, -8f), 11.1f to Vec(1.25f, 2.20f, -10f), WHITE to Vec(0.98f, 2.0f, -10f)
+        LAND to Vec(0.10f, 1.30f, 0f), 6.9f to Vec(0.10f, 1.36f, 0f), 7.7f to Vec(0.00f, 1.30f, -0.6f), 8.4f to Vec(0.10f, 1.56f, -2f), 9.1f to Vec(0.36f, 2.10f, -4.6f), 10.1f to Vec(0.95f, 2.45f, -8f), 11.1f to Vec(1.25f, 2.20f, -10f), WHITE to Vec(0.98f, 2.0f, -10f)
     )
-    private val landFov = keys(LAND to 38f, 7.0f to 41f, 8.4f to 52f, 9.6f to 57f, 11.0f to 54f, WHITE to 48f)
+    private val landFov = keys(LAND to 38f, 7.0f to 41f, 7.9f to 50f, 8.4f to 52f, 9.6f to 57f, 11.0f to 54f, WHITE to 48f)
     private val landRoll = keys(LAND to -0.16f, 6.9f to -0.08f, 8.2f to 0.035f, 9.8f to 0.015f, WHITE to -0.03f)
 
     fun onLand(t: Float) = t >= LAND

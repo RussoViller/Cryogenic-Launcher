@@ -2460,7 +2460,7 @@
     <string name="cryo_ui2_hold_hint">اضغط مطولًا 3.5 ثانية لتفعيل الزجاج السائل</string>
     <string name="cryo_ui2_setting_title">الزجاج السائل</string>
     <string name="cryo_ui2_setting_summary">يغيّر مظهر المشغّل بالكامل إلى نمط الزجاج السائل.</string>
-    <string name="cryo_ui2_classic_summary">يجعل كل شيء شفافًا كما كان من قبل. عند إيقافه: Liquid Glass 2.0، أسهل في القراءة فوق أي خلفية.</string>
+    <string name="cryo_ui2_classic_summary">يجعل كل شيء شفافًا مع الحركة القديمة كما كان من قبل. عند إيقافه: Liquid Glass 2.0، أسهل في القراءة فوق أي خلفية.</string>
     <string name="cryo_ui2_cutscene_title">تخطي المشهد</string>
     <string name="cryo_ui2_cutscene_summary">يفعّل الزجاج السائل فورًا دون حركة النجوم.</string>
     <string name="cryo_ui2_off_toast">العودة إلى الواجهة الافتراضية</string>

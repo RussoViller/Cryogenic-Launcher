@@ -2460,7 +2460,7 @@
     <string name="cryo_ui2_hold_hint">Pidä painettuna 3,5 sekuntia ottaaksesi Liquid Glassin käyttöön</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Muuttaa koko käynnistimen ulkoasun Liquid Glass -tyyliin.</string>
-    <string name="cryo_ui2_classic_summary">Tekee kaikesta läpinäkyvää, kuten ennen. Pois: Liquid Glass 2.0, helpompi lukea kaikilla taustakuvilla.</string>
+    <string name="cryo_ui2_classic_summary">Tekee kaikesta läpinäkyvää ja palauttaa vanhan animaation, kuten ennen. Pois: Liquid Glass 2.0, helpompi lukea kaikilla taustakuvilla.</string>
     <string name="cryo_ui2_cutscene_title">Ohita välianimaatio</string>
     <string name="cryo_ui2_cutscene_summary">Ottaa Liquid Glassin käyttöön heti ilman tähtianimaatiota.</string>
     <string name="cryo_ui2_off_toast">Palattu oletuskäyttöliittymään</string>
