@@ -4,7 +4,7 @@
 
 ### A modern, futuristic and gamer-focused Minecraft launcher experience for Android.
 
-**Release:** `r2.1.0` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
+**Release:** `r2.1.1` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
 
 [RussoViller WebPage](https://russoviller.github.io/RussoViller-WebPage/index.html#inicio)
 
@@ -83,9 +83,9 @@ Other credits: the game loading screen uses the **[Oxanium](https://github.com/s
 | Item | Details |
 |---|---|
 | Application | Cryogenic Launcher |
-| Version | `r2.1.0` |
-| APK filename | `CryogenicLauncher-r2.1.0-arm64-v8a.apk/CryogenicLauncher-r2.1.0-armeabi-v7a.apk` |
-| APK filename (IS) | `CryogenicLauncher-r2.1.0-arm64-v8a-IS.apk/CryogenicLauncher-r2.1.0-armeabi-v7a-IS.apk` |
+| Version | `r2.1.1` |
+| APK filename | `CryogenicLauncher-r2.1.1-arm64-v8a.apk/CryogenicLauncher-r2.1.1-armeabi-v7a.apk` |
+| APK filename (IS) | `CryogenicLauncher-r2.1.1-arm64-v8a-IS.apk/CryogenicLauncher-r2.1.1-armeabi-v7a-IS.apk` |
 | Package architecture | ARM64/ARM32 (`arm64-v8a/armeabi-v7a`) |
 | Platform | Android |
 | Project identity | RussoViller |
@@ -148,7 +148,7 @@ Official APKs are signed with RussoViller's certificate (SHA-256 `c73a7377aa0750
 
 <div align="center">
 
-**Cryogenic Launcher r2.1.0**
+**Cryogenic Launcher r2.1.1**
 
 *Freeze the limits. Play beyond.*
 

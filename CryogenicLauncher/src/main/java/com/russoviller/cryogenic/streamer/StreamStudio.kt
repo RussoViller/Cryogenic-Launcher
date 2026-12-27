@@ -316,6 +316,13 @@ internal fun DetailHeader(title: String, on: Boolean, enabled: Boolean = true, o
     }
 }
 
+/** O formato da tela aberta: o do editor ou, no menu do jogo, o da live da pessoa. */
+private fun studioTall(form: Boolean?): Boolean = form ?: StreamLiveOnly.tall
+
+/** Imagens e textos na live em pé não têm escolha: só quem assiste vê. */
+@Composable
+private fun OnlyOnLiveNote() = Text(stringResource(R.string.cryo_stream_tall_note), color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+
 /** Onde aparece: na tela da pessoa e na live, ou só para quem assiste. */
 @Composable
 private fun WherePicker(liveOnly: Boolean, both: Int = R.string.cryo_stream_where_both_note, onPick: (Boolean) -> Unit) {
@@ -455,7 +462,7 @@ internal fun LinkList(row: Boolean) {
     val free = slots.indexOfFirst { it.url.isBlank() }
     slots.forEachIndexed { i, o ->
         if (o.url.isBlank()) return@forEachIndexed
-        ItemRow(row, Studio.link == i, WidgetSites.name(o.url) ?: stringResource(R.string.cryo_stream_overlay_n, i + 1), o.enabled, if (StreamFormatEditor.tall == true) !o.tallPhone else o.liveOnly, lead = { NumberTile(i + 1, o.enabled) }) { Studio.link = i }
+        ItemRow(row, Studio.link == i, WidgetSites.name(o.url) ?: stringResource(R.string.cryo_stream_overlay_n, i + 1), o.enabled, StreamLiveOnly.hidden(o, studioTall(StreamFormatEditor.tall)), lead = { NumberTile(i + 1, o.enabled) }) { Studio.link = i }
     }
     if (free >= 0) AddRow(row, slots.getOrNull(Studio.link)?.url?.isBlank() != false, stringResource(R.string.cryo_stream_add_link)) { Studio.link = free }
 }
@@ -483,7 +490,7 @@ internal fun LinkDetail(form: Boolean? = null, place: (Int?) -> Unit) {
         if (filled) {
             //cada formato guarda a sua escolha; no 9:16 só os links podem ir para a tela da pessoa
             Card {
-                if (form == true) WherePicker(!o.tallPhone, both = R.string.cryo_stream_where_both_tall_note) { v -> StreamOverlayStore.update(i) { it.copy(tallPhone = !v) } }
+                if (studioTall(form)) WherePicker(!o.tallPhone, both = R.string.cryo_stream_where_both_tall_note) { v -> StreamOverlayStore.update(i) { it.copy(tallPhone = !v) } }
                 else WherePicker(o.liveOnly) { v -> StreamOverlayStore.update(i) { it.copy(liveOnly = v) } }
             }
             Actions(
@@ -579,7 +586,7 @@ private fun ImageTile(modifier: Modifier, img: StreamImage, selected: Boolean, l
     ) {
         Thumb(img, Modifier.fillMaxSize().padding(8.dp).alpha(if (img.enabled) 1f else 0.35f))
         if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = CryoGlassColors.Ice, strokeWidth = 2.dp)
-        if (img.enabled && img.liveOnly && StreamFormatEditor.tall != true) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp).clip(CircleShape).background(OnAir), contentAlignment = Alignment.Center) {
+        if (img.enabled && img.liveOnly && !studioTall(StreamFormatEditor.tall)) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp).clip(CircleShape).background(OnAir), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_cryo_on_air), stringResource(R.string.cryo_stream_where_live), Modifier.size(14.dp), tint = Color.White)
         }
     }
@@ -621,6 +628,7 @@ internal fun ImageDetail(picker: StreamImagePicker, form: Boolean? = null, place
         Card {
             DetailHeader(stringResource(R.string.cryo_stream_image_n, i + 1), img.enabled) { on -> StreamExtrasStore.updateImage(i) { it.copy(enabled = on) } }
             if (form == true) FillRow { how -> StreamExtrasStore.updateImage(i) { it.put(true, how(it)) } }
+            else if (studioTall(form)) OnlyOnLiveNote()
             else WherePicker(img.liveOnly) { v -> StreamExtrasStore.updateImage(i) { it.copy(liveOnly = v) } }
         }
         Actions(
@@ -643,7 +651,7 @@ internal fun TextList(row: Boolean) {
     val texts = StreamExtrasStore.texts; val free = texts.indexOfFirst { it.text.isBlank() }
     texts.forEachIndexed { i, t ->
         if (t.text.isBlank()) return@forEachIndexed
-        ItemRow(row, Studio.text == i, t.text.replace('\n', ' ').trim(), t.enabled, t.liveOnly || StreamFormatEditor.tall == true, lead = {
+        ItemRow(row, Studio.text == i, t.text.replace('\n', ' ').trim(), t.enabled, StreamLiveOnly.hidden(t.liveOnly, studioTall(StreamFormatEditor.tall)), lead = {
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(if (t.bg) Color(t.bgColor) else Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
                 Text("Aa", color = Color(t.color), fontWeight = if (t.bold) FontWeight.Black else FontWeight.Normal, style = MaterialTheme.typography.titleSmall)
             }
@@ -674,7 +682,7 @@ internal fun TextDetail(form: Boolean? = null, place: (Int?) -> Unit) {
             }
         }
         if (filled) {
-            if (form != true) Card { WherePicker(t.liveOnly) { v -> edit { it.copy(liveOnly = v) } } }
+            if (form != true) Card { if (studioTall(form)) OnlyOnLiveNote() else WherePicker(t.liveOnly) { v -> edit { it.copy(liveOnly = v) } } }
             Actions(
                 Act(R.drawable.ic_cryo_move, R.string.cryo_stream_place, enabled = t.enabled) { place(null) }.takeIf { form == null },
                 Act(R.drawable.ic_delete_outlined, R.string.cryo_stream_remove, danger = true) { StreamExtrasStore.removeText(i) }

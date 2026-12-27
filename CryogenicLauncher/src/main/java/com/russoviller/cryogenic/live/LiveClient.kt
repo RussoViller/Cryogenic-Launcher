@@ -219,7 +219,10 @@ object LiveClient {
     }
 
     private fun applyState(b: Bundle) {
+        val wasActive = active
         status = runCatching { LiveStatus.valueOf(b.getString(LiveProtocol.KEY_STATUS) ?: "IDLE") }.getOrDefault(LiveStatus.IDLE)
+        //acabou: daqui em diante o formato vem do que está guardado, e o outro processo pode ter mudado ele
+        if (wasActive && !active) appContext?.let(LiveConfigStore::reload)
         error = b.getString(LiveProtocol.KEY_ERROR)
         micOn = b.getBoolean(LiveProtocol.KEY_MIC, micOn)
         hasMic = b.getBoolean(LiveProtocol.KEY_HAS_MIC, false)
@@ -276,7 +279,7 @@ object LiveClient {
     fun setForeground(value: Boolean) {
         foreground = value
         //voltou para esta tela: o outro processo pode ter mudado os overlays
-        if (value) { StreamOverlayStore.refresh(); StreamExtrasStore.refresh() }
+        if (value) { appContext?.let(LiveConfigStore::reload); StreamOverlayStore.refresh(); StreamExtrasStore.refresh() }
         send(LiveProtocol.MSG_FOREGROUND, if (value) 1 else 0, if (gameProcess) 1 else 0)
     }
 

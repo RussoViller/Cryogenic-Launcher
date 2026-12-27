@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -69,6 +70,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.russoviller.cryogenic.R
+import com.russoviller.cryogenic.live.LiveConfigStore
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import kotlin.math.abs
 import kotlin.math.min
@@ -236,7 +238,8 @@ fun StreamTextView(modifier: Modifier = Modifier, item: StreamText, placeholder:
 /** Os PNGs e textos ligados, cada um no seu lugar. Fica entre o jogo e os controles. */
 @Composable
 fun StreamExtrasLayer(modifier: Modifier = Modifier) {
-    LaunchedEffect(Unit) { StreamExtrasStore.ensureLoaded() }
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { LiveConfigStore.ensureLoaded(context); StreamExtrasStore.ensureLoaded() }
     if (rememberGameInFront()) ExtraItems(modifier) { StreamLiveOnly.onGameScreen(it) }
 }
 
@@ -341,7 +344,7 @@ private fun ImagesEditor(modifier: Modifier) {
                     .size(with(density) { (img.w * sw).toDp() }, with(density) { (img.heightOn(sw, sh) * sh).toDp() }),
                 key = index to (sw to sh),
                 number = index + 1,
-                liveOnly = raw.liveOnly,
+                liveOnly = StreamLiveOnly.hidden(raw.liveOnly, StreamLiveOnly.tall),
                 onCrop = { StreamExtrasStore.croppingImage = index },
                 onMove = { drag ->
                     StreamExtrasStore.updateImage(index, save = false) {
@@ -393,7 +396,7 @@ private fun TextsEditor(modifier: Modifier) {
                     .onSizeChanged { measured[index] = it },
                 key = index to (sw to sh),
                 number = index + 1,
-                liveOnly = item.liveOnly,
+                liveOnly = StreamLiveOnly.hidden(item.liveOnly, StreamLiveOnly.tall),
                 onCrop = null,
                 onMove = { drag ->
                     StreamExtrasStore.updateText(index, save = false) { it.copy(x = clampX(it.x + drag.x / sw), y = clampY(it.y + drag.y / sh)) }

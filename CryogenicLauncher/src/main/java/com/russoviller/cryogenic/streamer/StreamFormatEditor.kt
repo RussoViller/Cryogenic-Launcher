@@ -219,7 +219,7 @@ private fun EditorBar(tall: Boolean, upright: Boolean, onUpright: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.cryo_stream_editor_title), Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         //a live está no outro formato: o que for montado aqui só apareceria depois de trocar
-        val liveTall = if (LiveClient.active) LiveClient.tall else LiveConfigStore.config.orientation == LiveOrientation.PORTRAIT
+        val liveTall = StreamLiveOnly.tall
         if (liveTall != tall && !LiveClient.active) BarPill(stringResource(R.string.cryo_stream_editor_use, if (tall) "9:16" else "16:9"), OnAir, false) {
             LiveConfigStore.update(context) { it.copy(orientation = if (tall) LiveOrientation.PORTRAIT else LiveOrientation.LANDSCAPE) }
         }

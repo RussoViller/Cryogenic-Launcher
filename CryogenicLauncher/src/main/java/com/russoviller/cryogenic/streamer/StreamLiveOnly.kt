@@ -39,6 +39,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.russoviller.cryogenic.live.LiveClient
+import com.russoviller.cryogenic.live.LiveConfigStore
+import com.russoviller.cryogenic.live.LiveOrientation
 import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.utils.logging.Logger
 
@@ -89,20 +91,29 @@ object StreamLiveOnly {
         else -> StreamSpot.NOWHERE
     }
 
+    /** O formato que vale agora: o da live ligada ou, sem live, o que está escolhido para a próxima. */
+    internal val tall: Boolean get() = if (LiveClient.active) LiveClient.tall else LiveConfigStore.config.orientation == LiveOrientation.PORTRAIT
+
+    /** Quem está com a live em pé não vê imagens e textos no celular, só os links "Celular e live": cada formato tem a sua escolha. */
+    internal fun hidden(liveOnly: Boolean, tall: Boolean): Boolean = tall || liveOnly
+    internal fun hidden(link: StreamOverlay, tall: Boolean): Boolean = if (tall) !link.tallPhone else link.liveOnly
+
     /** O jogo mostra isto na tela agora? (processo do jogo) */
     internal fun onGameScreen(liveOnly: Boolean): Boolean = when {
         StreamFormatEditor.open -> false
         //ajustando a posição na tela: a pessoa precisa ver onde está pondo
         StreamOverlayStore.editing || StreamExtrasStore.editing != null -> true
-        !LiveClient.active -> !liveOnly
+        //sem live, o que é só para quem assiste continua fora da tela
+        !LiveClient.active -> !hidden(liveOnly, tall)
         else -> spot(false, liveOnly, LiveClient.tall, inGame = true, outside = true, canFloat = true, broken = LiveClient.overlaysBroken) == StreamSpot.GAME
     }
 
     /** O mesmo para um link, que na live em pé também pode ir para a tela. */
     internal fun onGameScreen(link: StreamOverlay, canFloat: Boolean): Boolean = when {
         StreamFormatEditor.open -> false
-        !LiveClient.active && link.tallPhone -> true
-        LiveClient.active && twin(link.tallPhone, LiveClient.tall, inGame = true, outside = true, canFloat = canFloat, broken = LiveClient.overlaysBroken) == StreamSpot.GAME -> true
+        StreamOverlayStore.editing || StreamExtrasStore.editing != null -> true
+        !LiveClient.active -> !hidden(link, tall)
+        twin(link.tallPhone, LiveClient.tall, inGame = true, outside = true, canFloat = canFloat, broken = LiveClient.overlaysBroken) == StreamSpot.GAME -> true
         else -> onGameScreen(link.liveOnly)
     }
 

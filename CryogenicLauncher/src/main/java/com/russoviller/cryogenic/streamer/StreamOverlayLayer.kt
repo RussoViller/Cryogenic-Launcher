@@ -330,8 +330,9 @@ private fun OverlayView(
 /** As sobreposições ativas, cada uma no seu lugar. Fica entre o jogo e os controles. */
 @Composable
 fun StreamOverlayLayer(modifier: Modifier = Modifier) {
-    LaunchedEffect(Unit) { StreamOverlayStore.ensureLoaded() }
     val context = LocalContext.current
+    //o formato da live vem antes: ele decide o que aparece sem live
+    LaunchedEffect(Unit) { LiveConfigStore.ensureLoaded(context); StreamOverlayStore.ensureLoaded() }
     //a permissão pode ter sido dada depois que o jogo abriu
     val canFloat = remember(LiveClient.active, LiveClient.tall) { LiveConfigStore.canDrawOverlays(context) }
     if (rememberGameInFront()) OverlayItems(modifier, mute = StreamLiveOnly.mutedOnScreen) { StreamLiveOnly.onGameScreen(it, canFloat) }
@@ -436,7 +437,7 @@ fun StreamOverlayEditor(modifier: Modifier = Modifier) {
                     .size(with(density) { (slot.w * sw).toDp() }, with(density) { (slot.h * sh).toDp() }),
                 key = index to (sw to sh),
                 number = index + 1,
-                liveOnly = raw.liveOnly,
+                liveOnly = StreamLiveOnly.hidden(raw, StreamLiveOnly.tall),
                 onCrop = { StreamOverlayStore.cropping = index },
                 onMove = { drag ->
                     StreamOverlayStore.update(index, save = false) {
