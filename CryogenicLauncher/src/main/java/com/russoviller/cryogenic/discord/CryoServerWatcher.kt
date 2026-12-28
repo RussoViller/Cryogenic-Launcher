@@ -26,7 +26,10 @@ import com.russoviller.cryogenic.bridge.LoggerBridge
 import com.russoviller.cryogenic.setting.AllSettings
 
 /**
- * Descobre, pelo log do jogo, em que servidor a pessoa está e atualiza o Discord.
+ * Descobre em que servidor a pessoa está e atualiza o Discord.
+ *
+ * Quem conta é o próprio jogo, pelo CryoBridge ([fromGame]). Onde ele não está (versões antes da 1.14.4, ou os nomes do jogo ainda por
+ * baixar), sobra o log, que a maioria das versões não avisa quando alguém sai de um servidor: era por isso que o status continuava nele.
  *
  * O Minecraft escreve no log:
  *  - `Connecting to <endereço>, <porta>` ao entrar em um servidor (todas as versões);
@@ -67,6 +70,9 @@ object CryoServerWatcher {
     private var place: Place = Place.Menu
     private var tail = ""
     private var started = false
+    /** O jogo está contando: o log não é mais olhado. */
+    @Volatile
+    private var told = false
 
     private val listener = LoggerBridge.EventLogListener { chunk -> onChunk(chunk) }
 
@@ -80,6 +86,7 @@ object CryoServerWatcher {
         this.menuState = menuState
         place = Place.Menu
         tail = ""
+        told = false
         if (!started) {
             started = true
             GameLogHub.addWatcher(listener)
@@ -88,8 +95,55 @@ object CryoServerWatcher {
 
     private fun showServer(): Boolean = runCatching { AllSettings.cryoDiscordShowServer.getValue() }.getOrDefault(true)
 
+    /** Vale a pena o jogo contar? */
+    fun wanted(): Boolean = showServer() && runCatching { AllSettings.cryoDiscordPresence.getValue() }.getOrDefault(false)
+
+    /** Uma linha "W" do CryoBridge: menu, mundo próprio ou servidor, na hora em que muda. */
+    fun fromGame(kind: String, address: String) {
+        val ctx = appContext
+        val next = when (kind) {
+            "menu" -> Place.Menu
+            "single" -> Place.Singleplayer
+            "lan" -> Place.Server(ctx?.getString(R.string.cryo_discord_server_lan) ?: "LAN", null)
+            "private" -> Place.Server(ctx?.getString(R.string.cryo_discord_server_private) ?: "Private server", null)
+            "server" -> {
+                val (host, port) = split(address)
+                server(host, port)
+            }
+            else -> {
+                logI("The game could not tell where the player is; following the game log instead")
+                told = false
+                return
+            }
+        }
+        if (!told) logI("The game itself tells where the player is")
+        told = true
+        go(next, "game")
+    }
+
+    /** O jogo soltou a ligação (está fechando, ou ela caiu): sobra o log. */
+    fun gameLinkLost() { told = false }
+
+    /** "a.com:25570" -> a.com e 25570. Um IPv6 sem colchetes tem vários ":" e nenhuma porta. */
+    internal fun split(address: String): Pair<String, String> {
+        val a = address.trim()
+        if (a.startsWith("[")) return a.substringAfter('[').substringBefore(']') to a.substringAfter("]:", "")
+        return if (a.count { it == ':' } == 1) a.substringBefore(':') to a.substringAfter(':') else a to ""
+    }
+
+    private fun logI(msg: String) { runCatching { com.russoviller.cryogenic.utils.logging.Logger.info("CryoServerWatcher", msg) } }
+
+    /** Muda o lugar; o mesmo de novo não faz nada. */
+    private fun go(next: Place, source: String) {
+        if (next == place) return
+        place = next
+        //o endereço de um servidor com IP não vai nem para o log: "server" já trocou por um nome neutro
+        logI("Discord ($source): $next")
+        publish()
+    }
+
     private fun onChunk(chunk: String) {
-        if (chunk.isEmpty()) return
+        if (told || chunk.isEmpty()) return
         val text = tail + chunk
         tail = if (text.length > 240) text.substring(text.length - 240) else text
         // filtro barato antes das buscas
@@ -114,11 +168,9 @@ object CryoServerWatcher {
         val target = next ?: return
         // o mesmo trecho pode ser lido de novo junto com o próximo pedaço: só age quando muda
         if (target == place) return
-        place = target
-        runCatching { com.russoviller.cryogenic.utils.logging.Logger.info("CryoServerWatcher", "Discord: $target") }
         // limpa o que já foi tratado para não repetir
         tail = ""
-        publish()
+        go(target, "log")
     }
 
     /**

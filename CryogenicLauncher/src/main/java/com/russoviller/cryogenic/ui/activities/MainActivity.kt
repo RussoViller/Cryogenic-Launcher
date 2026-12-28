@@ -302,7 +302,7 @@ class MainActivity : BaseAppCompatActivity() {
                     }
                     is EventViewModel.Event.OpenFileManager -> {
                         //O gerenciador roda em outro processo e assume a atividade do Discord
-                        //("mexendo no gerenciador de arquivos"); aqui só soltamos a conexão sem limpar.
+                        //("mexendo no gerenciador de arquivos"); o daqui é apagado antes.
                         com.russoviller.cryogenic.discord.CryoDiscordPresence.handoffToGame()
                         FileManagerLauncher.launch(
                             context = this@MainActivity,
@@ -834,14 +834,15 @@ class MainActivity : BaseAppCompatActivity() {
         com.russoviller.cryogenic.discord.CryoDiscordPresence.inLauncher(
             this,
             if (com.russoviller.cryogenic.ui.components.CryoIdleMode.active) R.string.cryo_discord_state_idle
-            else com.russoviller.cryogenic.discord.CryoDiscordPresence.lastLauncherSection ?: R.string.cryo_discord_state_home
+            else com.russoviller.cryogenic.discord.CryoDiscordPresence.lastLauncherSection ?: R.string.cryo_discord_state_home,
+            opened = true
         )
     }
 
     override fun onStop() {
         super.onStop()
         com.russoviller.cryogenic.live.LiveClient.setForeground(false)
-        com.russoviller.cryogenic.discord.CryoDiscordPresence.launcherStopped(isFinishing)
+        com.russoviller.cryogenic.discord.CryoDiscordPresence.launcherStopped()
     }
 
     @SuppressLint("RestrictedApi")

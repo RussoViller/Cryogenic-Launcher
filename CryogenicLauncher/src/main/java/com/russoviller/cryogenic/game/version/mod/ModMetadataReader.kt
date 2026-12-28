@@ -21,13 +21,17 @@ package com.russoviller.cryogenic.game.version.mod
 import com.russoviller.cryogenic.game.version.mod.reader.FabricModMetadataReader
 import com.russoviller.cryogenic.game.version.mod.reader.ForgeNewModMetadataReader
 import com.russoviller.cryogenic.game.version.mod.reader.ForgeOldModMetadataReader
+import com.russoviller.cryogenic.game.version.mod.reader.LibraryJarReader
 import com.russoviller.cryogenic.game.version.mod.reader.LiteModMetadataReader
 import com.russoviller.cryogenic.game.version.mod.reader.OptiFineModReader
 import com.russoviller.cryogenic.game.version.mod.reader.PackMcMetadataReader
 import com.russoviller.cryogenic.game.version.mod.reader.QuiltModMetadataReader
 import java.io.File
 
+/** Lê um tipo de mod. Falha com [com.russoviller.cryogenic.game.version.mod.reader.ModDescriptorMissing] quando o arquivo não é desse tipo. */
 interface ModMetadataReader {
+    /** O que este leitor procura no arquivo, para o log. */
+    val reads: String
     suspend fun fromLocal(modFile: File): LocalMod
 }
 
@@ -37,9 +41,11 @@ private val NORMAL_READERS = arrayOf(
     ForgeNewModMetadataReader,
     FabricModMetadataReader,
     QuiltModMetadataReader,
+    LibraryJarReader,
     PackMcMetadataReader
 )
 
+/** Por extensão, em minúsculas. */
 val MOD_READERS = mapOf<String, Array<ModMetadataReader>>(
     "zip" to NORMAL_READERS,
     "jar" to NORMAL_READERS,

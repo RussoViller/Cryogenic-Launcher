@@ -18,270 +18,82 @@
 
 package com.russoviller.cryogenic.game.version.mod.reader
 
-import com.moandjiezana.toml.Toml
 import com.russoviller.cryogenic.game.addons.modloader.ModLoader
 import com.russoviller.cryogenic.game.version.mod.LocalMod
 import com.russoviller.cryogenic.game.version.mod.ModMetadataReader
-import com.russoviller.cryogenic.game.version.mod.meta.ForgeNewModMetadata
-import com.russoviller.cryogenic.utils.GSON
-import com.russoviller.cryogenic.utils.file.UnpackZipException
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.apache.commons.compress.archivers.zip.ZipFile
-import org.apache.commons.io.FileUtils
 import java.io.File
 import java.io.IOException
 import java.util.jar.Attributes
 import java.util.jar.Manifest
-import java.util.zip.ZipFile as JDKZipFile
 
 private const val TAG = "ForgeNewMetadata"
 
 /**
  * [Reference HMCL](https://github.com/HMCL-dev/HMCL/blob/4650287/HMCLCore/src/main/java/org/jackhuang/hmcl/mod/modinfo/ForgeNewModMetadata.java)
+ *
+ * Só "modId" é obrigatório em cada mod: o nome e a versão podem faltar.
  */
 object ForgeNewModMetadataReader : ModMetadataReader {
-    private const val ACC_FORGE = 0x01
-    private const val ACC_NEO_FORGED = 0x02
+    private const val FORGE = "META-INF/mods.toml"
+    private const val NEOFORGE = "META-INF/neoforge.mods.toml"
+    override val reads = "mods.toml"
 
     override suspend fun fromLocal(modFile: File): LocalMod = withContext(Dispatchers.IO) {
-        try {
-            JDKZipFile(modFile).use { zip ->
-                //尝试 Forge
-                runCatching {
-                    readFromToml(
-                        zip = zip,
-                        tomlPath = "META-INF/mods.toml",
-                        loaderACC = ACC_FORGE or ACC_NEO_FORGED,
-                        defaultLoader = ModLoader.FORGE,
-                        modFile = modFile
-                    )
-                }.onSuccess { return@withContext it }
-
-                //尝试 NeoForge
-                runCatching {
-                    readFromToml(
-                        zip = zip,
-                        tomlPath = "META-INF/neoforge.mods.toml",
-                        loaderACC = ACC_NEO_FORGED,
-                        defaultLoader = ModLoader.NEOFORGE,
-                        modFile = modFile
-                    )
-                }.onSuccess { return@withContext it }
-
-                throw UnpackZipException("File $modFile is not a Forge 1.13+ or NeoForge mod.")
-            }
-        } catch (e: Exception) {
-            if (e !is UnpackZipException) return@withContext readWithApacheZip(modFile)
-            else throw e
+        readMod(modFile) { jar ->
+            //o mods.toml também foi o do NeoForge até a 1.20.4; no neoforge.mods.toml só pode ser ele
+            val forge = runCatching { read(jar, FORGE, setOf(ModLoader.FORGE, ModLoader.NEOFORGE), ModLoader.FORGE) }
+            forge.getOrNull()?.let { return@readMod it }
+            val neo = runCatching { read(jar, NEOFORGE, setOf(ModLoader.NEOFORGE), ModLoader.NEOFORGE) }
+            neo.getOrNull()?.let { return@readMod it }
+            //um dos dois existe e não deu para ler: é esse erro que interessa
+            val errors = listOfNotNull(forge.exceptionOrNull(), neo.exceptionOrNull())
+            throw errors.firstOrNull { it !is ModDescriptorMissing } ?: ModDescriptorMissing("$FORGE or $NEOFORGE")
         }
     }
 
-    private fun readFromToml(
-        zip: JDKZipFile,
-        tomlPath: String,
-        loaderACC: Int,
-        defaultLoader: ModLoader,
-        modFile: File
-    ): LocalMod {
-        val tomlEntry = zip.getEntry(tomlPath) ?: throw IOException("TOML file $tomlPath not found")
-
-        zip.getInputStream(tomlEntry).bufferedReader().use { reader ->
-            val toml = Toml().read(reader.readText())
-            val tomlMap = toml.toMap() as MutableMap<String, Any?>
-
-            fixAuthorsField(tomlMap)
-
-            val json = GSON.toJsonTree(tomlMap)
-            val metadata = GSON.fromJson(json, ForgeNewModMetadata::class.java)
-                ?: throw IOException("Failed to parse TOML metadata, file = $modFile")
-
-            if (metadata.mods.isEmpty()) {
-                throw IOException("Mod $modFile `$tomlPath` is malformed")
-            }
-
-            val mod = metadata.mods[0]
-            val jarVersion = readVersion(zip, modFile)
-            val resolvedVersion = mod.version.replace("\${file.jarVersion}", jarVersion ?: "")
-            val loaderType = analyzeLoader(toml, mod.modId, loaderACC, defaultLoader)
-            val icon = zip.tryGetIcon(metadata.logoFile)
-
-            return LocalMod(
-                modFile = modFile,
-                fileSize = FileUtils.sizeOf(modFile),
-                id = mod.modId,
-                loader = loaderType,
-                name = mod.displayName,
-                description = mod.description,
-                version = resolvedVersion,
-                authors = mod.authors ?: emptyList(),
-                icon = icon
-            )
+    private fun read(jar: ModArchive, path: String, allowed: Set<ModLoader>, default: ModLoader): LocalMod {
+        val toml = readModsToml(jar.require(path), "${jar.file.name}/$path")
+        val mod = toml.tables("mods").firstOrNull { it.text("modId") != null } ?: throw IOException("$path has no [[mods]] with a modId")
+        val id = mod.text("modId").orEmpty()
+        val version = mod.text("version")?.let { if (JAR_VERSION in it) it.replace(JAR_VERSION, jarVersion(jar).orEmpty()) else it }
+        val authors = when (val a = mod["authors"] ?: toml["authors"]) {
+            is String -> splitAuthors(a)
+            is List<*> -> a.filterIsInstance<String>()
+            else -> emptyList()
         }
+        return jar.mod(id, loaderOf(toml, id, allowed) ?: default, mod.text("displayName"), mod.text("description")?.trim(), version, authors,
+            jar.icon(toml.text("logoFile") ?: mod.text("logoFile")))
     }
 
-    private fun readVersion(zip: JDKZipFile, modFile: File): String? {
-        val manifestEntry = zip.getEntry("META-INF/MANIFEST.MF") ?: return null
+    private const val JAR_VERSION = "\${file.jarVersion}"
 
-        return try {
-            zip.getInputStream(manifestEntry).use { stream ->
-                Manifest(stream).mainAttributes.getValue(Attributes.Name.IMPLEMENTATION_VERSION)
-            }
-        } catch (e: Exception) {
-            Logger.warning(TAG, "Failed to parse MANIFEST.MF in file $modFile", e)
-            null
-        }
-    }
-
-    private fun readWithApacheZip(modFile: File): LocalMod {
-        val zipFile = ZipFile.builder()
-            .setFile(modFile)
-            .get()
-
-        zipFile.use { zip ->
-            runCatching {
-                readFromTomlApache(
-                    zip,
-                    "META-INF/mods.toml",
-                    ACC_FORGE or ACC_NEO_FORGED,
-                    ModLoader.FORGE,
-                    modFile
-                )
-            }.onSuccess { return it }
-
-            runCatching {
-                readFromTomlApache(
-                    zip,
-                    "META-INF/neoforge.mods.toml",
-                    ACC_NEO_FORGED,
-                    ModLoader.NEOFORGE,
-                    modFile
-                )
-            }.onSuccess { return it }
-
-            throw IOException("File $modFile is not a Forge 1.13+ or NeoForge mod.")
-        }
-    }
-
-    private fun readFromTomlApache(
-        zip: ZipFile,
-        tomlPath: String,
-        loaderACC: Int,
-        defaultLoader: ModLoader,
-        modFile: File
-    ): LocalMod {
-        val tomlEntry = zip.getEntry(tomlPath) ?: throw IOException("TOML file $tomlPath not found")
-
-        zip.getInputStream(tomlEntry).bufferedReader().use { reader ->
-            val toml = Toml().read(reader.readText())
-            val tomlMap = toml.toMap() as MutableMap<String, Any?>
-
-            fixAuthorsField(tomlMap)
-
-            val json = GSON.toJsonTree(tomlMap)
-            val metadata = GSON.fromJson(json, ForgeNewModMetadata::class.java)
-                ?: throw IOException("Failed to parse TOML metadata, file = $modFile")
-
-            if (metadata.mods.isEmpty()) {
-                throw IOException("Mod $modFile `$tomlPath` is malformed")
-            }
-
-            val mod = metadata.mods[0]
-            val jarVersion = readVersionApache(zip, modFile)
-            val resolvedVersion = mod.version.replace("\${file.jarVersion}", jarVersion ?: "")
-            val loaderType = analyzeLoader(toml, mod.modId, loaderACC, defaultLoader)
-            val icon = zip.tryGetIcon(metadata.logoFile)
-
-            return LocalMod(
-                modFile = modFile,
-                fileSize = FileUtils.sizeOf(modFile),
-                id = mod.modId,
-                loader = loaderType,
-                name = mod.displayName,
-                description = mod.description,
-                version = resolvedVersion,
-                authors = mod.authors ?: emptyList(),
-                icon = icon
-            )
-        }
-    }
-
-    private fun readVersionApache(zip: ZipFile, modFile: File): String? {
-        val manifestEntry = zip.getEntry("META-INF/MANIFEST.MF") ?: return null
-
-        return try {
-            zip.getInputStream(manifestEntry).use { stream ->
-                Manifest(stream).mainAttributes.getValue(Attributes.Name.IMPLEMENTATION_VERSION)
-            }
-        } catch (e: Exception) {
-            Logger.warning(TAG, "Failed to parse MANIFEST.MF in file $modFile", e)
-            null
-        }
+    private fun jarVersion(jar: ModArchive): String? = try {
+        jar.text("META-INF/MANIFEST.MF")?.let { Manifest(it.byteInputStream()).mainAttributes.getValue(Attributes.Name.IMPLEMENTATION_VERSION) }
+    } catch (e: Exception) {
+        Logger.warning(TAG, "Failed to parse MANIFEST.MF in file ${jar.file}", e)
+        null
     }
 
     /**
-     * 修复作者列表
-     * 有的模组作者名称只是单个字符串；
-     * 有的模组则是作者名称列表
+     * O carregador que o mod pede nas dependências. Um que não combina com o arquivo (um "forge" no neoforge.mods.toml, em jars que servem
+     * aos dois) é só ignorado: antes ele fazia o mod inteiro ser recusado.
      */
-    @Suppress("UNCHECKED_CAST")
-    private fun fixAuthorsField(map: MutableMap<String, Any?>) {
-        val mods = map["mods"] as? List<MutableMap<String, Any?>> ?: return
-        for (mod in mods) {
-            val authors = mod["authors"]
-            when (authors) {
-                is String -> mod["authors"] = parseAuthors(authors)
-                is List<*> -> {}
-                else -> mod["authors"] = emptyList<String>()
-            }
+    private fun loaderOf(toml: Map<String, Any?>, modId: String, allowed: Set<ModLoader>): ModLoader? {
+        val dependencies = when (val all = toml["dependencies"]) {
+            is List<*> -> toml.tables("dependencies")
+            //[[dependencies.id]] ou [[dependencies."id"]]
+            is Map<*, *> -> all.entries.firstOrNull { (it.key as? String)?.trim('"', '\'') == modId }?.let { mapOf<String, Any?>("it" to it.value).tables("it") } ?: emptyList()
+            else -> emptyList()
         }
-    }
-
-    private fun parseAuthors(authors: String?): List<String> {
-        return authors?.split(',', ';', '&')?.map {
-            it.trim()
-        }?.filter {
-            it.isNotBlank()
-        } ?: emptyList()
-    }
-
-    /**
-     * 分析模组加载器类型
-     */
-    private fun analyzeLoader(
-        toml: Toml,
-        modID: String,
-        loaderACC: Int,
-        defaultLoader: ModLoader
-    ): ModLoader {
-        val depsArray = runCatching {
-            toml.getTables("dependencies")
-        }.getOrNull()
-
-        val dependencies: List<Map<String, Any>>? = when (depsArray) {
-            null -> { //尝试 dependencies.{modID}
-                val depsTable = toml.getTable("dependencies")
-                val modDepsArray = depsTable?.getTables(modID)
-                modDepsArray?.map { it.toMap() as Map<String, Any> }
-            }
-
-            else -> {
-                depsArray.map { it.toMap() as Map<String, Any> }
-            }
+        return dependencies.firstNotNullOfOrNull { d ->
+            when (d.text("modId")) {
+                "forge" -> ModLoader.FORGE
+                "neoforge" -> ModLoader.NEOFORGE
+                else -> null
+            }.takeIf { it in allowed }
         }
-
-        fun checkLoaderACC(current: Int, target: Int, res: ModLoader): ModLoader {
-            return if (target and current != 0) res else throw IOException("Mismatched loader")
-        }
-
-        dependencies?.forEach { dependency ->
-            when (dependency["modId"] as? String) {
-                "forge" -> return checkLoaderACC(loaderACC, ACC_FORGE, ModLoader.FORGE)
-                "neoforge" -> return checkLoaderACC(loaderACC, ACC_NEO_FORGED, ModLoader.NEOFORGE)
-            }
-        }
-
-        return defaultLoader
     }
 }

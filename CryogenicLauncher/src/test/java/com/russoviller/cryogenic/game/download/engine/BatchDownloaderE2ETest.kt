@@ -235,4 +235,67 @@ class BatchDownloaderE2ETest {
             assertTrue(batch.lastRunFailures.isEmpty())
         }
     }
+
+    /** Todos os arquivos já estão no aparelho: nada é baixado, e isso não é uma diferença na conta. */
+    @Test
+    fun `nothing pending with reused files is a clean finish`() = runBlocking {
+        withTimeout(60_000) {
+            val batch = BatchDownloader(emptyList())
+            repeat(3963) { batch.stats.registerFile(10L); batch.stats.markFileFinished() }
+            batch.run()
+            assertEquals(3963, batch.stats.downloadedFiles)
+            assertEquals(3963, batch.stats.totalFiles)
+            assertTrue(batch.lastRunFailures.isEmpty())
+        }
+    }
+
+    /** Os arquivos que já estavam no aparelho não contam como sucesso deste lote. */
+    @Test
+    fun `reused files do not hide a systemic failure`() = runBlocking {
+        withTimeout(60_000) {
+            val requestsSeen = AtomicInteger(0)
+            val server = startServer(object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    requestsSeen.incrementAndGet()
+                    return MockResponse.Builder().code(404).build()
+                }
+            })
+            val dir = newWorkDir()
+            val batch = BatchDownloader((0 until 40).map { i -> DownloadRequest(listOf(server.url("/f$i").toString()), File(dir, "f$i.bin")) }, maxConnections = 2, retryRounds = 0)
+            repeat(100) { batch.stats.registerFile(10L); batch.stats.markFileFinished() }
+
+            val failure = runCatching { batch.run() }.exceptionOrNull()
+
+            assertTrue(failure is BatchDownloadException)
+            assertTrue(failure!!.message!!.contains("aborted"))
+            assertTrue("${requestsSeen.get()}", requestsSeen.get() < 40)
+        }
+    }
+
+    /** Dois pedidos com o mesmo destino que falham são duas falhas, e a soma continua batendo. */
+    @Test
+    fun `every request is settled even with a shared target`() = runBlocking {
+        withTimeout(60_000) {
+            val good = payload(9)
+            val server = startServer(object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse =
+                    if (request.target == "/missing") MockResponse.Builder().code(404).build() else MockResponse.Builder().body(Buffer().write(good)).build()
+            })
+            val dir = newWorkDir(); val same = File(dir, "same.bin")
+            val batch = BatchDownloader(
+                listOf(DownloadRequest(listOf(server.url("/good").toString()), File(dir, "good.bin"), expectedSize = 1L)) +
+                    List(2) { DownloadRequest(listOf(server.url("/missing").toString()), same) },
+                maxConnections = 1, retryRounds = 0
+            )
+            repeat(5) { batch.stats.registerFile(10L); batch.stats.markFileFinished() }
+
+            val failure = runCatching { batch.run() }.exceptionOrNull()
+
+            assertTrue(failure is BatchDownloadException)
+            assertTrue(failure!!.message!!, failure.message!!.contains("same.bin") && !failure.message!!.contains("without a result"))
+            assertEquals(setOf(same.absolutePath), batch.lastRunFailures.keys)
+            //um tamanho antigo na lista não derruba um arquivo que chegou inteiro
+            assertArrayEquals(good, File(dir, "good.bin").readBytes())
+        }
+    }
 }

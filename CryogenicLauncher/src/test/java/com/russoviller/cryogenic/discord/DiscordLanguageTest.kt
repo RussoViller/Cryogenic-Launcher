@@ -104,11 +104,12 @@ class DiscordLanguageTest {
         val field = CryoDiscordPresence::class.java.getDeclaredField("main").apply { isAccessible = true }
         val looper = (field.get(CryoDiscordPresence) as android.os.Handler).looper
         repeat(3) { shadowOf(looper).idle(); shadowOf(Looper.getMainLooper()).idle() }
-        repeat(3) { shadowOf(looper).idleFor(2, TimeUnit.SECONDS); shadowOf(Looper.getMainLooper()).idle() }
+        repeat(12) { shadowOf(looper).idleFor(2, TimeUnit.SECONDS); shadowOf(Looper.getMainLooper()).idle() }
     }
 
     @Test
     fun whatDiscordReceives() {
+        freshDiscordThread()
         val discord = FakeDiscord(); val name = ComponentName("com.discord", "com.discord.Rpc")
         shadowOf(app.packageManager).apply { addServiceIfNotPresent(name); addIntentFilterForService(name, IntentFilter("com.discord.socialsdk.rpc.IDiscordRpcService")) }
         shadowOf(app).setComponentNameAndServiceForBindService(name, discord)
@@ -116,7 +117,7 @@ class DiscordLanguageTest {
         fun button() = discord.last()!!.getJSONArray("buttons").getJSONObject(0).getString("label")
         for (l in languages) {
             AllSettings.launcherLanguage.save(l)
-            CryoDiscordPresence.inLauncher(app, R.string.cryo_discord_state_hyoka); settle()
+            CryoDiscordPresence.inLauncher(app, R.string.cryo_discord_state_hyoka, opened = true); settle()
             val sent = checkNotNull(discord.last()) { "$l: nada chegou" }
             assertEquals(of(l, R.string.cryo_discord_download_button), button())
             assertEquals(of(l, R.string.cryo_discord_state_hyoka), sent.getString("state")); assertEquals(of(l, R.string.cryo_discord_in_launcher), sent.getString("details"))
@@ -126,7 +127,7 @@ class DiscordLanguageTest {
         CryoDiscordPresence.playing(app, "1.21.1 Fabric", ""); settle()
         assertEquals("Baixar", button()); assertEquals("1.21.1 Fabric", discord.last()!!.getString("details")); assertTrue(!discord.last()!!.has("state"))
         CryoDiscordPresence.updatePlayingState("No servidor: a.com"); settle(); assertEquals("No servidor: a.com", discord.last()!!.getString("state"))
-        CryoDiscordPresence.inLauncher(app, R.string.cryo_discord_state_skin); settle(); assertEquals("Trocando skin", discord.last()!!.getString("state"))
+        CryoDiscordPresence.inLauncher(app, R.string.cryo_discord_state_skin, opened = true); settle(); assertEquals("Trocando skin", discord.last()!!.getString("state"))
         CryoDiscordPresence.settingsChanged(app); settle(); assertEquals("Trocando skin", discord.last()!!.getString("state"))
         CryoDiscordPresence.stop(); settle(); AllSettings.launcherLanguage.save(AppLanguage.FOLLOW_SYSTEM)
     }

@@ -26,6 +26,7 @@ import com.russoviller.cryogenic.coroutine.addTask
 import com.russoviller.cryogenic.coroutine.buildPhase
 import com.russoviller.cryogenic.game.addons.modloader.ModLoader
 import com.russoviller.cryogenic.game.download.assets.platform.getProjectByVersion
+import com.russoviller.cryogenic.game.version.mod.ModFiles
 import com.russoviller.cryogenic.game.version.mod.ModProject
 import com.russoviller.cryogenic.game.version.mod.RemoteMod
 import com.russoviller.cryogenic.path.PathManager
@@ -311,9 +312,11 @@ class ModUpdater(
 
                         //确保所有文件都有效
                         if (modsDir.exists() && oldFile.exists() && cacheFile.exists()) {
-                            FileUtils.deleteQuietly(oldFile)
-                            val newFile = File(modsDir, newFileName)
-                            cacheFile.copyTo(target = newFile, overwrite = true)
+                            val newFile = ModFiles.replace(oldFile, cacheFile, newFileName)
+                            Logger.info(TAG, "Updated ${oldFile.name} -> ${newFile.name} (${newFile.length()} bytes)")
+                        } else {
+                            Logger.warning(TAG, "${oldFile.name} was not updated to $newFileName: old file ${if (oldFile.exists()) "found" else "missing"}, " +
+                                "download ${if (cacheFile.exists()) "ready" else "missing"}")
                         }
                     }
                 }

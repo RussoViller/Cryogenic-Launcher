@@ -24,7 +24,6 @@ import androidx.compose.runtime.setValue
 import com.russoviller.cryogenic.game.addons.modloader.ModLoader
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.io.IOException
-import org.apache.commons.io.FileUtils
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -127,7 +126,8 @@ fun File.isDisabled(): Boolean = !this.isEnabled()
  */
 fun createNotMod(file: File): LocalMod = LocalMod(
     modFile = file,
-    fileSize = FileUtils.sizeOf(file),
+    //0 se ele acabou de sumir: uma exceção aqui parava a leitura da pasta inteira
+    fileSize = file.length(),
     id = "",
     loader = ModLoader.UNKNOWN,
     name = file.name,

@@ -18,113 +18,43 @@
 
 package com.russoviller.cryogenic.game.version.mod.reader
 
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.russoviller.cryogenic.game.addons.modloader.ModLoader
 import com.russoviller.cryogenic.game.version.mod.LocalMod
 import com.russoviller.cryogenic.game.version.mod.ModMetadataReader
-import com.russoviller.cryogenic.game.version.mod.meta.QuiltModMetadata
-import com.russoviller.cryogenic.utils.GSON
-import com.russoviller.cryogenic.utils.file.UnpackZipException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.apache.commons.compress.archivers.zip.ZipFile
-import org.apache.commons.io.FileUtils
 import java.io.File
 import java.io.IOException
-import java.util.zip.ZipFile as JDKZipFile
 
 /**
  * [Reference HMCL](https://github.com/HMCL-dev/HMCL/blob/4650287/HMCLCore/src/main/java/org/jackhuang/hmcl/mod/modinfo/QuiltModMetadata.java)
+ *
+ * "metadata" inteiro é opcional, e o papel de cada colaborador pode ser um texto ou uma lista.
  */
 object QuiltModMetadataReader : ModMetadataReader {
+    private const val PATH = "quilt.mod.json"
+    override val reads = PATH
+
     override suspend fun fromLocal(modFile: File): LocalMod = withContext(Dispatchers.IO) {
-        try {
-            JDKZipFile(modFile).use { zip ->
-                try {
-                    val entry = zip.getEntry("quilt.mod.json")
-                        ?: throw IOException("File $modFile is not a Quilt mod.")
-
-                    zip.getInputStream(entry).bufferedReader().use { reader ->
-                        val metadata = GSON.fromJson(
-                            reader.readText(),
-                            QuiltModMetadata::class.java
-                        ) ?: throw JsonParseException("Json object cannot be null.")
-
-                        if (metadata.schemaVersion != 1) {
-                            throw IOException("File $modFile is not a supported Quilt mod (schema version ${metadata.schemaVersion}).")
-                        }
-
-                        val quiltLoader = metadata.quiltLoader
-                        val contributors = parseContributors(quiltLoader.metadata.contributors)
-                        val icon = zip.tryGetIcon(quiltLoader.metadata.icon)
-
-                        return@withContext LocalMod(
-                            modFile = modFile,
-                            fileSize = FileUtils.sizeOf(modFile),
-                            id = quiltLoader.id,
-                            loader = ModLoader.QUILT,
-                            name = quiltLoader.metadata.name,
-                            description = quiltLoader.metadata.description,
-                            version = quiltLoader.version,
-                            authors = contributors,
-                            icon = icon
-                        )
-                    }
-                } catch (e: Exception) {
-                    throw UnpackZipException(e)
-                }
-            }
-        } catch (e: Exception) {
-            if (e !is UnpackZipException) return@withContext readWithApacheZip(modFile)
-            else throw e
+        readMod(modFile) { jar ->
+            val root = parseJson(jar.require(PATH), PATH).takeIf { it.isJsonObject }?.asJsonObject ?: throw JsonParseException("$PATH is not an object")
+            val schema = root.str("schema_version")
+            if (schema?.toDoubleOrNull() != 1.0) throw IOException("$PATH uses schema version $schema, which is not supported")
+            val loader = root.obj("quilt_loader") ?: throw JsonParseException("$PATH has no quilt_loader")
+            val id = loader.str("id") ?: throw JsonParseException("$PATH has no id")
+            val metadata = loader.obj("metadata") ?: JsonObject()
+            jar.mod(id, ModLoader.QUILT, metadata.str("name"), metadata.str("description"), loader.str("version"),
+                contributors(metadata.obj("contributors")), jar.icon(metadata.get("icon").iconPath()))
         }
     }
 
-    private fun readWithApacheZip(modFile: File): LocalMod {
-        val zipFile = ZipFile.Builder()
-            .setFile(modFile)
-            .get()
+    private fun contributors(all: JsonObject?): List<String> = all?.entrySet()?.map { (name, role) ->
+        val roles = roles(role)
+        if (roles.isEmpty()) name else "$name (${roles.joinToString()})"
+    } ?: emptyList()
 
-        zipFile.use { zip ->
-            val quiltModEntry = zip.getEntry("quilt.mod.json")
-                ?: throw IOException("File $modFile is not a Quilt mod.")
-
-            zip.getInputStream(quiltModEntry).bufferedReader().use { reader ->
-                val metadata = GSON.fromJson(
-                    reader.readText(),
-                    QuiltModMetadata::class.java
-                ) ?: throw JsonParseException("Json object cannot be null.")
-
-                if (metadata.schemaVersion != 1) {
-                    throw IOException("File $modFile is not a supported Quilt mod (schema version ${metadata.schemaVersion}).")
-                }
-
-                val quiltLoader = metadata.quiltLoader
-                val contributors = parseContributors(quiltLoader.metadata.contributors)
-                val icon = zip.tryGetIcon(quiltLoader.metadata.icon)
-
-                return LocalMod(
-                    modFile = modFile,
-                    fileSize = FileUtils.sizeOf(modFile),
-                    id = quiltLoader.id,
-                    loader = ModLoader.QUILT,
-                    name = quiltLoader.metadata.name,
-                    description = quiltLoader.metadata.description,
-                    version = quiltLoader.version,
-                    authors = contributors,
-                    icon = icon
-                )
-            }
-        }
-    }
-
-    private fun parseContributors(contributors: JsonObject?): List<String> {
-        if (contributors == null) return emptyList()
-
-        return contributors.entrySet().map { (name, role) ->
-            val roleText = role.asJsonPrimitive?.asString?.takeIf { it.isNotBlank() }
-            if (roleText != null) "$name ($roleText)" else name
-        }
-    }
+    private fun roles(role: JsonElement?): List<String> = role.names()
 }

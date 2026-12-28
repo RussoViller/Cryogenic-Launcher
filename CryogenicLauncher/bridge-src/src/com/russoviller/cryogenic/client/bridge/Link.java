@@ -73,6 +73,7 @@ final class Link {
                 writeNow(line("HELLO", token, Config.VERSION, Bridge.namespace(), Bridge.config.mc));
                 linked = true;
                 Stats.INSTANCE.resend();
+                Place.INSTANCE.resend();
                 Bridge.log("Linked with the Launcher");
                 Thread w = new Thread(new Runnable() {
                     @Override public void run() {
@@ -172,6 +173,13 @@ final class Link {
     void sendStats(String line) {
         synchronized (frames) {
             frames.put("\u0001stats", line);
+        }
+    }
+
+    /** Where the player is: only the newest one matters. */
+    void sendPlace(String line) {
+        synchronized (frames) {
+            frames.put("\u0001place", line);
         }
     }
 

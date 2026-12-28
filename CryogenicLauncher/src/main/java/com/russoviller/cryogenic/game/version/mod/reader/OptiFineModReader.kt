@@ -32,6 +32,8 @@ import java.io.File
 import java.util.zip.ZipFile as JDKZipFile
 
 object OptiFineModReader : ModMetadataReader {
+    override val reads = "OptiFine installer"
+
     override suspend fun fromLocal(modFile: File): LocalMod = withContext(Dispatchers.IO) {
         try {
             JDKZipFile(modFile).use { zip ->
@@ -48,7 +50,7 @@ object OptiFineModReader : ModMetadataReader {
                         icon = null,
                         checkRemote = false,
                     )
-                } else throw UnpackZipException("File $modFile is not a OptiFine mod.")
+                } else throw UnpackZipException(ModDescriptorMissing("optifine/Installer.class"))
             }
         } catch (e: Exception) {
             if (e !is UnpackZipException) return@withContext readWithApacheZip(modFile)
@@ -57,12 +59,15 @@ object OptiFineModReader : ModMetadataReader {
     }
 
     private fun readWithApacheZip(modFile: File): LocalMod {
-        val zip = ZipFile.Builder()
-            .setFile(modFile)
-            .get()
-
-        if (zip.checkOptiFine()) {
-            return LocalMod(
+        //o arquivo não abriu nem pelo Java: se também não abrir aqui, está estragado ou incompleto
+        val opened = try {
+            ZipFile.builder().setFile(modFile).get()
+        } catch (e: Exception) {
+            throw ModArchiveUnreadable(modFile, e)
+        }
+        return opened.use { zip ->
+            if (!zip.checkOptiFine()) throw UnpackZipException(ModDescriptorMissing("optifine/Installer.class"))
+            LocalMod(
                 modFile = modFile,
                 fileSize = FileUtils.sizeOf(modFile),
                 id = "optifine",
@@ -74,6 +79,6 @@ object OptiFineModReader : ModMetadataReader {
                 icon = null,
                 checkRemote = false,
             )
-        } else throw UnpackZipException("File $modFile is not a OptiFine mod.")
+        }
     }
 }

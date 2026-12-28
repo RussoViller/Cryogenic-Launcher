@@ -25,6 +25,7 @@ import com.russoviller.cryogenic.game.download.assets.platform.getProjectByVersi
 import com.russoviller.cryogenic.game.download.assets.platform.getVersionByLocalFile
 import com.russoviller.cryogenic.game.download.assets.platform.getVersions
 import com.russoviller.cryogenic.game.download.assets.platform.mcim.mapMCIMMirrorUrls
+import com.russoviller.cryogenic.game.version.mod.ModFiles
 import com.russoviller.cryogenic.game.version.mod.update.normalizeMc
 import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.initAll
@@ -83,11 +84,10 @@ object ModVersionSwap {
             val temp = File(dir, version.platformFileName())
             temp.delete()
             downloadFileFromSources(version.platformDownloadUrl().mapMCIMMirrorUrls(), temp, version.platformSha1())
-            val target = File(oldFile.parentFile, version.platformFileName())
-            if (target.absolutePath != oldFile.absolutePath) oldFile.delete()
-            temp.copyTo(target, overwrite = true)
-            temp.delete()
-            target
+            ModFiles.replace(oldFile, temp, version.platformFileName()).also {
+                temp.delete()
+                Logger.info(TAG, "Swapped ${oldFile.name} -> ${it.name} (${it.length()} bytes)")
+            }
         }.onFailure { Logger.warning(TAG, "Could not install ${version.platformFileName()}", it) }.getOrNull()
     }
 }

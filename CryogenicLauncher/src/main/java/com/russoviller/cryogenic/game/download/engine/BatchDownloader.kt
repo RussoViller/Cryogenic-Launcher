@@ -48,6 +48,9 @@ class BatchDownloadException(summary: String, cause: Throwable? = null) : IOExce
  * 避免在确定性故障（如引擎或源配置错误）上空转数万次重试。
  * 文件维度的统计在 run() 之前登记（调用方可先把本地已复用文件计入），
  * 因此 [run] 对同一实例至多调用一次。
+ *
+ * [stats] é o que a tela mostra, e inclui os arquivos que já estavam no aparelho. O resultado deste lote é contado à parte: cada pedido
+ * termina baixado, aceito sem ele ([onFailureFilter]) ou com falha, e a soma tem que dar o número de pedidos.
  */
 class BatchDownloader(
     private val requests: List<DownloadRequest>,
@@ -69,6 +72,10 @@ class BatchDownloader(
 
     private val files = Semaphore(maxConnections)
 
+    private val downloaded = AtomicInteger(0)
+    private val accepted = AtomicInteger(0)
+    private val failed = AtomicInteger(0)
+
     /** 连续永久失败计数，任何文件成功即清零；与零成功条件共同判定系统性故障 */
     private val systemicFailureCount = AtomicInteger(0)
 
@@ -85,7 +92,15 @@ class BatchDownloader(
     suspend fun run() {
         // 不做任何清零
         // 调用方可能在 run() 之前已把本地复用文件登记进 stats
+        val alreadyHere = stats.downloadedFiles
         requests.forEach { stats.registerFile(it.expectedSize) }
+        if (requests.isEmpty()) {
+            Logger.info(TAG, "Nothing to download: all $alreadyHere files are already here")
+            return
+        }
+        val started = System.currentTimeMillis()
+        val bytesBefore = stats.downloadedBytes
+        Logger.info(TAG, "Batch started: ${requests.size} to download, $alreadyHere already here, up to $maxConnections at once")
         systemicFailureCount.set(0)
         systemicAbortCause.set(null)
 
@@ -104,17 +119,23 @@ class BatchDownloader(
                         //先取得一个文件许可再打开临时文件：
                         //否则全部作业同时持着打开的句柄排队，海量句柄会拖垮存储层
                         files.withPermit {
-                            runOne(request, failures)
+                            if (systemicAbortCause.get() == null) runOne(request, failures)
                         }
                     }
                 }
                 activeFileJobs.set(fileJobs)
+                //os primeiros já podem ter falhado antes desta lista existir: sem isto, ninguém era cancelado
+                if (systemicAbortCause.get() != null) fileJobs.forEach { it.cancel() }
                 fileJobs.joinAll()
             } finally {
                 activeFileJobs.set(null)
                 reporter.cancelAndJoin()
             }
         }
+
+        val result = "requests=${requests.size} downloaded=${downloaded.get()} accepted-missing=${accepted.get()} failed=${failed.get()} " +
+                "already-here=$alreadyHere, ${(stats.downloadedBytes - bytesBefore) / 1024} KB in ${System.currentTimeMillis() - started} ms"
+        Logger.info(TAG, "Batch finished: $result")
 
         systemicAbortCause.get()?.let { cause ->
             lastRunFailures = failures.toMap()
@@ -125,12 +146,12 @@ class BatchDownloader(
             )
         }
 
-        val finished = stats.downloadedFiles
-        if (finished != requests.size) {
-            val failedCount = failures.size
-            val outcome = if (failedCount == 0) "all" else "$failedCount failed"
-            Logger.warning(TAG, "Completed-count mismatch: requests=" + requests.size
-                    + " finished=" + finished + " failures=" + outcome)
+        //um pedido que não terminou de nenhum jeito é um arquivo que falta sem ninguém saber: o jogo não pode abrir como se estivesse tudo certo
+        val settled = downloaded.get() + accepted.get() + failed.get()
+        if (settled != requests.size) {
+            lastRunFailures = failures.toMap()
+            Logger.error(TAG, "Batch count mismatch, ${requests.size - settled} request(s) ended without a result: $result")
+            throw BatchDownloadException("${requests.size - settled} of ${requests.size} downloads ended without a result ($result)")
         }
 
         if (failures.isNotEmpty()) {
@@ -158,8 +179,10 @@ class BatchDownloader(
         repeat(retryRounds + 1) {
             try {
                 FileDownloader(request, stats).download()
+                verify(request)
                 onFileSuccess?.invoke(request)
                 stats.markFileFinished()
+                downloaded.incrementAndGet()
                 systemicFailureCount.set(0)
                 return
             } catch (e: CancellationException) {
@@ -171,15 +194,19 @@ class BatchDownloader(
         lastError?.let { error ->
             Logger.error(TAG, "Download failed permanently: ${request.targetFile.absolutePath}", error)
             if (onFailureFilter?.invoke(request, error) == true) {
+                Logger.info(TAG, "Going on without ${request.targetFile.name}: the caller accepts that it is missing")
                 stats.markFileFinished()
+                accepted.incrementAndGet()
                 systemicFailureCount.set(0)
                 return
             }
             failures[request.targetFile.absolutePath] = error
+            failed.incrementAndGet()
 
             //整批零成功且连续多个文件永久失败：判定为系统性故障，
             //继续磨完剩余文件只会产生海量无效重试，立即取消整批
-            if (stats.downloadedFiles == 0) {
+            //(só os deste lote: com os que já estavam no aparelho na conta, isto nunca valia, e sem internet cada arquivo era tentado até o fim)
+            if (downloaded.get() == 0) {
                 val count = systemicFailureCount.incrementAndGet()
                 if (count >= SYSTEMIC_FAILURE_LIMIT && systemicAbortCause.compareAndSet(null, error)) {
                     Logger.warning(TAG, "Aborting batch: $count consecutive permanent failures with zero successful downloads", error)
@@ -187,6 +214,21 @@ class BatchDownloader(
                 }
             }
         }
+    }
+
+    /**
+     * O SHA-1 já é conferido ao gravar, e o tamanho da resposta também. O tamanho da lista só orienta o progresso (algumas listas trazem um
+     * antigo), então um diferente fica no log; um arquivo que não está lá, ou vazio, é uma falha.
+     */
+    private fun verify(request: DownloadRequest) {
+        val file = request.targetFile
+        if (!file.isFile) throw IOException("${file.name} is not there after the download")
+        if (request.expectedSize <= 0 || file.length() == request.expectedSize) return
+        if (file.length() == 0L) {
+            file.delete()
+            throw IOException("${file.name} came empty, and the list says ${request.expectedSize} bytes")
+        }
+        if (request.sha1.isNullOrBlank()) Logger.warning(TAG, "${file.name} has ${file.length()} bytes, and the list says ${request.expectedSize}")
     }
 
     companion object {

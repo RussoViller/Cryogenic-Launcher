@@ -147,13 +147,13 @@ class FileManagerActivity : ComponentActivity() {
             ActivityManager.TaskDescription(getString(R.string.fm_activity_name))
         )
         //Discord: mostra que o usuário está no gerenciador de arquivos
-        com.russoviller.cryogenic.discord.CryoDiscordPresence.inLauncher(this, R.string.cryo_discord_state_files)
+        com.russoviller.cryogenic.discord.CryoDiscordPresence.inLauncher(this, R.string.cryo_discord_state_files, opened = true)
     }
 
     override fun onStop() {
         super.onStop()
         //Ao sair do gerenciador, limpa a atividade deste processo; o launcher reassume a dele.
-        com.russoviller.cryogenic.discord.CryoDiscordPresence.stop()
+        com.russoviller.cryogenic.discord.CryoDiscordPresence.launcherStopped()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

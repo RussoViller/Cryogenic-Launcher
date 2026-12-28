@@ -46,6 +46,12 @@ class GameService : Service() {
         return START_NOT_STICKY
     }
 
+    /** A pessoa tirou o jogo dos recentes: alguns celulares encerram o processo logo em seguida, sem passar pela tela dele. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        com.russoviller.cryogenic.discord.CryoDiscordPresence.stop()
+    }
+
     private fun startForegroundNotification() {
         val data = NotificationChannelData.GAME_SERVICE_CHANNEL
 

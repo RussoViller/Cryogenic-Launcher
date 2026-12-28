@@ -50,6 +50,8 @@ final class Config {
     boolean aim;
     /** The launcher icon next to the nick of who uses the Launcher, and the player's own nick in third person. */
     boolean nick, ownNick;
+    /** Tell the Launcher where the player is: menu, own world or which server (Discord status). */
+    boolean place;
     /** The PC version (device=pc): its nick icon is blue. */
     boolean pc;
     /** cape=local (only on this device), none, or maybe (the account may have one). */
@@ -88,6 +90,7 @@ final class Config {
                 else if ("stats".equals(k)) c.stats = "1".equals(v);
                 else if ("aim".equals(k)) c.aim = "1".equals(v);
                 else if ("nick".equals(k)) c.nick = "1".equals(v);
+                else if ("place".equals(k)) c.place = "1".equals(v);
                 else if ("ownNick".equals(k)) c.ownNick = "1".equals(v);
                 else if ("device".equals(k)) c.pc = "pc".equals(v);
                 else if ("cape".equals(k)) {

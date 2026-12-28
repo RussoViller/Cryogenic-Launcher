@@ -325,7 +325,8 @@ final class Mappings {
         "net/minecraft/server/packs/PathPackResources", "net/minecraft/server/packs/FolderPackResources",
         "net/minecraft/client/multiplayer/PlayerInfo", "net/minecraft/client/player/AbstractClientPlayer", "net/minecraft/client/resources/PlayerSkin",
         "net/minecraft/world/entity/player/PlayerSkin", "net/minecraft/network/chat/LocalChatSession", "net/minecraft/network/chat/RemoteChatSession",
-        "net/minecraft/client/gui/components/PlayerTabOverlay", "net/minecraft/client/multiplayer/ClientLevel", "net/minecraft/client/multiplayer/MultiPlayerLevel"
+        "net/minecraft/client/gui/components/PlayerTabOverlay", "net/minecraft/client/multiplayer/ClientLevel", "net/minecraft/client/multiplayer/MultiPlayerLevel",
+        "net/minecraft/client/multiplayer/ServerData"
     };
 
     /** A copy with only {@link #LITE}. */

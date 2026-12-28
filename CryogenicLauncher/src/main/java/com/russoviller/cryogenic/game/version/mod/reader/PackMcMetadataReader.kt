@@ -18,91 +18,38 @@
 
 package com.russoviller.cryogenic.game.version.mod.reader
 
+import com.google.gson.JsonElement
+import com.google.gson.JsonParseException
 import com.russoviller.cryogenic.game.addons.modloader.ModLoader
 import com.russoviller.cryogenic.game.version.mod.LocalMod
 import com.russoviller.cryogenic.game.version.mod.ModMetadataReader
 import com.russoviller.cryogenic.game.version.mod.isDisabled
-import com.russoviller.cryogenic.game.version.mod.meta.PackMcMeta
-import com.russoviller.cryogenic.utils.GSON
-import com.russoviller.cryogenic.utils.file.UnpackZipException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.apache.commons.compress.archivers.zip.ZipFile
-import org.apache.commons.io.FileUtils
 import java.io.File
-import java.io.IOException
-import java.io.InputStreamReader
-import java.util.zip.ZipFile as JDKZipFile
 
 /**
  * [Reference HMCL](https://github.com/HMCL-dev/HMCL/blob/4650287/HMCLCore/src/main/java/org/jackhuang/hmcl/mod/modinfo/PackMcMeta.java)
+ *
+ * Só a descrição interessa aqui: "pack_format" mudou de forma com o tempo, e não é motivo para recusar o arquivo.
  */
 object PackMcMetadataReader : ModMetadataReader {
+    private const val PATH = "pack.mcmeta"
+    override val reads = PATH
+
     override suspend fun fromLocal(modFile: File): LocalMod = withContext(Dispatchers.IO) {
-        try {
-            JDKZipFile(modFile).use { zip ->
-                try {
-                    val entry = zip.getEntry("pack.mcmeta")
-                        ?: throw IOException("pack.mcmeta not found in resource pack $modFile")
-
-                    zip.getInputStream(entry).use { inputStream ->
-                        InputStreamReader(inputStream).use { reader ->
-                            val meta = GSON.fromJson(reader, PackMcMeta::class.java)
-
-                            return@withContext LocalMod(
-                                modFile = modFile,
-                                fileSize = FileUtils.sizeOf(modFile),
-                                id = getRawFileName(modFile),
-                                loader = ModLoader.PACK,
-                                name = getRawFileName(modFile),
-                                description = meta.pack.description.toPlainText(),
-                                version = "",
-                                authors = emptyList(),
-                                icon = null,
-                                notMod = false
-                            )
-                        }
-                    }
-                } catch (e: Exception) {
-                    throw UnpackZipException(e)
-                }
-            }
-        } catch (e: Exception) {
-            if (e !is UnpackZipException) return@withContext readWithApacheZip(modFile)
-            else throw e
+        readMod(modFile) { jar ->
+            val pack = parseJson(jar.require(PATH), PATH).takeIf { it.isJsonObject }?.asJsonObject?.obj("pack") ?: throw JsonParseException("$PATH has no pack")
+            val name = getRawFileName(modFile)
+            jar.mod(name, ModLoader.PACK, name, plainText(pack.get("description")), "", emptyList(), null)
         }
     }
 
-    private fun readWithApacheZip(modFile: File): LocalMod {
-        val zipFile = ZipFile.Builder()
-            .setFile(modFile)
-            .get()
-
-        val rawName = getRawFileName(modFile)
-
-        zipFile.use { zip ->
-            val entry = zip.getEntry("pack.mcmeta")
-                ?: throw IOException("pack.mcmeta not found in resource pack $modFile")
-
-            zip.getInputStream(entry).use { inputStream ->
-                InputStreamReader(inputStream).use { reader ->
-                    val meta = GSON.fromJson(reader, PackMcMeta::class.java)
-
-                    return LocalMod(
-                        modFile = modFile,
-                        fileSize = FileUtils.sizeOf(modFile),
-                        id = rawName,
-                        loader = ModLoader.PACK,
-                        name = rawName,
-                        description = meta.pack.description.toPlainText(),
-                        version = "",
-                        authors = emptyList(),
-                        icon = null,
-                        notMod = false
-                    )
-                }
-            }
-        }
+    private fun plainText(text: JsonElement?): String = when {
+        text == null || text.isJsonNull -> ""
+        text.isJsonPrimitive -> text.asString
+        text.isJsonArray -> text.asJsonArray.joinToString("") { plainText(it) }
+        else -> text.asJsonObject.let { it.str("text") ?: it.str("fallback") ?: "" }
     }
 
     /**
@@ -110,7 +57,7 @@ object PackMcMetadataReader : ModMetadataReader {
      */
     private fun getRawFileName(file: File): String {
         val fileName = file.name
-        return if (file.isDisabled()) fileName.removeSuffix(".disabled")
+        return if (file.isDisabled()) fileName.dropLast(".disabled".length)
         else fileName
     }
 }

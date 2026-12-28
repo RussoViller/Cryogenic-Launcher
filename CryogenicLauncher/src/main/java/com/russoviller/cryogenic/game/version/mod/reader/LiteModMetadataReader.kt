@@ -38,6 +38,8 @@ import java.util.zip.ZipFile as JDKZipFile
  * [Reference HMCL](https://github.com/HMCL-dev/HMCL/blob/242df8a/HMCLCore/src/main/java/org/jackhuang/hmcl/mod/modinfo/LiteModMetadata.java)
  */
 object LiteModMetadataReader : ModMetadataReader {
+    override val reads = "litemod.json"
+
     override suspend fun fromLocal(modFile: File): LocalMod = withContext(Dispatchers.IO) {
         try {
             JDKZipFile(modFile).use { zip ->

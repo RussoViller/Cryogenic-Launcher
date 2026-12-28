@@ -113,7 +113,9 @@ object CmodClientBridge {
         val aim = GameAim.wanted()
         //ícone do Launcher ao lado do nick de quem joga com o Cryogenic
         val nick = AllSettings.nickIcon.getValue()
-        if (infos.isEmpty() && !aim && !nick) return
+        //status do Discord: o jogo conta em que servidor a pessoa está
+        val place = com.russoviller.cryogenic.discord.CryoServerWatcher.wanted()
+        if (infos.isEmpty() && !aim && !nick && !place) return
         //skins do menu: valores padrão dos módulos e se algum widget de HUD precisa das informações do jogo
         val wantStats = infos.isNotEmpty() && (runCatching { CmodSkins.prepare() }.getOrDefault(false) || infos.any { it.gameInfo })
         //texturas dos itens (ícones dos widgets e do CryoCanvas)
@@ -140,7 +142,7 @@ object CmodClientBridge {
         val mojang = if (ns == "named") null else mojangMappings(version, gameHome, if (lite) NAMES_WAIT_MS else Long.MAX_VALUE)
         val srg = if (ns == "srg") findMcpConfig(gameHome, mc) else null
         if (lite && ns != "named" && (mojang == null || ns == "srg" && srg == null)) {
-            LoggerBridge.appendInfo("Client bridge: no game names for Minecraft $mc ($loaderName) yet, nick icon and automatic touch are off this time")
+            LoggerBridge.appendInfo("Client bridge: no game names for Minecraft $mc ($loaderName) yet, nick icon and automatic touch are off this time, and the Discord status follows the game log")
             return
         }
         val lines = ArrayList<String>()
@@ -155,6 +157,7 @@ object CmodClientBridge {
         lines += "gameDir=${version.getGameDir().absolutePath}"
         if (wantStats) lines += "stats=1"
         if (aim) lines += "aim=1"
+        if (place) lines += "place=1"
         if (nick) lines += "nick=1"
         if (nick) {
             if (AllSettings.ownNick.getValue()) lines += "ownNick=1"
@@ -179,7 +182,7 @@ object CmodClientBridge {
             ids += m.id
             runCatching { CmodPaths.gameLogFile(m.id).apply { parentFile?.mkdirs(); appendText("") } }
         }
-        if (ids.isEmpty() && !wantStats && !aim && !nick && infos.none { it.hasMenu }) {
+        if (ids.isEmpty() && !wantStats && !aim && !nick && !place && infos.none { it.hasMenu }) {
             stop()
             return
         }
@@ -187,7 +190,7 @@ object CmodClientBridge {
         val cfg = File(bridgeDir(), "bridge.cfg")
         cfg.writeText(lines.joinToString("\n", postfix = "\n"))
         jvmArgs = listOf("-javaagent:${agent.absolutePath}=${cfg.absolutePath}")
-        LoggerBridge.appendInfo("CryoMods: client bridge for ${(infos.map { it.id } + listOfNotNull("touch controls".takeIf { aim }, "nick icon".takeIf { nick })).joinToString()} (Minecraft $mc, $loaderName, names: $ns${if (wantStats) ", game info" else ""})")
+        LoggerBridge.appendInfo("CryoMods: client bridge for ${(infos.map { it.id } + listOfNotNull("touch controls".takeIf { aim }, "nick icon".takeIf { nick }, "Discord status".takeIf { place })).joinToString()} (Minecraft $mc, $loaderName, names: $ns${if (wantStats) ", game info" else ""})")
         acceptLoop(srv)
     }
 
@@ -326,6 +329,7 @@ object CmodClientBridge {
             linked = false
             socket = null
             out = null
+            com.russoviller.cryogenic.discord.CryoServerWatcher.gameLinkLost()
             CmodGameHost.bump()
         }
         runCatching { s.close() }
@@ -356,6 +360,7 @@ object CmodClientBridge {
                 onFrame?.invoke()
             }
             "S" -> CmodSkins.onStats(p)
+            "W" -> if (p.size >= 3) com.russoviller.cryogenic.discord.CryoServerWatcher.fromGame(p[1], p[2])
             "A" -> if (p.size >= 3) GameAim.update(p[1], p[2] == "1")
             "STATE" -> if (p.size >= 2 && p[1] == "ready") {
                 LoggerBridge.appendInfo("CryoMods: client side ready")

@@ -116,6 +116,7 @@ final class Bridge {
             }
         }
         Stats.INSTANCE.publish = config.stats;
+        Place.INSTANCE.on = config.place;
         Aim.INSTANCE.on = config.aim;
         for (Config.ModEntry m : config.mods) loadMod(m);
         Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {
@@ -403,6 +404,7 @@ final class Bridge {
             if (level != null) for (ClientImpl c : clients) c.fireWorldJoin();
             lastLevel = level;
         }
+        Place.INSTANCE.onTick(minecraft, level);
         if (config.nick) {
             Object player = null;
             try { player = Ref.of(minecraft).get("player").raw(); } catch (Throwable ignored) {}

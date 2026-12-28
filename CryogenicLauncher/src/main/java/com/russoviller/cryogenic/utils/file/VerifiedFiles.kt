@@ -98,8 +98,8 @@ class VerifiedFiles(private val store: () -> File) {
         val game = VerifiedFiles { File(PathManager.DIR_CACHE, "verified_game_files") }
         /** agentes e jars do Launcher que o Java carrega ao abrir */
         val components = VerifiedFiles { File(PathManager.DIR_CACHE, "verified_components") }
-        /** qual mod é cada arquivo da pasta mods */
-        val mods = VerifiedFiles { File(PathManager.DIR_CACHE, "known_mods") }
+        /** qual mod é cada arquivo da pasta mods (o nome muda quando os leitores melhoram: o que antes não era lido precisa ser visto de novo) */
+        val mods = VerifiedFiles { File(PathManager.DIR_CACHE, "known_mods_2") }
 
         /** O jogo fechou com erro: pode ser um arquivo estragado, então nada é dado como certo. */
         fun forgetAll() { game.forget(); components.forget(); mods.forget() }

@@ -87,6 +87,8 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             }
 
             showLauncherCrash(this@ZLApplication, throwable, th !is SplashException)
+            //o processo morre agora: sem isto, o Discord continuaria mostrando o que a pessoa fazia
+            runCatching { com.russoviller.cryogenic.discord.CryoDiscordPresence.stopAndWait(800L) }
             Process.killProcess(Process.myPid())
         }
 

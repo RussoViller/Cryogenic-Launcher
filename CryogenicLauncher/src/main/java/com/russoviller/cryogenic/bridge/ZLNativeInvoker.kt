@@ -130,10 +130,14 @@ object ZLNativeInvoker {
     fun jvmExit(exitCode: Int, isSignal: Boolean) {
         val launcher = staticLauncher
         staticLauncher = null
+        //a partida acabou: o status do Discord sai já. Daqui para a frente o processo pode morrer a qualquer momento (a tela do jogo não
+        //passa mais pelo onDestroy), e um status que ninguém apaga continuava aparecendo depois do jogo fechado
+        runCatching { com.russoviller.cryogenic.discord.CryoDiscordPresence.stop() }
         //parar os servidores locais espera as conexões acabarem (segundos): não pode segurar a tela
         launcher?.let { Thread({ runCatching { it.exit() } }, "CryoGameServers").apply { isDaemon = true }.start() }
         launcher?.onExit?.invoke(exitCode, isSignal)
         if (!returning) {
+            runCatching { com.russoviller.cryogenic.discord.CryoDiscordPresence.stopAndWait(DISCORD_WAIT_MS) }
             killProgress()
             return
         }
@@ -152,4 +156,6 @@ object ZLNativeInvoker {
     var returning = false
 
     private const val RETURN_TIMEOUT_MS = 5_000L
+    /** Quanto o fim do jogo espera, no máximo, o Discord confirmar que apagou o status. */
+    private const val DISCORD_WAIT_MS = 1_200L
 }

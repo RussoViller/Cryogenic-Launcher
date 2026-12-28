@@ -22,97 +22,28 @@ import com.google.gson.JsonParseException
 import com.russoviller.cryogenic.game.addons.modloader.ModLoader
 import com.russoviller.cryogenic.game.version.mod.LocalMod
 import com.russoviller.cryogenic.game.version.mod.ModMetadataReader
-import com.russoviller.cryogenic.game.version.mod.meta.FabricModMetadata
-import com.russoviller.cryogenic.utils.GSON
-import com.russoviller.cryogenic.utils.file.UnpackZipException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.apache.commons.compress.archivers.zip.ZipFile
-import org.apache.commons.io.FileUtils
 import java.io.File
-import java.io.IOException
-import java.util.zip.ZipFile as JDKZipFile
 
 /**
  * [Reference HMCL](https://github.com/HMCL-dev/HMCL/blob/4650287/HMCLCore/src/main/java/org/jackhuang/hmcl/mod/modinfo/FabricModMetadata.java)
+ *
+ * No fabric.mod.json só "id" e "version" são obrigatórios: "name" vale o id quando falta, e "icon" pode ser um caminho ou um para cada
+ * tamanho. Exigir o nome ou um ícone só fazia mods válidos (muitas bibliotecas) aparecerem como ilegíveis.
  */
 object FabricModMetadataReader : ModMetadataReader {
+    private const val PATH = "fabric.mod.json"
+    override val reads = PATH
+
     override suspend fun fromLocal(modFile: File): LocalMod = withContext(Dispatchers.IO) {
-        try {
-            JDKZipFile(modFile).use { zip ->
-                try {
-                    val entry = zip.getEntry("fabric.mod.json")
-                        ?: throw IOException("File $modFile is not a Fabric mod (fabric.mod.json not found).")
-
-                    zip.getInputStream(entry).bufferedReader().use { reader ->
-                        return@withContext parseFabricModMetadata(zip, modFile, reader.readText())
-                    }
-                } catch (e: Exception) {
-                    throw UnpackZipException(e)
-                }
-            }
-        } catch (e: Exception) {
-            if (e !is UnpackZipException) return@withContext readWithApacheZip(modFile)
-            else throw e
+        readMod(modFile) { jar ->
+            val json = parseJson(jar.require(PATH), PATH)
+            //o formato antigo (schema 0) aceita uma lista
+            val mod = (if (json.isJsonArray) json.asJsonArray.firstOrNull() else json)?.takeIf { it.isJsonObject }?.asJsonObject
+                ?: throw JsonParseException("$PATH is not an object")
+            val id = mod.str("id") ?: throw JsonParseException("$PATH has no id")
+            jar.mod(id, ModLoader.FABRIC, mod.str("name"), mod.str("description"), mod.str("version"), mod.get("authors").names(), jar.icon(mod.get("icon").iconPath()))
         }
-    }
-
-    private fun parseFabricModMetadata(
-        zip: JDKZipFile,
-        modFile: File,
-        jsonText: String
-    ): LocalMod {
-        val metadata = GSON.fromJson(jsonText, FabricModMetadata::class.java)
-            ?: throw JsonParseException("Json object cannot be null.")
-
-        val authors = parseAuthors(metadata.authors)
-        val icon = zip.tryGetIcon(metadata.icon)
-
-        return LocalMod(
-            modFile = modFile,
-            fileSize = FileUtils.sizeOf(modFile),
-            id = metadata.id,
-            loader = ModLoader.FABRIC,
-            name = metadata.name,
-            description = metadata.description,
-            version = metadata.version,
-            authors = authors,
-            icon = icon
-        )
-    }
-
-    private fun readWithApacheZip(modFile: File): LocalMod {
-        val zipFile = ZipFile.builder()
-            .setFile(modFile)
-            .get()
-
-        zipFile.use { zip ->
-            val fabricModEntry = zip.getEntry("fabric.mod.json")
-                ?: throw IOException("File $modFile is not a Fabric mod (fabric.mod.json not found).")
-
-            zip.getInputStream(fabricModEntry).bufferedReader().use { reader ->
-                val metadata = GSON.fromJson(reader.readText(), FabricModMetadata::class.java)
-                    ?: throw JsonParseException("Json object cannot be null.")
-
-                val authors = parseAuthors(metadata.authors)
-                val icon = zip.tryGetIcon(metadata.icon)
-
-                return LocalMod(
-                    modFile = modFile,
-                    fileSize = FileUtils.sizeOf(modFile),
-                    id = metadata.id,
-                    loader = ModLoader.FABRIC,
-                    name = metadata.name,
-                    description = metadata.description,
-                    version = metadata.version,
-                    authors = authors,
-                    icon = icon
-                )
-            }
-        }
-    }
-
-    private fun parseAuthors(authors: List<FabricModMetadata.FabricModAuthor>?): List<String> {
-        return authors?.mapNotNull { it.name } ?: emptyList()
     }
 }
