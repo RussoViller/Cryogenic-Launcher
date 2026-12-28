@@ -156,8 +156,8 @@ object StreamOverlayStore {
         return o.copy(
             opacity = o.opacity.coerceIn(0, 100),
             w = w,
-            x = o.x.coerceIn(0f, 1f - w),
-            y = o.y.coerceIn(0f, 0.98f),
+            x = o.x.coerceIn(-1f, 1f),
+            y = o.y.coerceIn(-1f, 1f),
             pageW = o.pageW.coerceIn(200, 2560),
             pageH = o.pageH.coerceIn(100, 1600),
             cropL = l,
@@ -168,7 +168,7 @@ object StreamOverlayStore {
         )
     }
 
-    /** Mantém a sobreposição inteira dentro da tela (a altura depende da tela). */
+    /** O tamanho nunca passa do da tela (a altura depende dela); a posição pode sair pelas bordas, sobrando um pedaço (ver [looseEdge]). */
     fun fitToScreen(o: StreamOverlay, screenW: Float, screenH: Float): StreamOverlay {
         var w = o.w
         var h = o.copy(w = w).heightOn(screenW, screenH)
@@ -176,7 +176,7 @@ object StreamOverlayStore {
             w *= 1f / h
             h = 1f
         }
-        return o.copy(w = w, h = h, x = o.x.coerceIn(0f, 1f - w), y = o.y.coerceIn(0f, (1f - h).coerceAtLeast(0f)))
+        return o.copy(w = w, h = h, x = looseEdge(o.x, w), y = looseEdge(o.y, h))
     }
 
     fun update(index: Int, save: Boolean = true, change: (StreamOverlay) -> StreamOverlay) {

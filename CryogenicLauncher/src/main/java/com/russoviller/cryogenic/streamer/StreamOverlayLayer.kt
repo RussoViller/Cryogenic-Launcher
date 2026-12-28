@@ -174,7 +174,7 @@ private class OverlayFrame(context: Context, private val pageW: Int, private val
     private var lastVolume = -1f
     /** O processo da página morreu: esta WebView não serve mais (só pode ser destruída). */
     private var gone = false
-    private val scripts = VOLUME_SCRIPT + viewportScript(pageW)
+    private val scripts = VOLUME_SCRIPT + viewportScript(pageW) + FRESH_SCRIPT
 
     val web: WebView = WebView(context).apply {
         setBackgroundColor(AndroidColor.TRANSPARENT)
@@ -311,12 +311,12 @@ private fun OverlayView(
             onRelease = { it.release() }
         )
         if (pauseWithLifecycle) {
-            // jogo em segundo plano: a página para junto
+            // jogo em segundo plano: a página para junto. Pausado mas à vista (uma janela flutuante por cima dele), ela continua andando
             DisposableEffect(lifecycleOwner) {
                 val observer = LifecycleEventObserver { _, event ->
                     when (event) {
-                        Lifecycle.Event.ON_PAUSE -> runCatching { holder[0]?.web?.onPause() }
-                        Lifecycle.Event.ON_RESUME -> runCatching { holder[0]?.web?.onResume() }
+                        Lifecycle.Event.ON_STOP -> runCatching { holder[0]?.web?.onPause() }
+                        Lifecycle.Event.ON_START -> runCatching { holder[0]?.web?.onResume() }
                         else -> {}
                     }
                 }
@@ -430,7 +430,7 @@ fun StreamOverlayEditor(modifier: Modifier = Modifier) {
         val density = LocalDensity.current
         StreamOverlayStore.slots.forEachIndexed { index, raw ->
             if (!StreamOverlayStore.shows(raw)) return@forEachIndexed
-            val slot = StreamOverlayStore.fitToScreen(raw, sw, sh)
+            val slot = StreamOverlayStore.fitToScreen(raw, sw, sh); val pull = remember(index) { EdgePull() }
             StreamEditFrame(
                 modifier = Modifier
                     .offset { IntOffset((slot.x * sw).roundToInt(), (slot.y * sh).roundToInt()) }
@@ -441,7 +441,8 @@ fun StreamOverlayEditor(modifier: Modifier = Modifier) {
                 onCrop = { StreamOverlayStore.cropping = index },
                 onMove = { drag ->
                     StreamOverlayStore.update(index, save = false) {
-                        StreamOverlayStore.fitToScreen(it.copy(x = it.x + drag.x / sw, y = it.y + drag.y / sh), sw, sh)
+                        val a = StreamOverlayStore.fitToScreen(it, sw, sh); val to = pull.move(Offset(a.x, a.y), Offset(a.w, a.h), Offset(drag.x / sw, drag.y / sh))
+                        a.copy(x = to.x, y = to.y)
                     }
                 },
                 onResize = { drag ->
@@ -450,10 +451,10 @@ fun StreamOverlayEditor(modifier: Modifier = Modifier) {
                         val byX = drag.x / sw
                         val byY = drag.y / sw * (it.cropWidth / it.cropHeight)
                         val grow = if (abs(byX) >= abs(byY)) byX else byY
-                        StreamOverlayStore.fitToScreen(it.copy(w = (it.w + grow).coerceIn(StreamOverlayStore.MIN_SIZE, 1f - it.x)), sw, sh)
+                        StreamOverlayStore.fitToScreen(it.copy(w = (it.w + grow).coerceIn(StreamOverlayStore.MIN_SIZE, 1f)), sw, sh)
                     }
                 },
-                onEnd = { StreamOverlayStore.save() }
+                onEnd = { pull.stop(); StreamOverlayStore.save() }
             )
         }
     }

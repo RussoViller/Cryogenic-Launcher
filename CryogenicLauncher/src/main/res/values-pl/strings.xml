@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Styl wirtualnej myszy</string>
     <string name="cryo_mouse_studio_summary">Zmień każdy typ kursora wirtualnej myszy dzięki przewodnikowi krok po kroku i animowanym przykładom.</string>
     <string name="cryo_nick_title">Ikona Cryogenic przy nicku</string>
-    <string name="cryo_nick_summary">Pokazuje ikonę launchera obok nicku każdego, kto gra w Cryogenic: biała = telefon, niebieska = PC</string>
+    <string name="cryo_nick_summary">Pokazuje ikonę launchera obok nicku każdego, kto gra w Cryogenic: biała = telefon, niebieska = PC. Gracze Pojarush mają jego ikonę: nicki w pobliżu są sprawdzane na serwerze Pojarush</string>
     <string name="cryo_nick_own">Widzę własny nick</string>
     <string name="cryo_nick_own_summary">Pokazuje twój nick w widoku z trzeciej osoby. Obie opcje działają od następnego uruchomienia gry.</string>
     <string name="terracotta_device_pc">PC</string>
@@ -2166,6 +2166,13 @@
     <string name="cryo_stream_editor_upright">Telefon pionowo</string>
     <string name="cryo_stream_editor_game">Twoja gra</string>
     <string name="cryo_stream_editor_phone">Ekran telefonu</string>
+    <string name="cryo_stream_tab_game">Ekran gry</string>
+    <string name="cryo_stream_game_note">Przeciągnij grę, aby ją przesunąć; dwoma palcami lub rogiem zmienisz powiększenie. Może wyjść poza krawędzie, a każdy format pamięta swoje miejsce.</string>
+    <string name="cryo_stream_game_zoom">Powiększenie</string>
+    <string name="cryo_stream_game_whole">Oryginał</string>
+    <string name="cryo_stream_game_fill">Wypełnij live</string>
+    <string name="cryo_stream_layer_behind">Za grą</string>
+    <string name="cryo_stream_layer_front">Przed grą</string>
     <string name="cryo_stream_fill">Wypełnij obrazem</string>
     <string name="cryo_stream_fill_top">Góra</string>
     <string name="cryo_stream_fill_bottom">Dół</string>

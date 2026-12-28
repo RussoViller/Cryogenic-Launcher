@@ -1952,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">รูปแบบเมาส์เสมือน</string>
     <string name="cryo_mouse_studio_summary">เปลี่ยนเคอร์เซอร์เมาส์เสมือนแต่ละประเภท พร้อมคำแนะนำทีละขั้นตอนและตัวอย่างแบบเคลื่อนไหว</string>
     <string name="cryo_nick_title">ไอคอน Cryogenic ข้างชื่อ</string>
-    <string name="cryo_nick_summary">แสดงไอคอนของ Launcher ข้างชื่อของทุกคนที่เล่นด้วย Cryogenic: ขาว = มือถือ, น้ำเงิน = PC</string>
+    <string name="cryo_nick_summary">แสดงไอคอนของ Launcher ข้างชื่อของทุกคนที่เล่นด้วย Cryogenic: ขาว = มือถือ, น้ำเงิน = PC ผู้เล่นที่ใช้ Pojarush จะมีไอคอนของมัน โดยชื่อที่อยู่ใกล้คุณจะถูกตรวจกับเซิร์ฟเวอร์ของ Pojarush</string>
     <string name="cryo_nick_own">เห็นชื่อของฉันเอง</string>
     <string name="cryo_nick_own_summary">แสดงชื่อของคุณในมุมมองบุคคลที่สาม ทั้งสองตัวเลือกจะมีผลเมื่อเปิดเกมครั้งถัดไป</string>
     <string name="terracotta_device_pc">พีซี</string>
@@ -2165,6 +2165,13 @@
     <string name="cryo_stream_editor_upright">โทรศัพท์ตั้ง</string>
     <string name="cryo_stream_editor_game">เกมของคุณ</string>
     <string name="cryo_stream_editor_phone">หน้าจอโทรศัพท์</string>
+    <string name="cryo_stream_tab_game">หน้าจอเกม</string>
+    <string name="cryo_stream_game_note">ลากเกมเพื่อย้าย ใช้สองนิ้วหรือมุมเพื่อซูม เกมเลยขอบออกไปได้ และแต่ละรูปแบบจำตำแหน่งของตัวเอง</string>
+    <string name="cryo_stream_game_zoom">ซูม</string>
+    <string name="cryo_stream_game_whole">ต้นฉบับ</string>
+    <string name="cryo_stream_game_fill">เต็มไลฟ์</string>
+    <string name="cryo_stream_layer_behind">อยู่หลังเกม</string>
+    <string name="cryo_stream_layer_front">อยู่หน้าเกม</string>
     <string name="cryo_stream_fill">เติมด้วยรูปภาพ</string>
     <string name="cryo_stream_fill_top">ด้านบน</string>
     <string name="cryo_stream_fill_bottom">ด้านล่าง</string>

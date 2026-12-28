@@ -1952,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">Стиль виртуальной мыши</string>
     <string name="cryo_mouse_studio_summary">Меняйте каждый тип курсора виртуальной мыши с пошаговым руководством и анимированными примерами.</string>
     <string name="cryo_nick_title">Значок Cryogenic у ника</string>
-    <string name="cryo_nick_summary">Показывает значок лаунчера рядом с ником всех, кто играет через Cryogenic: белый = телефон, синий = ПК</string>
+    <string name="cryo_nick_summary">Показывает значок лаунчера рядом с ником всех, кто играет через Cryogenic: белый = телефон, синий = ПК. У играющих через Pojarush — его значок: ники рядом с вами проверяются на сервере Pojarush</string>
     <string name="cryo_nick_own">Видеть свой ник</string>
     <string name="cryo_nick_own_summary">Показывает ваш ник от третьего лица. Обе настройки действуют со следующего запуска игры.</string>
     <string name="terracotta_device_pc">ПК</string>
@@ -2165,6 +2165,13 @@
     <string name="cryo_stream_editor_upright">Телефон вертикально</string>
     <string name="cryo_stream_editor_game">Ваша игра</string>
     <string name="cryo_stream_editor_phone">Экран телефона</string>
+    <string name="cryo_stream_tab_game">Экран игры</string>
+    <string name="cryo_stream_game_note">Перетащите игру, чтобы сдвинуть её; масштаб меняется двумя пальцами или за угол. Она может выходить за края, и у каждого формата своё место.</string>
+    <string name="cryo_stream_game_zoom">Масштаб</string>
+    <string name="cryo_stream_game_whole">Исходный</string>
+    <string name="cryo_stream_game_fill">Заполнить эфир</string>
+    <string name="cryo_stream_layer_behind">Позади игры</string>
+    <string name="cryo_stream_layer_front">Перед игрой</string>
     <string name="cryo_stream_fill">Заполнить картинкой</string>
     <string name="cryo_stream_fill_top">Сверху</string>
     <string name="cryo_stream_fill_bottom">Снизу</string>

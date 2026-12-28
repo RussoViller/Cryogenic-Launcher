@@ -68,7 +68,9 @@ data class StreamImage(
     /** o lugar dela na live em pé (frações do vídeo 9:16); [tw] negativo = ainda não foi posta, vai para uma das faixas */
     val tx: Float = 0f,
     val ty: Float = 0f,
-    val tw: Float = -1f
+    val tw: Float = -1f,
+    /** na live em pé: na frente da tela do jogo (o normal é atrás, aparecendo só nas faixas) */
+    val tfront: Boolean = false
 ) {
     val hasImage: Boolean get() = file.isNotEmpty() && imgW > 0 && imgH > 0
     val cropWidth: Float get() = (cropR - cropL) * imgW
@@ -162,8 +164,8 @@ object StreamExtrasStore {
         return o.copy(
             opacity = o.opacity.coerceIn(0, 100),
             w = w,
-            x = o.x.coerceIn(0f, 1f - w),
-            y = o.y.coerceIn(0f, 0.98f),
+            x = o.x.coerceIn(-1f, 1f),
+            y = o.y.coerceIn(-1f, 1f),
             cropL = l,
             cropT = t,
             cropR = o.cropR.coerceIn(l + MIN_CROP, 1f),
@@ -174,8 +176,8 @@ object StreamExtrasStore {
 
     private fun sanitizeText(o: StreamText): StreamText = o.copy(
         text = o.text.take(300),
-        x = o.x.coerceIn(0f, 0.98f),
-        y = o.y.coerceIn(0f, 0.98f),
+        x = o.x.coerceIn(-1f, 1f),
+        y = o.y.coerceIn(-1f, 1f),
         size = o.size.coerceIn(TEXT_MIN, TEXT_MAX),
         tsize = if (o.tsize <= 0) 0 else o.tsize.coerceIn(TEXT_MIN, TEXT_MAX),
         opacity = o.opacity.coerceIn(0, 100),
@@ -184,7 +186,7 @@ object StreamExtrasStore {
         bgRound = o.bgRound.coerceIn(0, 40)
     )
 
-    /** Mantém o PNG inteiro dentro da tela (a altura depende da tela). */
+    /** O tamanho nunca passa do da tela (a altura depende dela); a posição pode sair pelas bordas, sobrando um pedaço (ver [looseEdge]). */
     fun fitToScreen(o: StreamImage, screenW: Float, screenH: Float): StreamImage {
         var w = o.w
         var h = o.copy(w = w).heightOn(screenW, screenH)
@@ -192,7 +194,7 @@ object StreamExtrasStore {
             w *= 1f / h
             h = 1f
         }
-        return o.copy(w = w, x = o.x.coerceIn(0f, 1f - w), y = o.y.coerceIn(0f, (1f - h).coerceAtLeast(0f)))
+        return o.copy(w = w, x = looseEdge(o.x, w), y = looseEdge(o.y, h))
     }
 
     fun updateImage(index: Int, save: Boolean = true, change: (StreamImage) -> StreamImage) {

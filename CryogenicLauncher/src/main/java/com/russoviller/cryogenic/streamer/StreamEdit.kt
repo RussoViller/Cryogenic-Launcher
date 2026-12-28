@@ -59,12 +59,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.R
@@ -254,8 +257,15 @@ internal fun StreamEditFrame(
     //mexendo em outra coisa: esta moldura também sai do caminho
     val fade by animateFloatAsState(if (StreamEdit.moving && !mine) 0.25f else 1f, tween(140), label = "frame")
     fun stop() { mine = false; StreamEdit.moving = false; end() }
+    //quanto dela passou de cada borda da tela: o número e a alça acompanham o pedaço que ficou à vista
+    var out by remember { mutableStateOf(IntRect.Zero) }
     Box(
         modifier = modifier
+            .onPlaced { me ->
+                val room = me.parentLayoutCoordinates?.size ?: return@onPlaced; val at = me.positionInParent()
+                val l = at.x.roundToInt(); val t = at.y.roundToInt()
+                out = IntRect((-l).coerceAtLeast(0), (-t).coerceAtLeast(0), (l + me.size.width - room.width).coerceAtLeast(0), (t + me.size.height - room.height).coerceAtLeast(0))
+            }
             .border(2.dp, ice.copy(alpha = fade), RoundedCornerShape(10.dp))
             .pointerInput(key) {
                 detectDragGestures(onDragStart = { mine = true; StreamEdit.moving = true }, onDragEnd = ::stop, onDragCancel = ::stop) { change, drag -> change.consume(); move(drag) }
@@ -265,6 +275,7 @@ internal fun StreamEditFrame(
         Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
+                .offset { IntOffset(out.left, out.top) }
                 .wrapContentSize(Alignment.TopStart, unbounded = true)
                 .graphicsLayer { alpha = if (mine) 0.15f else fade }
                 .padding(4.dp),
@@ -297,6 +308,7 @@ internal fun StreamEditFrame(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .offset { IntOffset(-out.right, -out.bottom) }
                 .size(30.dp)
                 .graphicsLayer { alpha = if (mine) 0.35f else fade }
                 .clip(RoundedCornerShape(10.dp))

@@ -108,6 +108,8 @@ internal object Studio {
     var link by mutableIntStateOf(0)
     var image by mutableIntStateOf(0)
     var text by mutableIntStateOf(0)
+    /** a aba da tela do jogo, que só existe no editor de Overlay */
+    const val GAME = 3
 }
 
 /**
@@ -428,6 +430,15 @@ private fun FillRow(onPick: ((StreamImage) -> StreamImage) -> Unit) {
     }
 }
 
+/** Na live em pé: a imagem atrás ou na frente da tela do jogo. */
+@Composable
+private fun LayerPicker(front: Boolean, onPick: (Boolean) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        WhereCard(Modifier.weight(1f), R.drawable.ic_sports_esports_outlined, stringResource(R.string.cryo_stream_layer_behind), CryoGlassColors.Ice, !front) { onPick(false) }
+        WhereCard(Modifier.weight(1f), R.drawable.ic_image_outlined, stringResource(R.string.cryo_stream_layer_front), CryoGlassColors.Ice, front) { onPick(true) }
+    }
+}
+
 @Composable
 private fun RoundAct(icon: Int, label: String?, filled: Boolean = false, onClick: () -> Unit) {
     Box(
@@ -627,8 +638,11 @@ internal fun ImageDetail(picker: StreamImagePicker, form: Boolean? = null, place
     key(i) {
         Card {
             DetailHeader(stringResource(R.string.cryo_stream_image_n, i + 1), img.enabled) { on -> StreamExtrasStore.updateImage(i) { it.copy(enabled = on) } }
-            if (form == true) FillRow { how -> StreamExtrasStore.updateImage(i) { it.put(true, how(it)) } }
-            else if (studioTall(form)) OnlyOnLiveNote()
+            if (form == true) {
+                FillRow { how -> StreamExtrasStore.updateImage(i) { it.put(true, how(it)) } }
+                LayerPicker(img.tfront) { v -> StreamExtrasStore.updateImage(i) { it.copy(tfront = v) } }
+            }
+            else if (studioTall(form)) { if (!img.tfront) OnlyOnLiveNote() }
             else WherePicker(img.liveOnly) { v -> StreamExtrasStore.updateImage(i) { it.copy(liveOnly = v) } }
         }
         Actions(

@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Virtuaalisen hiiren tyyli</string>
     <string name="cryo_mouse_studio_summary">Vaihda virtuaalisen hiiren jokainen osoitintyyppi vaiheittaisen oppaan ja animoitujen esimerkkien avulla.</string>
     <string name="cryo_nick_title">Cryogenic-kuvake nimen vieressä</string>
-    <string name="cryo_nick_summary">Näyttää käynnistimen kuvakkeen kaikkien Cryogenicilla pelaavien nimen vieressä: valkoinen = puhelin, sininen = PC</string>
+    <string name="cryo_nick_summary">Näyttää käynnistimen kuvakkeen kaikkien Cryogenicilla pelaavien nimen vieressä: valkoinen = puhelin, sininen = PC. Pojarushilla pelaavat saavat sen kuvakkeen: lähellä olevien nimet tarkistetaan Pojarushin palvelimelta</string>
     <string name="cryo_nick_own">Näe oma nimeni</string>
     <string name="cryo_nick_own_summary">Näyttää nimesi kolmannessa persoonassa. Molemmat tulevat voimaan, kun peli avataan seuraavan kerran.</string>
     <string name="terracotta_device_pc">PC</string>
@@ -2166,6 +2166,13 @@
     <string name="cryo_stream_editor_upright">Puhelin pystyssä</string>
     <string name="cryo_stream_editor_game">Pelisi</string>
     <string name="cryo_stream_editor_phone">Puhelimen näyttö</string>
+    <string name="cryo_stream_tab_game">Pelin näyttö</string>
+    <string name="cryo_stream_game_note">Siirrä peliä vetämällä; zoomaa kahdella sormella tai kulmasta. Se voi mennä reunojen yli, ja kumpikin muoto muistaa oman paikkansa.</string>
+    <string name="cryo_stream_game_zoom">Zoomaus</string>
+    <string name="cryo_stream_game_whole">Alkuperäinen</string>
+    <string name="cryo_stream_game_fill">Täytä live</string>
+    <string name="cryo_stream_layer_behind">Pelin takana</string>
+    <string name="cryo_stream_layer_front">Pelin edessä</string>
     <string name="cryo_stream_fill">Täytä kuvalla</string>
     <string name="cryo_stream_fill_top">Ylös</string>
     <string name="cryo_stream_fill_bottom">Alas</string>

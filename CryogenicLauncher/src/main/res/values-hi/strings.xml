@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">वर्चुअल माउस स्टाइल</string>
     <string name="cryo_mouse_studio_summary">चरण-दर-चरण गाइड और एनिमेटेड उदाहरणों के साथ वर्चुअल माउस का हर कर्सर प्रकार बदलें।</string>
     <string name="cryo_nick_title">नाम के पास Cryogenic आइकन</string>
-    <string name="cryo_nick_summary">Cryogenic से खेलने वाले सभी लोगों के नाम के पास लॉन्चर का आइकन दिखाता है: सफ़ेद = मोबाइल, नीला = PC</string>
+    <string name="cryo_nick_summary">Cryogenic से खेलने वाले सभी लोगों के नाम के पास लॉन्चर का आइकन दिखाता है: सफ़ेद = मोबाइल, नीला = PC. Pojarush से खेलने वालों पर उसका आइकन दिखता है: आपके पास के नाम Pojarush के सर्वर पर जाँचे जाते हैं</string>
     <string name="cryo_nick_own">अपना नाम देखें</string>
     <string name="cryo_nick_own_summary">थर्ड पर्सन में आपका नाम दिखाता है। दोनों विकल्प अगली बार गेम खुलने पर लागू होंगे।</string>
     <string name="terracotta_device_pc">पीसी</string>
@@ -2166,6 +2166,13 @@
     <string name="cryo_stream_editor_upright">फ़ोन खड़ा</string>
     <string name="cryo_stream_editor_game">आपका गेम</string>
     <string name="cryo_stream_editor_phone">फ़ोन की स्क्रीन</string>
+    <string name="cryo_stream_tab_game">गेम की स्क्रीन</string>
+    <string name="cryo_stream_game_note">गेम को हिलाने के लिए उसे खींचें; ज़ूम के लिए दो उंगलियाँ या कोना इस्तेमाल करें। यह किनारों से बाहर जा सकता है, और हर फ़ॉर्मैट अपनी जगह याद रखता है।</string>
+    <string name="cryo_stream_game_zoom">ज़ूम</string>
+    <string name="cryo_stream_game_whole">मूल</string>
+    <string name="cryo_stream_game_fill">लाइव भरें</string>
+    <string name="cryo_stream_layer_behind">गेम के पीछे</string>
+    <string name="cryo_stream_layer_front">गेम के आगे</string>
     <string name="cryo_stream_fill">इमेज से भरें</string>
     <string name="cryo_stream_fill_top">ऊपर</string>
     <string name="cryo_stream_fill_bottom">नीचे</string>

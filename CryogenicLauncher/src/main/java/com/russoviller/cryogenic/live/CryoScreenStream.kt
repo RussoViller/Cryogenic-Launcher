@@ -116,6 +116,36 @@ class CryoScreenStream(
      */
     @Volatile private var capturePaused = false
 
+    // De que tamanho a tela do celular chega ao GL. O normal é do tamanho do vídeo; com ela ampliada na live vem maior, para não borrar.
+    private var askedW = 0
+    private var askedH = 0
+    private var shotW = 0
+    private var shotH = 0
+    private var onSized: ((Int, Int) -> Unit)? = null
+
+    /** Pede a tela do celular deste tamanho (0 = o do vídeo). [then] recebe o tamanho em que ela vem mesmo, agora e quando o GL ligar de novo. */
+    fun setCaptureSize(w: Int, h: Int, then: (Int, Int) -> Unit) {
+        controlHandler.post {
+            askedW = w; askedH = h; onSized = then
+            if (!glActive) { then(if (w > 0) w else width, if (h > 0) h else height); return@post }
+            //os quadros que já estavam a caminho ainda são do tamanho antigo
+            if (sizeCapture(gl)) controlHandler.postDelayed({ if (onSized === then) then(shotW, shotH) }, SIZE_MS) else then(shotW, shotH)
+        }
+    }
+
+    /** Põe a tela virtual do tamanho certo: o pedido, com [g]; sem ele, o do vídeo. false = já estava. */
+    private fun sizeCapture(g: GlStreamInterface?): Boolean {
+        val custom = g != null && askedW > 0 && askedH > 0
+        val w = if (custom) askedW else width; val h = if (custom) askedH else height
+        val vd = display ?: return false
+        if (w == shotW && h == shotH) { if (g != null) runCatching { g.surfaceTexture.setDefaultBufferSize(w, h) }; return false }
+        return runCatching {
+            vd.resize(w, h, context.resources.displayMetrics.densityDpi)
+            g?.surfaceTexture?.setDefaultBufferSize(w, h)
+            shotW = w; shotH = h
+        }.onFailure { Logger.warning(TAG, "Capture resize to ${w}x$h failed: ${it.message}"); if (g != null) runCatching { g.surfaceTexture.setDefaultBufferSize(shotW, shotH) } }.isSuccess
+    }
+
     /** "direct" ou "gl" (diagnóstico) */
     val mode: String get() = if (glActive) "gl" else "direct"
 
@@ -200,6 +230,7 @@ class CryoScreenStream(
             "CryoLive", width, height, dpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             if (glWanted || capturePaused) null else inputSurface, null, controlHandler
         ) ?: throw IllegalStateException("Virtual display failed")
+        shotW = width; shotH = height
         if (glWanted) controlHandler.post { switchToGl() }
         controlHandler.postDelayed(watchdog, WATCHDOG_MS)
     }
@@ -333,6 +364,7 @@ class CryoScreenStream(
             runCatching { glSurface?.release() }
             val target = Surface(g.surfaceTexture)
             glSurface = target
+            sizeCapture(g)
             vd.setSurface(if (capturePaused) null else target)
         }.onFailure {
             Logger.error(TAG, "GL mode failed", it)
@@ -350,6 +382,7 @@ class CryoScreenStream(
         val callbacks = glReady.toList()
         glReady.clear()
         callbacks.forEach { cb -> runCatching { cb(g) } }
+        onSized?.invoke(shotW, shotH)
         attachEncoderToGl(g, surface, 0)
     }
 
@@ -389,6 +422,7 @@ class CryoScreenStream(
         runCatching { g?.deAttachPreview() }
         // solta a entrada do codificador (o EGL desconecta na hora) e devolve para a tela
         runCatching { g?.removeMediaCodecSurface() }
+        sizeCapture(null)
         runCatching { vd.setSurface(if (capturePaused) null else surface) }.onFailure { Logger.error(TAG, "Direct mode failed", it) }
         val before = framesOut
         controlHandler.postDelayed({
@@ -490,6 +524,7 @@ class CryoScreenStream(
         glSurface = null
         glActive = false
         glReady.clear()
+        onSized = null
         runCatching { audioSource.stop() }
         runCatching { audioEncoder.stop() }
         releaseCodec()
@@ -561,5 +596,6 @@ class CryoScreenStream(
         /** tela do celular sem mandar quadro por este tempo: o vídeo passa a andar sozinho */
         private const val STILL_MS = 100L
         private const val MAX_GL_FAILURES = 10
+        private const val SIZE_MS = 60L
     }
 }

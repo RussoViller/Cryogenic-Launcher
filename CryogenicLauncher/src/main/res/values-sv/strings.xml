@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Den virtuella musens stil</string>
     <string name="cryo_mouse_studio_summary">Byt varje typ av pekare för den virtuella musen med en steg-för-steg-guide och animerade exempel.</string>
     <string name="cryo_nick_title">Cryogenic-ikon vid namnet</string>
-    <string name="cryo_nick_summary">Visar launcherns ikon bredvid namnet på alla som spelar med Cryogenic: vit = mobil, blå = PC</string>
+    <string name="cryo_nick_summary">Visar launcherns ikon bredvid namnet på alla som spelar med Cryogenic: vit = mobil, blå = PC. Den som spelar med Pojarush får dess ikon: namnen nära dig kontrolleras på Pojarush server</string>
     <string name="cryo_nick_own">Se mitt eget namn</string>
     <string name="cryo_nick_own_summary">Visar ditt namn i tredje person. Båda gäller från nästa gång spelet öppnas.</string>
     <string name="terracotta_device_pc">Dator</string>
@@ -2166,6 +2166,13 @@
     <string name="cryo_stream_editor_upright">Telefonen upprätt</string>
     <string name="cryo_stream_editor_game">Ditt spel</string>
     <string name="cryo_stream_editor_phone">Telefonens skärm</string>
+    <string name="cryo_stream_tab_game">Spelskärm</string>
+    <string name="cryo_stream_game_note">Dra spelet för att flytta det; zooma med två fingrar eller hörnet. Det får gå utanför kanterna, och varje format har sin egen plats.</string>
+    <string name="cryo_stream_game_zoom">Zoom</string>
+    <string name="cryo_stream_game_whole">Original</string>
+    <string name="cryo_stream_game_fill">Fyll sändningen</string>
+    <string name="cryo_stream_layer_behind">Bakom spelet</string>
+    <string name="cryo_stream_layer_front">Framför spelet</string>
     <string name="cryo_stream_fill">Fyll med bilden</string>
     <string name="cryo_stream_fill_top">Upptill</string>
     <string name="cryo_stream_fill_bottom">Nedtill</string>

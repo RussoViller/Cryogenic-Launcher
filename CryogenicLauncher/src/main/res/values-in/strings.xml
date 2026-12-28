@@ -1952,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">Gaya mouse virtual</string>
     <string name="cryo_mouse_studio_summary">Ubah setiap jenis kursor mouse virtual dengan panduan langkah demi langkah dan contoh animasi.</string>
     <string name="cryo_nick_title">Ikon Cryogenic di nama</string>
-    <string name="cryo_nick_summary">Menampilkan ikon launcher di samping nama semua orang yang bermain dengan Cryogenic: putih = ponsel, biru = PC</string>
+    <string name="cryo_nick_summary">Menampilkan ikon launcher di samping nama semua orang yang bermain dengan Cryogenic: putih = ponsel, biru = PC. Pemain Pojarush memakai ikonnya: nama di dekatmu dicek ke server Pojarush</string>
     <string name="cryo_nick_own">Lihat namaku sendiri</string>
     <string name="cryo_nick_own_summary">Menampilkan namamu dalam sudut pandang orang ketiga. Keduanya berlaku saat game dibuka berikutnya.</string>
     <string name="terracotta_device_pc">PC</string>
@@ -2165,6 +2165,13 @@
     <string name="cryo_stream_editor_upright">Ponsel tegak</string>
     <string name="cryo_stream_editor_game">Game kamu</string>
     <string name="cryo_stream_editor_phone">Layar ponsel</string>
+    <string name="cryo_stream_tab_game">Layar game</string>
+    <string name="cryo_stream_game_note">Seret game untuk memindahkannya; pakai dua jari atau sudutnya untuk zoom. Game boleh keluar dari tepi, dan tiap format menyimpan posisinya sendiri.</string>
+    <string name="cryo_stream_game_zoom">Zoom</string>
+    <string name="cryo_stream_game_whole">Asli</string>
+    <string name="cryo_stream_game_fill">Penuhi live</string>
+    <string name="cryo_stream_layer_behind">Di belakang game</string>
+    <string name="cryo_stream_layer_front">Di depan game</string>
     <string name="cryo_stream_fill">Isi dengan gambar</string>
     <string name="cryo_stream_fill_top">Atas</string>
     <string name="cryo_stream_fill_bottom">Bawah</string>

@@ -19,6 +19,8 @@
 
 package com.russoviller.cryogenic.streamer
 
+import androidx.compose.ui.geometry.Offset
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /*
@@ -33,6 +35,42 @@ internal const val TALL_RATIO = 16f / 9f
 
 /** Altura de cada faixa preta da live em pé com o jogo deitado (num celular comum, de 16:9 a 21:9, dá para encher até aqui). */
 internal const val TALL_BAND = 0.34f
+
+/** O pedacinho (fração da tela) que sempre fica à vista do que foi puxado para fora, para dar para pegar de volta. */
+private const val EDGE_KEEP = 0.05f
+
+/** Onde uma coisa de tamanho [size] pode começar, num eixo: ela sai pelas bordas, mas nunca some de vez. */
+internal fun looseEdge(at: Float, size: Float): Float { val keep = minOf(EDGE_KEEP, size / 2f); return at.coerceIn(keep - size, 1f - keep) }
+
+/**
+ * Arrastar com ímã nas bordas: perto de encostar numa delas a coisa encosta certinho, e é só continuar puxando para ela sair da tela. O
+ * que o ímã segurou fica guardado, para o dedo não se perder dela.
+ */
+internal class EdgePull {
+    private var held = Offset.Zero
+
+    /** [at], [size] e [by] em frações da tela; [center] = o ímã também prende no meio. */
+    fun move(at: Offset, size: Offset, by: Offset, center: Boolean = false): Offset {
+        val x = along(at.x + held.x + by.x, size.x, center); val y = along(at.y + held.y + by.y, size.y, center)
+        held = Offset(x.second, y.second)
+        return Offset(x.first, y.first)
+    }
+
+    fun stop() { held = Offset.Zero }
+
+    /** O lugar e o que o ímã segurou. */
+    private fun along(free: Float, size: Float, center: Boolean): Pair<Float, Float> {
+        val to = when {
+            abs(free) < PULL -> 0f
+            abs(free + size - 1f) < PULL -> 1f - size
+            center && abs(free + size / 2f - 0.5f) < PULL -> (1f - size) / 2f
+            else -> free
+        }
+        val end = looseEdge(to, size)
+        return end to if (end == to) free - to else 0f
+    }
+    private companion object { const val PULL = 0.012f }
+}
 
 /** O overlay com o lugar dele no formato pedido. */
 internal fun StreamOverlay.on(tall: Boolean, index: Int): StreamOverlay = when {
@@ -79,10 +117,10 @@ internal fun StreamImage.fillAll(): StreamImage {
     return copy(x = (1f - w) / 2f, y = (1f - h) / 2f, w = w)
 }
 
-/** Na live em pé a imagem pode sair pelas bordas, mas nunca some: sempre sobra um pedaço para pegar de volta. */
+/** Na live em pé a imagem pode ser maior que o vídeo e sair pelas bordas, mas nunca some: sempre sobra um pedaço para pegar de volta. */
 internal fun StreamImage.loose(): StreamImage {
-    val w = w.coerceIn(StreamExtrasStore.MIN_SIZE, StreamExtrasStore.TALL_MAX); val h = tallHeight(w); val keep = 0.05f
-    return copy(w = w, x = x.coerceIn(keep - w, 1f - keep), y = y.coerceIn(keep - h, 1f - keep))
+    val w = w.coerceIn(StreamExtrasStore.MIN_SIZE, StreamExtrasStore.TALL_MAX); val h = tallHeight(w)
+    return copy(w = w, x = looseEdge(x, w), y = looseEdge(y, h))
 }
 
 /** As grandes primeiro: o fundo nunca cobre o resto. */
@@ -98,12 +136,20 @@ internal fun StreamText.put(tall: Boolean, at: StreamText): StreamText = if (tal
 
 /**
  * Onde uma coisa posta na tela deitada ([x], [y], [w] em frações de [long] x [short]; [ratio] = largura / altura dela) fica na tela de
- * agora: no mesmo canto e, se couber, do mesmo tamanho. Devolve esquerda, topo, largura e altura em pixels.
+ * agora: no mesmo canto e, se couber, do mesmo tamanho. O que foi puxado para fora sai o mesmo tanto. Devolve esquerda, topo, largura e altura em pixels.
  */
 internal fun floatingRect(x: Float, y: Float, w: Float, ratio: Float, long: Int, short: Int, screenW: Int, screenH: Int): IntArray {
     val wide = w * long; val high = wide / ratio
     val k = minOf(1f, 0.94f * screenW / wide, 0.94f * screenH / high)
     val pw = wide * k; val ph = high * k
-    fun along(at: Float, size: Float, from: Int): Float { val free = from - size; return if (free <= 1f) 0.5f else (at * from / free).coerceIn(0f, 1f) }
-    return intArrayOf((along(x, wide, long) * (screenW - pw)).roundToInt(), (along(y, high, short) * (screenH - ph)).roundToInt(), pw.roundToInt().coerceAtLeast(1), ph.roundToInt().coerceAtLeast(1))
+    fun along(at: Float, size: Float, from: Int, now: Float, to: Int): Float {
+        val start = at * from; val free = from - size
+        return when {
+            start < -0.5f -> start / size * now
+            start > free + 0.5f -> to - now + (start - free) / size * now
+            free <= 1f -> 0.5f * (to - now)
+            else -> (start / free).coerceIn(0f, 1f) * (to - now)
+        }
+    }
+    return intArrayOf(along(x, wide, long, pw, screenW).roundToInt(), along(y, high, short, ph, screenH).roundToInt(), pw.roundToInt().coerceAtLeast(1), ph.roundToInt().coerceAtLeast(1))
 }

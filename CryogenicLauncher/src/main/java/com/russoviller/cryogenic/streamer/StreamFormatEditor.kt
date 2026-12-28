@@ -19,6 +19,7 @@
 
 package com.russoviller.cryogenic.streamer
 
+import android.content.Context
 import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -94,6 +95,7 @@ import com.russoviller.cryogenic.live.LiveClient
 import com.russoviller.cryogenic.live.LiveConfigStore
 import com.russoviller.cryogenic.live.LiveOrientation
 import com.russoviller.cryogenic.live.LiveOverlays
+import com.russoviller.cryogenic.live.LiveScreen
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.cryoBackground
 import com.russoviller.cryogenic.ui.components.cryoGradient
@@ -117,6 +119,8 @@ object StreamFormatEditor {
     fun edit(tall: Boolean) { this.tall = tall; choosing = false }
     fun close() {
         choosing = false; tall = null
+        //o menu do jogo só tem as três primeiras
+        if (Studio.tab == Studio.GAME) Studio.tab = 1
         StreamOverlayStore.cropping = null; StreamExtrasStore.croppingImage = null
     }
 }
@@ -183,6 +187,8 @@ private fun FormatCard(modifier: Modifier, tall: Boolean, title: String, note: S
 private fun FormatEditor(modifier: Modifier, tall: Boolean) {
     val picker = rememberStreamImagePicker(onImported = { Studio.image = it; Studio.tab = 1 })
     var upright by remember { mutableStateOf(false) }
+    //é a tela do jogo que vai ser mexida, e ela só existe deitada
+    LaunchedEffect(Studio.tab) { if (Studio.tab == Studio.GAME) upright = false }
     fun crop(i: Int?) { if (Studio.tab == 0) StreamOverlayStore.cropping = i else StreamExtrasStore.croppingImage = i }
     Box(modifier.background(Brush.verticalGradient(listOf(CryoGlassColors.Navy, CryoGlassColors.Deep))).clickable(indication = null, interactionSource = null) {}) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -194,15 +200,16 @@ private fun FormatEditor(modifier: Modifier, tall: Boolean) {
                         KindTabs()
                         key(Studio.tab) {
                             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                when (Studio.tab) { 0 -> LinkList(false); 1 -> ImageList(false, picker); else -> TextList(false) }
+                                when (Studio.tab) { 0 -> LinkList(false); 1 -> ImageList(false, picker); 2 -> TextList(false); else -> {} }
                             }
                         }
                     }
                     EditorCanvas(Modifier.weight(1f).fillMaxHeight(), tall, upright)
                     key(Studio.tab, tall) {
                         Column(Modifier.width(right).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            when (Studio.tab) { 0 -> LinkDetail(tall, ::crop); 1 -> ImageDetail(picker, tall, ::crop); else -> TextDetail(tall, ::crop) }
-                            if (tall && Studio.tab != 0) Text(stringResource(R.string.cryo_stream_tall_note), color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+                            when (Studio.tab) { 0 -> LinkDetail(tall, ::crop); 1 -> ImageDetail(picker, tall, ::crop); 2 -> TextDetail(tall, ::crop); else -> GameDetail(tall) }
+                            val behind = StreamExtrasStore.images.getOrNull(Studio.image)?.tfront != true
+                            if (tall && (Studio.tab == 2 || Studio.tab == 1 && behind)) Text(stringResource(R.string.cryo_stream_tall_note), color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -253,8 +260,8 @@ private fun BarPill(label: String, tint: Color, on: Boolean, onClick: () -> Unit
 @Composable
 private fun KindTabs() {
     Row(Modifier.fillMaxWidth().clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)).border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.25f), CircleShape).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        listOf(R.drawable.ic_image_outlined to R.string.cryo_stream_tab_images, R.drawable.ic_link to R.string.cryo_stream_tab_links, R.drawable.ic_text_format to R.string.cryo_stream_tab_texts).forEachIndexed { at, (icon, label) ->
-            val tab = intArrayOf(1, 0, 2)[at]; val on = Studio.tab == tab
+        listOf(R.drawable.ic_sports_esports_outlined to R.string.cryo_stream_tab_game, R.drawable.ic_image_outlined to R.string.cryo_stream_tab_images, R.drawable.ic_link to R.string.cryo_stream_tab_links, R.drawable.ic_text_format to R.string.cryo_stream_tab_texts).forEachIndexed { at, (icon, label) ->
+            val tab = intArrayOf(Studio.GAME, 1, 0, 2)[at]; val on = Studio.tab == tab
             Box(Modifier.weight(1f).clip(CircleShape).then(if (on) Modifier.cryoBackground(cryoGradient()) else Modifier).clickable { Studio.tab = tab }.padding(vertical = 7.dp), contentAlignment = Alignment.Center) {
                 Icon(painterResource(icon), stringResource(label), Modifier.size(20.dp), tint = if (on) CryoGlassColors.Deep else CryoGlassColors.Ice)
             }
@@ -264,35 +271,105 @@ private fun KindTabs() {
 
 // ------------------------------------------------------------------------------------------- a live
 
-/** A live como ela vai sair: o vídeo no formato escolhido, a tela do celular no meio e os overlays no lugar. */
+/** A tela do jogo sem sumir do vídeo: sempre sobra um pedaço para pegar de volta. */
+private fun LiveScreen.held(video: Float, screen: Float): LiveScreen = on(video, screen).let { copy(x = looseEdge(it[0], it[2]) + it[2] / 2f, y = looseEdge(it[1], it[3]) + it[3] / 2f) }
+
+/** A proporção do vídeo neste formato. */
+private fun videoRatio(tall: Boolean) = if (tall) 1f / TALL_RATIO else TALL_RATIO
+
+/** A live como ela vai sair: o vídeo no formato escolhido, a tela do celular no lugar dela e os overlays no lugar. */
 @Composable
 private fun EditorCanvas(modifier: Modifier, tall: Boolean, upright: Boolean) {
     val context = LocalContext.current; val density = LocalDensity.current
     val screen = remember { LiveOverlays.screenSize(context) }
     val long = maxOf(screen.x, screen.y).coerceAtLeast(16); val short = minOf(screen.x, screen.y).coerceAtLeast(9)
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val ratio = if (tall) 1f / TALL_RATIO else TALL_RATIO
+    BoxWithConstraints(modifier.clipToBounds(), contentAlignment = Alignment.Center) {
+        val ratio = videoRatio(tall); val lying = long.toFloat() / short
         val vw = minOf(constraints.maxWidth.toFloat(), constraints.maxHeight * ratio); val vh = vw / ratio
-        fun px(v: Float) = with(density) { v.toDp() }
-        //a tela inteira cabe no meio do vídeo, como o Android faz
-        fun fit(r: Float): Pair<Float, Float> = if (r >= ratio) vw to vw / r else vh * r to vh
-        val lying = long.toFloat() / short
-        val (pw, ph) = fit(if (upright) 1f / lying else lying)
+        val video = Modifier.size(with(density) { vw.toDp() }, with(density) { vh.toDp() })
+        /** esquerda, topo, largura e altura no vídeo, em pixels */
+        fun px(at: FloatArray) = floatArrayOf(at[0] * vw, at[1] * vh, at[2] * vw, at[3] * vh)
+        //com o celular em pé a tela dele continua inteira no meio: só a do jogo, deitada, sai do lugar
+        val game = if (upright) LiveScreen.HOME else LiveConfigStore.config.screen(tall)
+        val phone = px(game.on(ratio, if (upright) 1f / lying else lying))
         //deitada, as posições são as da tela do celular; em pé, as do vídeo inteiro
-        val (aw, ah) = if (tall) vw to vh else fit(lying)
-        val area = Modifier.size(px(aw), px(ah)); val full = if (tall) short else long
-        Box(Modifier.size(px(vw), px(vh)).clip(RoundedCornerShape(12.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
-            if (tall) Shrunk(area, full) { ExtraItems(Modifier.fillMaxSize(), tall = true, withTexts = false) { true } }
-            PhoneScreen(Modifier.size(px(pw), px(ph)), upright)
-            Shrunk(area, full) {
-                OverlayItems(Modifier.fillMaxSize(), tall = tall, mute = true) { true }
-                ExtraItems(Modifier.fillMaxSize(), tall = tall, withImages = !tall) { true }
+        val live = if (tall) floatArrayOf(0f, 0f, vw, vh) else px(LiveScreen.HOME.on(ratio, lying))
+        //deitada, o que também aparece no celular faz parte da tela dele e anda junto com ela
+        val shared = if (tall) live else px(game.on(ratio, lying))
+        val full = if (tall) short else long
+        Box(video.clip(RoundedCornerShape(12.dp)).background(Color.Black)) {
+            if (tall) Shrunk(Modifier.at(live), full) { ExtraItems(Modifier.fillMaxSize(), tall = true, images = { !it.tfront }) }
+            PhoneScreen(Modifier.at(phone).clickable(indication = null, interactionSource = null) { Studio.tab = Studio.GAME }, upright)
+            if (!tall) Shrunk(Modifier.at(shared).clipToBounds(), full) {
+                OverlayItems(Modifier.fillMaxSize(), mute = true) { !it.liveOnly }
+                ExtraItems(Modifier.fillMaxSize(), images = { !it.liveOnly }, texts = { !it.liveOnly })
             }
-            Box(area) { Handles(tall, aw, ah, full) }
+            Shrunk(Modifier.at(live), full) {
+                OverlayItems(Modifier.fillMaxSize(), tall = tall, mute = true) { tall || it.liveOnly }
+                ExtraItems(Modifier.fillMaxSize(), tall = tall, images = { if (tall) it.tfront else it.liveOnly }, texts = { tall || it.liveOnly })
+            }
         }
-        Box(Modifier.size(px(vw), px(vh)).border(1.5.dp, CryoGlassColors.Ice.copy(alpha = 0.55f), RoundedCornerShape(12.dp)))
+        Box(video.border(1.5.dp, CryoGlassColors.Ice.copy(alpha = 0.55f), RoundedCornerShape(12.dp)))
+        //as molduras não são cortadas no vídeo: o pedaço que está para fora também dá para pegar
+        Box(video) {
+            Handles(tall, vw, vh, live, shared, full)
+            if (Studio.tab == Studio.GAME && !upright) GameHandle(tall, vw, vh, lying)
+        }
     }
 }
+
+/** Neste lugar, em pixels, mesmo que passe do espaço. */
+private fun Modifier.at(box: FloatArray): Modifier =
+    offset { IntOffset(box[0].roundToInt(), box[1].roundToInt()) }.wrapContentSize(Alignment.TopStart, unbounded = true).exactly(box[2], box[3])
+
+/** A moldura da tela do jogo: arrastar move, a alça ou dois dedos dão zoom. */
+@Composable
+private fun GameHandle(tall: Boolean, vw: Float, vh: Float, lying: Float) {
+    val context = LocalContext.current; val ratio = videoRatio(tall)
+    val pull = remember(tall) { EdgePull() }
+    fun change(how: (LiveScreen) -> LiveScreen) = LiveConfigStore.touch { it.withScreen(tall, how(it.screen(tall)).held(ratio, lying)) }
+    val at = LiveConfigStore.config.screen(tall).on(ratio, lying)
+    key(tall) {
+        Handle(
+            floatArrayOf(at[0] * vw, at[1] * vh, at[2] * vw, at[3] * vh), vw, vh, selected = true, number = null, label = null, onPick = {},
+            onMove = { by -> change { s ->
+                val b = s.on(ratio, lying); val to = pull.move(Offset(b[0], b[1]), Offset(b[2], b[3]), Offset(by.x / vw, by.y / vh), center = true)
+                s.copy(x = to.x + b[2] / 2f, y = to.y + b[3] / 2f)
+            } },
+            onScale = { times -> change { s -> s.copy(zoom = (s.zoom * times).coerceIn(LiveScreen.MIN_ZOOM, LiveScreen.MAX_ZOOM)) } },
+            onEnd = { pull.stop(); saveGame(context, tall) }
+        )
+    }
+}
+
+/** Grava o lugar da tela do jogo e avisa a live. */
+private fun saveGame(context: Context, tall: Boolean) { val now = LiveConfigStore.config.screen(tall); LiveConfigStore.update(context) { it.withScreen(tall, now) } }
+
+/** A tela do jogo neste formato: o zoom e os dois atalhos. */
+@Composable
+private fun GameDetail(tall: Boolean) {
+    val context = LocalContext.current; val ratio = videoRatio(tall)
+    val lying = remember { LiveOverlays.screenSize(context).let { maxOf(it.x, it.y, 16).toFloat() / minOf(it.x, it.y).coerceAtLeast(9) } }
+    fun put(s: LiveScreen) = LiveConfigStore.update(context) { it.withScreen(tall, s) }
+    Card {
+        Text(stringResource(R.string.cryo_stream_tab_game), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.cryo_stream_game_note), color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+        StudioSlider(
+            stringResource(R.string.cryo_stream_game_zoom), (LiveConfigStore.config.screen(tall).zoom * 100f).roundToInt(), (LiveScreen.MIN_ZOOM * 100f).roundToInt()..(LiveScreen.MAX_ZOOM * 100f).roundToInt(), "%",
+            { v -> LiveConfigStore.touch { it.withScreen(tall, it.screen(tall).copy(zoom = v / 100f).held(ratio, lying)) } }
+        ) { saveGame(context, tall) }
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            GamePill(Modifier.weight(1f), stringResource(R.string.cryo_stream_game_whole)) { put(LiveScreen.HOME) }
+            GamePill(Modifier.weight(1f), stringResource(R.string.cryo_stream_game_fill)) { put(LiveScreen.fill(ratio, lying)) }
+        }
+    }
+}
+
+@Composable
+private fun GamePill(modifier: Modifier, label: String, onClick: () -> Unit) = Text(
+    label, modifier.clip(CircleShape).background(CryoGlassColors.Ice.copy(alpha = 0.12f)).border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.55f), CircleShape).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 9.dp),
+    color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis
+)
 
 @Composable
 private fun PhoneScreen(modifier: Modifier, upright: Boolean) {
@@ -308,7 +385,7 @@ private fun PhoneScreen(modifier: Modifier, upright: Boolean) {
 /** Monta o conteúdo do tamanho que ele tem no celular ([full] de largura) e encolhe: letras e páginas saem iguais às da live. */
 @Composable
 private fun Shrunk(modifier: Modifier, full: Int, content: @Composable () -> Unit) {
-    Box(modifier.clipToBounds()) {
+    Box(modifier) {
         PhoneDensity {
             Layout(content = { Box(Modifier.fillMaxSize()) { content() } }, modifier = Modifier.fillMaxSize()) { items, room ->
                 val k = room.maxWidth / full.toFloat()
@@ -329,7 +406,7 @@ private fun PhoneDensity(content: @Composable () -> Unit) {
 
 /** As molduras: tocar escolhe, arrastar move, a alça ou dois dedos mudam o tamanho. A escolhida fica por cima. */
 @Composable
-private fun Handles(tall: Boolean, aw: Float, ah: Float, full: Int) {
+private fun Handles(tall: Boolean, vw: Float, vh: Float, live: FloatArray, shared: FloatArray, full: Int) {
     val textSize = remember(tall) { mutableStateMapOf<Int, IntSize>() }
     val texts = StreamExtrasStore.texts; val images = StreamExtrasStore.images; val links = StreamOverlayStore.slots
     data class One(val tab: Int, val index: Int)
@@ -339,30 +416,34 @@ private fun Handles(tall: Boolean, aw: Float, ah: Float, full: Int) {
         links.forEachIndexed { i, o -> if (StreamOverlayStore.shows(o)) add(One(0, i)) }
         texts.forEachIndexed { i, t -> if (StreamExtrasStore.shows(t)) add(One(2, i)) }
     }
-    val picked = One(Studio.tab, when (Studio.tab) { 0 -> Studio.link; 1 -> Studio.image; else -> Studio.text })
+    val picked = One(Studio.tab, when (Studio.tab) { 0 -> Studio.link; 1 -> Studio.image; 2 -> Studio.text; else -> -1 })
     for (one in all.filter { it != picked } + all.filter { it == picked }) key(one.tab, one.index, tall) {
         val i = one.index
+        //o lugar a que as posições dela se referem: o vídeo, ou a tela do jogo para o que também aparece no celular
+        val liveOnly = when (one.tab) { 0 -> links[i].liveOnly; 1 -> images[i].liveOnly; else -> texts[i].liveOnly }
+        val room = if (tall || liveOnly) live else shared; val aw = room[2]; val ah = room[3]
         val box: FloatArray = when (one.tab) {
             0 -> StreamOverlayStore.fitToScreen(links[i].on(tall, i), aw, ah).let { floatArrayOf(it.x * aw, it.y * ah, it.w * aw, it.h * ah) }
             1 -> images[i].on(tall, i).let { if (tall) it else StreamExtrasStore.fitToScreen(it, aw, ah) }.let { floatArrayOf(it.x * aw, it.y * ah, it.w * aw, it.heightOn(aw, ah) * ah) }
             else -> texts[i].on(tall, i).let { floatArrayOf(it.x * aw, it.y * ah, (textSize[i]?.width ?: 0).toFloat(), (textSize[i]?.height ?: 0).toFloat()) }
-        }
+        }.also { it[0] += room[0]; it[1] += room[1] }
         if (one.tab == 2) TextRoom(texts[i].on(tall, i), full, aw) { textSize[i] = it }
-        val pull = remember { floatArrayOf(0f) }
+        val pull = remember { floatArrayOf(0f) }; val edges = remember { EdgePull() }
+        fun to(x: Float, y: Float, w: Float, h: Float, by: Offset) = edges.move(Offset(x, y), Offset(w, h), Offset(by.x / aw, by.y / ah))
         fun move(by: Offset) = when (one.tab) {
-            0 -> StreamOverlayStore.update(i, save = false) { val a = it.on(tall, i); it.put(tall, StreamOverlayStore.fitToScreen(a.copy(x = a.x + by.x / aw, y = a.y + by.y / ah), aw, ah)) }
-            1 -> StreamExtrasStore.updateImage(i, save = false) { val a = it.on(tall, i).let { o -> o.copy(x = o.x + by.x / aw, y = o.y + by.y / ah) }; it.put(tall, if (tall) a.loose() else StreamExtrasStore.fitToScreen(a, aw, ah)) }
-            else -> StreamExtrasStore.updateText(i, save = false) {
-                val a = it.on(tall, i); val s = textSize[i] ?: IntSize.Zero
-                it.put(tall, a.copy(x = (a.x + by.x / aw).coerceIn(0f, (1f - s.width / aw).coerceAtLeast(0f)), y = (a.y + by.y / ah).coerceIn(0f, (1f - s.height / ah).coerceAtLeast(0f))))
+            0 -> StreamOverlayStore.update(i, save = false) { val a = StreamOverlayStore.fitToScreen(it.on(tall, i), aw, ah); val p = to(a.x, a.y, a.w, a.h, by); it.put(tall, a.copy(x = p.x, y = p.y)) }
+            1 -> StreamExtrasStore.updateImage(i, save = false) {
+                val a = it.on(tall, i).let { o -> if (tall) o.loose() else StreamExtrasStore.fitToScreen(o, aw, ah) }; val p = to(a.x, a.y, a.w, a.heightOn(aw, ah), by)
+                it.put(tall, a.copy(x = p.x, y = p.y))
             }
+            else -> StreamExtrasStore.updateText(i, save = false) { val a = it.on(tall, i); val s = textSize[i] ?: IntSize.Zero; val p = to(a.x, a.y, s.width / aw, s.height / ah, by); it.put(tall, a.copy(x = p.x, y = p.y)) }
         }
         /** [times] = quantas vezes maior */
         fun scale(times: Float) { when (one.tab) {
-            0 -> StreamOverlayStore.update(i, save = false) { val a = it.on(tall, i); it.put(tall, StreamOverlayStore.fitToScreen(a.copy(w = (a.w * times).coerceIn(StreamOverlayStore.MIN_SIZE, (1f - a.x).coerceAtLeast(StreamOverlayStore.MIN_SIZE))), aw, ah)) }
+            0 -> StreamOverlayStore.update(i, save = false) { val a = it.on(tall, i); it.put(tall, StreamOverlayStore.fitToScreen(a.copy(w = (a.w * times).coerceIn(StreamOverlayStore.MIN_SIZE, 1f)), aw, ah)) }
             1 -> StreamExtrasStore.updateImage(i, save = false) {
                 val a = it.on(tall, i)
-                it.put(tall, if (tall) a.copy(w = a.w * times).loose() else StreamExtrasStore.fitToScreen(a.copy(w = (a.w * times).coerceIn(StreamExtrasStore.MIN_SIZE, (1f - a.x).coerceAtLeast(StreamExtrasStore.MIN_SIZE))), aw, ah))
+                it.put(tall, if (tall) a.copy(w = a.w * times).loose() else StreamExtrasStore.fitToScreen(a.copy(w = (a.w * times).coerceIn(StreamExtrasStore.MIN_SIZE, 1f)), aw, ah))
             }
             else -> {
                 //a letra muda de 1 em 1: o que sobra fica guardado para o próximo movimento
@@ -370,9 +451,9 @@ private fun Handles(tall: Boolean, aw: Float, ah: Float, full: Int) {
                 if (steps != 0) { pull[0] -= steps; StreamExtrasStore.updateText(i, save = false) { val a = it.on(tall, i); it.put(tall, a.copy(size = (a.size + steps).coerceIn(StreamExtrasStore.TEXT_MIN, StreamExtrasStore.TEXT_MAX))) } }
             }
         } }
-        fun save() { pull[0] = 0f; when (one.tab) { 0 -> StreamOverlayStore.save(); 1 -> StreamExtrasStore.saveImages(); else -> StreamExtrasStore.saveTexts() } }
+        fun save() { pull[0] = 0f; edges.stop(); when (one.tab) { 0 -> StreamOverlayStore.save(); 1 -> StreamExtrasStore.saveImages(); else -> StreamExtrasStore.saveTexts() } }
         Handle(
-            box, aw, ah, selected = one == picked, number = i + 1, label = if (one.tab == 0) WidgetSites.name(links[i].url) else null,
+            box, vw, vh, selected = one == picked, number = i + 1, label = if (one.tab == 0) WidgetSites.name(links[i].url) else null,
             onPick = { Studio.tab = one.tab; when (one.tab) { 0 -> Studio.link = i; 1 -> Studio.image = i; else -> Studio.text = i } },
             onMove = ::move, onScale = ::scale, onEnd = ::save
         )
@@ -392,7 +473,7 @@ private fun TextRoom(text: StreamText, full: Int, aw: Float, onSize: (IntSize) -
 }
 
 @Composable
-private fun Handle(box: FloatArray, aw: Float, ah: Float, selected: Boolean, number: Int, label: String?, onPick: () -> Unit, onMove: (Offset) -> Unit, onScale: (Float) -> Unit, onEnd: () -> Unit) {
+private fun Handle(box: FloatArray, aw: Float, ah: Float, selected: Boolean, number: Int?, label: String?, onPick: () -> Unit, onMove: (Offset) -> Unit, onScale: (Float) -> Unit, onEnd: () -> Unit) {
     val density = LocalDensity.current; val ice = CryoGlassColors.Ice
     val pick by rememberUpdatedState(onPick); val move by rememberUpdatedState(onMove); val scale by rememberUpdatedState(onScale); val end by rememberUpdatedState(onEnd)
     val size by rememberUpdatedState(Offset(box[2].coerceAtLeast(1f), box[3].coerceAtLeast(1f)))
@@ -426,7 +507,7 @@ private fun Handle(box: FloatArray, aw: Float, ah: Float, selected: Boolean, num
     val tag = with(density) { 22.dp.toPx() }; val grip = with(density) { 30.dp.toPx() }
     //numa coisa pequena os dois ficam do lado de fora, para não tapar ela
     val tiny = box[3] < grip * 1.6f; val out = if (tiny) tag else 0f; val far = if (tiny) grip * 0.1f else grip / 2f
-    Box(
+    if (number != null) Box(
         Modifier.offset { IntOffset((box[0] - out).coerceIn(0f, aw - tag).roundToInt(), (box[1] - out).coerceIn(0f, ah - tag).roundToInt()) }.size(px(tag)).clip(CircleShape).background(CryoGlassColors.Deep.copy(alpha = 0.88f)),
         contentAlignment = Alignment.Center
     ) { Text("$number", color = ice, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall) }

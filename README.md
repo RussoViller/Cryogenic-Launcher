@@ -4,7 +4,7 @@
 
 ### A modern, futuristic and gamer-focused Minecraft launcher experience for Android.
 
-**Release:** `r2.1.1` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
+**Release:** `r2.1.2` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
 
 [RussoViller WebPage](https://russoviller.github.io/RussoViller-WebPage/index.html#inicio)
 
@@ -30,7 +30,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Download center:** mods, shaders, modpacks, textures, schematics and worlds.
 - **Schematics:** search and download builds, farms and machines from The Schematic Index straight into your version's `schematics` folder, also from the in-game menu.
 - **TikTok Live:** stream your game to TikTok straight from the launcher, with a start screen and a paused screen of your own (PNG, JPG, GIF or MP4).
-- **Streamer mode:** widgets, images, GIFs and texts on your live, inside and outside the game, with an Overlay editor for 16:9 and 9:16.
+- **Streamer mode:** widgets, images, GIFs and texts on your live, inside and outside the game, with an Overlay editor for 16:9 and 9:16 where you can also move and zoom the game screen.
 - **ChunkBase**
 - **Delete Chunks:** erase unwanted chunks from your world to free up space!
 - **Multiplayer (Terracotta):** create or join a room with friends over the internet, right from the in-game menu. CrossPlay with Cryogenic on PC, and the room shows who is on PC and who is on mobile.
@@ -46,7 +46,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor (launcher style with Liquid Glass), including a special mouse action to turn the virtual mouse on/off in game.
 - **Secondary Version:** play a second version in a floating window over the game.
 - **Automatic touch:** hold to break blocks, tap to hit, place or interact.
-- **Nick icon:** the launcher icon next to the nick of everyone who plays with Cryogenic Launcher (white = mobile, blue = PC).
+- **Nick icon:** the launcher icon next to the nick of everyone who plays with Cryogenic Launcher (white = mobile, blue = PC), and the Pojarush icon for who plays with Pojarush.
 - **Floating tasks:** downloads and installs run in a small menu that you can drag and minimize anywhere on the screen.
 - **Modpack export:** pick the files and folders of your modpack in a clear list, with the number of files selected.
 - **Gamepad support**
@@ -83,9 +83,9 @@ Other credits: the game loading screen uses the **[Oxanium](https://github.com/s
 | Item | Details |
 |---|---|
 | Application | Cryogenic Launcher |
-| Version | `r2.1.1` |
-| APK filename | `CryogenicLauncher-r2.1.1-arm64-v8a.apk/CryogenicLauncher-r2.1.1-armeabi-v7a.apk` |
-| APK filename (IS) | `CryogenicLauncher-r2.1.1-arm64-v8a-IS.apk/CryogenicLauncher-r2.1.1-armeabi-v7a-IS.apk` |
+| Version | `r2.1.2` |
+| APK filename | `CryogenicLauncher-r2.1.2-arm64-v8a.apk/CryogenicLauncher-r2.1.2-armeabi-v7a.apk` |
+| APK filename (IS) | `CryogenicLauncher-r2.1.2-arm64-v8a-IS.apk/CryogenicLauncher-r2.1.2-armeabi-v7a-IS.apk` |
 | Package architecture | ARM64/ARM32 (`arm64-v8a/armeabi-v7a`) |
 | Platform | Android |
 | Project identity | RussoViller |
@@ -148,7 +148,7 @@ Official APKs are signed with RussoViller's certificate (SHA-256 `c73a7377aa0750
 
 <div align="center">
 
-**Cryogenic Launcher r2.1.1**
+**Cryogenic Launcher r2.1.2**
 
 *Freeze the limits. Play beyond.*
 

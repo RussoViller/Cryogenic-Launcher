@@ -135,4 +135,13 @@ class LiveConfigTest {
         assertFalse(live.notLive)
         assertEquals("7", live.roomId)
     }
+
+    /** O lugar da tela do jogo é guardado por formato; um arquivo antigo, ou estragado, fica como sempre foi. */
+    @Test
+    fun gameScreenIsKept() {
+        val c = LiveConfig(tallScreen = LiveScreen(1.4f, 0.62f, 0.31f)); val back = LiveConfig.fromJson(JSONObject(c.toJson().toString()))
+        assertEquals(c.tallScreen, back.tallScreen); assertTrue(back.wideScreen.still)
+        assertTrue(LiveConfig.fromJson(JSONObject("{}")).tallScreen.still)
+        val bad = LiveConfig.fromJson(JSONObject("""{"tallScreen":{"zoom":900,"x":"a"},"wideScreen":7}""")); assertEquals(LiveScreen(LiveScreen.MAX_ZOOM), bad.tallScreen); assertTrue(bad.wideScreen.still)
+    }
 }

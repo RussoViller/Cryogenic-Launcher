@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Stíll sýndarmúsar</string>
     <string name="cryo_mouse_studio_summary">Breyttu hverri gerð bendils sýndarmúsarinnar með leiðsögn skref fyrir skref og hreyfðum dæmum.</string>
     <string name="cryo_nick_title">Cryogenic-tákn við nafnið</string>
-    <string name="cryo_nick_summary">Sýnir tákn ræsisins við nafn allra sem spila með Cryogenic: hvítt = sími, blátt = tölva</string>
+    <string name="cryo_nick_summary">Sýnir tákn ræsisins við nafn allra sem spila með Cryogenic: hvítt = sími, blátt = tölva. Þau sem spila með Pojarush fá tákn þess: nöfn nálægt þér eru athuguð á netþjóni Pojarush</string>
     <string name="cryo_nick_own">Sjá mitt eigið nafn</string>
     <string name="cryo_nick_own_summary">Sýnir nafnið þitt í þriðju persónu. Hvort tveggja gildir næst þegar leikurinn opnast.</string>
     <string name="terracotta_device_pc">Tölva</string>
@@ -2166,6 +2166,13 @@
     <string name="cryo_stream_editor_upright">Síminn uppréttur</string>
     <string name="cryo_stream_editor_game">Leikurinn þinn</string>
     <string name="cryo_stream_editor_phone">Skjár símans</string>
+    <string name="cryo_stream_tab_game">Leikjaskjár</string>
+    <string name="cryo_stream_game_note">Dragðu leikinn til að færa hann; notaðu tvo fingur eða hornið til að þysja. Hann má fara út fyrir brúnirnar og hvort snið man sinn stað.</string>
+    <string name="cryo_stream_game_zoom">Aðdráttur</string>
+    <string name="cryo_stream_game_whole">Upprunalegt</string>
+    <string name="cryo_stream_game_fill">Fylla útsendinguna</string>
+    <string name="cryo_stream_layer_behind">Fyrir aftan leikinn</string>
+    <string name="cryo_stream_layer_front">Fyrir framan leikinn</string>
     <string name="cryo_stream_fill">Fylla með myndinni</string>
     <string name="cryo_stream_fill_top">Efst</string>
     <string name="cryo_stream_fill_bottom">Neðst</string>

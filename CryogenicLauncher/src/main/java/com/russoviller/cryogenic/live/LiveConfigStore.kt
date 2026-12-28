@@ -70,6 +70,9 @@ object LiveConfigStore {
         LiveClient.configChanged()
     }
 
+    /** Muda só na tela, sem gravar nem avisar a live (enquanto o dedo arrasta); quem chama grava no fim com [update]. */
+    internal fun touch(change: (LiveConfig) -> LiveConfig) { config = change(config) }
+
     /**
      * Copia a imagem (PNG, JPG ou GIF) ou o vídeo escolhido para a pasta privada da live. O GIF e o vídeo ficam como vieram; o resto vira
      * PNG de até 1920 px. null = não deu para abrir.

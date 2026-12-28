@@ -18,3 +18,7 @@ pojarush_bedrock_default.json
 res/drawable-nodpi/img_hud_pojarush.webp
   PojaRush launcher icon (WandersTest3/Pojarush_Test3), used with the author's permission
   only to identify the PojaRush HUD system.
+
+bridge-src/res/cryogenic-nick/assets/cryogenic/textures/font/icon_pojarush.png (inside CryoBridge.jar)
+  The same PojaRush launcher icon, reduced. It is shown at the left of the nick of the players who are using PojaRush, only to
+  identify them. The icon belongs to its author.

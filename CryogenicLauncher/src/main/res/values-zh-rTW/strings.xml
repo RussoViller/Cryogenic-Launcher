@@ -1957,7 +1957,7 @@
     <string name="cryo_mouse_studio_title">虛擬滑鼠樣式</string>
     <string name="cryo_mouse_studio_summary">透過分步指南和動畫示例更換虛擬滑鼠的每種游標。</string>
     <string name="cryo_nick_title">名稱旁的 Cryogenic 圖示</string>
-    <string name="cryo_nick_summary">在使用 Cryogenic 的玩家名稱旁顯示啟動器圖示：白色 = 手機，藍色 = 電腦</string>
+    <string name="cryo_nick_summary">在使用 Cryogenic 的玩家名稱旁顯示啟動器圖示：白色 = 手機，藍色 = 電腦。使用 Pojarush 的玩家會顯示它的圖示：附近玩家的名稱會在 Pojarush 伺服器上查詢</string>
     <string name="cryo_nick_own">顯示自己的名稱</string>
     <string name="cryo_nick_own_summary">第三人稱視角下顯示你的名稱。兩個選項都在下次開啟遊戲時生效。</string>
     <string name="terracotta_device_pc">電腦</string>
@@ -2170,6 +2170,13 @@
     <string name="cryo_stream_editor_upright">手機直放</string>
     <string name="cryo_stream_editor_game">你的遊戲</string>
     <string name="cryo_stream_editor_phone">手機螢幕</string>
+    <string name="cryo_stream_tab_game">遊戲畫面</string>
+    <string name="cryo_stream_game_note">拖曳遊戲即可移動；用雙指或邊角縮放。可以超出邊緣，每種格式各自儲存位置。</string>
+    <string name="cryo_stream_game_zoom">縮放</string>
+    <string name="cryo_stream_game_whole">原始大小</string>
+    <string name="cryo_stream_game_fill">填滿直播</string>
+    <string name="cryo_stream_layer_behind">在遊戲後面</string>
+    <string name="cryo_stream_layer_front">在遊戲前面</string>
     <string name="cryo_stream_fill">用圖片填滿</string>
     <string name="cryo_stream_fill_top">上方</string>
     <string name="cryo_stream_fill_bottom">下方</string>

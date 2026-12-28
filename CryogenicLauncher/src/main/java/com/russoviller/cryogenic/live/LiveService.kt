@@ -297,7 +297,7 @@ class LiveService : Service(), ConnectChecker {
             getSystemService(android.hardware.display.DisplayManager::class.java).registerDisplayListener(displayListener, main)
             // tela bloqueada ou overlays desde o início: o modo GL já começa ligado
             if (privacy) s.setCapturePaused(true)
-            if (privacy || o.wantsSheet) s.setGlNeeded(true)
+            if (privacy || needsSheet) s.setGlNeeded(true)
             s.start(config.fullUrl(), mp)
             main.removeCallbacks(applySheet)
             applyPrivacy()
@@ -432,7 +432,7 @@ class LiveService : Service(), ConnectChecker {
             if (surface == null || !surface.isValid || w <= 0 || h <= 0) {
                 previewOn = false
                 // sem prévia, sem privacidade e sem nada só da live: volta ao modo direto (o mais leve)
-                s.detachPreview(stillNeedGl = privacy || overlays?.wantsSheet == true)
+                s.detachPreview(stillNeedGl = privacy || needsSheet)
             } else {
                 previewOn = true
                 s.attachPreview(surface, w, h)
@@ -573,8 +573,9 @@ class LiveService : Service(), ConnectChecker {
         if (!privacy) {
             lockFilter?.stop(); lockFilter = null
             val o = overlays
-            if (o == null || !o.wantsSheet) {
+            if (!needsSheet) {
                 sheetFilter = null
+                placeScreen()
                 s.withGl { gl ->
                     runCatching { gl.clearFilters() }
                     if (gl.isVideoMuted()) gl.unMuteVideo()
@@ -583,14 +584,15 @@ class LiveService : Service(), ConnectChecker {
             } else {
                 //as folhas nascem de novo a cada vez: as de antes foram embora com os filtros
                 val filter = LiveSheetFilter { front, back, fw, fh ->
-                    if (!privacy) o.sheets(com.russoviller.cryogenic.streamer.LiveSheet(front, fw, fh), com.russoviller.cryogenic.streamer.LiveSheet(back, fw, fh))
+                    if (!privacy) o?.sheets(com.russoviller.cryogenic.streamer.LiveSheet(front, fw, fh), com.russoviller.cryogenic.streamer.LiveSheet(back, fw, fh))
                 }
-                filter.setScreen(screenOnVideo())
                 sheetFilter = filter
+                placeScreen()
                 s.setGlNeeded(true) { gl ->
                     if (sheetFilter === filter) runCatching {
                         gl.clearFilters()
                         if (gl.isVideoMuted()) gl.unMuteVideo()
+                        filter.phone = gl.surfaceTexture
                         gl.addFilter(filter)
                     }.onFailure { Logger.error(TAG, "Live sheet failed", it) }
                 }
@@ -628,15 +630,42 @@ class LiveService : Service(), ConnectChecker {
         override fun onDisplayRemoved(displayId: Int) {}
         override fun onDisplayChanged(displayId: Int) {
             if (displayId != android.view.Display.DEFAULT_DISPLAY) return
-            sheetFilter?.setScreen(screenOnVideo())
+            if (stream != null) placeScreen()
             overlays?.displayChanged()
         }
     }
 
-    /** Onde a tela do celular está no vídeo agora (muda quando ele gira). */
-    private fun screenOnVideo(): FloatArray {
+    /** O lugar escolhido para a tela do jogo no formato desta live. */
+    private val gameScreen: LiveScreen get() = config.screen(tall = videoSize.second > videoSize.first)
+    /** Tem alguma coisa para somar ao vídeo, ou a tela do jogo saiu do lugar de sempre? */
+    private val needsSheet: Boolean get() = overlays?.wantsSheet == true || !gameScreen.still
+
+    /** o último lugar que foi para o vídeo */
+    private var placed: LiveScreen? = null
+
+    /** Põe a tela do celular no lugar dela no vídeo (muda quando ele gira, ou quando a pessoa a muda de lugar). */
+    private fun placeScreen() {
+        val s = stream ?: return
+        placed = gameScreen
         val (w, h) = videoSize; val screen = LiveOverlays.screenSize(this)
-        return LiveSheetFilter.screenIn(w, h, screen.x, screen.y)
+        if (w <= 0 || h <= 0 || screen.x <= 0 || screen.y <= 0) return
+        //em pé, a tela do celular continua inteira no meio
+        val at = if (screen.x < screen.y) LiveScreen.HOME else gameScreen
+        overlays?.game = at
+        if (at.still) {
+            val home = LiveSheetFilter.screenIn(w, h, screen.x, screen.y)
+            sheetFilter?.setScreen(home)
+            s.setCaptureSize(0, 0) { _, _ -> sheetFilter?.setScreen(home) }
+            return
+        }
+        val box = at.on(w / h.toFloat(), screen.x / screen.y.toFloat()); val (cw, ch) = LiveScreen.capture(box, w, h, screen.x, screen.y)
+        val spot = floatArrayOf(box[0], 1f - box[1] - box[3], box[0] + box[2], 1f - box[1])
+        s.setCaptureSize(cw, ch) { sw, sh -> sheetFilter?.setScreen(spot, from = LiveSheetFilter.screenIn(sw, sh, screen.x, screen.y)) }
+    }
+
+    /** A pessoa mudou a tela do jogo de lugar com a live no ar. */
+    private fun gameScreenChanged() {
+        if (!privacy && needsSheet != (sheetFilter != null)) applyPrivacy() else placeScreen()
     }
     /** o tamanho do vídeo da live que está no ar (a configuração pode mudar no meio dela) */
     private var videoSize = 0 to 0
@@ -670,6 +699,7 @@ class LiveService : Service(), ConnectChecker {
         if (stream != null) {
             if (old.tiktokUser != config.tiktokUser || old.chatApiKey != config.chatApiKey) restartChat()
             if (privacy && old.lockImage(lock) != config.lockImage(lock)) applyPrivacy()
+            if (placed != gameScreen) gameScreenChanged()
             updateFloating()
         }
     }

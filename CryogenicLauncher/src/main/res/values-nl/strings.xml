@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Stijl van virtuele muis</string>
     <string name="cryo_mouse_studio_summary">Wijzig elk type cursor van de virtuele muis met een stapsgewijze gids en geanimeerde voorbeelden.</string>
     <string name="cryo_nick_title">Cryogenic-icoon bij de naam</string>
-    <string name="cryo_nick_summary">Toont het launcher-icoon naast de naam van iedereen die met Cryogenic speelt: wit = mobiel, blauw = pc</string>
+    <string name="cryo_nick_summary">Toont het launcher-icoon naast de naam van iedereen die met Cryogenic speelt: wit = mobiel, blauw = pc. Wie met Pojarush speelt krijgt dat icoon: namen bij jou in de buurt worden op de Pojarush-server opgezocht</string>
     <string name="cryo_nick_own">Mijn eigen naam zien</string>
     <string name="cryo_nick_own_summary">Toont je naam in de derde persoon. Beide gelden vanaf de volgende keer dat het spel opent.</string>
     <string name="terracotta_device_pc">PC</string>
@@ -2166,6 +2166,13 @@
     <string name="cryo_stream_editor_upright">Telefoon rechtop</string>
     <string name="cryo_stream_editor_game">Je spel</string>
     <string name="cryo_stream_editor_phone">Telefoonscherm</string>
+    <string name="cryo_stream_tab_game">Gamescherm</string>
+    <string name="cryo_stream_game_note">Sleep de game om hem te verplaatsen; zoom met twee vingers of de hoek. Hij mag over de randen heen, en elk formaat onthoudt zijn eigen plek.</string>
+    <string name="cryo_stream_game_zoom">Zoom</string>
+    <string name="cryo_stream_game_whole">Origineel</string>
+    <string name="cryo_stream_game_fill">Live vullen</string>
+    <string name="cryo_stream_layer_behind">Achter de game</string>
+    <string name="cryo_stream_layer_front">Voor de game</string>
     <string name="cryo_stream_fill">Vullen met de afbeelding</string>
     <string name="cryo_stream_fill_top">Boven</string>
     <string name="cryo_stream_fill_bottom">Onder</string>

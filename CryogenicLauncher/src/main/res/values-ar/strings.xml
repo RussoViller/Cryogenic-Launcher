@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">نمط الفأرة الافتراضية</string>
     <string name="cryo_mouse_studio_summary">غيّر كل نوع من مؤشرات الفأرة الافتراضية بدليل خطوة بخطوة وأمثلة متحركة.</string>
     <string name="cryo_nick_title">أيقونة Cryogenic بجانب الاسم</string>
-    <string name="cryo_nick_summary">تعرض أيقونة اللانشر بجانب اسم كل من يلعب عبر Cryogenic: الأبيض = الهاتف، الأزرق = الكمبيوتر</string>
+    <string name="cryo_nick_summary">تعرض أيقونة اللانشر بجانب اسم كل من يلعب عبر Cryogenic: الأبيض = الهاتف، الأزرق = الكمبيوتر. ومن يلعب عبر Pojarush تظهر أيقونته: تُفحص الأسماء القريبة منك على خادم Pojarush</string>
     <string name="cryo_nick_own">رؤية اسمي</string>
     <string name="cryo_nick_own_summary">تعرض اسمك في منظور الشخص الثالث. يسري الخياران عند فتح اللعبة في المرة القادمة.</string>
     <string name="terracotta_device_pc">حاسوب</string>
@@ -2166,6 +2166,13 @@
     <string name="cryo_stream_editor_upright">الهاتف عمودي</string>
     <string name="cryo_stream_editor_game">لعبتك</string>
     <string name="cryo_stream_editor_phone">شاشة الهاتف</string>
+    <string name="cryo_stream_tab_game">شاشة اللعبة</string>
+    <string name="cryo_stream_game_note">اسحب اللعبة لتحريكها، واستخدم إصبعين أو الزاوية للتكبير. يمكنها تجاوز الحواف، ولكل تنسيق مكانه الخاص.</string>
+    <string name="cryo_stream_game_zoom">التكبير</string>
+    <string name="cryo_stream_game_whole">الأصلي</string>
+    <string name="cryo_stream_game_fill">ملء البث</string>
+    <string name="cryo_stream_layer_behind">خلف اللعبة</string>
+    <string name="cryo_stream_layer_front">أمام اللعبة</string>
     <string name="cryo_stream_fill">الملء بالصورة</string>
     <string name="cryo_stream_fill_top">أعلى</string>
     <string name="cryo_stream_fill_bottom">أسفل</string>

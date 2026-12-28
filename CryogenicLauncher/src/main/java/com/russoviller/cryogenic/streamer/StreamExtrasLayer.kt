@@ -240,24 +240,24 @@ fun StreamTextView(modifier: Modifier = Modifier, item: StreamText, placeholder:
 fun StreamExtrasLayer(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { LiveConfigStore.ensureLoaded(context); StreamExtrasStore.ensureLoaded() }
-    if (rememberGameInFront()) ExtraItems(modifier) { StreamLiveOnly.onGameScreen(it) }
+    if (rememberGameInFront()) ExtraItems(modifier, images = { StreamLiveOnly.onGameScreen(it.liveOnly) }, texts = { StreamLiveOnly.onGameScreen(it.liveOnly) })
 }
 
-/** As imagens e os textos ligados, no lugar deles em cada formato ([tall] = live em pé); [pick] recebe se cada um é "só na live". */
+/** As imagens e os textos ligados que passam em [images] e [texts] (null = nenhum), no lugar deles em cada formato ([tall] = live em pé). */
 @Composable
-internal fun ExtraItems(modifier: Modifier = Modifier, tall: Boolean = false, withImages: Boolean = true, withTexts: Boolean = true, pick: (Boolean) -> Boolean) {
-    val images = StreamExtrasStore.images
-    val texts = StreamExtrasStore.texts
-    fun showsImage(i: StreamImage) = withImages && StreamExtrasStore.shows(i) && pick(i.liveOnly)
-    fun showsText(t: StreamText) = withTexts && StreamExtrasStore.shows(t) && pick(t.liveOnly)
-    if (images.none(::showsImage) && texts.none(::showsText)) return
+internal fun ExtraItems(modifier: Modifier = Modifier, tall: Boolean = false, images: ((StreamImage) -> Boolean)? = null, texts: ((StreamText) -> Boolean)? = null) {
+    val pictures = StreamExtrasStore.images
+    val words = StreamExtrasStore.texts
+    fun showsImage(i: StreamImage) = images != null && StreamExtrasStore.shows(i) && images(i)
+    fun showsText(t: StreamText) = texts != null && StreamExtrasStore.shows(t) && texts(t)
+    if (pictures.none(::showsImage) && words.none(::showsText)) return
     BoxWithConstraints(modifier = modifier) {
         val density = LocalDensity.current
         val sw = constraints.maxWidth.toFloat()
         val sh = constraints.maxHeight.toFloat()
-        val order = if (tall) images.backToFront() else images.indices.toList()
+        val order = if (tall) pictures.backToFront() else pictures.indices.toList()
         order.forEach { index ->
-            val raw = images[index]
+            val raw = pictures[index]
             if (showsImage(raw)) {
                 //em pé ela pode passar da borda do vídeo (serve de fundo)
                 val img = if (tall) raw.on(true, index) else StreamExtrasStore.fitToScreen(raw, sw, sh)
@@ -273,7 +273,7 @@ internal fun ExtraItems(modifier: Modifier = Modifier, tall: Boolean = false, wi
                 }
             }
         }
-        texts.forEachIndexed { index, text ->
+        words.forEachIndexed { index, text ->
             val item = text.on(tall, index)
             if (showsText(text)) {
                 key("txt$index") {
@@ -337,7 +337,7 @@ private fun ImagesEditor(modifier: Modifier) {
         val density = LocalDensity.current
         StreamExtrasStore.images.forEachIndexed { index, raw ->
             if (!StreamExtrasStore.shows(raw)) return@forEachIndexed
-            val img = StreamExtrasStore.fitToScreen(raw, sw, sh)
+            val img = StreamExtrasStore.fitToScreen(raw, sw, sh); val pull = remember(index) { EdgePull() }
             StreamEditFrame(
                 modifier = Modifier
                     .offset { IntOffset((img.x * sw).roundToInt(), (img.y * sh).roundToInt()) }
@@ -348,7 +348,8 @@ private fun ImagesEditor(modifier: Modifier) {
                 onCrop = { StreamExtrasStore.croppingImage = index },
                 onMove = { drag ->
                     StreamExtrasStore.updateImage(index, save = false) {
-                        StreamExtrasStore.fitToScreen(it.copy(x = it.x + drag.x / sw, y = it.y + drag.y / sh), sw, sh)
+                        val a = StreamExtrasStore.fitToScreen(it, sw, sh); val to = pull.move(Offset(a.x, a.y), Offset(a.w, a.heightOn(sw, sh)), Offset(drag.x / sw, drag.y / sh))
+                        a.copy(x = to.x, y = to.y)
                     }
                 },
                 onResize = { drag ->
@@ -357,10 +358,10 @@ private fun ImagesEditor(modifier: Modifier) {
                         val byX = drag.x / sw
                         val byY = drag.y / sw * (it.cropWidth / it.cropHeight)
                         val grow = if (abs(byX) >= abs(byY)) byX else byY
-                        StreamExtrasStore.fitToScreen(it.copy(w = (it.w + grow).coerceIn(StreamExtrasStore.MIN_SIZE, 1f - it.x)), sw, sh)
+                        StreamExtrasStore.fitToScreen(it.copy(w = (it.w + grow).coerceIn(StreamExtrasStore.MIN_SIZE, 1f)), sw, sh)
                     }
                 },
-                onEnd = { StreamExtrasStore.saveImages() }
+                onEnd = { pull.stop(); StreamExtrasStore.saveImages() }
             )
         }
     }
@@ -387,8 +388,7 @@ private fun TextsEditor(modifier: Modifier) {
         StreamExtrasStore.texts.forEachIndexed { index, item ->
             if (!StreamExtrasStore.shows(item)) return@forEachIndexed
             fun box() = measured[index] ?: IntSize.Zero
-            fun clampX(x: Float) = x.coerceIn(0f, (1f - box().width / sw).coerceAtLeast(0f))
-            fun clampY(y: Float) = y.coerceIn(0f, (1f - box().height / sh).coerceAtLeast(0f))
+            val edges = remember(index) { EdgePull() }
             val pull = remember(index) { floatArrayOf(0f) }
             StreamEditFrame(
                 modifier = Modifier
@@ -399,7 +399,10 @@ private fun TextsEditor(modifier: Modifier) {
                 liveOnly = StreamLiveOnly.hidden(item.liveOnly, StreamLiveOnly.tall),
                 onCrop = null,
                 onMove = { drag ->
-                    StreamExtrasStore.updateText(index, save = false) { it.copy(x = clampX(it.x + drag.x / sw), y = clampY(it.y + drag.y / sh)) }
+                    StreamExtrasStore.updateText(index, save = false) {
+                        val to = edges.move(Offset(it.x, it.y), Offset(box().width / sw, box().height / sh), Offset(drag.x / sw, drag.y / sh))
+                        it.copy(x = to.x, y = to.y)
+                    }
                 },
                 onResize = { drag ->
                     // a cada ~3 dp de arrasto, 1 sp a mais ou a menos
@@ -410,7 +413,7 @@ private fun TextsEditor(modifier: Modifier) {
                         StreamExtrasStore.updateText(index, save = false) { it.copy(size = (it.size + steps).coerceIn(StreamExtrasStore.TEXT_MIN, StreamExtrasStore.TEXT_MAX)) }
                     }
                 },
-                onEnd = { pull[0] = 0f; StreamExtrasStore.saveTexts() }
+                onEnd = { pull[0] = 0f; edges.stop(); StreamExtrasStore.saveTexts() }
             ) {
                 //o texto de verdade já está na tela, embaixo da moldura: este só dá o tamanho dela
                 StreamTextView(modifier = Modifier.alpha(0f), item = item)

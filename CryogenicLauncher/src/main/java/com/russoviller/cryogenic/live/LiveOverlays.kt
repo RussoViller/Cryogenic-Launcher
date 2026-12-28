@@ -48,6 +48,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -69,9 +71,12 @@ import com.russoviller.cryogenic.streamer.HiddenStage
 import com.russoviller.cryogenic.streamer.LiveSheet
 import com.russoviller.cryogenic.streamer.OverlayItems
 import com.russoviller.cryogenic.streamer.StreamExtrasStore
+import com.russoviller.cryogenic.streamer.StreamImage
 import com.russoviller.cryogenic.streamer.StreamLiveOnly
+import com.russoviller.cryogenic.streamer.StreamOverlay
 import com.russoviller.cryogenic.streamer.StreamOverlayStore
 import com.russoviller.cryogenic.streamer.StreamSpot
+import com.russoviller.cryogenic.streamer.StreamText
 import com.russoviller.cryogenic.streamer.floatingRect
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlin.math.roundToInt
@@ -96,6 +101,9 @@ internal class LiveOverlays(private val context: Context, private val onChanged:
     /** o aparelho não aceitou desenhar no vídeo */
     var broken by mutableStateOf(false)
         private set
+
+    /** onde a tela do jogo está no vídeo: o que também aparece nela anda junto */
+    var game by mutableStateOf(LiveScreen.HOME)
 
     private var front: Stage? = null
     private var back: Stage? = null
@@ -149,16 +157,20 @@ internal class LiveOverlays(private val context: Context, private val onChanged:
     private var backSheet: LiveSheet? = null
 
     private fun spot(image: Boolean, liveOnly: Boolean) = StreamLiveOnly.spot(image, liveOnly, tall, inGame, outside, canFloat, broken)
+    private fun spot(o: StreamOverlay) = spot(false, o.liveOnly)
+    private fun spot(o: StreamText) = spot(false, o.liveOnly)
+    /** em pé, a imagem fica atrás da tela do jogo, a não ser que a pessoa escolha o contrário */
+    private fun spot(o: StreamImage) = spot(!o.tfront, o.liveOnly)
 
     /** Cada overlay ligado e onde ele aparece agora. */
     private fun plan(): List<Pair<FloatingOverlays.Item, StreamSpot>> = buildList {
         StreamOverlayStore.slots.forEachIndexed { i, o ->
             if (!StreamOverlayStore.shows(o)) return@forEachIndexed
-            add(FloatingOverlays.Item(FloatingOverlays.Kind.LINK, i) to spot(false, o.liveOnly))
+            add(FloatingOverlays.Item(FloatingOverlays.Kind.LINK, i) to spot(o))
             if (!adjusting) add(FloatingOverlays.Item(FloatingOverlays.Kind.LINK, i, twin = true) to StreamLiveOnly.twin(o.tallPhone, tall, inGame, outside, canFloat, broken))
         }
-        StreamExtrasStore.images.forEachIndexed { i, o -> if (StreamExtrasStore.shows(o)) add(FloatingOverlays.Item(FloatingOverlays.Kind.IMAGE, i) to spot(true, o.liveOnly)) }
-        StreamExtrasStore.texts.forEachIndexed { i, o -> if (StreamExtrasStore.shows(o)) add(FloatingOverlays.Item(FloatingOverlays.Kind.TEXT, i) to spot(false, o.liveOnly)) }
+        StreamExtrasStore.images.forEachIndexed { i, o -> if (StreamExtrasStore.shows(o)) add(FloatingOverlays.Item(FloatingOverlays.Kind.IMAGE, i) to spot(o)) }
+        StreamExtrasStore.texts.forEachIndexed { i, o -> if (StreamExtrasStore.shows(o)) add(FloatingOverlays.Item(FloatingOverlays.Kind.TEXT, i) to spot(o)) }
     }
 
     private fun wantedWindows() = plan().filter { it.second == StreamSpot.WINDOW }.map { it.first }
@@ -196,24 +208,29 @@ internal class LiveOverlays(private val context: Context, private val onChanged:
 
     @Composable
     private fun FrontContent() {
-        val area: @Composable () -> Unit = {
-            Box(Modifier.fillMaxSize()) {
-                OverlayItems(Modifier.fillMaxSize(), tall = tall) { spot(false, it.liveOnly) == StreamSpot.FRONT }
-                ExtraItems(Modifier.fillMaxSize(), tall = tall, withTexts = false) { spot(true, it) == StreamSpot.FRONT }
-                ExtraItems(Modifier.fillMaxSize(), tall = tall, withImages = false) { spot(false, it) == StreamSpot.FRONT }
-            }
+        /** [live] recebe se a coisa é só da live */
+        val area: @Composable (live: (Boolean) -> Boolean) -> Unit = { live ->
+            OverlayItems(Modifier.fillMaxSize(), tall = tall) { live(it.liveOnly) && spot(it) == StreamSpot.FRONT }
+            ExtraItems(Modifier.fillMaxSize(), tall = tall, images = { live(it.liveOnly) && spot(it) == StreamSpot.FRONT })
+            ExtraItems(Modifier.fillMaxSize(), tall = tall, texts = { live(it.liveOnly) && spot(it) == StreamSpot.FRONT })
         }
-        if (tall) area() else {
+        if (tall) Box(Modifier.fillMaxSize()) { area { true } } else {
             //deitada: as posições são as da tela do celular deitado, que o Android encaixa no meio do vídeo
             val screen = screenSize(context); val ratio = maxOf(screen.x, screen.y).toFloat() / minOf(screen.x, screen.y).coerceAtLeast(1)
+            val lying = if (ratio >= width.toFloat() / height) Modifier.fillMaxWidth().aspectRatio(ratio) else Modifier.fillMaxHeight().aspectRatio(ratio, matchHeightConstraintsFirst = true)
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Box(if (ratio >= width.toFloat() / height) Modifier.fillMaxWidth().aspectRatio(ratio) else Modifier.fillMaxHeight().aspectRatio(ratio, matchHeightConstraintsFirst = true)) { area() }
+                //o que também está na tela da pessoa faz parte dela: muda de lugar com o jogo e não passa das bordas dele
+                val at = game
+                val moved = if (at.still) Modifier else Modifier.graphicsLayer { scaleX = at.zoom; scaleY = at.zoom; translationX = (at.x - 0.5f) * width; translationY = (at.y - 0.5f) * height }
+                Box(lying.then(moved).clipToBounds()) { area { !it } }
+                //o que é só da live usa o vídeo inteiro
+                Box(lying) { area { it } }
             }
         }
     }
 
     @Composable
-    private fun BackContent() = ExtraItems(Modifier.fillMaxSize(), tall = true, withTexts = false) { spot(true, it) == StreamSpot.BACK }
+    private fun BackContent() = ExtraItems(Modifier.fillMaxSize(), tall = true, images = { spot(it) == StreamSpot.BACK })
 
     /**
      * Um palco escondido do tamanho do vídeo. Ele mora numa tela virtual só do Launcher (assim o que está nele fica montado e vivo,
@@ -316,10 +333,11 @@ internal class FloatingOverlays(private val context: Context) {
         for (item in wanted) {
             val at = spotOf(item, screen) ?: continue
             val old = open[item]
-            if (old == null) { show(item, at, inApp); continue }
+            if (old == null) { show(item, at, inApp, screen); continue }
             val p = old.params; val see = seeThrough(inApp)
-            if (p.x == at[0] && p.y == at[1] && p.width == at[2] && p.height == at[3] && p.alpha == see) continue
-            p.x = at[0]; p.y = at[1]; p.width = at[2]; p.height = at[3]; p.alpha = see
+            val flags = flagsOf(at, screen)
+            if (p.x == at[0] && p.y == at[1] && p.width == at[2] && p.height == at[3] && p.alpha == see && p.flags == flags) continue
+            p.x = at[0]; p.y = at[1]; p.width = at[2]; p.height = at[3]; p.alpha = see; p.flags = flags
             runCatching { wm.updateViewLayout(old.view, p) }
         }
     }
@@ -351,7 +369,15 @@ internal class FloatingOverlays(private val context: Context) {
         return minOf(1f, most)
     }
 
-    private fun show(item: Item, at: IntArray, inApp: Boolean) {
+    /** Só a janela que foi puxada para fora da tela pode passar das bordas dela. */
+    private fun flagsOf(at: IntArray, screen: Point): Int {
+        val out = at[0] < 0 || at[1] < 0 || at[0] + at[2].coerceAtLeast(0) > screen.x || at[1] + at[3].coerceAtLeast(0) > screen.y
+        return WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+            if (out) WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS else 0
+    }
+
+    private fun show(item: Item, at: IntArray, inApp: Boolean, screen: Point) {
         val owner = ViewOwner()
         val content = ComposeView(context).apply {
             setContent {
@@ -364,8 +390,7 @@ internal class FloatingOverlays(private val context: Context) {
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
         val params = WindowManager.LayoutParams(
             at[2], at[3], type,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            flagsOf(at, screen),
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT

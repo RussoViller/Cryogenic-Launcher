@@ -1957,7 +1957,7 @@
     <string name="cryo_mouse_studio_title">Virtual mouse style</string>
     <string name="cryo_mouse_studio_summary">Change each type of virtual mouse cursor with a step-by-step guide and animated examples.</string>
     <string name="cryo_nick_title">Cryogenic icon on the nick</string>
-    <string name="cryo_nick_summary">Shows the launcher icon next to the nick of everyone who plays with Cryogenic: white = mobile, blue = PC</string>
+    <string name="cryo_nick_summary">Shows the launcher icon next to the nick of everyone who plays with Cryogenic: white = mobile, blue = PC. Players on Pojarush get its icon: the names near you are checked on the Pojarush server</string>
     <string name="cryo_nick_own">See my own nick</string>
     <string name="cryo_nick_own_summary">Shows your nick in third person. Both take effect the next time the game opens.</string>
     <string name="terracotta_device_pc">PC</string>
@@ -2198,6 +2198,13 @@
     <string name="cryo_stream_editor_upright">Upright phone</string>
     <string name="cryo_stream_editor_game">Your game</string>
     <string name="cryo_stream_editor_phone">Phone screen</string>
+    <string name="cryo_stream_tab_game">Game screen</string>
+    <string name="cryo_stream_game_note">Drag the game to move it; use two fingers or the corner to zoom. It can go past the edges, and each format keeps its own place.</string>
+    <string name="cryo_stream_game_zoom">Zoom</string>
+    <string name="cryo_stream_game_whole">Original</string>
+    <string name="cryo_stream_game_fill">Fill the live</string>
+    <string name="cryo_stream_layer_behind">Behind the game</string>
+    <string name="cryo_stream_layer_front">In front of the game</string>
     <string name="cryo_stream_fill">Fill with the image</string>
     <string name="cryo_stream_fill_top">Top</string>
     <string name="cryo_stream_fill_bottom">Bottom</string>

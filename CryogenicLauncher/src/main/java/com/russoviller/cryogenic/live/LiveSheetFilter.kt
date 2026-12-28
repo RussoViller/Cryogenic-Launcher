@@ -38,6 +38,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * Soma os overlays à imagem da tela antes de ela ir para o codificador: uma folha transparente por cima e outra atrás, que aparece só
  * onde a tela do celular não chega (as faixas pretas). Quem desenha nelas é o [LiveOverlays]. [onReady] roda na thread principal
  * quando elas podem ser usadas.
+ *
+ * É ele também que põe a tela do jogo fora do lugar de sempre (ver [LiveScreen]).
  */
 internal class LiveSheetFilter(private val onReady: (front: Surface, back: Surface, width: Int, height: Int) -> Unit) : BaseFilterRender() {
     /** Uma folha que o Android desenha e o GL lê. */
@@ -63,26 +65,46 @@ internal class LiveSheetFilter(private val onReady: (front: Surface, back: Surfa
         }
     }
 
-    private var program = -1
-    private var aPosition = -1; private var aCoord = -1
-    private var uFrontMatrix = -1; private var uBackMatrix = -1; private var uVideo = -1; private var uFront = -1; private var uBack = -1
-    private var uOn = -1; private var uScreen = -1
+    /** De onde sai a imagem da tela do celular. */
+    internal enum class Source {
+        /** do vídeo, como o Android a encaixou */
+        VIDEO,
+        /** da própria tela, mudada de lugar e de tamanho */
+        PHONE,
+        /** mudada de lugar também, mas tirada do vídeo (o aparelho não aceitou o anterior): menos nítida quando ampliada */
+        SOFT
+    }
+
+    private class Painter(val source: Source) {
+        val program = GlUtil.createProgram(VERTEX, fragment(source))
+        private fun u(name: String) = GLES20.glGetUniformLocation(program, name)
+        val aPosition = GLES20.glGetAttribLocation(program, "aPosition"); val aCoord = GLES20.glGetAttribLocation(program, "aCoord")
+        val uFrontMatrix = u("uFrontMatrix"); val uBackMatrix = u("uBackMatrix"); val uVideo = u("uVideo"); val uFront = u("uFront"); val uBack = u("uBack")
+        val uOn = u("uOn"); val uScreen = u("uScreen"); val uFrom = u("uFrom"); val uPhone = u("uPhone"); val uPhoneMatrix = u("uPhoneMatrix")
+        val ok get() = program > 0
+    }
+
+    private val painters = arrayOfNulls<Painter>(Source.entries.size)
+    private fun painter(source: Source): Painter = painters[source.ordinal] ?: Painter(source).also { painters[source.ordinal] = it }
+    private var used: Painter? = null
     private var front: Sheet? = null
     private var back: Sheet? = null
     private val textures = IntArray(2)
     @Volatile private var over = false
-    /** onde a tela do celular está no vídeo: esquerda, baixo, direita, cima (de 0 a 1) */
-    @Volatile private var screen = floatArrayOf(0f, 0f, 1f, 1f)
+    /** Onde a tela do celular está no vídeo e, se ela saiu do lugar de sempre, de que parte da imagem recebida ela vem: esquerda, baixo, direita, cima (de 0 a 1) */
+    private class Spot(val at: FloatArray, val from: FloatArray?)
+    @Volatile private var spot = Spot(floatArrayOf(0f, 0f, 1f, 1f), null)
 
-    /** O celular girou: a tela dele ocupa outra parte do vídeo. */
-    fun setScreen(at: FloatArray) { screen = at }
+    /** A imagem da tela do celular, do jeito que ela chega ao GL. */
+    @Volatile var phone: SurfaceTexture? = null
+    private val phoneMatrix = FloatArray(16)
+    private var phoneLost = false
+
+    /** O celular girou, ou a pessoa mudou a tela de lugar. */
+    fun setScreen(at: FloatArray, from: FloatArray? = null) { spot = Spot(at, from) }
 
     override fun initGlFilter(context: Context) {
-        program = GlUtil.createProgram(VERTEX, FRAGMENT)
-        fun u(name: String) = GLES20.glGetUniformLocation(program, name)
-        aPosition = GLES20.glGetAttribLocation(program, "aPosition"); aCoord = GLES20.glGetAttribLocation(program, "aCoord")
-        uFrontMatrix = u("uFrontMatrix"); uBackMatrix = u("uBackMatrix"); uVideo = u("uVideo"); uFront = u("uFront"); uBack = u("uBack")
-        uOn = u("uOn"); uScreen = u("uScreen")
+        painter(Source.VIDEO)
         GlUtil.createExternalTextures(2, textures, 0)
         val w = getWidth(); val h = getHeight(); val main = Handler(Looper.getMainLooper())
         fun sheet(texture: Int) = Sheet(texture).apply { open(w, h, main) }
@@ -92,23 +114,40 @@ internal class LiveSheetFilter(private val onReady: (front: Surface, back: Surfa
     }
 
     override fun drawFilter() {
-        val f = front; val b = back; val at = screen
+        val f = front; val b = back; val s = spot; val at = s.at
         f?.update(); b?.update()
-        GLES20.glUseProgram(program)
-        GLES20.glVertexAttribPointer(aPosition, 2, GLES20.GL_FLOAT, false, 0, POSITION); GLES20.glEnableVertexAttribArray(aPosition)
-        GLES20.glVertexAttribPointer(aCoord, 2, GLES20.GL_FLOAT, false, 0, COORD); GLES20.glEnableVertexAttribArray(aCoord)
-        if (f != null) GLES20.glUniformMatrix4fv(uFrontMatrix, 1, false, f.matrix, 0)
-        if (b != null) GLES20.glUniformMatrix4fv(uBackMatrix, 1, false, b.matrix, 0)
-        GLES20.glUniform2f(uOn, if (f?.used == true) 1f else 0f, if (b?.used == true) 1f else 0f)
-        GLES20.glUniform4f(uScreen, at[0], at[1], at[2], at[3])
-        GLES20.glUniform1i(uVideo, 0); GLES20.glUniform1i(uFront, 1); GLES20.glUniform1i(uBack, 2)
+        val p = if (s.from == null) painter(Source.VIDEO) else sharp()?.takeIf { bindPhone() } ?: painter(Source.SOFT)
+        used = p
+        GLES20.glUseProgram(p.program)
+        GLES20.glVertexAttribPointer(p.aPosition, 2, GLES20.GL_FLOAT, false, 0, POSITION); GLES20.glEnableVertexAttribArray(p.aPosition)
+        GLES20.glVertexAttribPointer(p.aCoord, 2, GLES20.GL_FLOAT, false, 0, COORD); GLES20.glEnableVertexAttribArray(p.aCoord)
+        if (f != null) GLES20.glUniformMatrix4fv(p.uFrontMatrix, 1, false, f.matrix, 0)
+        if (b != null) GLES20.glUniformMatrix4fv(p.uBackMatrix, 1, false, b.matrix, 0)
+        GLES20.glUniform2f(p.uOn, if (f?.used == true) 1f else 0f, if (b?.used == true) 1f else 0f)
+        GLES20.glUniform4f(p.uScreen, at[0], at[1], at[2], at[3])
+        s.from?.let { GLES20.glUniform4f(p.uFrom, it[0], it[1], it[2], it[3]) }
+        if (p.source == Source.PHONE) { GLES20.glUniform1i(p.uPhone, 3); GLES20.glUniformMatrix4fv(p.uPhoneMatrix, 1, false, phoneMatrix, 0) }
+        else GLES20.glUniform1i(p.uVideo, 0)
+        GLES20.glUniform1i(p.uFront, 1); GLES20.glUniform1i(p.uBack, 2)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, previousTexId)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE1); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textures[0])
         GLES20.glActiveTexture(GLES20.GL_TEXTURE2); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textures[1])
     }
 
+    /** null = o aparelho não aceita ler a tela direto. */
+    private fun sharp(): Painter? = if (phoneLost) null else runCatching { painter(Source.PHONE).takeIf { it.ok } }.getOrNull() ?: null.also { phoneLost = true }
+
+    /** Pedir o quadro mais novo já deixa a textura dele ligada, tenha ou não chegado um novo. */
+    private fun bindPhone(): Boolean {
+        val t = phone ?: return false
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE3)
+        return runCatching { t.updateTexImage(); t.getTransformMatrix(phoneMatrix) }
+            .onFailure { phoneLost = true; Logger.warning("LiveSheet", "Could not read the phone screen: ${it.message}") }.isSuccess
+    }
+
     override fun disableResources() {
-        GlUtil.disableResources(aPosition, aCoord)
+        used?.let { GlUtil.disableResources(it.aPosition, it.aCoord) }
+        if (used?.source == Source.PHONE) { GLES20.glActiveTexture(GLES20.GL_TEXTURE3); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0) }
         GLES20.glActiveTexture(GLES20.GL_TEXTURE2); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE1); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
@@ -116,7 +155,8 @@ internal class LiveSheetFilter(private val onReady: (front: Surface, back: Surfa
 
     override fun release() {
         over = true
-        GLES20.glDeleteProgram(program)
+        for (i in painters.indices) { painters[i]?.let { GLES20.glDeleteProgram(it.program) }; painters[i] = null }
+        used = null; phone = null
         for (s in listOf(front, back)) { runCatching { s?.image?.release() }; runCatching { s?.surface?.release() } }
         front = null; back = null
         GLES20.glDeleteTextures(2, textures, 0)
@@ -154,28 +194,37 @@ void main() {
   vBack = (uBackMatrix * vec4(aCoord.xy, 0.0, 1.0)).xy;
 }
 """
+        /** O ponto da imagem recebida que cai neste ponto do vídeo. */
+        private const val FROM = "  vec2 at = mix(uFrom.xy, uFrom.zw, clamp((vVideo - uScreen.xy) / (uScreen.zw - uScreen.xy), 0.0, 1.0));"
+
         /** O Android entrega as folhas com a cor já multiplicada pela transparência: é só somar. */
-        const val FRAGMENT = """#extension GL_OES_EGL_image_external : require
+        fun fragment(source: Source): String = """#extension GL_OES_EGL_image_external : require
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D uVideo;
+${if (source == Source.PHONE) "uniform samplerExternalOES uPhone;\nuniform mat4 uPhoneMatrix;" else "uniform sampler2D uVideo;"}
 uniform samplerExternalOES uFront;
 uniform samplerExternalOES uBack;
 uniform vec2 uOn;
 uniform vec4 uScreen;
+${if (source == Source.VIDEO) "" else "uniform vec4 uFrom;"}
 varying vec2 vVideo;
 varying vec2 vFront;
 varying vec2 vBack;
 void main() {
-  vec4 video = texture2D(uVideo, vVideo);
+${when (source) {
+            Source.VIDEO -> "  vec4 video = texture2D(uVideo, vVideo);"
+            Source.PHONE -> "$FROM\n  vec4 video = texture2D(uPhone, (uPhoneMatrix * vec4(at, 0.0, 1.0)).xy);"
+            Source.SOFT -> "$FROM\n  vec4 video = texture2D(uVideo, at);"
+        }}
   vec4 front = texture2D(uFront, vFront) * uOn.x;
   vec4 back = texture2D(uBack, vBack) * uOn.y;
   vec2 low = step(uScreen.xy, vVideo);
   vec2 high = step(vVideo, uScreen.zw);
-  float bars = (1.0 - low.x * low.y * high.x * high.y) * uOn.y;
+  float bars = 1.0 - low.x * low.y * high.x * high.y;
+${if (source == Source.VIDEO) "  bars *= uOn.y;" else ""}
   vec3 color = mix(video.rgb, back.rgb, bars);
   gl_FragColor = vec4(color * (1.0 - front.a) + front.rgb, 1.0);
 }

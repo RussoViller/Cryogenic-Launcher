@@ -95,8 +95,14 @@ data class LiveConfig(
     /** chave (opcional) do Euler Stream para o chat: mais conexões por dia que o grátis */
     val chatApiKey: String = "",
     /** cor do botão/menu flutuante e do chat na tela: índice de [MENU_THEMES] */
-    val menuTheme: Int = 0
+    val menuTheme: Int = 0,
+    /** onde a tela do jogo fica no vídeo, em cada formato */
+    val wideScreen: LiveScreen = LiveScreen.HOME,
+    val tallScreen: LiveScreen = LiveScreen.HOME
 ) {
+    fun screen(tall: Boolean): LiveScreen = if (tall) tallScreen else wideScreen
+    fun withScreen(tall: Boolean, at: LiveScreen): LiveConfig = if (tall) copy(tallScreen = at) else copy(wideScreen = at)
+
     /** Endereço completo para o RTMP: servidor + chave. */
     fun fullUrl(): String {
         val server = serverUrl.trim().trimEnd('/')
@@ -155,6 +161,8 @@ data class LiveConfig(
         .put("micDevice", micDevice.name)
         .put("chatApiKey", chatApiKey)
         .put("menuTheme", menuTheme)
+        .put("wideScreen", wideScreen.toJson())
+        .put("tallScreen", tallScreen.toJson())
 
     companion object {
         val RESOLUTIONS = listOf(480, 540, 720)
@@ -203,7 +211,9 @@ data class LiveConfig(
                 floatingBubble = o.optBoolean("floatingBubble", d.floatingBubble),
                 micDevice = runCatching { LiveMicDevice.valueOf(o.optString("micDevice")) }.getOrDefault(d.micDevice),
                 chatApiKey = o.optString("chatApiKey", d.chatApiKey).trim().take(200),
-                menuTheme = o.optInt("menuTheme", d.menuTheme).coerceIn(0, MENU_THEMES.size - 1)
+                menuTheme = o.optInt("menuTheme", d.menuTheme).coerceIn(0, MENU_THEMES.size - 1),
+                wideScreen = LiveScreen.fromJson(o.optJSONObject("wideScreen")),
+                tallScreen = LiveScreen.fromJson(o.optJSONObject("tallScreen"))
             )
         }
 

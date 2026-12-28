@@ -1952,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">Kiểu chuột ảo</string>
     <string name="cryo_mouse_studio_summary">Đổi từng loại con trỏ của chuột ảo với hướng dẫn từng bước và ví dụ động.</string>
     <string name="cryo_nick_title">Biểu tượng Cryogenic cạnh tên</string>
-    <string name="cryo_nick_summary">Hiện biểu tượng của launcher cạnh tên của những ai chơi bằng Cryogenic: trắng = điện thoại, xanh = PC</string>
+    <string name="cryo_nick_summary">Hiện biểu tượng của launcher cạnh tên của những ai chơi bằng Cryogenic: trắng = điện thoại, xanh = PC. Người chơi bằng Pojarush có biểu tượng của nó: tên ở gần bạn được kiểm tra trên máy chủ Pojarush</string>
     <string name="cryo_nick_own">Xem tên của tôi</string>
     <string name="cryo_nick_own_summary">Hiện tên của bạn ở góc nhìn thứ ba. Cả hai có hiệu lực từ lần mở trò chơi tiếp theo.</string>
     <string name="terracotta_device_pc">PC</string>
@@ -2165,6 +2165,13 @@
     <string name="cryo_stream_editor_upright">Điện thoại dọc</string>
     <string name="cryo_stream_editor_game">Trò chơi của bạn</string>
     <string name="cryo_stream_editor_phone">Màn hình điện thoại</string>
+    <string name="cryo_stream_tab_game">Màn hình trò chơi</string>
+    <string name="cryo_stream_game_note">Kéo trò chơi để di chuyển; dùng hai ngón tay hoặc góc để thu phóng. Nó có thể vượt ra ngoài mép, và mỗi định dạng giữ vị trí riêng.</string>
+    <string name="cryo_stream_game_zoom">Thu phóng</string>
+    <string name="cryo_stream_game_whole">Gốc</string>
+    <string name="cryo_stream_game_fill">Lấp đầy live</string>
+    <string name="cryo_stream_layer_behind">Phía sau trò chơi</string>
+    <string name="cryo_stream_layer_front">Phía trước trò chơi</string>
     <string name="cryo_stream_fill">Lấp đầy bằng ảnh</string>
     <string name="cryo_stream_fill_top">Trên</string>
     <string name="cryo_stream_fill_bottom">Dưới</string>

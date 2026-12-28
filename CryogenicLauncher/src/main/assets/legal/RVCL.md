@@ -169,6 +169,7 @@ Paths are relative to `CryogenicLauncher/src/main/` unless stated otherwise.
 - `res/drawable-nodpi/img_cryo_hero.webp`, `img_cryo_wallpaper.webp`, `img_cryo_portrait.webp`: images of the Minecraft game; the game content belongs to Mojang/Microsoft
 - `res/drawable-nodpi/img_hud_fcl.webp` and `assets/hud/fcl_default.json`: Fold Craft Launcher
 - `res/drawable-nodpi/img_hud_pojarush.webp` and `assets/hud/pojarush_bedrock_default.json`: PojaRush, used with the author's permission. That permission was given to Cryogenic Launcher and is not passed on by this document
+- `CryogenicLauncher/bridge-src/res/cryogenic-nick/assets/cryogenic/textures/font/icon_pojarush.png` (from the root of the repository): the PojaRush icon, shown only next to the nick of who plays with it. It belongs to its author and is not passed on by this document
 - `res/drawable-nodpi/fish_tut_*`: images of the Fish Audio website
 - `res/font/oxanium_*`: Oxanium font, SIL Open Font License 1.1
 - `assets/companion/voice/`: lines recorded with speech synthesis models, subject to the terms of those models

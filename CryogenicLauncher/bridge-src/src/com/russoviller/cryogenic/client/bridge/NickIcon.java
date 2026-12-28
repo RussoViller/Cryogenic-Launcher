@@ -49,6 +49,8 @@ import java.util.WeakHashMap;
  * the end of the chat session id; "cryoDevice" in the skin of who hosts the room; and the cape bit of that same byte, which means
  * nothing for who has no cape: off on the PC, on on the phone.</p>
  *
+ * <p>Who has no mark of ours may be playing with Pojarush: then the icon is the one of that launcher (see {@link Pojarush}).</p>
+ *
  * <p>The icon is a letter of a small font of ours, added to the game as one more resource pack in memory. So the game draws it with
  * the nick: same distance, same walls in front, same shaders.</p>
  */
@@ -59,10 +61,11 @@ final class NickIcon {
     static final int MARK = 0x80;
     /** The cape bit of the same byte. */
     static final int CAPE = 0x01;
-    private static final int NONE = 0, PHONE = 1, PC = 2;
-    private static final String[] LETTERS = {null, "\ue0c7", "\ue0c8"};
+    private static final int NONE = 0, PHONE = 1, PC = 2, POJARUSH = 3;
+    private static final String[] LETTERS = {null, "\ue0c7", "\ue0c8", "\ue0c9"};
     private static final String FONT = "cryogenic:icon";
-    private static final String[] FILES = {"assets/cryogenic/font/icon.json", "assets/cryogenic/textures/font/icon.png", "assets/cryogenic/textures/font/icon_pc.png"};
+    private static final String[] FILES = {"assets/cryogenic/font/icon.json", "assets/cryogenic/textures/font/icon.png", "assets/cryogenic/textures/font/icon_pc.png",
+        "assets/cryogenic/textures/font/icon_pojarush.png"};
     private static final long REMEMBER_MS = 1000L;
     /** The last 16 bits of the chat session id of who plays on the PC. */
     private static final long SESSION_PC = 0xC0DEL;
@@ -81,7 +84,7 @@ final class NickIcon {
     File dir;
     /** The font is in the game: without it the letter would be an empty box. */
     private volatile boolean fontReady;
-    private final Object[] icons = new Object[PC + 1];
+    private final Object[] icons = new Object[LETTERS.length];
     private Object last;
     /** null = not known yet */
     private volatile Boolean hasCape;
@@ -236,7 +239,7 @@ final class NickIcon {
 
     // ------------------------------------------------------------------ quem usa o Launcher
 
-    /** {@link #NONE}, {@link #PHONE} or {@link #PC}. */
+    /** {@link #NONE}, {@link #PHONE}, {@link #PC} or {@link #POJARUSH}. */
     private int device(Object entity) {
         long now = System.currentTimeMillis();
         synchronized (known) {
@@ -255,12 +258,12 @@ final class NickIcon {
         Ref minecraft = minecraft();
         if (entity == minecraft.get("player").raw()) return pc ? PC : PHONE;
         int parts = e.call("getEntityData").call("get", e.get("DATA_PLAYER_MODE_CUSTOMISATION").raw()).asInt(0);
-        if ((parts & MARK) == 0) return NONE;
         //os NPCs dos servidores costumam vir com todos os bits ligados: eles não são jogadores da lista
         Object uuid = e.call("getUUID").raw();
         if (uuid instanceof UUID && ((UUID) uuid).version() == 2) return NONE;
         Ref info = minecraft.call("getConnection").call("getPlayerInfo", uuid);
         if (!info.exists()) return NONE;
+        if ((parts & MARK) == 0) return Pojarush.INSTANCE.plays(name(info), String.valueOf(uuid)) ? POJARUSH : NONE;
         if (sessionOfPc(info)) return PC;
         String skin = skin(info);
         if (skin.contains(SKIN_PC)) return PC;
@@ -336,6 +339,12 @@ final class NickIcon {
             worldTicks = Integer.MAX_VALUE / 2;
             Bridge.log("Nick icon: could not look for the cape: " + e);
         }
+    }
+
+    /** The name of a player in the list. */
+    private static String name(Ref info) {
+        Ref profile = info.call("getProfile");
+        return profile.call(profile.has("getName") ? "getName" : "name").asString();
     }
 
     /** The skin data of a player in the list, as text ("" = none). */

@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Style de la souris virtuelle</string>
     <string name="cryo_mouse_studio_summary">Changez chaque type de curseur de la souris virtuelle avec un guide pas à pas et des exemples animés.</string>
     <string name="cryo_nick_title">Icône Cryogenic sur le pseudo</string>
-    <string name="cryo_nick_summary">Affiche l\'icône du launcher à côté du pseudo de ceux qui jouent avec Cryogenic : blanc = mobile, bleu = PC</string>
+    <string name="cryo_nick_summary">Affiche l\'icône du launcher à côté du pseudo de ceux qui jouent avec Cryogenic : blanc = mobile, bleu = PC. Les joueurs sur Pojarush ont son icône : les pseudos proches sont vérifiés sur le serveur de Pojarush</string>
     <string name="cryo_nick_own">Voir mon propre pseudo</string>
     <string name="cryo_nick_own_summary">Affiche votre pseudo à la troisième personne. Les deux options s\'appliquent à la prochaine ouverture du jeu.</string>
     <string name="terracotta_device_pc">PC</string>
@@ -2166,6 +2166,13 @@
     <string name="cryo_stream_editor_upright">Téléphone droit</string>
     <string name="cryo_stream_editor_game">Votre jeu</string>
     <string name="cryo_stream_editor_phone">Écran du téléphone</string>
+    <string name="cryo_stream_tab_game">Écran du jeu</string>
+    <string name="cryo_stream_game_note">Fais glisser le jeu pour le déplacer ; utilise deux doigts ou le coin pour zoomer. Il peut dépasser les bords, et chaque format garde sa place.</string>
+    <string name="cryo_stream_game_zoom">Zoom</string>
+    <string name="cryo_stream_game_whole">Original</string>
+    <string name="cryo_stream_game_fill">Remplir le live</string>
+    <string name="cryo_stream_layer_behind">Derrière le jeu</string>
+    <string name="cryo_stream_layer_front">Devant le jeu</string>
     <string name="cryo_stream_fill">Remplir avec l\'image</string>
     <string name="cryo_stream_fill_top">En haut</string>
     <string name="cryo_stream_fill_bottom">En bas</string>
