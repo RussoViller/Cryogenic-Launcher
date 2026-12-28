@@ -2141,6 +2141,12 @@
     <string name="cryo_discord_state_version_settings">버전 설정 중</string>
     <string name="cryo_discord_state_download">다운로드할 것 찾는 중</string>
     <string name="cryo_discord_state_accounts">계정 관리 중</string>
+    <string name="cryo_discord_state_hyoka">Hyoka와 대화 중</string>
+    <string name="cryo_discord_state_skin">스킨 변경 중</string>
+    <string name="cryo_discord_state_cape">망토 변경 중</string>
+    <string name="cryo_discord_state_cryomods">Cryo 모드 둘러보는 중</string>
+    <string name="cryo_discord_state_multiplayer">멀티플레이 준비 중</string>
+    <string name="cryo_discord_state_export">모드팩 내보내는 중</string>
     <string name="cryo_discord_state_settings">설정 조정 중</string>
     <string name="cryo_discord_state_webpage">웹페이지 둘러보는 중</string>
     <string name="cryo_discord_state_donate">후원 페이지 ❤</string>

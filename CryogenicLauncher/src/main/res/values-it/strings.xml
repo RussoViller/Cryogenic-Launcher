@@ -2141,6 +2141,12 @@
     <string name="cryo_discord_state_version_settings">Configura una versione</string>
     <string name="cryo_discord_state_download">Cerca cose da scaricare</string>
     <string name="cryo_discord_state_accounts">Gestisce gli account</string>
+    <string name="cryo_discord_state_hyoka">Chiacchiera con Hyoka</string>
+    <string name="cryo_discord_state_skin">Cambia skin</string>
+    <string name="cryo_discord_state_cape">Cambia mantello</string>
+    <string name="cryo_discord_state_cryomods">Guarda i CryoMods</string>
+    <string name="cryo_discord_state_multiplayer">Prepara il multigiocatore</string>
+    <string name="cryo_discord_state_export">Esporta un modpack</string>
     <string name="cryo_discord_state_settings">Regola le impostazioni</string>
     <string name="cryo_discord_state_webpage">Sfoglia il sito web</string>
     <string name="cryo_discord_state_donate">Nella pagina delle donazioni ❤</string>

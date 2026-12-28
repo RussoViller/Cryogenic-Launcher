@@ -2141,6 +2141,12 @@
     <string name="cryo_discord_state_version_settings">वर्ज़न सेट कर रहे हैं</string>
     <string name="cryo_discord_state_download">डाउनलोड के लिए चीज़ें खोज रहे हैं</string>
     <string name="cryo_discord_state_accounts">अकाउंट मैनेज कर रहे हैं</string>
+    <string name="cryo_discord_state_hyoka">Hyoka से बात कर रहे हैं</string>
+    <string name="cryo_discord_state_skin">स्किन बदल रहे हैं</string>
+    <string name="cryo_discord_state_cape">केप बदल रहे हैं</string>
+    <string name="cryo_discord_state_cryomods">Cryo मॉड देख रहे हैं</string>
+    <string name="cryo_discord_state_multiplayer">मल्टीप्लेयर सेट कर रहे हैं</string>
+    <string name="cryo_discord_state_export">मॉडपैक एक्सपोर्ट कर रहे हैं</string>
     <string name="cryo_discord_state_settings">सेटिंग्स बदल रहे हैं</string>
     <string name="cryo_discord_state_webpage">वेबपेज देख रहे हैं</string>
     <string name="cryo_discord_state_donate">दान पेज पर ❤</string>
@@ -2633,7 +2639,7 @@
     <string name="cryo_chunks_shape_triangle">त्रिकोण</string>
     <string name="cryo_chunks_shape_hint">आकार बनाने के लिए मैप पर खींचें। स्क्रीन से बड़े हिस्से कवर करने के लिए खींचते समय एनालॉग स्टिक से मैप हिलाएँ।</string>
     <string name="cryo_discord_listening">सुन रहे हैं: %1$s</string>
-    <string name="cryo_discord_download_button">डाउनलोड करें</string>
+    <string name="cryo_discord_download_button">डाउनलोड</string>
     <string name="cryo_discord_show_music_title">संगीत दिखाएँ</string>
     <string name="cryo_discord_show_music_summary">लॉन्चर के म्यूज़िक प्लेयर में चल रहे गाने का नाम Discord पर दिखाता है। रोकने या बंद होने पर कुछ नहीं दिखता।</string>
     <string name="cryo_chunks_tool_inspect">जाँचें</string>

@@ -102,12 +102,18 @@ final class Bridge {
         }
         installBuiltins();
         if (config.nick) {
-            NickIcon.INSTANCE.own = config.ownNick;
-            NickIcon.INSTANCE.pc = config.pc;
-            NickIcon.INSTANCE.localCape = config.localCape;
-            NickIcon.INSTANCE.capePossible = config.capePossible;
-            NickIcon.INSTANCE.dir = new File(config.dir, "nick");
-            NickIcon.INSTANCE.install();
+            try {
+                NickIcon.INSTANCE.own = config.ownNick;
+                NickIcon.INSTANCE.pc = config.pc;
+                NickIcon.INSTANCE.localCape = config.localCape;
+                NickIcon.INSTANCE.capePossible = config.capePossible;
+                NickIcon.INSTANCE.dir = new File(config.dir, "nick");
+                NickIcon.INSTANCE.install();
+            } catch (Throwable t) {
+                //sem o ícone, o toque automático e os mods continuam
+                config.nick = false;
+                log("Nick icon is off: " + t);
+            }
         }
         Stats.INSTANCE.publish = config.stats;
         Aim.INSTANCE.on = config.aim;

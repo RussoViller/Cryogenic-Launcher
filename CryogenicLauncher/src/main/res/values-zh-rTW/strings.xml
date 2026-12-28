@@ -2145,6 +2145,12 @@
     <string name="cryo_discord_state_version_settings">正在設定版本</string>
     <string name="cryo_discord_state_download">正在找東西下載</string>
     <string name="cryo_discord_state_accounts">正在管理帳戶</string>
+    <string name="cryo_discord_state_hyoka">正在和 Hyoka 聊天</string>
+    <string name="cryo_discord_state_skin">正在更換皮膚</string>
+    <string name="cryo_discord_state_cape">正在更換披風</string>
+    <string name="cryo_discord_state_cryomods">正在瀏覽 Cryo 模組</string>
+    <string name="cryo_discord_state_multiplayer">正在準備多人遊戲</string>
+    <string name="cryo_discord_state_export">正在匯出模組包</string>
     <string name="cryo_discord_state_settings">正在調整設定</string>
     <string name="cryo_discord_state_webpage">正在瀏覽網頁</string>
     <string name="cryo_discord_state_donate">在贊助頁面 ❤</string>

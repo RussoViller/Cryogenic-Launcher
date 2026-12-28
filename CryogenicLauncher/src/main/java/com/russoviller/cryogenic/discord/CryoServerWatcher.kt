@@ -75,7 +75,8 @@ object CryoServerWatcher {
      * usado enquanto a pessoa não está em nenhum mundo.
      */
     fun start(context: Context, menuState: String) {
-        appContext = context.applicationContext
+        //os textos saem no idioma do Launcher
+        appContext = CryoDiscordPresence.inLauncherLanguage(context)
         this.menuState = menuState
         place = Place.Menu
         tail = ""

@@ -2141,6 +2141,12 @@
     <string name="cryo_discord_state_version_settings">Stelt een versie in</string>
     <string name="cryo_discord_state_download">Zoekt dingen om te downloaden</string>
     <string name="cryo_discord_state_accounts">Beheert accounts</string>
+    <string name="cryo_discord_state_hyoka">Kletst met Hyoka</string>
+    <string name="cryo_discord_state_skin">Wisselt van skin</string>
+    <string name="cryo_discord_state_cape">Wisselt van cape</string>
+    <string name="cryo_discord_state_cryomods">Bekijkt de CryoMods</string>
+    <string name="cryo_discord_state_multiplayer">Stelt multiplayer in</string>
+    <string name="cryo_discord_state_export">Exporteert een modpack</string>
     <string name="cryo_discord_state_settings">Past instellingen aan</string>
     <string name="cryo_discord_state_webpage">Bekijkt de website</string>
     <string name="cryo_discord_state_donate">Op de donatiepagina ❤</string>

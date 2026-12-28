@@ -2140,6 +2140,12 @@
     <string name="cryo_discord_state_version_settings">Mengatur sebuah versi</string>
     <string name="cryo_discord_state_download">Mencari sesuatu untuk diunduh</string>
     <string name="cryo_discord_state_accounts">Mengelola akun</string>
+    <string name="cryo_discord_state_hyoka">Mengobrol dengan Hyoka</string>
+    <string name="cryo_discord_state_skin">Mengganti skin</string>
+    <string name="cryo_discord_state_cape">Mengganti jubah</string>
+    <string name="cryo_discord_state_cryomods">Melihat-lihat CryoMods</string>
+    <string name="cryo_discord_state_multiplayer">Menyiapkan multipemain</string>
+    <string name="cryo_discord_state_export">Mengekspor modpack</string>
     <string name="cryo_discord_state_settings">Mengubah pengaturan</string>
     <string name="cryo_discord_state_webpage">Menjelajah Halaman Web</string>
     <string name="cryo_discord_state_donate">Di halaman donasi ❤</string>

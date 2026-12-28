@@ -2140,6 +2140,12 @@
     <string name="cryo_discord_state_version_settings">Bir sürümü ayarlıyor</string>
     <string name="cryo_discord_state_download">İndirecek bir şey arıyor</string>
     <string name="cryo_discord_state_accounts">Hesapları yönetiyor</string>
+    <string name="cryo_discord_state_hyoka">Hyoka ile sohbet ediyor</string>
+    <string name="cryo_discord_state_skin">Skin değiştiriyor</string>
+    <string name="cryo_discord_state_cape">Pelerin değiştiriyor</string>
+    <string name="cryo_discord_state_cryomods">CryoMods\'lara bakıyor</string>
+    <string name="cryo_discord_state_multiplayer">Çok oyunculu modu hazırlıyor</string>
+    <string name="cryo_discord_state_export">Bir mod paketi dışa aktarıyor</string>
     <string name="cryo_discord_state_settings">Ayarlarla uğraşıyor</string>
     <string name="cryo_discord_state_webpage">Web Sayfasında geziniyor</string>
     <string name="cryo_discord_state_donate">Bağış sayfasında ❤</string>

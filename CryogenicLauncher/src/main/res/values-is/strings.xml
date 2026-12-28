@@ -2141,6 +2141,12 @@
     <string name="cryo_discord_state_version_settings">Stillir útgáfu</string>
     <string name="cryo_discord_state_download">Leitar að einhverju til að sækja</string>
     <string name="cryo_discord_state_accounts">Stjórnar reikningum</string>
+    <string name="cryo_discord_state_hyoka">Spjallar við Hyoka</string>
+    <string name="cryo_discord_state_skin">Skiptir um skin</string>
+    <string name="cryo_discord_state_cape">Skiptir um skikkju</string>
+    <string name="cryo_discord_state_cryomods">Skoðar CryoMods</string>
+    <string name="cryo_discord_state_multiplayer">Setur upp fjölspilun</string>
+    <string name="cryo_discord_state_export">Flytur út modpack</string>
     <string name="cryo_discord_state_settings">Fiktar í stillingum</string>
     <string name="cryo_discord_state_webpage">Skoðar vefsíðuna</string>
     <string name="cryo_discord_state_donate">Á styrktarsíðunni ❤</string>

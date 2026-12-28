@@ -2141,6 +2141,12 @@
     <string name="cryo_discord_state_version_settings">Määrittää versiota</string>
     <string name="cryo_discord_state_download">Etsii ladattavaa</string>
     <string name="cryo_discord_state_accounts">Hallitsee tilejä</string>
+    <string name="cryo_discord_state_hyoka">Juttelee Hyokan kanssa</string>
+    <string name="cryo_discord_state_skin">Vaihtaa skiniä</string>
+    <string name="cryo_discord_state_cape">Vaihtaa viittaa</string>
+    <string name="cryo_discord_state_cryomods">Selaa CryoModseja</string>
+    <string name="cryo_discord_state_multiplayer">Valmistelee moninpeliä</string>
+    <string name="cryo_discord_state_export">Vie modipakettia</string>
     <string name="cryo_discord_state_settings">Säätää asetuksia</string>
     <string name="cryo_discord_state_webpage">Selaa verkkosivua</string>
     <string name="cryo_discord_state_donate">Lahjoitussivulla ❤</string>

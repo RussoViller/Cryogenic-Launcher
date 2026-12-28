@@ -84,7 +84,8 @@ final class NickIcon {
     File dir;
     /** The font is in the game: without it the letter would be an empty box. */
     private volatile boolean fontReady;
-    private final Object[] icons = new Object[LETTERS.length];
+    //o tamanho é uma constante: este objeto nasce antes de LETTERS existir
+    private final Object[] icons = new Object[POJARUSH + 1];
     private Object last;
     /** null = not known yet */
     private volatile Boolean hasCape;

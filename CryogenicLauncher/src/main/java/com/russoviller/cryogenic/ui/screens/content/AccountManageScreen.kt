@@ -750,6 +750,7 @@ private fun AccountSkinOperation(
                 }
                 return
             }
+            com.russoviller.cryogenic.discord.DiscordMoment.Show(R.string.cryo_discord_state_skin)
             ChangeSkinDialog(
                 account = account,
                 availableCapes = accountCapes[account.uniqueUUID],

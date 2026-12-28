@@ -18,13 +18,18 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.res.Configuration
 import android.os.Handler
 import android.os.IBinder
+import android.os.LocaleList
 import android.os.Looper
 import android.os.SystemClock
+import androidx.annotation.StringRes
+import androidx.appcompat.app.AppCompatDelegate
 import com.discord.socialsdk.rpc.IDiscordRpcCallback
 import com.discord.socialsdk.rpc.IDiscordRpcConnection
 import com.discord.socialsdk.rpc.IDiscordRpcService
+import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,24 +84,27 @@ object CryoDiscordPresence {
             .looper
     )
     private var appContext: Context? = null
-    /**
-     * Contexto com o idioma escolhido no Launcher. O applicationContext nem sempre recebe o
-     * idioma do app (AppCompat só aplica nas telas antes do Android 13), então os textos
-     * enviados ao Discord saem da configuração da tela que chamou.
-     */
+    /** O contexto dos textos enviados ao Discord (ver [inLauncherLanguage]). */
     private var textContext: Context? = null
 
-    private fun captureTextContext(context: Context) {
-        val app = context.applicationContext
-        textContext = runCatching {
-            app.createConfigurationContext(android.content.res.Configuration(context.resources.configuration))
-        }.getOrDefault(app)
+    /**
+     * [context] no idioma escolhido no Launcher (sem escolha, no do celular). Antes do Android 13 só algumas telas recebem esse idioma: o
+     * gerenciador de arquivos, que é outro processo, e o applicationContext ficam no do celular, e o botão e os textos saíam nele.
+     */
+    fun inLauncherLanguage(context: Context): Context {
+        val chosen = runCatching { AppCompatDelegate.getApplicationLocales().toLanguageTags() }.getOrDefault("")
+            .ifEmpty { runCatching { AllSettings.launcherLanguage.getValue().tag }.getOrDefault("") }
+        return runCatching {
+            val config = Configuration(context.resources.configuration)
+            if (chosen.isNotEmpty()) config.setLocales(LocaleList.forLanguageTags(chosen))
+            context.applicationContext.createConfigurationContext(config)
+        }.getOrDefault(context)
     }
 
     private fun localized(): Context? = textContext ?: appContext
 
     private fun downloadLabel(): String =
-        runCatching { localized()?.getString(com.russoviller.cryogenic.R.string.cryo_discord_download_button) }
+        runCatching { localized()?.getString(R.string.cryo_discord_download_button) }
             .getOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.take(32) ?: DOWNLOAD_LABEL_FALLBACK
     private var service: IDiscordRpcService? = null
     private var serviceBinder: IBinder? = null
@@ -126,8 +134,12 @@ object CryoDiscordPresence {
     private var handingOff = false
 
     private var inGame = false
-    private var details = ""
-    private var state = ""
+    /** Uma linha do status: um texto do Launcher, escrito no idioma dele só na hora de mandar, ou um já pronto (nome da versão, servidor). */
+    private class Line(@param:StringRes val res: Int = 0, val plain: String = "")
+    private fun Line.text(): String = if (res != 0) runCatching { localized()?.getString(res) }.getOrNull().orEmpty() else plain
+
+    private var details = Line()
+    private var state = Line()
     private var startedAt = 0L
 
     /** Endereço público do servidor em que a pessoa está (ícone grande no Discord), ou null. */
@@ -166,7 +178,7 @@ object CryoDiscordPresence {
         val song = listening ?: return null
         if (!showMusic()) return null
         val ctx = localized() ?: return "Listening: $song"
-        return ctx.getString(com.russoviller.cryogenic.R.string.cryo_discord_listening, song)
+        return ctx.getString(R.string.cryo_discord_listening, song)
     }
 
     private fun serverIconUrl(address: String) = "https://api.mcsrvstat.us/icon/$address"
@@ -487,22 +499,23 @@ object CryoDiscordPresence {
 
     /** Última seção do Launcher enviada (para reenviar a mesma ao voltar do jogo). */
     @Volatile
-    var lastLauncherSection: String? = null
+    var lastLauncherSection: Int? = null
         private set
 
-    fun inLauncher(context: Context, launcherDetails: String, section: String) {
+    /** A pessoa está no Launcher; [section] diz em que parte dele. */
+    fun inLauncher(context: Context, @StringRes section: Int) {
         lastLauncherSection = section
         val app = context.applicationContext
-        val localeContext = context
+        val texts = inLauncherLanguage(context)
         main.post {
-            captureTextContext(localeContext)
+            textContext = texts
             appContext = app
             handingOff = false
             wanted = true
             inGame = false
             serverAddress = null
-            details = launcherDetails
-            state = section
+            details = Line(R.string.cryo_discord_in_launcher)
+            state = Line(section)
             if (startedAt == 0L) startedAt = System.currentTimeMillis()
             attach(app)
             if (ready) {
@@ -514,15 +527,15 @@ object CryoDiscordPresence {
 
     fun playing(context: Context, playingDetails: String, playingState: String) {
         val app = context.applicationContext
-        val localeContext = context
+        val texts = inLauncherLanguage(context)
         main.post {
-            captureTextContext(localeContext)
+            textContext = texts
             appContext = app
             wanted = true
             inGame = true
             serverAddress = null
-            details = playingDetails
-            state = playingState
+            details = Line(plain = playingDetails)
+            state = Line(plain = playingState)
             startedAt = System.currentTimeMillis()
             attach(app)
             if (ready) {
@@ -535,8 +548,8 @@ object CryoDiscordPresence {
     /** Troca só a linha de baixo do status (ex.: servidor em que está jogando), mantendo o resto. */
     fun updatePlayingState(playingState: String, serverIconAddress: String? = null) {
         main.post {
-            if (!inGame || (state == playingState && serverAddress == serverIconAddress)) return@post
-            state = playingState
+            if (!inGame || (state.plain == playingState && serverAddress == serverIconAddress)) return@post
+            state = Line(plain = playingState)
             serverAddress = serverIconAddress
             if (ready) sendActivity()
         }
@@ -577,7 +590,9 @@ object CryoDiscordPresence {
 
     fun reconnect(context: Context) {
         val app = context.applicationContext
+        val texts = inLauncherLanguage(context)
         main.post {
+            textContext = texts
             rejectedIds.clear()
             retryCount = 0
             readyAttempts = 0
@@ -587,9 +602,9 @@ object CryoDiscordPresence {
             sentFrames.clear()
             detach()
             wanted = true
-            if (details.isBlank()) {
-                details = app.getString(com.russoviller.cryogenic.R.string.cryo_discord_in_launcher)
-                state = app.getString(com.russoviller.cryogenic.R.string.cryo_discord_state_menu)
+            if (details.text().isBlank()) {
+                details = Line(R.string.cryo_discord_in_launcher)
+                state = Line(lastLauncherSection ?: R.string.cryo_discord_state_menu)
             }
             if (startedAt == 0L) startedAt = System.currentTimeMillis()
             attach(app)
@@ -603,12 +618,11 @@ object CryoDiscordPresence {
 
     fun settingsChanged(context: Context) {
         if (enabled()) {
-            val app = context.applicationContext
             main.post {
-                details = app.getString(com.russoviller.cryogenic.R.string.cryo_discord_in_launcher)
-                state = app.getString(com.russoviller.cryogenic.R.string.cryo_discord_state_menu)
+                details = Line(R.string.cryo_discord_in_launcher)
+                state = Line(lastLauncherSection ?: R.string.cryo_discord_state_menu)
             }
-            reconnect(app)
+            reconnect(context)
         } else {
             stop()
         }
@@ -670,11 +684,11 @@ object CryoDiscordPresence {
         val activity = JSONObject()
             .put("name", if (usingMinecraft) "Minecraft" else "Cryogenic Launcher")
             .put("type", 0)
-            .put("details", fit(details, "Cryogenic Launcher"))
+            .put("details", fit(details.text(), "Cryogenic Launcher"))
         //No jogo, a segunda linha só existe quando há um servidor/mundo (ou música) para mostrar.
         //O Discord só tem duas linhas de texto: a música divide a segunda com o que já estava lá.
         val music = listeningText()
-        val base = state.trim()
+        val base = state.text().trim()
         val second = when {
             music == null -> base
             base.isEmpty() -> music

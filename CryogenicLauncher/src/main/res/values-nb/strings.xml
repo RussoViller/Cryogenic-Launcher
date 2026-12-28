@@ -2141,6 +2141,12 @@
     <string name="cryo_discord_state_version_settings">Setter opp en versjon</string>
     <string name="cryo_discord_state_download">Ser etter ting å laste ned</string>
     <string name="cryo_discord_state_accounts">Administrerer kontoer</string>
+    <string name="cryo_discord_state_hyoka">Prater med Hyoka</string>
+    <string name="cryo_discord_state_skin">Bytter skin</string>
+    <string name="cryo_discord_state_cape">Bytter kappe</string>
+    <string name="cryo_discord_state_cryomods">Ser på CryoMods</string>
+    <string name="cryo_discord_state_multiplayer">Setter opp flerspiller</string>
+    <string name="cryo_discord_state_export">Eksporterer en modpakke</string>
     <string name="cryo_discord_state_settings">Justerer innstillinger</string>
     <string name="cryo_discord_state_webpage">Blar på nettsiden</string>
     <string name="cryo_discord_state_donate">På donasjonssiden ❤</string>

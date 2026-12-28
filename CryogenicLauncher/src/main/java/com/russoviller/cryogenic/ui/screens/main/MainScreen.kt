@@ -123,6 +123,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.russoviller.cryogenic.discord.CryoDiscordPresence
+import com.russoviller.cryogenic.discord.DiscordMoment
 import com.russoviller.cryogenic.ui.components.CryoIdleMode
 import com.russoviller.cryogenic.ui.components.cryoGlow
 import kotlinx.coroutines.delay
@@ -338,27 +339,28 @@ fun MainScreen(
     }
     //Discord: mostra quando o usuário está inativo
     val presenceContext = LocalContext.current
-    val presenceDetails = stringResource(R.string.cryo_discord_in_launcher)
-    //Discord: mostra a seção do Launcher aberta agora (ou "Inativo")
-    val presenceState = stringResource(
-        when {
-            idle -> R.string.cryo_discord_state_idle
-            inLauncherScreen -> R.string.cryo_discord_state_home
-            mainScreenKey is NestedNavKey.VersionSettings -> R.string.cryo_discord_state_version_settings
-            inVersionsScreen -> R.string.cryo_discord_state_versions
-            inDownloadScreen -> R.string.cryo_discord_state_download
-            inAccountsScreen -> R.string.cryo_discord_state_accounts
-            inSettingsScreen -> R.string.cryo_discord_state_settings
-            inWebPageScreen -> R.string.cryo_discord_state_webpage
-            inDonationScreen -> R.string.cryo_discord_state_donate
-            inChunksScreen -> R.string.cryo_discord_state_chunks
-            inChunkBaseScreen -> R.string.cryo_discord_state_chunkbase
-            inLiveScreen -> R.string.cryo_discord_state_live
-            else -> R.string.cryo_discord_state_menu
-        }
-    )
-    LaunchedEffect(idle, presenceDetails, presenceState) {
-        CryoDiscordPresence.inLauncher(presenceContext, presenceDetails, presenceState)
+    //Discord: mostra a seção do Launcher aberta agora (ou "Inativo"); uma janela aberta nela pode dizer algo mais exato
+    val presenceState = when {
+        idle -> R.string.cryo_discord_state_idle
+        inLauncherScreen -> R.string.cryo_discord_state_home
+        mainScreenKey is NestedNavKey.VersionSettings -> R.string.cryo_discord_state_version_settings
+        mainScreenKey is NestedNavKey.VersionExport -> R.string.cryo_discord_state_export
+        inVersionsScreen -> R.string.cryo_discord_state_versions
+        inDownloadScreen || mainScreenKey is NestedNavKey.AssetInfo -> R.string.cryo_discord_state_download
+        inAccountsScreen -> DiscordMoment.now ?: R.string.cryo_discord_state_accounts
+        inCompanionScreen -> R.string.cryo_discord_state_hyoka
+        inCryoModsScreen -> R.string.cryo_discord_state_cryomods
+        mainScreenKey is NormalNavKey.Multiplayer -> R.string.cryo_discord_state_multiplayer
+        inSettingsScreen -> R.string.cryo_discord_state_settings
+        inWebPageScreen -> R.string.cryo_discord_state_webpage
+        inDonationScreen -> R.string.cryo_discord_state_donate
+        inChunksScreen -> R.string.cryo_discord_state_chunks
+        inChunkBaseScreen -> R.string.cryo_discord_state_chunkbase
+        inLiveScreen -> R.string.cryo_discord_state_live
+        else -> R.string.cryo_discord_state_menu
+    }
+    LaunchedEffect(idle, presenceState) {
+        CryoDiscordPresence.inLauncher(presenceContext, presenceState)
     }
 
     Box(

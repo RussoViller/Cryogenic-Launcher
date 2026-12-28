@@ -2140,6 +2140,12 @@
     <string name="cryo_discord_state_version_settings">Настраивает версию</string>
     <string name="cryo_discord_state_download">Ищет, что скачать</string>
     <string name="cryo_discord_state_accounts">Управляет аккаунтами</string>
+    <string name="cryo_discord_state_hyoka">Болтает с Hyoka</string>
+    <string name="cryo_discord_state_skin">Меняет скин</string>
+    <string name="cryo_discord_state_cape">Меняет плащ</string>
+    <string name="cryo_discord_state_cryomods">Смотрит Cryo-моды</string>
+    <string name="cryo_discord_state_multiplayer">Настраивает сетевую игру</string>
+    <string name="cryo_discord_state_export">Экспортирует сборку</string>
     <string name="cryo_discord_state_settings">Меняет настройки</string>
     <string name="cryo_discord_state_webpage">Смотрит веб-страницу</string>
     <string name="cryo_discord_state_donate">На странице пожертвований ❤</string>

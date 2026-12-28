@@ -2141,6 +2141,12 @@
     <string name="cryo_discord_state_version_settings">يُعِدّ إصدارًا</string>
     <string name="cryo_discord_state_download">يبحث عن أشياء لتنزيلها</string>
     <string name="cryo_discord_state_accounts">يدير الحسابات</string>
+    <string name="cryo_discord_state_hyoka">يتحدث مع Hyoka</string>
+    <string name="cryo_discord_state_skin">يغيّر السكن</string>
+    <string name="cryo_discord_state_cape">يغيّر العباءة</string>
+    <string name="cryo_discord_state_cryomods">يتصفّح مودات Cryo</string>
+    <string name="cryo_discord_state_multiplayer">يجهّز اللعب الجماعي</string>
+    <string name="cryo_discord_state_export">يصدّر حزمة مودات</string>
     <string name="cryo_discord_state_settings">يعدّل الإعدادات</string>
     <string name="cryo_discord_state_webpage">يتصفح الموقع</string>
     <string name="cryo_discord_state_donate">في صفحة التبرع ❤</string>

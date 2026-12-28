@@ -229,6 +229,7 @@ fun OfflineCapeDialog(
     selectedOwned: PlayerProfile.Cape? = null,
     onSelectOwned: (PlayerProfile.Cape) -> Unit = {}
 ) {
+    com.russoviller.cryogenic.discord.DiscordMoment.Show(R.string.cryo_discord_state_cape)
     val microsoft = owned != null
     val local = account.isLocalAccount()
     val scope = rememberCoroutineScope()

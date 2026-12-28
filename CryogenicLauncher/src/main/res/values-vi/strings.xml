@@ -2140,6 +2140,12 @@
     <string name="cryo_discord_state_version_settings">Đang thiết lập một phiên bản</string>
     <string name="cryo_discord_state_download">Đang tìm thứ để tải</string>
     <string name="cryo_discord_state_accounts">Đang quản lý tài khoản</string>
+    <string name="cryo_discord_state_hyoka">Đang trò chuyện với Hyoka</string>
+    <string name="cryo_discord_state_skin">Đang đổi skin</string>
+    <string name="cryo_discord_state_cape">Đang đổi áo choàng</string>
+    <string name="cryo_discord_state_cryomods">Đang xem CryoMods</string>
+    <string name="cryo_discord_state_multiplayer">Đang thiết lập chơi mạng</string>
+    <string name="cryo_discord_state_export">Đang xuất modpack</string>
     <string name="cryo_discord_state_settings">Đang chỉnh cài đặt</string>
     <string name="cryo_discord_state_webpage">Đang xem trang web</string>
     <string name="cryo_discord_state_donate">Ở trang ủng hộ ❤</string>

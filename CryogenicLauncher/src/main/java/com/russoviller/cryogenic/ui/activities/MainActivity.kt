@@ -833,10 +833,8 @@ class MainActivity : BaseAppCompatActivity() {
         com.russoviller.cryogenic.hud.HudStore.init(this@MainActivity)
         com.russoviller.cryogenic.discord.CryoDiscordPresence.inLauncher(
             this,
-            getString(R.string.cryo_discord_in_launcher),
-            if (com.russoviller.cryogenic.ui.components.CryoIdleMode.active) getString(R.string.cryo_discord_state_idle)
-            else com.russoviller.cryogenic.discord.CryoDiscordPresence.lastLauncherSection
-                ?: getString(R.string.cryo_discord_state_home)
+            if (com.russoviller.cryogenic.ui.components.CryoIdleMode.active) R.string.cryo_discord_state_idle
+            else com.russoviller.cryogenic.discord.CryoDiscordPresence.lastLauncherSection ?: R.string.cryo_discord_state_home
         )
     }
 

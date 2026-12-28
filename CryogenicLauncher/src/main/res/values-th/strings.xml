@@ -2140,6 +2140,12 @@
     <string name="cryo_discord_state_version_settings">กำลังตั้งค่าเวอร์ชัน</string>
     <string name="cryo_discord_state_download">กำลังหาอะไรมาดาวน์โหลด</string>
     <string name="cryo_discord_state_accounts">กำลังจัดการบัญชี</string>
+    <string name="cryo_discord_state_hyoka">กำลังคุยกับ Hyoka</string>
+    <string name="cryo_discord_state_skin">กำลังเปลี่ยนสกิน</string>
+    <string name="cryo_discord_state_cape">กำลังเปลี่ยนผ้าคลุม</string>
+    <string name="cryo_discord_state_cryomods">กำลังดู Cryo ม็อด</string>
+    <string name="cryo_discord_state_multiplayer">กำลังตั้งค่าโหมดผู้เล่นหลายคน</string>
+    <string name="cryo_discord_state_export">กำลังส่งออกม็อดแพ็ก</string>
     <string name="cryo_discord_state_settings">กำลังปรับการตั้งค่า</string>
     <string name="cryo_discord_state_webpage">กำลังดูหน้าเว็บ</string>
     <string name="cryo_discord_state_donate">อยู่ที่หน้าบริจาค ❤</string>
