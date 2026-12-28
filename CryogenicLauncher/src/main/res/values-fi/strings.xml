@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Virtuaalisen hiiren tyyli</string>
     <string name="cryo_mouse_studio_summary">Vaihda virtuaalisen hiiren jokainen osoitintyyppi vaiheittaisen oppaan ja animoitujen esimerkkien avulla.</string>
     <string name="cryo_nick_title">Cryogenic-kuvake nimen vieressä</string>
-    <string name="cryo_nick_summary">Näyttää käynnistimen kuvakkeen kaikkien Cryogenicilla pelaavien nimen vieressä: valkoinen = puhelin, sininen = PC. Pojarushilla pelaavat saavat sen kuvakkeen: lähellä olevien nimet tarkistetaan Pojarushin palvelimelta</string>
+    <string name="cryo_nick_summary">Näyttää käynnistimen kuvakkeen kaikkien Cryogenicilla pelaavien nimen vieressä, myös pelaajalistassa (Tab): valkoinen = puhelin, sininen = PC. Pojarushilla pelaavat saavat sen kuvakkeen: pelaajalistan nimet tarkistetaan Pojarushin palvelimelta</string>
     <string name="cryo_nick_own">Näe oma nimeni</string>
     <string name="cryo_nick_own_summary">Näyttää nimesi kolmannessa persoonassa. Molemmat tulevat voimaan, kun peli avataan seuraavan kerran.</string>
     <string name="terracotta_device_pc">PC</string>

@@ -1957,7 +1957,7 @@
     <string name="cryo_mouse_studio_title">虛擬滑鼠樣式</string>
     <string name="cryo_mouse_studio_summary">透過分步指南和動畫示例更換虛擬滑鼠的每種游標。</string>
     <string name="cryo_nick_title">名稱旁的 Cryogenic 圖示</string>
-    <string name="cryo_nick_summary">在使用 Cryogenic 的玩家名稱旁顯示啟動器圖示：白色 = 手機，藍色 = 電腦。使用 Pojarush 的玩家會顯示它的圖示：附近玩家的名稱會在 Pojarush 伺服器上查詢</string>
+    <string name="cryo_nick_summary">在使用 Cryogenic 的玩家名稱旁和玩家列表（Tab）中顯示啟動器圖示：白色 = 手機，藍色 = 電腦。使用 Pojarush 的玩家會顯示它的圖示：玩家列表中的名稱會在 Pojarush 伺服器上查詢</string>
     <string name="cryo_nick_own">顯示自己的名稱</string>
     <string name="cryo_nick_own_summary">第三人稱視角下顯示你的名稱。兩個選項都在下次開啟遊戲時生效。</string>
     <string name="terracotta_device_pc">電腦</string>

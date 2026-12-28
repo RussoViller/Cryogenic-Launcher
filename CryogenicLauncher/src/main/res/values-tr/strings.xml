@@ -1952,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">Sanal fare stili</string>
     <string name="cryo_mouse_studio_summary">Adım adım rehber ve hareketli örneklerle sanal fare imlecinin her türünü değiştirin.</string>
     <string name="cryo_nick_title">Takma adda Cryogenic simgesi</string>
-    <string name="cryo_nick_summary">Cryogenic ile oynayan herkesin takma adının yanında başlatıcının simgesini gösterir: beyaz = telefon, mavi = PC. Pojarush ile oynayanlar onun simgesini alır: yakınındaki adlar Pojarush sunucusunda sorgulanır</string>
+    <string name="cryo_nick_summary">Cryogenic ile oynayan herkesin takma adının yanında ve oyuncu listesinde (Tab) başlatıcının simgesini gösterir: beyaz = telefon, mavi = PC. Pojarush ile oynayanlar onun simgesini alır: oyuncu listesindeki adlar Pojarush sunucusunda sorgulanır</string>
     <string name="cryo_nick_own">Kendi adımı gör</string>
     <string name="cryo_nick_own_summary">Üçüncü şahıs görünümünde adını gösterir. İkisi de oyunun bir sonraki açılışında geçerli olur.</string>
     <string name="terracotta_device_pc">PC</string>

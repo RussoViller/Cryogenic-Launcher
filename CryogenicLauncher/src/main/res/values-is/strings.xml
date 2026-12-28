@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">Stíll sýndarmúsar</string>
     <string name="cryo_mouse_studio_summary">Breyttu hverri gerð bendils sýndarmúsarinnar með leiðsögn skref fyrir skref og hreyfðum dæmum.</string>
     <string name="cryo_nick_title">Cryogenic-tákn við nafnið</string>
-    <string name="cryo_nick_summary">Sýnir tákn ræsisins við nafn allra sem spila með Cryogenic: hvítt = sími, blátt = tölva. Þau sem spila með Pojarush fá tákn þess: nöfn nálægt þér eru athuguð á netþjóni Pojarush</string>
+    <string name="cryo_nick_summary">Sýnir tákn ræsisins við nafn allra sem spila með Cryogenic, líka í leikmannalistanum (Tab): hvítt = sími, blátt = tölva. Þau sem spila með Pojarush fá tákn þess: nöfnin í leikmannalistanum eru athuguð á netþjóni Pojarush</string>
     <string name="cryo_nick_own">Sjá mitt eigið nafn</string>
     <string name="cryo_nick_own_summary">Sýnir nafnið þitt í þriðju persónu. Hvort tveggja gildir næst þegar leikurinn opnast.</string>
     <string name="terracotta_device_pc">Tölva</string>

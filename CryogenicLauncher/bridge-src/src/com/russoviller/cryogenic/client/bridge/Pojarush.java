@@ -27,102 +27,183 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Who plays with Pojarush, another launcher, for its icon at the left of their nick (see {@link NickIcon}).
  *
- * <p>Pojarush has a server that answers this for anyone who asks: we send the names (and ids) of the players whose nick is on the
- * screen, and it says which of them are playing with it now. Nothing about who is asking goes along. The game never waits for the
- * answer: until it comes, there is no icon.</p>
+ * <p>Pojarush has a server that answers this for anyone who asks: we send the names (and ids) of the players in the server's list,
+ * and it says which of them are playing with it now. Nothing about who is asking goes along. Everyone is asked about as soon as
+ * they are in the list, so the answer is there before their nick shows. The game never waits for it.</p>
+ *
+ * <p>That server takes 600 questions an hour from each internet connection. A question holds up to 100 names, and there are at most
+ * {@link #BURST} in a row and then one for each {@link #every}; the last ones are kept for the names on the screen.</p>
  */
 final class Pojarush {
     static final Pojarush INSTANCE = new Pojarush(
-        "https://raw.githubusercontent.com/WandersTest3/Pojarush_Test3/donors/config.json", "https://pojarush-backend.wanderstest3.workers.dev", 1500L, 10000L);
+        "https://raw.githubusercontent.com/WandersTest3/Pojarush_Test3/donors/config.json", "https://pojarush-backend.wanderstest3.workers.dev", 12000L);
 
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{2,16}"), API = Pattern.compile("\"api\"\\s*:\\s*\"(https://[^\"\\s]+)\"");
     /** The most names in one question. */
     private static final int MOST = 100;
-    private static final int KEPT = 2000;
+    private static final int KEPT = 4000;
+    /** Questions in a row, and how many of them only the names on the screen may use. */
+    private static final int BURST = 20, KEPT_FOR_SHOWN = 8;
+    /** The time to gather names before asking, and between two questions. */
+    private static final long GATHER_MS = 150L, GAP_MS = 500L;
     private static final long YES_MS = 4 * 60000L, NO_MS = 60000L, NO_MOST_MS = 5 * 60000L;
-    private static final long WAIT_MS = 30000L, WAIT_MOST_MS = 10 * 60000L;
+    /** Who has Pojarush and is not playing yet may only be entering: its launcher takes a moment to say so. */
+    private static final long SOON_MS = 4000L, SOON_MOST_MS = 60000L;
+    /** Who comes back to the list is asked about again, but not right after the last answer (servers with a lobby). */
+    private static final long AGAIN_MS = 20000L;
+    private static final long WAIT_MS = 30000L, WAIT_MOST_MS = 10 * 60000L, IDLE_MS = 60000L;
 
     /** What is known of a name, and when to ask again. */
     private static final class Known {
-        boolean plays;
-        long until, no = NO_MS;
+        boolean plays, registered;
+        long asked, until, no;
     }
+
+    /** Changes with every answer that shows or hides an icon. */
+    volatile int changes;
 
     private final String config;
     /** The server's address: the one in the launcher's own config file or, without it, the one that it has today. */
     private String api;
-    private boolean configRead;
-    private final long first, every;
+    private volatile boolean configRead;
+    private boolean configReading;
+    private final long every;
     private final Map<String, Known> known = new HashMap<String, Known>();
-    /** The names to ask about: name -> id. */
-    private final Map<String, String> waiting = new LinkedHashMap<String, String>();
+    /** The names to ask about ("name id"): the ones on the screen go first. */
+    private final Set<String> shown = new LinkedHashSet<String>(), others = new LinkedHashSet<String>();
     private Thread thread;
     private boolean told;
+    private int left = BURST;
+    private long leftSince, firstWaiting, last, quietUntil;
 
-    Pojarush(String config, String api, long first, long every) {
+    Pojarush(String config, String api, long every) {
         this.config = config;
         this.api = api;
-        this.first = first;
         this.every = every;
     }
 
     /** Is this player on Pojarush now, as far as we know? Called while the game draws: never waits. */
     boolean plays(String name, String id) {
         if (name == null || !NAME.matcher(name).matches()) return false;
-        long now = System.currentTimeMillis();
         String key = name + " " + id;
         synchronized (this) {
             Known k = known.get(key);
-            if (k == null || now >= k.until) {
-                if (waiting.size() < KEPT) waiting.put(key, id);
-                if (thread == null) start();
-            }
+            if (k == null || System.currentTimeMillis() >= k.until) want(shown, key);
             return k != null && k.plays;
         }
     }
 
+    /** This player is in the server, maybe far away. joined = they have just entered the list. */
+    void expect(String name, String id, boolean joined) {
+        if (name == null || !NAME.matcher(name).matches()) return;
+        String key = name + " " + id;
+        long now = System.currentTimeMillis();
+        synchronized (this) {
+            Known k = known.get(key);
+            if (k != null) {
+                if (k.plays) return;
+                if (joined && now - k.asked >= AGAIN_MS) k.no = 0L;
+                else if (!k.registered || now < k.until) return;
+            }
+            want(others, key);
+        }
+    }
+
+    private void want(Set<String> where, String key) {
+        if (shown.contains(key)) return;
+        if (where == shown) others.remove(key);
+        else if (others.contains(key)) return;
+        if (where.size() >= KEPT) return;
+        if (firstWaiting == 0L) firstWaiting = System.currentTimeMillis();
+        where.add(key);
+        if (thread == null) start(); else notifyAll();
+    }
+
     private void start() {
-        thread = new Thread(new Runnable() {
+        thread = daemon("CryoBridge-Pojarush", new Runnable() {
             @Override public void run() { work(); }
-        }, "CryoBridge-Pojarush");
-        thread.setDaemon(true);
-        thread.setPriority(Thread.MIN_PRIORITY);
-        thread.start();
+        });
+    }
+
+    private static Thread daemon(String name, Runnable work) {
+        Thread t = new Thread(work, name);
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+        return t;
     }
 
     private void work() {
-        long wait = first, trouble = WAIT_MS;
+        long trouble = WAIT_MS;
         while (true) {
-            try { Thread.sleep(wait); } catch (InterruptedException e) { return; }
-            List<String> asked = new ArrayList<String>();
-            synchronized (this) {
-                for (String key : waiting.keySet()) if (asked.size() < MOST) asked.add(key);
-                if (asked.isEmpty()) {
-                    //sem ninguém para perguntar: a próxima dúvida abre outra
-                    thread = null;
-                    return;
-                }
-            }
+            String to;
+            List<String> asked;
             try {
-                answer(asked, ask(asked));
-                wait = every;
+                synchronized (this) {
+                    asked = next();
+                    to = api;
+                    //sem ninguém para perguntar: a próxima dúvida abre outra
+                    if (asked == null) { thread = null; return; }
+                }
+            } catch (InterruptedException e) { synchronized (this) { thread = null; } return; }
+            if (!configRead) readConfig();
+            try {
+                answer(asked, ask(to, asked));
                 trouble = WAIT_MS;
             } catch (Throwable t) {
                 if (!told) Bridge.log("Pojarush icon: its server did not answer: " + t);
                 told = true;
-                wait = trouble;
-                trouble = Math.min(trouble * 2, WAIT_MOST_MS);
+                synchronized (this) {
+                    //o endereço pode ter mudado enquanto isso: então vale tentar já
+                    if (to.equals(api)) {
+                        quietUntil = System.currentTimeMillis() + trouble;
+                        trouble = Math.min(trouble * 2, WAIT_MOST_MS);
+                    }
+                    //quem está na tela volta sozinho para a frente
+                    for (String key : asked) want(others, key);
+                }
+                readConfig();
             }
         }
+    }
+
+    /** Waits for the moment of the next question and takes its names; null = nobody to ask about for a while. */
+    private List<String> next() throws InterruptedException {
+        long idle = System.currentTimeMillis() + IDLE_MS;
+        while (true) {
+            long now = System.currentTimeMillis(), when;
+            if (leftSince == 0L || now < leftSince) leftSince = now;
+            while (left < BURST && now - leftSince >= every) { left++; leftSince += every; }
+            if (left == BURST) leftSince = now;
+            if (shown.isEmpty() && others.isEmpty()) {
+                if (now >= idle) return null;
+                when = idle;
+            } else {
+                int missing = (shown.isEmpty() ? KEPT_FOR_SHOWN : 0) + 1 - left;
+                when = Math.max(Math.max(firstWaiting + GATHER_MS, last + GAP_MS), Math.max(quietUntil, missing > 0 ? leftSince + missing * every : 0L));
+                if (now >= when) break;
+            }
+            wait(Math.min(Math.max(when - now, 1L), IDLE_MS));
+        }
+        List<String> asked = new ArrayList<String>();
+        for (Set<String> from : java.util.Arrays.asList(shown, others)) {
+            for (Iterator<String> i = from.iterator(); i.hasNext() && asked.size() < MOST; i.remove()) asked.add(i.next());
+        }
+        left--;
+        last = System.currentTimeMillis();
+        firstWaiting = shown.isEmpty() && others.isEmpty() ? 0L : last;
+        return asked;
     }
 
     private void answer(List<String> asked, String text) {
@@ -130,15 +211,24 @@ final class Pojarush {
         long now = System.currentTimeMillis();
         synchronized (this) {
             if (known.size() > KEPT) known.clear();
+            boolean changed = false;
             for (String key : asked) {
-                waiting.remove(key);
                 Known k = known.get(key);
                 if (k == null) known.put(key, k = new Known());
-                k.plays = Boolean.TRUE.equals(found.get(key.substring(0, key.indexOf(' '))));
+                Boolean plays = found.get(key.substring(0, key.indexOf(' ')));
+                changed |= k.plays != Boolean.TRUE.equals(plays);
+                if (k.registered != (plays != null)) k.no = 0L;
+                k.registered = plays != null;
+                k.plays = Boolean.TRUE.equals(plays);
                 //quem não joga por ele é perguntado cada vez menos
+                k.no = k.plays ? 0L : k.no == 0L ? (k.registered ? SOON_MS : NO_MS) : Math.min(k.no * 2, k.registered ? SOON_MOST_MS : NO_MOST_MS);
+                k.asked = now;
                 k.until = now + (k.plays ? YES_MS : k.no);
-                k.no = k.plays ? NO_MS : Math.min(k.no * 2, NO_MOST_MS);
+                shown.remove(key);
+                others.remove(key);
             }
+            if (shown.isEmpty() && others.isEmpty()) firstWaiting = 0L;
+            if (changed) changes++;
         }
     }
 
@@ -152,14 +242,32 @@ final class Pojarush {
         return all;
     }
 
-    private String ask(List<String> keys) throws IOException {
-        if (!configRead) {
-            try {
-                Matcher m = API.matcher(request(config, null));
-                if (m.find()) api = m.group(1);
-                configRead = true;
-            } catch (IOException e) { /* o endereço conhecido continua valendo */ }
+    /** Where the server is now: beside the first question, and again when it does not answer. */
+    private void readConfig() {
+        synchronized (this) {
+            if (configReading) return;
+            configRead = configReading = true;
         }
+        daemon("CryoBridge-Pojarush-config", new Runnable() {
+            @Override public void run() {
+                String now = null;
+                try {
+                    Matcher m = API.matcher(request(config, null));
+                    if (m.find()) now = m.group(1);
+                } catch (IOException e) { /* o endereço conhecido continua valendo */ }
+                synchronized (Pojarush.this) {
+                    configReading = false;
+                    if (now == null || now.equals(api)) return;
+                    api = now;
+                    known.clear();
+                    quietUntil = 0L;
+                    Pojarush.this.notifyAll();
+                }
+            }
+        });
+    }
+
+    private static String ask(String api, List<String> keys) throws IOException {
         StringBuilder body = new StringBuilder("{\"text\":true,\"names\":[");
         for (int i = 0; i < keys.size(); i++) {
             String key = keys.get(i);
@@ -174,6 +282,7 @@ final class Pojarush {
         c.setConnectTimeout(10000);
         c.setReadTimeout(10000);
         c.setRequestProperty("User-Agent", "CryogenicLauncher");
+        boolean ok = false;
         try {
             if (body != null) {
                 c.setRequestMethod("POST");
@@ -195,9 +304,11 @@ final class Pojarush {
             } finally {
                 in.close();
             }
+            ok = true;
             return new String(data.toByteArray(), StandardCharsets.UTF_8);
         } finally {
-            c.disconnect();
+            //lida até o fim, a conexão fica aberta: a próxima resposta chega mais rápido
+            if (!ok) c.disconnect();
         }
     }
 }

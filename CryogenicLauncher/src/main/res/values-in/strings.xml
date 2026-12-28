@@ -1952,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">Gaya mouse virtual</string>
     <string name="cryo_mouse_studio_summary">Ubah setiap jenis kursor mouse virtual dengan panduan langkah demi langkah dan contoh animasi.</string>
     <string name="cryo_nick_title">Ikon Cryogenic di nama</string>
-    <string name="cryo_nick_summary">Menampilkan ikon launcher di samping nama semua orang yang bermain dengan Cryogenic: putih = ponsel, biru = PC. Pemain Pojarush memakai ikonnya: nama di dekatmu dicek ke server Pojarush</string>
+    <string name="cryo_nick_summary">Menampilkan ikon launcher di samping nama semua orang yang bermain dengan Cryogenic, juga di daftar pemain (Tab): putih = ponsel, biru = PC. Pemain Pojarush memakai ikonnya: nama di daftar pemain dicek ke server Pojarush</string>
     <string name="cryo_nick_own">Lihat namaku sendiri</string>
     <string name="cryo_nick_own_summary">Menampilkan namamu dalam sudut pandang orang ketiga. Keduanya berlaku saat game dibuka berikutnya.</string>
     <string name="terracotta_device_pc">PC</string>

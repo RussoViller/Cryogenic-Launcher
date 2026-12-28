@@ -46,7 +46,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor (launcher style with Liquid Glass), including a special mouse action to turn the virtual mouse on/off in game.
 - **Secondary Version:** play a second version in a floating window over the game.
 - **Automatic touch:** hold to break blocks, tap to hit, place or interact.
-- **Nick icon:** the launcher icon next to the nick of everyone who plays with Cryogenic Launcher (white = mobile, blue = PC), and the Pojarush icon for who plays with Pojarush.
+- **Nick icon:** the launcher icon next to the nick of everyone who plays with Cryogenic Launcher (white = mobile, blue = PC), and the Pojarush icon for who plays with Pojarush. It also shows in the player list (Tab).
 - **Floating tasks:** downloads and installs run in a small menu that you can drag and minimize anywhere on the screen.
 - **Modpack export:** pick the files and folders of your modpack in a clear list, with the number of files selected.
 - **Gamepad support**

@@ -1952,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">รูปแบบเมาส์เสมือน</string>
     <string name="cryo_mouse_studio_summary">เปลี่ยนเคอร์เซอร์เมาส์เสมือนแต่ละประเภท พร้อมคำแนะนำทีละขั้นตอนและตัวอย่างแบบเคลื่อนไหว</string>
     <string name="cryo_nick_title">ไอคอน Cryogenic ข้างชื่อ</string>
-    <string name="cryo_nick_summary">แสดงไอคอนของ Launcher ข้างชื่อของทุกคนที่เล่นด้วย Cryogenic: ขาว = มือถือ, น้ำเงิน = PC ผู้เล่นที่ใช้ Pojarush จะมีไอคอนของมัน โดยชื่อที่อยู่ใกล้คุณจะถูกตรวจกับเซิร์ฟเวอร์ของ Pojarush</string>
+    <string name="cryo_nick_summary">แสดงไอคอนของ Launcher ข้างชื่อของทุกคนที่เล่นด้วย Cryogenic รวมถึงในรายชื่อผู้เล่น (Tab): ขาว = มือถือ, น้ำเงิน = PC ผู้เล่นที่ใช้ Pojarush จะมีไอคอนของมัน โดยชื่อในรายชื่อผู้เล่นจะถูกตรวจกับเซิร์ฟเวอร์ของ Pojarush</string>
     <string name="cryo_nick_own">เห็นชื่อของฉันเอง</string>
     <string name="cryo_nick_own_summary">แสดงชื่อของคุณในมุมมองบุคคลที่สาม ทั้งสองตัวเลือกจะมีผลเมื่อเปิดเกมครั้งถัดไป</string>
     <string name="terracotta_device_pc">พีซี</string>

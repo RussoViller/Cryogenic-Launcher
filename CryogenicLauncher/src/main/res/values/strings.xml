@@ -1957,7 +1957,7 @@
     <string name="cryo_mouse_studio_title">Virtual mouse style</string>
     <string name="cryo_mouse_studio_summary">Change each type of virtual mouse cursor with a step-by-step guide and animated examples.</string>
     <string name="cryo_nick_title">Cryogenic icon on the nick</string>
-    <string name="cryo_nick_summary">Shows the launcher icon next to the nick of everyone who plays with Cryogenic: white = mobile, blue = PC. Players on Pojarush get its icon: the names near you are checked on the Pojarush server</string>
+    <string name="cryo_nick_summary">Shows the launcher icon next to the nick of everyone who plays with Cryogenic, also in the player list (Tab): white = mobile, blue = PC. Players on Pojarush get its icon: the names in the server\'s player list are checked on the Pojarush server</string>
     <string name="cryo_nick_own">See my own nick</string>
     <string name="cryo_nick_own_summary">Shows your nick in third person. Both take effect the next time the game opens.</string>
     <string name="terracotta_device_pc">PC</string>

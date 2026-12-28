@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">نمط الفأرة الافتراضية</string>
     <string name="cryo_mouse_studio_summary">غيّر كل نوع من مؤشرات الفأرة الافتراضية بدليل خطوة بخطوة وأمثلة متحركة.</string>
     <string name="cryo_nick_title">أيقونة Cryogenic بجانب الاسم</string>
-    <string name="cryo_nick_summary">تعرض أيقونة اللانشر بجانب اسم كل من يلعب عبر Cryogenic: الأبيض = الهاتف، الأزرق = الكمبيوتر. ومن يلعب عبر Pojarush تظهر أيقونته: تُفحص الأسماء القريبة منك على خادم Pojarush</string>
+    <string name="cryo_nick_summary">تعرض أيقونة اللانشر بجانب اسم كل من يلعب عبر Cryogenic، وكذلك في قائمة اللاعبين (Tab): الأبيض = الهاتف، الأزرق = الكمبيوتر. ومن يلعب عبر Pojarush تظهر أيقونته: تُفحص أسماء قائمة لاعبي الخادم على خادم Pojarush</string>
     <string name="cryo_nick_own">رؤية اسمي</string>
     <string name="cryo_nick_own_summary">تعرض اسمك في منظور الشخص الثالث. يسري الخياران عند فتح اللعبة في المرة القادمة.</string>
     <string name="terracotta_device_pc">حاسوب</string>

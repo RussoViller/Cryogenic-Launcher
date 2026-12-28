@@ -1953,7 +1953,7 @@
     <string name="cryo_mouse_studio_title">वर्चुअल माउस स्टाइल</string>
     <string name="cryo_mouse_studio_summary">चरण-दर-चरण गाइड और एनिमेटेड उदाहरणों के साथ वर्चुअल माउस का हर कर्सर प्रकार बदलें।</string>
     <string name="cryo_nick_title">नाम के पास Cryogenic आइकन</string>
-    <string name="cryo_nick_summary">Cryogenic से खेलने वाले सभी लोगों के नाम के पास लॉन्चर का आइकन दिखाता है: सफ़ेद = मोबाइल, नीला = PC. Pojarush से खेलने वालों पर उसका आइकन दिखता है: आपके पास के नाम Pojarush के सर्वर पर जाँचे जाते हैं</string>
+    <string name="cryo_nick_summary">Cryogenic से खेलने वाले सभी लोगों के नाम के पास, और खिलाड़ियों की सूची (Tab) में भी, लॉन्चर का आइकन दिखाता है: सफ़ेद = मोबाइल, नीला = PC. Pojarush से खेलने वालों पर उसका आइकन दिखता है: खिलाड़ियों की सूची के नाम Pojarush के सर्वर पर जाँचे जाते हैं</string>
     <string name="cryo_nick_own">अपना नाम देखें</string>
     <string name="cryo_nick_own_summary">थर्ड पर्सन में आपका नाम दिखाता है। दोनों विकल्प अगली बार गेम खुलने पर लागू होंगे।</string>
     <string name="terracotta_device_pc">पीसी</string>

@@ -1952,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">Kiểu chuột ảo</string>
     <string name="cryo_mouse_studio_summary">Đổi từng loại con trỏ của chuột ảo với hướng dẫn từng bước và ví dụ động.</string>
     <string name="cryo_nick_title">Biểu tượng Cryogenic cạnh tên</string>
-    <string name="cryo_nick_summary">Hiện biểu tượng của launcher cạnh tên của những ai chơi bằng Cryogenic: trắng = điện thoại, xanh = PC. Người chơi bằng Pojarush có biểu tượng của nó: tên ở gần bạn được kiểm tra trên máy chủ Pojarush</string>
+    <string name="cryo_nick_summary">Hiện biểu tượng của launcher cạnh tên của những ai chơi bằng Cryogenic, cả trong danh sách người chơi (Tab): trắng = điện thoại, xanh = PC. Người chơi bằng Pojarush có biểu tượng của nó: tên trong danh sách người chơi được kiểm tra trên máy chủ Pojarush</string>
     <string name="cryo_nick_own">Xem tên của tôi</string>
     <string name="cryo_nick_own_summary">Hiện tên của bạn ở góc nhìn thứ ba. Cả hai có hiệu lực từ lần mở trò chơi tiếp theo.</string>
     <string name="terracotta_device_pc">PC</string>

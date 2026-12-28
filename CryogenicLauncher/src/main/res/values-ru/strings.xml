@@ -1952,7 +1952,7 @@
     <string name="cryo_mouse_studio_title">Стиль виртуальной мыши</string>
     <string name="cryo_mouse_studio_summary">Меняйте каждый тип курсора виртуальной мыши с пошаговым руководством и анимированными примерами.</string>
     <string name="cryo_nick_title">Значок Cryogenic у ника</string>
-    <string name="cryo_nick_summary">Показывает значок лаунчера рядом с ником всех, кто играет через Cryogenic: белый = телефон, синий = ПК. У играющих через Pojarush — его значок: ники рядом с вами проверяются на сервере Pojarush</string>
+    <string name="cryo_nick_summary">Показывает значок лаунчера рядом с ником всех, кто играет через Cryogenic, в том числе в списке игроков (Tab): белый = телефон, синий = ПК. У играющих через Pojarush — его значок: ники из списка игроков проверяются на сервере Pojarush</string>
     <string name="cryo_nick_own">Видеть свой ник</string>
     <string name="cryo_nick_own_summary">Показывает ваш ник от третьего лица. Обе настройки действуют со следующего запуска игры.</string>
     <string name="terracotta_device_pc">ПК</string>

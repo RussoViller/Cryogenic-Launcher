@@ -39,15 +39,19 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * The launcher icon at the left of the nick of everyone who plays with Cryogenic Launcher (config "nick=1").
+ * The launcher icon at the left of the nick of everyone who plays with Cryogenic Launcher (config "nick=1"), above the head and in
+ * the list of players (Tab).
  *
  * <p>There is no server of ours: the game already tells the server which parts of the skin to show (one byte, 7 bits in use) and
  * the server repeats that byte to every player nearby. The free bit says "Cryogenic". The game itself ignores it, so nobody else
  * sees anything different.</p>
  *
- * <p>White icon = phone, blue icon = PC (config "device=pc"). Three signs tell them apart, and the PC version sends all of them:
- * the end of the chat session id; "cryoDevice" in the skin of who hosts the room; and the cape bit of that same byte, which means
- * nothing for who has no cape: off on the PC, on on the phone.</p>
+ * <p>White icon = phone, blue icon = PC (config "device=pc"). Three signs tell them apart: the end of the chat session id;
+ * "cryoDevice" in the skin of who hosts the room; and the cape bit of that same byte, which means nothing for who has no cape: off
+ * on the PC, on on the phone.</p>
+ *
+ * <p>The server only repeats the byte of who is near. In the list, who was near once keeps the icon until leaving the server, and
+ * who has a chat session (a Microsoft account, on a server that keeps them) has it from the start.</p>
  *
  * <p>Who has no mark of ours may be playing with Pojarush: then the icon is the one of that launcher (see {@link Pojarush}).</p>
  *
@@ -63,15 +67,30 @@ final class NickIcon {
     static final int CAPE = 0x01;
     private static final int NONE = 0, PHONE = 1, PC = 2, POJARUSH = 3;
     private static final String[] LETTERS = {null, "\ue0c7", "\ue0c8", "\ue0c9"};
+    /** The same icons with the height of a line of the list. */
+    private static final String[] LIST_LETTERS = {null, "\ue0ca", "\ue0cb", "\ue0cc"};
     private static final String FONT = "cryogenic:icon";
     private static final String[] FILES = {"assets/cryogenic/font/icon.json", "assets/cryogenic/textures/font/icon.png", "assets/cryogenic/textures/font/icon_pc.png",
         "assets/cryogenic/textures/font/icon_pojarush.png"};
     private static final long REMEMBER_MS = 1000L;
-    /** The last 16 bits of the chat session id of who plays on the PC. */
-    private static final long SESSION_PC = 0xC0DEL;
+    /** The end of the chat session id of who plays on the PC (16 bits) and on the phone (32). */
+    private static final long SESSION_PC = 0xC0DEL, SESSION_PC_BITS = 0xFFFFL, SESSION_PHONE = 0xC7E0C0DFL, SESSION_PHONE_BITS = 0xFFFFFFFFL;
     private static final String SKIN_CAPE = "\"CAPE\"", SKIN_PC = "\"cryoDevice\":\"pc\"";
     /** When to look for the player's own cape after entering a world, in ticks, and how many times. */
     private static final int CAPE_FIRST = 100, CAPE_EVERY = 100, CAPE_LOOKS = 6;
+    /** How often to go through the list of players, in ticks. */
+    private static final int LIST_EVERY = 10;
+
+    /** Someone in the list. The game makes another entry when they come back, so nothing here outlives the visit. */
+    private static final class Listed {
+        UUID uuid;
+        String name;
+        /** The device that the byte told when they were near. */
+        int marked;
+        boolean skinRead, skinPc, expected;
+        int device, changes;
+        long looked;
+    }
 
     /** Also show the player's own nick in third person. */
     boolean own;
@@ -85,7 +104,7 @@ final class NickIcon {
     /** The font is in the game: without it the letter would be an empty box. */
     private volatile boolean fontReady;
     //o tamanho é uma constante: este objeto nasce antes de LETTERS existir
-    private final Object[] icons = new Object[POJARUSH + 1];
+    private final Object[] icons = new Object[POJARUSH + 1], listIcons = new Object[POJARUSH + 1];
     private Object last;
     /** null = not known yet */
     private volatile Boolean hasCape;
@@ -93,6 +112,8 @@ final class NickIcon {
     private volatile int chosen = 0x7F;
     private int worldTicks;
     private final Map<Object, long[]> known = new WeakHashMap<Object, long[]>();
+    private final Map<Object, Listed> list = new WeakHashMap<Object, Listed>();
+    private boolean listTrouble;
 
     private NickIcon() {}
 
@@ -112,7 +133,7 @@ final class NickIcon {
                 if (ci.args().length >= 6 && ci.arg(0) instanceof String && ci.arg(4) instanceof Integer) ci.setArg(4, mark((Integer) ci.arg(4)));
             }
         });
-        if (pc) hook("net.minecraft.network.chat.LocalChatSession", "create", At.RETURN, new CryoHookCallback() {
+        hook("net.minecraft.network.chat.LocalChatSession", "create", At.RETURN, new CryoHookCallback() {
             @Override public void call(CryoCallback ci) {
                 Object marked = markedSession(ci.getReturnValue());
                 if (marked != null) ci.setReturnValue(marked);
@@ -130,6 +151,13 @@ final class NickIcon {
                 Object name = decorated(ci.arg(0), ci.arg(1));
                 if (name == null) return;
                 try { ci.setArg(1, name); } catch (IllegalArgumentException otherMod) { /* um texto próprio de outro mod: fica como ele quis */ }
+            }
+        });
+        //a lista de jogadores (Tab)
+        hook("net.minecraft.client.gui.components.PlayerTabOverlay", "getNameForDisplay", At.RETURN, new CryoHookCallback() {
+            @Override public void call(CryoCallback ci) {
+                Object name = inList(ci.arg(0), ci.getReturnValue());
+                if (name != null) ci.setReturnValue(name);
             }
         });
         if (own) hook("net.minecraft.client.renderer.entity.LivingEntityRenderer", "shouldShowName", At.RETURN, new CryoHookCallback() {
@@ -166,6 +194,7 @@ final class NickIcon {
             packs.add(pack());
             ci.setReturnValue(packs);
             Arrays.fill(icons, null);
+            Arrays.fill(listIcons, null);
             fontReady = true;
         } catch (Throwable t) {
             fontReady = false;
@@ -218,14 +247,18 @@ final class NickIcon {
         return type("net.minecraft.network.chat.Component").call("literal", s);
     }
 
-    private Object icon(int device) {
-        if (icons[device] == null) {
+    private Object icon(int device, boolean inList) {
+        Object[] ready = inList ? listIcons : icons;
+        if (ready[device] == null) {
             boolean identifier = has("net.minecraft.resources.Identifier");
             Ref id = type(identifier ? "net.minecraft.resources.Identifier" : "net.minecraft.resources.ResourceLocation").call("tryParse", FONT);
             Ref font = has("net.minecraft.network.chat.FontDescription$Resource") ? type("net.minecraft.network.chat.FontDescription$Resource").create(id) : id;
-            icons[device] = text(LETTERS[device]).call("setStyle", type("net.minecraft.network.chat.Style").get("EMPTY").call("withFont", font)).raw();
+            Ref style = type("net.minecraft.network.chat.Style").get("EMPTY").call("withFont", font);
+            //a lista desenha com sombra, que suja o ícone (dá para tirar da 1.21.4 em diante)
+            if (inList && style.has("withShadowColor")) style = style.call("withShadowColor", 0);
+            ready[device] = text((inList ? LIST_LETTERS : LETTERS)[device]).call("setStyle", style).raw();
         }
-        return icons[device];
+        return ready[device];
     }
 
     /** The nick with the icon in front, or null to leave it as it is. */
@@ -234,8 +267,21 @@ final class NickIcon {
         if (!fontReady || entity == null || name == null || name == last) return null;
         int device = device(entity);
         if (device == NONE) return null;
-        last = text("").call("append", icon(device)).call("append", name).raw();
+        last = text("").call("append", icon(device, false)).call("append", name).raw();
         return last;
+    }
+
+    /** The same for a name in the list of players. */
+    private Object inList(Object info, Object name) {
+        if (!fontReady || info == null || name == null) return null;
+        int device = NONE;
+        try { device = device(info, listed(info)); } catch (Throwable t) { listTrouble(t); }
+        return device == NONE ? null : text("").call("append", icon(device, true)).call("append", name).raw();
+    }
+
+    private void listTrouble(Throwable t) {
+        if (!listTrouble) Bridge.log("Nick icon: could not read the list of players: " + t);
+        listTrouble = true;
     }
 
     // ------------------------------------------------------------------ quem usa o Launcher
@@ -243,13 +289,14 @@ final class NickIcon {
     /** {@link #NONE}, {@link #PHONE}, {@link #PC} or {@link #POJARUSH}. */
     private int device(Object entity) {
         long now = System.currentTimeMillis();
+        int changes = Pojarush.INSTANCE.changes;
         synchronized (known) {
             long[] k = known.get(entity);
-            if (k != null && now - k[0] < REMEMBER_MS) return (int) k[1];
+            if (k != null && now - k[0] < REMEMBER_MS && k[2] == changes) return (int) k[1];
         }
         int device = NONE;
         try { device = look(entity); } catch (Throwable t) { if (known.isEmpty()) Bridge.log("Nick icon: could not read a player: " + t); }
-        synchronized (known) { known.put(entity, new long[]{now, device}); }
+        synchronized (known) { known.put(entity, new long[]{now, device, changes}); }
         return device;
     }
 
@@ -261,14 +308,81 @@ final class NickIcon {
         int parts = e.call("getEntityData").call("get", e.get("DATA_PLAYER_MODE_CUSTOMISATION").raw()).asInt(0);
         //os NPCs dos servidores costumam vir com todos os bits ligados: eles não são jogadores da lista
         Object uuid = e.call("getUUID").raw();
-        if (uuid instanceof UUID && ((UUID) uuid).version() == 2) return NONE;
+        if (npc(uuid)) return NONE;
         Ref info = minecraft.call("getConnection").call("getPlayerInfo", uuid);
         if (!info.exists()) return NONE;
-        if ((parts & MARK) == 0) return Pojarush.INSTANCE.plays(name(info), String.valueOf(uuid)) ? POJARUSH : NONE;
-        if (sessionOfPc(info)) return PC;
-        String skin = skin(info);
-        if (skin.contains(SKIN_PC)) return PC;
-        return deviceOf(parts, skin.contains(SKIN_CAPE));
+        Listed l = listed(info.raw());
+        if ((parts & MARK) != 0) {
+            int told = session(info);
+            String skin = told == NONE ? skin(info) : "";
+            l.marked = told != NONE ? told : skin.contains(SKIN_PC) ? PC : deviceOf(parts, skin.contains(SKIN_CAPE));
+        }
+        return device(info.raw(), l);
+    }
+
+    private static boolean npc(Object uuid) {
+        return uuid instanceof UUID && ((UUID) uuid).version() == 2;
+    }
+
+    private Listed listed(Object info) {
+        synchronized (list) {
+            Listed l = list.get(info);
+            if (l != null) return l;
+            l = new Listed();
+            Ref profile = Ref.of(info).call("getProfile");
+            l.name = profile.call(profile.has("getName") ? "getName" : "name").asString();
+            Object id = profile.call(profile.has("getId") ? "getId" : "id").raw();
+            l.uuid = id instanceof UUID ? (UUID) id : null;
+            list.put(info, l);
+            return l;
+        }
+    }
+
+    /** The device of someone in the list, near or far. */
+    private int device(Object info, Listed l) {
+        if (l.marked != NONE) return l.marked;
+        long now = System.currentTimeMillis();
+        int changes = Pojarush.INSTANCE.changes;
+        if (now - l.looked < REMEMBER_MS && l.changes == changes) return l.device;
+        l.device = lookInList(Ref.of(info), l);
+        l.changes = changes;
+        l.looked = now;
+        return l.device;
+    }
+
+    private int lookInList(Ref info, Listed l) {
+        if (l.uuid == null || npc(l.uuid)) return NONE;
+        if (l.uuid.equals(minecraft().get("player").call("getUUID").raw())) return pc ? PC : PHONE;
+        int told = session(info);
+        if (told != NONE) return told;
+        if (!l.skinRead) {
+            l.skinPc = skin(info).contains(SKIN_PC);
+            l.skinRead = true;
+        }
+        if (l.skinPc) return PC;
+        return Pojarush.INSTANCE.plays(l.name, l.uuid.toString()) ? POJARUSH : NONE;
+    }
+
+    /**
+     * Goes through everyone in the server: keeps the device of who is near, for the list, and has the others looked up on Pojarush
+     * before their nick shows.
+     */
+    private void lookAround() {
+        try {
+            Ref minecraft = minecraft();
+            Object near = minecraft.get("level").call("players").raw(), all = minecraft.call("getConnection").call("getOnlinePlayers").raw();
+            if (near instanceof Iterable) for (Object player : (Iterable<?>) near) device(player);
+            if (!(all instanceof Iterable)) return;
+            Object me = minecraft.get("player").call("getUUID").raw();
+            for (Object info : (Iterable<?>) all) {
+                Listed l = listed(info);
+                if (l.marked != NONE || l.uuid == null || npc(l.uuid) || l.uuid.equals(me) || session(Ref.of(info)) != NONE) continue;
+                Pojarush.INSTANCE.expect(l.name, l.uuid.toString(), !l.expected);
+                l.expected = true;
+            }
+        } catch (Throwable t) {
+            listTrouble(t);
+        }
     }
 
     /** What the byte alone says. Who has a cape may simply have turned it off, so there it says nothing about the device. */
@@ -289,26 +403,36 @@ final class NickIcon {
         return parts | MARK;
     }
 
-    private static boolean sessionOfPc(Ref info) {
+    /** What the chat session of someone in the list says. */
+    private static int session(Ref info) {
         try {
-            if (!info.has("getChatSession")) return false;
+            if (!info.has("getChatSession")) return NONE;
             Ref session = info.call("getChatSession");
             Object id = session.exists() ? session.call("sessionId").raw() : null;
-            return id instanceof UUID && (((UUID) id).getLeastSignificantBits() & 0xFFFFL) == SESSION_PC;
+            return id instanceof UUID ? deviceOf((UUID) id) : NONE;
         } catch (Throwable t) {
-            return false;
+            return NONE;
         }
     }
 
-    /** LocalChatSession is a record (id, keys): the same keys, with an id that ends in {@link #SESSION_PC}. */
-    private static Object markedSession(Object session) {
+    static int deviceOf(UUID session) {
+        long end = session.getLeastSignificantBits();
+        return (end & SESSION_PC_BITS) == SESSION_PC ? PC : (end & SESSION_PHONE_BITS) == SESSION_PHONE ? PHONE : NONE;
+    }
+
+    static UUID marked(UUID session, boolean pc) {
+        long end = session.getLeastSignificantBits();
+        return new UUID(session.getMostSignificantBits(), pc ? end & ~SESSION_PC_BITS | SESSION_PC : end & ~SESSION_PHONE_BITS | SESSION_PHONE);
+    }
+
+    /** LocalChatSession is a record (id, keys): the same keys, with an id that ends in our mark. */
+    private Object markedSession(Object session) {
         if (session == null) return null;
         try {
             Ref r = Ref.of(session);
             Object id = r.call("sessionId").raw();
             if (!(id instanceof UUID)) return null;
-            UUID marked = new UUID(((UUID) id).getMostSignificantBits(), ((UUID) id).getLeastSignificantBits() & ~0xFFFFL | SESSION_PC);
-            return RefImpl.ofType(session.getClass()).create(marked, r.call("keyPair").raw()).raw();
+            return RefImpl.ofType(session.getClass()).create(marked((UUID) id, pc), r.call("keyPair").raw()).raw();
         } catch (Throwable t) {
             Bridge.log("Nick icon: chat session left as it is: " + t);
             return null;
@@ -324,6 +448,7 @@ final class NickIcon {
             worldTicks = 0;
             return;
         }
+        if (worldTicks % LIST_EVERY == 0) lookAround();
         int t = ++worldTicks - CAPE_FIRST;
         if (t < 0 || t % CAPE_EVERY != 0 || t / CAPE_EVERY >= CAPE_LOOKS) return;
         try {
@@ -340,12 +465,6 @@ final class NickIcon {
             worldTicks = Integer.MAX_VALUE / 2;
             Bridge.log("Nick icon: could not look for the cape: " + e);
         }
-    }
-
-    /** The name of a player in the list. */
-    private static String name(Ref info) {
-        Ref profile = info.call("getProfile");
-        return profile.call(profile.has("getName") ? "getName" : "name").asString();
     }
 
     /** The skin data of a player in the list, as text ("" = none). */
