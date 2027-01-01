@@ -47,20 +47,26 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.filemanager.config.FmFavorites
 import com.russoviller.cryogenic.filemanager.logic.GamePlaces
@@ -69,7 +75,6 @@ import com.russoviller.cryogenic.ui.components.cryoGlassGem
 import com.russoviller.cryogenic.ui.components.cryoGlassTile
 import com.russoviller.cryogenic.ui.components.cryoLiquidPress
 import com.russoviller.cryogenic.ui.components.cryoSmokedGlass
-import com.russoviller.cryogenic.ui.screens.game.BootText
 import com.russoviller.cryogenic.utils.file.formatFileSize
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -114,11 +119,12 @@ fun rememberFmShortcuts(root: File?, current: File?, chosenGame: File?): FmShort
 /** O painel da esquerda: os atalhos como as placas da barra do Launcher, a lixeira e o espaço do celular. */
 @Composable
 fun FmPlacesPanel(shortcuts: FmShortcuts, current: File?, onOpen: (File) -> Unit, onTrash: () -> Unit, modifier: Modifier = Modifier) = Column(
-    modifier = modifier.width(196.dp).fillMaxHeight().cryoSmokedGlass(24.dp, depth = 0.9f, glow = false).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+    modifier = modifier.width(184.dp).fillMaxHeight().cryoSmokedGlass(24.dp, depth = 0.9f, glow = false).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
 ) {
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    val scroll = rememberScrollState()
+    Column(Modifier.weight(1f).fmFadeEnd(scroll).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         shortcuts.groups.forEachIndexed { i, (title, list) ->
-            BootText(title.uppercase(), 11.5.sp, CryoGlassColors.Ice, Modifier.padding(start = 6.dp, top = if (i > 0) 7.dp else 3.dp, bottom = 1.dp), spacing = 0.5.sp)
+            Text(title, Modifier.padding(start = 8.dp, end = 6.dp, top = if (i > 0) 9.dp else 3.dp, bottom = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = CryoGlassColors.Ice, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
             list.forEach { s -> ShortcutPlate(s.icon, s.label, selected = s.dir == current, modifier = Modifier.fillMaxWidth()) { onOpen(s.dir) } }
         }
         ShortcutPlate(R.drawable.ic_delete_filled, stringResource(R.string.fm_trash), selected = false, modifier = Modifier.fillMaxWidth(), onClick = onTrash)
@@ -135,13 +141,11 @@ fun FmPlacesRow(shortcuts: FmShortcuts, current: File?, onOpen: (File) -> Unit, 
 private fun ShortcutPlate(@DrawableRes icon: Int, label: String, selected: Boolean, modifier: Modifier = Modifier, chip: Boolean = false, onClick: () -> Unit) {
     val press = remember { MutableInteractionSource() }
     Row(
-        modifier = modifier.height(38.dp).cryoLiquidPress(press).then(if (selected) Modifier.cryoGlassGem(14.dp) else Modifier.cryoGlassTile(14.dp))
-            .clickable(press, LocalIndication.current, onClick = onClick).padding(start = 5.dp, end = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
+        modifier = modifier.height(38.dp).cryoLiquidPress(press).then(if (selected) Modifier.cryoGlassGem(13.dp) else if (chip) Modifier.cryoGlassTile(13.dp) else Modifier.clip(RoundedCornerShape(13.dp)))
+            .clickable(press, LocalIndication.current, onClick = onClick).padding(start = 10.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        Box(Modifier.size(28.dp).clip(RoundedCornerShape(10.dp)).background(if (selected) CryoGlassColors.Deep.copy(alpha = 0.9f) else CryoGlassColors.Ice.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), null, Modifier.size(17.dp), tint = if (selected) CryoGlassColors.Ice else Color.White)
-        }
+        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = if (selected) CryoGlassColors.Deep else CryoGlassColors.Ice)
         Text(
             label, if (chip) Modifier.weight(1f, fill = false) else Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
             style = if (selected) MaterialTheme.typography.labelLarge.copy(shadow = null) else MaterialTheme.typography.labelLarge, color = if (selected) CryoGlassColors.Deep else Color.White
@@ -149,25 +153,26 @@ private fun ShortcutPlate(@DrawableRes icon: Int, label: String, selected: Boole
     }
 }
 
-private const val CELLS = 12
-
-/** Quanto espaço sobra no celular, em cubos de gelo: os cheios são o que já está usado. */
+/** Quanto espaço sobra no celular. */
 @Composable
 private fun FmFreeSpace(dir: File?) {
     val space by produceState<Pair<Long, Long>?>(null, dir) { value = dir?.let { d -> withContext(Dispatchers.IO) { runCatching { StatFs(d.path).let { it.totalBytes to it.availableBytes } }.getOrNull() } } }
     val (total, free) = space ?: return
     val used = if (total > 0) 1f - free.toFloat() / total else 0f
     Column(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().height(9.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            val warm = if (used > 0.9f) Color(0xFFFF7A90) else CryoGlassColors.Ice
-            repeat(CELLS) { i ->
-                val fill = (used * CELLS - i).coerceIn(0f, 1f)
-                Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(Color.White.copy(alpha = 0.12f))) { if (fill > 0f) Box(Modifier.fillMaxSize().background(lerp(CryoGlassColors.Aurora, warm, i / (CELLS - 1f)).copy(alpha = 0.25f + 0.75f * fill))) }
-            }
+        val warm = if (used > 0.9f) Color(0xFFFF7A90) else CryoGlassColors.Ice
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))) {
+            Box(Modifier.fillMaxWidth(used.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(CryoGlassColors.Aurora, warm))))
         }
         Row(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.cryo_fm_storage_free, formatFileSize(free)), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${(used * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = CryoGlassColors.Ice)
         }
     }
+}
+
+/** O fim da lista some aos poucos enquanto ainda há o que rolar, em vez de cortar um item ao meio. */
+private fun Modifier.fmFadeEnd(scroll: ScrollState) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent(); val h = 30.dp.toPx()
+    if (scroll.canScrollForward) drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - h, size.height), Offset(0f, size.height - h), Size(size.width, h), blendMode = BlendMode.DstIn)
 }

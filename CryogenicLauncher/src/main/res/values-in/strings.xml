@@ -2466,6 +2466,7 @@
     <string name="cryo_stream_place">Atur posisi</string>
     <string name="cryo_home_reload">Muat ulang</string>
     <string name="cryo_home_wallpapers_reloaded">Wallpaper dimuat ulang</string>
+    <string name="cryo_ui2_hold_hint">Tahan 3,5 detik untuk mengaktifkan Liquid Glass</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Mengubah seluruh tampilan Launcher ke gaya Liquid Glass.</string>
     <string name="cryo_stream_widgets_paused">Widget dijeda untuk melindungi game (memori penuh). Buka ulang game untuk menampilkannya lagi.</string>
@@ -2533,6 +2534,8 @@
     <string name="cryo_phone_media_on">Diizinkan</string>
     <string name="cryo_phone_media_off">Tidak diizinkan</string>
     <string name="cryo_phone_media_toast">Show the Lyrics tidak bisa melihat musik ponsel: izinkan akses notifikasi di Pengaturan → Game</string>
+    <string name="cryo_ui2_skiphold_title">Lewati waktu tahan</string>
+    <string name="cryo_ui2_skiphold_summary">Mengaktifkan Liquid Glass dengan sekali ketuk tombol di bilah atas.</string>
     <string name="cryo_nav_chunks">DelChunk</string>
     <string name="cryo_discord_state_chunks">Mengedit chunk sebuah peta</string>
     <string name="cryo_chunks_pick_version">Pilih versi</string>
@@ -2865,7 +2868,7 @@
     <string name="cryo_cmods_title">CryoMods</string>
     <string name="cryo_cmods_launcher_mods">Mod Launcher</string>
     <string name="cryo_cmods_launcher_mods_summary">Pasang file .cmod yang menambahkan fitur baru ke launcher.</string>
-    <string name="cryo_cmods_sidebar_title">Tombol di layar beranda</string>
+    <string name="cryo_cmods_sidebar_title">Tombol di bilah samping</string>
     <string name="cryo_cmods_count">%1$d terpasang · %2$d aktif</string>
     <string name="cryo_cmods_import">Impor .cmod</string>
     <string name="cryo_cmods_import_wrong">Hanya file .cmod yang bisa diimpor.</string>
@@ -3175,7 +3178,7 @@
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Offline</string>
     <string name="cryo_account_kind_server">Server</string>
-    <string name="cryo_cmods_sidebar_summary">Tombol mod di panel Alat pada layar beranda (hingga %1$d mod).</string>
+    <string name="cryo_cmods_sidebar_summary">Tombol mod di halaman 2, 3… bilah samping (5 per halaman, hingga %1$d mod).</string>
     <string name="language_simplified_chinese">简体中文 · Tionghoa (Sederhana)</string>
     <string name="language_traditional_chinese">繁體中文 · Tionghoa (Tradisional)</string>
     <string name="cryo_login_subtitle">Pilih cara masuk</string>
@@ -3248,6 +3251,16 @@
     <string name="cryo_secondary_account_login_failed">Tidak bisa masuk: %1$s</string>
     <string name="cryo_secondary_account_only">Hanya layar kedua</string>
     <string name="cryo_secondary_account_launcher">Dari Launcher</string>
+    <string name="cryo_wave_random">Acak (bawaan)</string>
+    <string name="cryo_wave_top_down">Dari atas ke bawah</string>
+    <string name="cryo_wave_bottom_up">Dari bawah ke atas</string>
+    <string name="cryo_wave_left_right">Dari kiri ke kanan</string>
+    <string name="cryo_wave_three_points">3 titik yang menyatu</string>
+    <string name="cryo_wave_on_title">Gelombang saat menyalakan</string>
+    <string name="cryo_wave_on_summary">Bentuk gelombang saat Liquid Glass dinyalakan.</string>
+    <string name="cryo_wave_off_title">Gelombang saat mematikan</string>
+    <string name="cryo_wave_off_summary">Bentuk gelombang saat kembali ke antarmuka bawaan.</string>
+    <string name="cryo_liquid_entry_summary">Nyalakan, serta gelombang saat menyala dan mati</string>
     <string name="cryo_seedmap_bastion_units">Unit hunian</string>
     <string name="cryo_seedmap_bastion_hoglin">Kandang hoglin</string>
     <string name="cryo_seedmap_bastion_treasure">Harta</string>

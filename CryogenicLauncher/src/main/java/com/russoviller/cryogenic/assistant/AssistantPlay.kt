@@ -512,7 +512,7 @@ internal class PlayErrand(
 
     companion object {
         /** quanto ela espera pela voz do tchau */
-        private const val BYE_MS = 6_000L
+        private const val BYE_MS = 3_000L
         /** As falas de cada momento (as que levam o nome da versão ficam de fora: a voz delas só existe na hora). */
         fun groups(lang: Lang): List<List<String>> = (lang.of(lookPt, lookEn, lookZh).let { listOf(it.any) + it.by.values } +
             lang.of(listOf(foundPt, byePt, backPt, switchedPt, cancelSoonPt), listOf(foundEn, byeEn, backEn, switchedEn, cancelSoonEn), listOf(foundZh, byeZh, backZh, switchedZh, cancelSoonZh))).map { g -> g.filter { '%' !in it } }

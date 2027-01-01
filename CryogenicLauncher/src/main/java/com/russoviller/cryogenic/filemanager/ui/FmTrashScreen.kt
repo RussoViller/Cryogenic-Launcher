@@ -30,17 +30,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -109,7 +107,7 @@ fun FmTrashScreen(
     val uiState by vm.state.collectAsStateWithLifecycle()
     var operation by remember { mutableStateOf<FmTrashOperation>(FmTrashOperation.None) }
     var sheet by remember { mutableStateOf(false) }
-    val context = LocalContext.current; val grid = rememberLazyGridState()
+    val context = LocalContext.current; val grid = rememberLazyListState()
     var focusId by remember { mutableStateOf<String?>(null) }
     val trash = uiState.trashView as? TrashViewState.Opened
     val list = trash?.trashListView ?: TrashListView()
@@ -147,12 +145,11 @@ fun FmTrashScreen(
                         Icon(painterResource(R.drawable.ic_delete_outlined), null, Modifier.size(46.dp), tint = CryoGlassColors.Ice.copy(alpha = 0.7f))
                         Text(stringResource(R.string.fm_trash_empty), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White)
                     }
-                    else -> LazyVerticalGrid(
-                        columns = GridCells.Adaptive(COLUMN_FROM), modifier = Modifier.fillMaxSize(), state = grid, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 8.dp, bottom = if (picked.isNotEmpty()) fmDockRoom(wide) else 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(), state = grid, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (picked.isNotEmpty()) fmDockRoom(wide) else 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            Row(Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FmSheetRow(R.drawable.ic_restore_from_trash_filled, stringResource(R.string.fm_trash_restore_all_title), Modifier.weight(1f)) { operation = FmTrashOperation.RestoreAllConfirm }
                                 FmSheetRow(R.drawable.ic_delete_forever_filled, stringResource(R.string.fm_trash_clear), Modifier.weight(1f)) { operation = FmTrashOperation.ClearConfirm }
                             }
@@ -187,7 +184,7 @@ fun FmTrashScreen(
                     )
                     picked.isNotEmpty() -> FmDockContent(
                         key = "many", title = stringResource(R.string.fm_count_selected, picked.size), text = formatFileSize(picked.sumOf { raw[it]?.size ?: 0L }), onClose = close, closeLabel = stringResource(R.string.fm_clear_selection),
-                        art = { FmMark(true, 40.dp) },
+                        art = { FmMark(true, 34.dp) },
                         actions = listOf(
                             FmAction(R.drawable.ic_select_all, stringResource(R.string.fm_select_all)) { vm.selectAllTrash() },
                             FmAction(R.drawable.ic_restore_from_trash_filled, stringResource(R.string.fm_trash_restore)) { operation = FmTrashOperation.RestoreAllConfirm },

@@ -35,7 +35,16 @@ object CryoIdleMode {
     /** Tempo máximo para a entrada automática: 1 hora. */
     const val MAX_SECONDS = 3600
 
-    var active by mutableStateOf(false)
+    private var on by mutableStateOf(false)
+
+    var active: Boolean
+        get() = on
+        set(value) {
+            if (value == on) return
+            //a tela inicial é remontada: os cartões de wallpaper continuam do quadro em que estavam
+            VideoPosters.snapAll()
+            on = value
+        }
 
     /** Instante (elapsedRealtime) do último toque na tela do launcher. */
     @Volatile

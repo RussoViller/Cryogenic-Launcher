@@ -38,7 +38,12 @@ internal class Flow(val rate: Int) {
     /** não vem mais som */
     @Volatile var done = false
     /** ela já começou a falar este pedaço */
-    @Volatile var used = false
+    @Volatile var used = false; private set
+    private var dropped = false
+    /** Vai começar a falar por ele (false = ele já foi trocado pela voz do aparelho). */
+    @Synchronized fun claim(): Boolean { if (!dropped) used = true; return !dropped }
+    /** Está lento demais: desiste dele (false = ela já começou). */
+    @Synchronized fun drop(): Boolean { if (!used) dropped = true; return !used }
     val seconds: Float get() = size / rate.toFloat()
 
     @Synchronized fun add(x: FloatArray, n: Int = x.size) {
@@ -66,6 +71,8 @@ internal class Flow(val rate: Int) {
 /** Uma fala: os pedaços dela na ordem, cada um ganhando o áudio quando fica pronto (podem ficar prontos fora de ordem). */
 internal class SpeechTake {
     class Piece(val text: String) {
+        /** quando o texto dele chegou, em ms */
+        val born = System.currentTimeMillis()
         /** quando começou a ser gerado, em ms (0 = ainda na fila) */
         @Volatile var since = 0L
         /** o áudio (sem amostras = não deu para gerar; null = ainda não ficou pronto) */
@@ -86,8 +93,17 @@ internal class SpeechTake {
     @Volatile var textAt = 0L
     /** a voz da nuvem recusou esta fala (chave ou créditos): o resto dela fica só no texto */
     @Volatile var cloudDown = false
+    /** a nuvem falhou ou demorou demais: o que ainda não tinha som sai na voz do aparelho */
+    @Volatile var onDevice = false
+    /** pedida para a voz da nuvem */
+    @Volatile var cloud = false
+    /** o pedaço que ela está esperando para continuar falando, e desde quando em ms (-1 = nenhum) */
+    @Volatile var waiting = -1
+    @Volatile var waitingAt = 0L
     /** ela não abre a boca antes deste horário, em ms (a voz entra meio segundo depois do texto, ver [ReplyPace]) */
     @Volatile var notBefore = 0L
+    /** ninguém está esperando ainda, mas a cena precisa dela até este horário, em ms (0 = sem pressa) */
+    @Volatile var due = 0L
     /** desde quando a pessoa está esperando ouvir esta fala, em ms (0 = ainda é só adiantada) */
     @Volatile var wantedAt = 0L
 

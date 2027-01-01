@@ -56,9 +56,15 @@ import com.russoviller.cryogenic.ui.screens.content.home.CryoHomeActions
 import com.russoviller.cryogenic.ui.screens.content.settings.LiquidGlassBlock
 import com.russoviller.cryogenic.ui.screens.main.CompanionTopButton
 import com.russoviller.cryogenic.ui.screens.main.PhoneTopBar
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.res.painterResource
+import com.russoviller.cryogenic.R
+import com.russoviller.cryogenic.ui.components.CryoNavEntry
+import com.russoviller.cryogenic.ui.components.CryoSidebar
+import com.russoviller.cryogenic.ui.screens.NormalNavKey
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -71,11 +77,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** O celular sem barra lateral: a barra de cima, as ferramentas na tela inicial e a largura toda para as telas. */
+/** O Launcher no celular: barra lateral, barra de cima e tela inicial. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "pt-rBR-w894dp-h413dp-land-xhdpi", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
-class R220FullScreen {
+class R220PhoneHome {
     @get:Rule val rule = createComposeRule()
     @get:Rule val tmp = TemporaryFolder()
     private val went = ArrayList<String>(); private val atHome = mutableStateOf(true)
@@ -87,22 +93,30 @@ class R220FullScreen {
     }
     @After fun stop() { CryoIdleMode.active = false; AllSettings.cryoInterface2.save(false) }
 
+    @Composable private fun entry(icon: Int, name: String, on: Boolean = false) = CryoNavEntry(painterResource(icon), name, on, onClick = go(name))
     private fun go(name: String): () -> Unit = { went += name }
     private fun actions() = CryoHomeActions(
         {}, go("contas"), go("versões"), {}, go("download"), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, go("arquivos"), go("site"),
-        openChunkEraser = go("delchunk"), openChunkBase = go("chunkbase"), openTikTokLive = go("live"), openCryoMods = go("cryomods"), openDonation = go("doação")
+        openChunkEraser = go("delchunk"), openChunkBase = go("chunkbase"), openTikTokLive = go("live"), openCryoMods = go("cryomods")
     )
 
     @Composable private fun Launcher() = MaterialTheme(colorScheme = darkColorScheme()) {
         Box(Modifier.fillMaxSize()) {
             //o simulador não compila a lente do vidro: no Liquid Glass a prévia usa um fundo simples
             if (AllSettings.cryoInterface2.getValue()) Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF123A6B), Color(0xFF7FD0FF), Color(0xFF2A3FB0))))) else CryoWallpaper(Modifier.fillMaxSize(), backdrop = true)
-            Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxSize()) {
+                if (!CryoIdleMode.active) CryoSidebar(
+                    entries = listOf(entry(R.drawable.ic_home_filled, "Início", atHome.value), entry(R.drawable.ic_videogame_asset_outlined, "Versões"), entry(R.drawable.ic_download_2_filled, "Download"), entry(R.drawable.ic_cmenu_map, "ChunkBase"), entry(R.drawable.ic_settings_filled, "Configs")),
+                    bottomEntries = listOf(entry(R.drawable.ic_public, "Página Web"), entry(R.drawable.ic_favorite_filled, "Doação"), entry(R.drawable.ic_extension_outlined, "CryoMods")),
+                    moreEntries = listOf(entry(R.drawable.ic_cryo_stream, "Live TikTok", !atHome.value), entry(R.drawable.ic_cryo_chunks, "DelChunk")), footer = "r2.2.0"
+                )
+                Column(Modifier.fillMaxHeight().weight(1f)) {
                 PhoneTopBar(
-                    atHome = atHome.value, inSettings = false, idle = CryoIdleMode.active, onScreenBack = go("voltar"), onHome = go("casinha"), onSettings = go("configs"), onFiles = go("arquivos"),
+                    screen = if (atHome.value) null else NormalNavKey.TikTokLive, atHome = atHome.value, idle = CryoIdleMode.active, onScreenBack = go("voltar"), onFiles = go("arquivos"),
                     onToggleIdle = { CryoIdleMode.active = false }, companion = { CompanionTopButton(false, go("hyoka")) }
                 )
                 CryoHome(isVisible = true, actions = actions(), modifier = Modifier.fillMaxWidth().weight(1f))
+                }
             }
         }
     }
@@ -110,28 +124,32 @@ class R220FullScreen {
     private fun save(name: String) = System.getProperty("cryo.previewDir")?.let { File(it).apply { mkdirs() } }?.let { d -> File(d, "tela_$name.png").outputStream().use { rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) } }
     private fun up(by: Float = 60f) = rule.onRoot().performTouchInput { down(Offset(width * 0.97f, height * 0.9f)); repeat(20) { moveBy(Offset(0f, -by)); advanceEventTime(16) }; up() }
 
-    @Test fun everythingIsOnTheHomeScreen() {
+    @Test fun homeWithTheSidebar() {
         rule.mainClock.autoAdvance = false; rule.setContent { Launcher() }; settle(1800); save("inicio")
-        //a casinha só existe fora da tela inicial
-        assertEquals(0, rule.onAllNodesWithContentDescription("Início").fetchSemanticsNodes().size)
-        for (n in listOf("Configs", "Arquivos")) rule.onNodeWithContentDescription(n).assertIsDisplayed().performClick()
-        assertEquals(listOf("configs", "arquivos"), went.toList()); went.clear()
-        up(22f); settle(); save("ferramentas")
-        for (n in listOf("Versões", "Download", "Live TikTok", "DelChunk", "ChunkBase", "CryoMods", "Página Web", "Doação")) rule.onNodeWithText(n).assertIsDisplayed().performClick()
-        assertEquals(listOf("versões", "download", "live", "delchunk", "chunkbase", "cryomods", "site", "doação"), went.toList())
-        up(); settle(); save("inicio_baixo")
+        //na tela inicial não há para onde voltar
+        rule.onNodeWithContentDescription("Voltar", useUnmergedTree = true).performClick(); assertEquals(emptyList<String>(), went.toList())
+        rule.onNodeWithText("Arquivos").assertIsDisplayed().performClick(); rule.onNodeWithText("ChunkBase").assertIsDisplayed().performClick()
+        assertEquals(listOf("arquivos", "ChunkBase"), went.toList()); went.clear()
+        //a segunda página da barra, pela seta e pelo ponto
+        rule.onNodeWithText("2", useUnmergedTree = true).assertDoesNotExist(); rule.onNodeWithContentDescription("2").performClick(); settle(900); save("pagina2"); rule.onNodeWithText("Live TikTok").assertIsDisplayed().performClick(); assertEquals(listOf("Live TikTok"), went.toList())
     }
 
-    @Test fun theLittleHouseBringsBackHome() {
+    /** os cartões que saem da tela continuam montados: o vídeo do 16:9 não é refeito a cada rolagem (ele voltava preto) */
+    @Test fun theWallpaperCardsSurviveScrolling() {
         rule.mainClock.autoAdvance = false; rule.setContent { Launcher() }; settle(1800)
-        atHome.value = false; settle(); save("outra_tela"); rule.onNodeWithContentDescription("Início").assertIsDisplayed().performClick(); assertEquals(listOf("casinha"), went.toList())
+        val hero = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>().getString(R.string.cryo_hero_wallpaper_title); val before = rule.onAllNodesWithContentDescription(hero, substring = true).fetchSemanticsNodes().map { it.id }; assertTrue("$before", before.isNotEmpty())
+        up(); settle(); save("inicio_baixo"); assertEquals(before, rule.onAllNodesWithContentDescription(hero, substring = true).fetchSemanticsNodes().map { it.id })
     }
 
-    /** o Liquid Glass liga e desliga só pela chave das Configurações, na hora */
-    @Test fun liquidGlassIsASwitchInTheSettings() {
+    @Test fun anotherScreen() {
+        val owner = object : androidx.activity.OnBackPressedDispatcherOwner, androidx.lifecycle.LifecycleOwner { override val lifecycle = androidx.lifecycle.LifecycleRegistry.createUnsafe(this); override val onBackPressedDispatcher = androidx.activity.OnBackPressedDispatcher { went += "voltar" } }
+        rule.mainClock.autoAdvance = false; rule.setContent { androidx.compose.runtime.CompositionLocalProvider(androidx.activity.compose.LocalOnBackPressedDispatcherOwner provides owner) { Launcher() } }; settle(1800)
+        atHome.value = false; settle(); save("outra_tela"); rule.onNodeWithContentDescription("Voltar", useUnmergedTree = true).performClick(); assertEquals(listOf("voltar"), went.toList())
+    }
+
+    @Test fun liquidGlassInTheSettings() {
         rule.setContent { MaterialTheme(colorScheme = darkColorScheme()) { Box(Modifier.fillMaxSize().background(Color(0xFF17305A)).padding(16.dp)) { LiquidGlassBlock() } } }
-        rule.waitForIdle(); save("chave_desligada"); rule.onNodeWithText("Liquid Glass").performClick(); rule.waitForIdle(); assertTrue(AllSettings.cryoInterface2.getValue()); save("chave_ligada")
-        rule.onNodeWithText("Liquid Glass").performClick(); rule.waitForIdle(); assertFalse(AllSettings.cryoInterface2.getValue())
+        rule.waitForIdle(); save("liquid_ajustes"); rule.onNodeWithText("Liquid Glass").performClick(); rule.waitForIdle(); rule.onNodeWithText("Onda ao ligar").assertExists(); rule.onNodeWithText("Ignorar cutscene").assertDoesNotExist()
     }
 
     @Test fun liquidAndResting() {

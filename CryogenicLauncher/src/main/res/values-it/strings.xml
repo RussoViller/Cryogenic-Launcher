@@ -2467,6 +2467,7 @@
     <string name="cryo_stream_place">Posizione</string>
     <string name="cryo_home_reload">Ricarica</string>
     <string name="cryo_home_wallpapers_reloaded">Sfondi ricaricati</string>
+    <string name="cryo_ui2_hold_hint">Tieni premuto 3,5 secondi per attivare Liquid Glass</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Cambia l\'aspetto di tutto il launcher nello stile Liquid Glass.</string>
     <string name="cryo_stream_widgets_paused">Widget in pausa per proteggere il gioco (memoria esaurita). Riapri il gioco per mostrarli di nuovo.</string>
@@ -2534,6 +2535,8 @@
     <string name="cryo_phone_media_on">Consentito</string>
     <string name="cryo_phone_media_off">Non consentito</string>
     <string name="cryo_phone_media_toast">Show the Lyrics non vede la musica del telefono: consenti l\'accesso alle notifiche in Impostazioni → Gioco</string>
+    <string name="cryo_ui2_skiphold_title">Salta la pressione prolungata</string>
+    <string name="cryo_ui2_skiphold_summary">Attiva Liquid Glass con un solo tocco sul pulsante della barra in alto.</string>
     <string name="cryo_nav_chunks">DelChunk</string>
     <string name="cryo_discord_state_chunks">Modifica i chunk di una mappa</string>
     <string name="cryo_chunks_pick_version">Scegli una versione</string>
@@ -2866,7 +2869,7 @@
     <string name="cryo_cmods_title">CryoMods</string>
     <string name="cryo_cmods_launcher_mods">Mod del launcher</string>
     <string name="cryo_cmods_launcher_mods_summary">Installa file .cmod che aggiungono nuove funzioni al launcher.</string>
-    <string name="cryo_cmods_sidebar_title">Pulsanti nella schermata iniziale</string>
+    <string name="cryo_cmods_sidebar_title">Pulsanti nella barra laterale</string>
     <string name="cryo_cmods_count">%1$d installati · %2$d attivi</string>
     <string name="cryo_cmods_import">Importa .cmod</string>
     <string name="cryo_cmods_import_wrong">Si possono importare solo file .cmod.</string>
@@ -3176,7 +3179,7 @@
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Offline</string>
     <string name="cryo_account_kind_server">Server</string>
-    <string name="cryo_cmods_sidebar_summary">Pulsanti dei mod nel pannello Strumenti della schermata iniziale (fino a %1$d mod).</string>
+    <string name="cryo_cmods_sidebar_summary">Pulsanti dei mod nelle pagine 2, 3… della barra laterale (5 per pagina, fino a %1$d mod).</string>
     <string name="language_simplified_chinese">简体中文 · Cinese semplificato</string>
     <string name="language_traditional_chinese">繁體中文 · Cinese tradizionale</string>
     <string name="cryo_login_subtitle">Scegli come vuoi accedere</string>
@@ -3249,6 +3252,16 @@
     <string name="cryo_secondary_account_login_failed">Impossibile accedere: %1$s</string>
     <string name="cryo_secondary_account_only">Solo schermo secondario</string>
     <string name="cryo_secondary_account_launcher">Dal Launcher</string>
+    <string name="cryo_wave_random">Casuale (predefinita)</string>
+    <string name="cryo_wave_top_down">Dall\'alto in basso</string>
+    <string name="cryo_wave_bottom_up">Dal basso in alto</string>
+    <string name="cryo_wave_left_right">Da sinistra a destra</string>
+    <string name="cryo_wave_three_points">3 punti che si uniscono</string>
+    <string name="cryo_wave_on_title">Onda all\'attivazione</string>
+    <string name="cryo_wave_on_summary">Forma dell\'onda quando Liquid Glass si attiva.</string>
+    <string name="cryo_wave_off_title">Onda alla disattivazione</string>
+    <string name="cryo_wave_off_summary">Forma dell\'onda al ritorno all\'interfaccia predefinita.</string>
+    <string name="cryo_liquid_entry_summary">Attiva, e le onde all\'attivazione e alla disattivazione</string>
     <string name="cryo_seedmap_bastion_units">Unità abitative</string>
     <string name="cryo_seedmap_bastion_hoglin">Stalla dei hoglin</string>
     <string name="cryo_seedmap_bastion_treasure">Tesoro</string>

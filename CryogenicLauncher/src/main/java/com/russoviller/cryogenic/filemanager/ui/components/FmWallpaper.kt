@@ -186,7 +186,8 @@ fun FmWallpaperLayer(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxSize(),
                 refreshTrigger = generation,
                 muted = false,
-                volume = AllSettings.cryoFmWallpaperVolume.state / 100f
+                volume = AllSettings.cryoFmWallpaperVolume.state / 100f,
+                resumeKey = "files:" + store.file.absolutePath
             )
         } else {
             BackgroundImage(

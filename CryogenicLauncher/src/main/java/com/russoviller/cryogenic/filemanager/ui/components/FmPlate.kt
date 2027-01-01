@@ -22,7 +22,6 @@ package com.russoviller.cryogenic.filemanager.ui.components
 import android.text.format.DateUtils
 import android.util.LruCache
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,8 +36,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalDensity
@@ -62,8 +67,6 @@ import coil3.compose.AsyncImage
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.filemanager.logic.entry.FmEntry
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
-import com.russoviller.cryogenic.ui.components.cryoGlassTile
-import com.russoviller.cryogenic.ui.components.cryoGlow
 import com.russoviller.cryogenic.utils.file.formatFileSize
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -79,9 +82,9 @@ fun fmOpensAsText(entry: FmEntry) = entry.isFile && entry.archiveType == null &&
 
 /** O ícone do tipo; numa imagem, a própria imagem. */
 @Composable
-fun FmEntryArt(path: String?, name: String, isDirectory: Boolean, modifier: Modifier = Modifier, size: Dp = 42.dp) = Box(modifier.size(size), contentAlignment = Alignment.Center) {
+fun FmEntryArt(path: String?, name: String, isDirectory: Boolean, modifier: Modifier = Modifier, size: Dp = 36.dp) = Box(modifier.size(size), contentAlignment = Alignment.Center) {
     FmIcons.IconFor(name = name, isDirectory = isDirectory)
-    if (path != null && !isDirectory && extension(name) in PICTURES) AsyncImage(File(path), null, Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+    if (path != null && !isDirectory && extension(name) in PICTURES) AsyncImage(File(path), null, Modifier.fillMaxSize().clip(RoundedCornerShape(11.dp)), contentScale = ContentScale.Crop)
 }
 
 private val folderSizes = LruCache<String, Pair<Long, Int>>(256)
@@ -98,10 +101,13 @@ private fun folderItems(entry: FmEntry): Int? {
 
 /** Tamanho (ou quantos itens) e quando mudou, curto o bastante para caber sempre. */
 @Composable
-fun fmEntryDetails(entry: FmEntry): String {
-    val context = LocalContext.current
-    val first = if (entry.isDirectory) folderItems(entry)?.let { stringResource(R.string.fm_trash_items, it) } else formatFileSize(entry.size)
-    return listOfNotNull(first, fmShortDate(context, entry.modifiedMs)).joinToString("  ·  ")
+fun fmEntryDetails(entry: FmEntry): String = fmEntryColumns(entry).toList().filter { it.isNotEmpty() }.joinToString("  ·  ")
+
+/** As duas coisas separadas, para as colunas da lista. */
+@Composable
+fun fmEntryColumns(entry: FmEntry): Pair<String, String> {
+    val size = if (entry.isDirectory) folderItems(entry)?.let { stringResource(R.string.fm_trash_items, it) }.orEmpty() else formatFileSize(entry.size)
+    return size to fmShortDate(LocalContext.current, entry.modifiedMs)
 }
 
 fun fmShortDate(context: android.content.Context, time: Long, withTime: Boolean = false): String =
@@ -112,43 +118,50 @@ fun fmShortDate(context: android.content.Context, time: Long, withTime: Boolean 
  * @param key a chave do item na lista, ou null quando nada foi tocado
  */
 @Composable
-fun FmKeepInView(grid: LazyGridState, key: Any?, dock: Dp) {
+fun FmKeepInView(list: LazyListState, key: Any?, dock: Dp) {
     val density = LocalDensity.current
     LaunchedEffect(key) {
         if (key == null) return@LaunchedEffect
-        val item = grid.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return@LaunchedEffect
-        val hidden = item.offset.y + item.size.height - (grid.layoutInfo.viewportEndOffset - with(density) { dock.toPx() })
-        if (hidden > 0f) { withFrameNanos { }; grid.animateScrollBy(hidden) }
+        val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return@LaunchedEffect
+        val hidden = item.offset + item.size - (list.layoutInfo.viewportEndOffset - with(density) { dock.toPx() })
+        if (hidden > 0f) { withFrameNanos { }; list.animateScrollBy(hidden) }
     }
 }
 
-/** Um arquivo ou pasta. O nome usa até duas linhas antes de cortar, e o botão no fim mostra o que dá para fazer com ele. */
+/** Largura das colunas de tamanho e de data, à direita do nome, e do botão no fim da linha. */
+val FM_SIZE_COLUMN = 92.dp
+val FM_DATE_COLUMN = 92.dp
+val FM_MORE_COLUMN = 42.dp
+
+/**
+ * Um arquivo ou pasta, numa linha só: o ícone, o nome e, na tela larga, o tamanho e a data em colunas ([columns]). Na tela estreita eles
+ * vão embaixo do nome ([details]). O botão no fim mostra o que dá para fazer com ele.
+ */
 @Composable
 fun FmPlate(
-    title: String, details: String, selected: Boolean, selecting: Boolean, modifier: Modifier = Modifier, badge: String? = null, faded: Boolean = false, swipe: (() -> Unit)? = null,
+    title: String, details: String, selected: Boolean, selecting: Boolean, modifier: Modifier = Modifier, columns: Pair<String, String>? = null, faded: Boolean = false, swipe: (() -> Unit)? = null,
     onClick: () -> Unit, onHold: () -> Unit, onMore: () -> Unit, art: @Composable () -> Unit
 ) {
     val pull = rememberFmSwipeTriggerState()
     val alpha by animateFloatAsState(if (faded) 0.5f else 1f, label = "plate")
-    val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = modifier.zIndex(if (pull.isDragging) 1f else 0f).fillMaxWidth().then(if (swipe != null) Modifier.fmSwipeTrigger(pull, true, swipe) else Modifier)
-            .then(if (selected) Modifier.cryoGlow(18.dp, selected = true, strength = 0.7f) else Modifier)
-            .clip(shape).background(CryoGlassColors.Deep.copy(alpha = if (selected) 0.72f else 0.5f)).cryoGlassTile(18.dp, active = selected)
-            .combinedClickable(onClick = onClick, onLongClick = onHold).heightIn(min = 60.dp).padding(start = 9.dp, end = 7.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+            .then(if (selected) Modifier.fmFlat(14.dp, active = true) else Modifier.clip(RoundedCornerShape(14.dp)))
+            .combinedClickable(onClick = onClick, onLongClick = onHold).heightIn(min = 48.dp).padding(start = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)
     ) {
         Box(Modifier.alpha(alpha)) { art() }
-        Column(Modifier.weight(1f).alpha(alpha), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.labelLarge.copy(lineHeight = 15.sp, letterSpacing = 0.sp), fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                if (badge != null) Text(badge, Modifier.clip(RoundedCornerShape(6.dp)).background(CryoGlassColors.Aurora.copy(alpha = 0.16f)).padding(horizontal = 6.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 12.sp), fontWeight = FontWeight.Black, color = CryoGlassColors.Aurora, maxLines = 1)
-                Text(details, style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        Column(Modifier.weight(1f).alpha(alpha).padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.sp), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            if (columns == null) Text(details, style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (selecting) Box(Modifier.padding(end = 5.dp)) { FmMark(selected) }
-        else FmGem(R.drawable.ic_more_vert, stringResource(R.string.generic_more), size = 34.dp, active = selected, onClick = onMore)
+        if (columns != null) Row(Modifier.alpha(alpha)) {
+            for ((text, width) in listOf(columns.first to FM_SIZE_COLUMN, columns.second to FM_DATE_COLUMN)) Text(
+                text, Modifier.width(width), textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), color = CryoGlassColors.Frost.copy(alpha = 0.85f)
+            )
+        }
+        Box(Modifier.width(FM_MORE_COLUMN).height(48.dp).clip(RoundedCornerShape(14.dp)).then(if (selecting) Modifier else Modifier.clickable(onClick = onMore)), contentAlignment = Alignment.Center) {
+            if (selecting) FmMark(selected) else Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.generic_more), Modifier.size(21.dp), tint = CryoGlassColors.Ice)
+        }
     }
 }
-
-fun fmBadge(name: String): String? = extension(name).takeIf { it.isNotEmpty() && name.lastIndexOf('.') > 0 }?.take(5)?.uppercase()

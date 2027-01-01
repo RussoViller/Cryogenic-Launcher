@@ -18,33 +18,16 @@
 
 package com.russoviller.cryogenic.ui.screens.content
 
-import com.russoviller.cryogenic.ui.base.DesktopMode
 import com.russoviller.cryogenic.ui.components.CryoTab
-import com.russoviller.cryogenic.ui.components.CryoWheel
-import com.russoviller.cryogenic.ui.components.CryoRailItem
-import androidx.compose.foundation.basicMarquee
+import com.russoviller.cryogenic.ui.components.CryoTabPad
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
@@ -56,7 +39,6 @@ import com.russoviller.cryogenic.game.download.assets.platform.PlatformClasses
 import com.russoviller.cryogenic.ui.base.BaseScreen
 import com.russoviller.cryogenic.ui.components.AnimatedDirection
 import com.russoviller.cryogenic.ui.components.animated
-import com.russoviller.cryogenic.ui.components.fadeEdge
 import com.russoviller.cryogenic.ui.components.rememberAnimatedContext
 import com.russoviller.cryogenic.ui.screens.NestedNavDisplay
 import com.russoviller.cryogenic.ui.screens.NestedNavKey
@@ -140,10 +122,10 @@ fun DownloadScreen(
         currentKey = backScreenViewModel.mainScreen.currentKey,
         useClassEquality = true
     ) { isVisible: Boolean ->
-        //no modo desktop a roda fica do lado contrário ao da barra lateral; no celular, à direita
-        val wheelLeft = DesktopMode.active && com.russoviller.cryogenic.setting.AllSettings.cryoSidebarRight.state
+        //as categorias ficam do lado contrário ao da barra lateral
+        val padLeft = com.russoviller.cryogenic.setting.AllSettings.cryoSidebarRight.state
         Row(modifier = Modifier.fillMaxSize()) {
-            if (wheelLeft) CategoryWheel(isVisible, key.backStack, backScreenViewModel, left = true)
+            if (padLeft) CategoryPad(isVisible, key.backStack, backScreenViewModel, left = true)
 
             NavigationUI(
                 key = key,
@@ -154,13 +136,13 @@ fun DownloadScreen(
                 modifier = Modifier.fillMaxHeight().weight(1f)
             )
 
-            if (!wheelLeft) CategoryWheel(isVisible, key.backStack, backScreenViewModel, left = false)
+            if (!padLeft) CategoryPad(isVisible, key.backStack, backScreenViewModel, left = false)
         }
     }
 }
 
 @Composable
-private fun CategoryWheel(
+private fun CategoryPad(
     isVisible: Boolean,
     backStack: NavBackStack<TitledNavKey>,
     backScreenViewModel: ScreenBackStackViewModel,
@@ -180,11 +162,10 @@ private fun CategoryWheel(
     ).filterNotNull()
 
     val ctx = rememberAnimatedContext(isVisible = isVisible)
-    CryoWheel(
+    CryoTabPad(
         modifier = Modifier
             .animated(ctx, from = if (left) AnimatedDirection.Left else AnimatedDirection.Right)
             .padding(start = if (left) 10.dp else 2.dp, top = 6.dp, end = if (left) 2.dp else 10.dp, bottom = 10.dp),
-        outerRight = !left,
         tabs = downloadsList.map { item ->
             CryoTab(
                 icon = { item.icon() },

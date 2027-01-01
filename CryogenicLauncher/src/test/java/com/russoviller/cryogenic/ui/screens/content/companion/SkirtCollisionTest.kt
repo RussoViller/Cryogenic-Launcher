@@ -34,7 +34,7 @@ import kotlin.math.sqrt
 /** O pano da saia encosta no corpo e desliza por cima dele: pulando, andando ou sendo levada para trás e para os lados, ele nunca entra. */
 class SkirtCollisionTest {
     /** o esqueleto e as animações do modelo que vai no app */
-    private object Model {
+    internal object Model {
         private val file = ByteBuffer.wrap(File("src/main/assets/companion/hyoka.glb").readBytes()).order(ByteOrder.LITTLE_ENDIAN); private val size = file.getInt(12); private val bin = 20 + size + 8
         private val json = JsonParser.parseString(String(file.array(), 20, size, Charsets.UTF_8)).asJsonObject
         private val nodes = json.getAsJsonArray("nodes").map { it.asJsonObject }

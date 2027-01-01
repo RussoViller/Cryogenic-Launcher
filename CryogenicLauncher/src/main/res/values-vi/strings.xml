@@ -2466,6 +2466,7 @@
     <string name="cryo_stream_place">Định vị</string>
     <string name="cryo_home_reload">Tải lại</string>
     <string name="cryo_home_wallpapers_reloaded">Đã tải lại hình nền</string>
+    <string name="cryo_ui2_hold_hint">Giữ 3,5 giây để bật Liquid Glass</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Đổi toàn bộ giao diện Launcher sang phong cách Liquid Glass.</string>
     <string name="cryo_stream_widgets_paused">Đã tạm dừng widget để bảo vệ game (hết bộ nhớ). Mở lại game để hiện lại.</string>
@@ -2533,6 +2534,8 @@
     <string name="cryo_phone_media_on">Đã cho phép</string>
     <string name="cryo_phone_media_off">Chưa cho phép</string>
     <string name="cryo_phone_media_toast">Show the Lyrics không thấy nhạc trên điện thoại: hãy cho phép truy cập thông báo trong Cài đặt → Trò chơi</string>
+    <string name="cryo_ui2_skiphold_title">Bỏ qua thời gian giữ</string>
+    <string name="cryo_ui2_skiphold_summary">Bật Liquid Glass chỉ với một lần chạm vào nút trên thanh trên cùng.</string>
     <string name="cryo_nav_chunks">DelChunk</string>
     <string name="cryo_discord_state_chunks">Đang chỉnh chunk của một bản đồ</string>
     <string name="cryo_chunks_pick_version">Chọn phiên bản</string>
@@ -2865,7 +2868,7 @@
     <string name="cryo_cmods_title">CryoMods</string>
     <string name="cryo_cmods_launcher_mods">Mod launcher</string>
     <string name="cryo_cmods_launcher_mods_summary">Cài tệp .cmod để thêm tính năng mới cho launcher.</string>
-    <string name="cryo_cmods_sidebar_title">Nút ở màn hình chính</string>
+    <string name="cryo_cmods_sidebar_title">Nút ở thanh bên</string>
     <string name="cryo_cmods_count">%1$d đã cài · %2$d đang bật</string>
     <string name="cryo_cmods_import">Nhập .cmod</string>
     <string name="cryo_cmods_import_wrong">Chỉ có thể nhập tệp .cmod.</string>
@@ -3175,7 +3178,7 @@
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Ngoại tuyến</string>
     <string name="cryo_account_kind_server">Máy chủ</string>
-    <string name="cryo_cmods_sidebar_summary">Nút của mod trong bảng Công cụ ở màn hình chính (tối đa %1$d mod).</string>
+    <string name="cryo_cmods_sidebar_summary">Nút của mod ở trang 2, 3… của thanh bên (5 nút mỗi trang, tối đa %1$d mod).</string>
     <string name="language_simplified_chinese">简体中文 · Tiếng Trung (Giản thể)</string>
     <string name="language_traditional_chinese">繁體中文 · Tiếng Trung (Phồn thể)</string>
     <string name="cryo_login_subtitle">Chọn cách đăng nhập</string>
@@ -3248,6 +3251,16 @@
     <string name="cryo_secondary_account_login_failed">Không thể đăng nhập: %1$s</string>
     <string name="cryo_secondary_account_only">Chỉ màn hình phụ</string>
     <string name="cryo_secondary_account_launcher">Từ Launcher</string>
+    <string name="cryo_wave_random">Ngẫu nhiên (mặc định)</string>
+    <string name="cryo_wave_top_down">Từ trên xuống dưới</string>
+    <string name="cryo_wave_bottom_up">Từ dưới lên trên</string>
+    <string name="cryo_wave_left_right">Từ trái sang phải</string>
+    <string name="cryo_wave_three_points">3 điểm hợp lại</string>
+    <string name="cryo_wave_on_title">Sóng khi bật</string>
+    <string name="cryo_wave_on_summary">Hình dạng sóng khi bật Liquid Glass.</string>
+    <string name="cryo_wave_off_title">Sóng khi tắt</string>
+    <string name="cryo_wave_off_summary">Hình dạng sóng khi trở về giao diện mặc định.</string>
+    <string name="cryo_liquid_entry_summary">Bật, và sóng khi bật và tắt</string>
     <string name="cryo_seedmap_bastion_units">Khu nhà ở</string>
     <string name="cryo_seedmap_bastion_hoglin">Chuồng hoglin</string>
     <string name="cryo_seedmap_bastion_treasure">Kho báu</string>

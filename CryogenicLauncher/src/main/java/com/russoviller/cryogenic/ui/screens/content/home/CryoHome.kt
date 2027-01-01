@@ -45,11 +45,10 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -62,7 +61,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -166,8 +164,7 @@ class CryoHomeActions(
     val openCryoMods: () -> Unit = {},
     val openGamepadSettings: () -> Unit = {},
     val openLauncherExtras: () -> Unit = {},
-    val openMultiplayer: () -> Unit = {},
-    val openDonation: () -> Unit = {}
+    val openMultiplayer: () -> Unit = {}
 )
 
 /** Botão redondo do Multiplayer (Terracotta) no canto do cartão da versão. */
@@ -247,6 +244,9 @@ private fun CryoHomeContent(
         }.getOrNull()
     }
 
+    //saindo para outra tela: na volta os wallpapers continuam do quadro em que estavam
+    LaunchedEffect(isVisible) { if (!isVisible) com.russoviller.cryogenic.ui.components.VideoPosters.snapAll() }
+
     val ctx1 = rememberAnimatedContext(isVisible = isVisible)
     val ctx2 = rememberAnimatedContext(isVisible = isVisible, delayMillis = 70)
     val ctx3 = rememberAnimatedContext(isVisible = isVisible, delayMillis = 140)
@@ -274,105 +274,106 @@ private fun CryoHomeContent(
         return
     }
     //menu dos wallpapers salvos aberto: a página volta para o cartão que foi segurado ficar alinhado com ele
-    val page = rememberLazyListState()
+    //Column e não LazyColumn: os cartões que saem da tela ao rolar continuam montados, então o wallpaper volta na hora (antes o vídeo era
+    //recriado e o cartão aparecia preto)
+    val page = rememberScrollState()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    //fora da tela o vídeo espera parado, no mesmo quadro
+    val heroOnScreen by remember(page, density) { derivedStateOf { page.value < with(density) { (PAGE_TOP + HERO_HEIGHT).toPx() } } }
     val savedMenu = SavedWallpapersMenu.open
     LaunchedEffect(savedMenu) {
         when (savedMenu) {
             WallpaperSlot.HERO -> page.alignTo(0)
-            WallpaperSlot.PORTRAIT -> page.alignTo(1)
+            WallpaperSlot.PORTRAIT -> page.alignTo(with(density) { (HERO_HEIGHT + PAGE_GAP).roundToPx() })
             else -> Unit
         }
     }
-    BoxWithConstraints(modifier.fillMaxSize()) {
-    //a largura é toda da página: o wallpaper principal fica o mais perto de 16:9 que a altura da tela deixa, com a linha de baixo ainda à vista
-    val heroHeight = ((maxWidth - PAGE_SIDE * 2 - 14.dp) * HERO_SHARE * (9f / 16f)).coerceIn(200.dp, maxOf(200.dp, maxHeight * 0.68f))
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        state = page,
-        contentPadding = PaddingValues(start = PAGE_SIDE, end = PAGE_SIDE, top = 6.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(page)
+            .padding(start = 12.dp, end = 14.dp, top = PAGE_TOP, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(PAGE_GAP)
     ) {
-        item {
-            //as setinhas do 16:9 mandam ele para o outro lado, no lugar do cartão da versão
-            SideSwap(
-                atStart = !AllSettings.cryoHomeHeroRight.state,
-                width = { row, gap -> ((row.width - gap) * HERO_SHARE).roundToInt() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(heroHeight)
-                    .animated(ctx1, from = AnimatedDirection.Top),
-                card = {
-                    HeroCard(
-                        account = account,
-                        version = version,
-                        versions = versions,
-                        isRefreshing = isRefreshing,
-                        actions = actions
+        //as setinhas do 16:9 mandam ele para o outro lado, no lugar do cartão da versão
+        SideSwap(
+            atStart = !AllSettings.cryoHomeHeroRight.state,
+            width = { row, gap -> ((row.width - gap) * HERO_SHARE).roundToInt() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(HERO_HEIGHT)
+                .animated(ctx1, from = AnimatedDirection.Top),
+            card = {
+                HeroCard(
+                    account = account,
+                    version = version,
+                    versions = versions,
+                    isRefreshing = isRefreshing,
+                    actions = actions,
+                    playing = heroOnScreen
+                )
+            },
+            rest = {
+                MinecraftVersionCard(
+                    version = version,
+                    latestRelease = news?.release,
+                    actions = actions
+                )
+            }
+        )
+        //e as do 9:16 trocam ele de lado com os outros cartões desta altura
+        SideSwap(
+            atStart = AllSettings.cryoHomePortraitLeft.state,
+            width = { row, _ -> row.height * 9 / 16 },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(352.dp)
+                .animated(ctx2, from = AnimatedDirection.Bottom),
+            card = { PortraitWallpaperCard() },
+            rest = {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    //segurar e arrastar um dos dois cartões troca a ordem
+                    com.russoviller.cryogenic.ui.components.SwappablePair(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(182.dp),
+                        swapped = AllSettings.cryoHomeSwapAccount.state,
+                        onSwap = { AllSettings.cryoHomeSwapAccount.save(it) },
+                        weightFirst = 1.2f,
+                        weightSecond = 0.95f,
+                        first = { m ->
+                            VersionsListCard(
+                                modifier = m,
+                                versions = versions,
+                                current = version,
+                                actions = actions
+                            )
+                        },
+                        second = { m ->
+                            AccountCard(
+                                modifier = m,
+                                account = account,
+                                onManage = actions.openAccounts,
+                                onSkins = if (account != null) actions.openWardrobe else actions.openAccounts
+                            )
+                        }
                     )
-                },
-                rest = {
-                    MinecraftVersionCard(
-                        version = version,
-                        latestRelease = news?.release,
-                        actions = actions
-                    )
+                    HomeFeatures(actions, Modifier.fillMaxWidth().weight(1f))
                 }
-            )
-        }
-        item {
-            //e as do 9:16 trocam ele de lado com os outros cartões desta altura
-            SideSwap(
-                atStart = AllSettings.cryoHomePortraitLeft.state,
-                width = { row, _ -> row.height * 9 / 16 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(352.dp)
-                    .animated(ctx2, from = AnimatedDirection.Bottom),
-                card = { PortraitWallpaperCard() },
-                rest = {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        //segurar e arrastar um dos dois cartões troca a ordem
-                        com.russoviller.cryogenic.ui.components.SwappablePair(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(182.dp),
-                            swapped = AllSettings.cryoHomeSwapAccount.state,
-                            onSwap = { AllSettings.cryoHomeSwapAccount.save(it) },
-                            weightFirst = 1.2f,
-                            weightSecond = 0.95f,
-                            first = { m -> ToolsCard(actions, m) },
-                            second = { m ->
-                                AccountCard(
-                                    modifier = m,
-                                    account = account,
-                                    onManage = actions.openAccounts,
-                                    onSkins = if (account != null) actions.openWardrobe else actions.openAccounts
-                                )
-                            }
-                        )
-                        HomeFeatures(actions, Modifier.fillMaxWidth().weight(1f))
-                    }
-                }
-            )
-        }
-        item {
-            com.russoviller.cryogenic.ui.components.SwappablePair(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(182.dp)
-                    .animated(ctx3, from = AnimatedDirection.Bottom),
-                swapped = AllSettings.cryoHomeSwapExtras.state,
-                onSwap = { AllSettings.cryoHomeSwapExtras.save(it) },
-                first = { m -> ExtrasCard(modifier = m) },
-                second = { m -> QuickSettingsCard(modifier = m, actions = actions) }
-            )
-        }
-    }
+            }
+        )
+        com.russoviller.cryogenic.ui.components.SwappablePair(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(182.dp)
+                .animated(ctx3, from = AnimatedDirection.Bottom),
+            swapped = AllSettings.cryoHomeSwapExtras.state,
+            onSwap = { AllSettings.cryoHomeSwapExtras.save(it) },
+            first = { m -> ExtrasCard(modifier = m) },
+            second = { m -> QuickSettingsCard(modifier = m, actions = actions) }
+        )
     }
 }
-
-/** O respiro dos dois lados da tela inicial. */
-private val PAGE_SIDE = 12.dp
 
 /** O wallpaper principal e o Estúdio de temas: as janelas das Configurações, direto na tela inicial. Segurar e arrastar troca os dois de lado. */
 @Composable
@@ -398,6 +399,10 @@ internal fun HomeFeatures(actions: CryoHomeActions, modifier: Modifier = Modifie
         second = { m -> featureCard(HomeFeature.THEMES, m) }
     )
 }
+
+private val PAGE_TOP = 6.dp
+private val PAGE_GAP = 14.dp
+private val HERO_HEIGHT = 200.dp
 
 /** Quanto da primeira linha é do wallpaper 16:9; o resto é do cartão da versão. */
 private const val HERO_SHARE = 1.65f / 2.65f
@@ -504,8 +509,15 @@ private fun CryoIdleHome(
                             .height(182.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        val toolsCard: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-                            ToolsCard(actions, Modifier.weight(1.2f).fillMaxHeight())
+                        val versionsCard: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+                            VersionsListCard(
+                                modifier = Modifier
+                                    .weight(1.2f)
+                                    .fillMaxHeight(),
+                                versions = versions,
+                                current = version,
+                                actions = actions
+                            )
                         }
                         val accountCard: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
                             AccountCard(
@@ -520,9 +532,9 @@ private fun CryoIdleHome(
                         //mesma ordem escolhida na tela normal
                         if (AllSettings.cryoHomeSwapAccount.state) {
                             accountCard()
-                            toolsCard()
+                            versionsCard()
                         } else {
-                            toolsCard()
+                            versionsCard()
                             accountCard()
                         }
                     }
@@ -633,7 +645,7 @@ internal fun PortraitWallpaperCard(modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun CardHeader(
+private fun CardHeader(
     iconRes: Int,
     title: String,
     action: String? = null,
@@ -690,7 +702,7 @@ internal fun CardHeader(
 }
 
 @Composable
-internal fun GlassCard(
+private fun GlassCard(
     modifier: Modifier = Modifier,
     padding: Dp = 14.dp,
     content: @Composable ColumnScope.() -> Unit
@@ -802,7 +814,9 @@ internal fun HeroCard(
     versions: List<Version>,
     isRefreshing: Boolean,
     actions: CryoHomeActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** false = o cartão está fora da tela: o vídeo dele espera parado */
+    playing: Boolean = true
 ) {
     val hasVersion = version != null && !isRefreshing
     var showWallpaper by remember { mutableStateOf(false) }
@@ -826,7 +840,7 @@ internal fun HeroCard(
             }
             .holdForSavedWallpapers(WallpaperSlot.HERO)
     ) {
-        HeroBackdrop(modifier = Modifier.fillMaxSize())
+        HeroBackdrop(modifier = Modifier.fillMaxSize(), playing = playing)
         androidx.compose.animation.AnimatedVisibility(
             visible = !infoHidden && !resting,
             modifier = Modifier.fillMaxSize(),
@@ -2080,7 +2094,7 @@ private fun rememberArtTime(duration: Int): androidx.compose.runtime.State<Float
     remember(duration) { androidx.compose.runtime.mutableFloatStateOf(0.18f) }
 
 @Composable
-internal fun HeroBackdrop(modifier: Modifier = Modifier) {
+internal fun HeroBackdrop(modifier: Modifier = Modifier, playing: Boolean = true) {
     androidx.compose.runtime.LaunchedEffect(Unit) { HeroWallpaperStore.ensureLoaded() }
     val custom = HeroWallpaperStore.isValid
     val artAlpha = if (custom) {
@@ -2095,6 +2109,7 @@ internal fun HeroBackdrop(modifier: Modifier = Modifier) {
                 com.russoviller.cryogenic.ui.components.VideoPlayer(
                     videoUri = android.net.Uri.fromFile(HeroWallpaperStore.file),
                     modifier = Modifier.fillMaxSize(),
+                    autoPlay = playing,
                     refreshTrigger = generation,
                     muted = true,
                     volume = 0f,
@@ -2287,7 +2302,7 @@ private fun IslandArt(modifier: Modifier) {
 }
 
 
-internal object ContainScrollConnection : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+private object ContainScrollConnection : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
     override fun onPostScroll(
         consumed: androidx.compose.ui.geometry.Offset,
         available: androidx.compose.ui.geometry.Offset,

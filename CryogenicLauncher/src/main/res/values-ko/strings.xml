@@ -2467,6 +2467,7 @@
     <string name="cryo_stream_place">위치</string>
     <string name="cryo_home_reload">새로고침</string>
     <string name="cryo_home_wallpapers_reloaded">배경화면을 다시 불러왔습니다</string>
+    <string name="cryo_ui2_hold_hint">3.5초 동안 길게 눌러 리퀴드 글래스 켜기</string>
     <string name="cryo_ui2_setting_title">리퀴드 글래스</string>
     <string name="cryo_ui2_setting_summary">런처 전체의 모습을 리퀴드 글래스 스타일로 바꿉니다.</string>
     <string name="cryo_stream_widgets_paused">게임 보호를 위해 위젯을 일시 정지했습니다(메모리 부족). 게임을 다시 열면 다시 표시됩니다.</string>
@@ -2534,6 +2535,8 @@
     <string name="cryo_phone_media_on">허용됨</string>
     <string name="cryo_phone_media_off">허용 안 됨</string>
     <string name="cryo_phone_media_toast">Show the Lyrics가 휴대폰 음악을 볼 수 없습니다: 설정 → 게임에서 알림 접근을 허용하세요</string>
+    <string name="cryo_ui2_skiphold_title">길게 누르기 건너뛰기</string>
+    <string name="cryo_ui2_skiphold_summary">상단 바 버튼을 한 번만 눌러 리퀴드 글래스를 켭니다.</string>
     <string name="cryo_nav_chunks">청크 삭제</string>
     <string name="cryo_discord_state_chunks">맵의 청크 편집 중</string>
     <string name="cryo_chunks_pick_version">버전 선택</string>
@@ -2866,7 +2869,7 @@
     <string name="cryo_cmods_title">Cryo 모드</string>
     <string name="cryo_cmods_launcher_mods">런처 모드</string>
     <string name="cryo_cmods_launcher_mods_summary">런처에 새 기능을 추가하는 .cmod 파일을 설치하세요.</string>
-    <string name="cryo_cmods_sidebar_title">홈 화면 버튼</string>
+    <string name="cryo_cmods_sidebar_title">사이드바 버튼</string>
     <string name="cryo_cmods_count">설치됨 %1$d · 활성화됨 %2$d</string>
     <string name="cryo_cmods_import">.cmod 가져오기</string>
     <string name="cryo_cmods_import_wrong">.cmod 파일만 가져올 수 있습니다.</string>
@@ -3176,7 +3179,7 @@
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">오프라인</string>
     <string name="cryo_account_kind_server">서버</string>
-    <string name="cryo_cmods_sidebar_summary">홈 화면의 도구 패널에 모드 버튼 표시(최대 %1$d개 모드).</string>
+    <string name="cryo_cmods_sidebar_summary">사이드바 2, 3… 페이지에 모드 버튼 표시 (페이지당 5개, 최대 %1$d개 모드).</string>
     <string name="language_simplified_chinese">简体中文 · 중국어(간체)</string>
     <string name="language_traditional_chinese">繁體中文 · 중국어(번체)</string>
     <string name="cryo_login_subtitle">로그인 방법을 선택하세요</string>
@@ -3249,6 +3252,16 @@
     <string name="cryo_secondary_account_login_failed">로그인할 수 없음: %1$s</string>
     <string name="cryo_secondary_account_only">보조 화면 전용</string>
     <string name="cryo_secondary_account_launcher">런처에서</string>
+    <string name="cryo_wave_random">무작위(기본)</string>
+    <string name="cryo_wave_top_down">위에서 아래로</string>
+    <string name="cryo_wave_bottom_up">아래에서 위로</string>
+    <string name="cryo_wave_left_right">왼쪽에서 오른쪽으로</string>
+    <string name="cryo_wave_three_points">3개 지점이 합쳐짐</string>
+    <string name="cryo_wave_on_title">켤 때의 물결</string>
+    <string name="cryo_wave_on_summary">Liquid Glass를 켤 때의 물결 모양.</string>
+    <string name="cryo_wave_off_title">끌 때의 물결</string>
+    <string name="cryo_wave_off_summary">기본 화면으로 돌아갈 때 물결 모양.</string>
+    <string name="cryo_liquid_entry_summary">켜기, 그리고 켜고 끌 때의 물결</string>
     <string name="cryo_seedmap_bastion_units">주거 구역</string>
     <string name="cryo_seedmap_bastion_hoglin">호글린 마구간</string>
     <string name="cryo_seedmap_bastion_treasure">보물</string>

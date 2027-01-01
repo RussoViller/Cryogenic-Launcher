@@ -2467,6 +2467,7 @@
     <string name="cryo_stream_place">Sijainti</string>
     <string name="cryo_home_reload">Lataa uudelleen</string>
     <string name="cryo_home_wallpapers_reloaded">Taustakuvat ladattu uudelleen</string>
+    <string name="cryo_ui2_hold_hint">Pidä painettuna 3,5 sekuntia ottaaksesi Liquid Glassin käyttöön</string>
     <string name="cryo_ui2_setting_title">Liquid Glass</string>
     <string name="cryo_ui2_setting_summary">Muuttaa koko käynnistimen ulkoasun Liquid Glass -tyyliin.</string>
     <string name="cryo_stream_widgets_paused">Widgetit keskeytetty pelin suojaamiseksi (muisti loppui). Avaa peli uudelleen näyttääksesi ne taas.</string>
@@ -2534,6 +2535,8 @@
     <string name="cryo_phone_media_on">Sallittu</string>
     <string name="cryo_phone_media_off">Ei sallittu</string>
     <string name="cryo_phone_media_toast">Show the Lyrics ei näe puhelimesi musiikkia: salli pääsy ilmoituksiin kohdassa Asetukset → Peli</string>
+    <string name="cryo_ui2_skiphold_title">Ohita pitoaika</string>
+    <string name="cryo_ui2_skiphold_summary">Ottaa Liquid Glassin käyttöön yhdellä napautuksella yläpalkin painiketta.</string>
     <string name="cryo_nav_chunks">DelChunk</string>
     <string name="cryo_discord_state_chunks">Muokkaa kartan chunkeja</string>
     <string name="cryo_chunks_pick_version">Valitse versio</string>
@@ -2866,7 +2869,7 @@
     <string name="cryo_cmods_title">CryoMods</string>
     <string name="cryo_cmods_launcher_mods">Käynnistimen modit</string>
     <string name="cryo_cmods_launcher_mods_summary">Asenna .cmod-tiedostoja, jotka lisäävät käynnistimeen uusia toimintoja.</string>
-    <string name="cryo_cmods_sidebar_title">Painikkeet aloitusnäytöllä</string>
+    <string name="cryo_cmods_sidebar_title">Painikkeet sivupalkissa</string>
     <string name="cryo_cmods_count">%1$d asennettu · %2$d käytössä</string>
     <string name="cryo_cmods_import">Tuo .cmod</string>
     <string name="cryo_cmods_import_wrong">Vain .cmod-tiedostoja voi tuoda.</string>
@@ -3176,7 +3179,7 @@
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">Offline</string>
     <string name="cryo_account_kind_server">Palvelin</string>
-    <string name="cryo_cmods_sidebar_summary">Modien painikkeet aloitusnäytön Työkalut-paneelissa (enintään %1$d modia).</string>
+    <string name="cryo_cmods_sidebar_summary">Modien painikkeet sivupalkin sivuilla 2, 3… (5 per sivu, enintään %1$d modia).</string>
     <string name="language_simplified_chinese">简体中文 · Kiina (yksinkertaistettu)</string>
     <string name="language_traditional_chinese">繁體中文 · Kiina (perinteinen)</string>
     <string name="cryo_login_subtitle">Valitse, miten kirjaudut</string>
@@ -3249,6 +3252,16 @@
     <string name="cryo_secondary_account_login_failed">Kirjautuminen epäonnistui: %1$s</string>
     <string name="cryo_secondary_account_only">Vain toinen näyttö</string>
     <string name="cryo_secondary_account_launcher">Launcherista</string>
+    <string name="cryo_wave_random">Satunnainen (oletus)</string>
+    <string name="cryo_wave_top_down">Ylhäältä alas</string>
+    <string name="cryo_wave_bottom_up">Alhaalta ylös</string>
+    <string name="cryo_wave_left_right">Vasemmalta oikealle</string>
+    <string name="cryo_wave_three_points">3 pistettä yhdistyy</string>
+    <string name="cryo_wave_on_title">Aalto päälle kytkettäessä</string>
+    <string name="cryo_wave_on_summary">Aallon muoto, kun Liquid Glass otetaan käyttöön.</string>
+    <string name="cryo_wave_off_title">Aalto pois kytkettäessä</string>
+    <string name="cryo_wave_off_summary">Aallon muoto palattaessa oletusnäkymään.</string>
+    <string name="cryo_liquid_entry_summary">Käyttöönotto sekä aallot päälle ja pois kytkettäessä</string>
     <string name="cryo_seedmap_bastion_units">Asuinyksiköt</string>
     <string name="cryo_seedmap_bastion_hoglin">Hogliinitalli</string>
     <string name="cryo_seedmap_bastion_treasure">Aarre</string>

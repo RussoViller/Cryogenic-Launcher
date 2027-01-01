@@ -48,17 +48,26 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.russoviller.cryogenic.filemanager.ui.components.FM_MORE_COLUMN
+import com.russoviller.cryogenic.filemanager.ui.components.FM_DATE_COLUMN
+import com.russoviller.cryogenic.filemanager.ui.components.FM_SIZE_COLUMN
+import com.russoviller.cryogenic.filemanager.ui.components.fmEntryColumns
+import com.russoviller.cryogenic.filemanager.ui.components.FmActionGrid
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -93,7 +102,6 @@ import com.russoviller.cryogenic.filemanager.ui.components.FmDockContent
 import com.russoviller.cryogenic.filemanager.ui.components.FmEntryArt
 import com.russoviller.cryogenic.filemanager.ui.components.FmFilterField
 import com.russoviller.cryogenic.filemanager.ui.components.FmGem
-import com.russoviller.cryogenic.filemanager.ui.components.FmGroupTitle
 import com.russoviller.cryogenic.filemanager.ui.components.FmHeader
 import com.russoviller.cryogenic.filemanager.ui.components.FmKeepInView
 import com.russoviller.cryogenic.filemanager.ui.components.FmMark
@@ -105,7 +113,6 @@ import com.russoviller.cryogenic.filemanager.ui.components.FmPlate
 import com.russoviller.cryogenic.filemanager.ui.components.FmSheet
 import com.russoviller.cryogenic.filemanager.ui.components.FmSheetRow
 import com.russoviller.cryogenic.filemanager.ui.components.FmTrail
-import com.russoviller.cryogenic.filemanager.ui.components.fmBadge
 import com.russoviller.cryogenic.filemanager.ui.components.fmEntryDetails
 import com.russoviller.cryogenic.filemanager.ui.components.fmOpensAsText
 import com.russoviller.cryogenic.filemanager.ui.components.rememberFmShortcuts
@@ -157,14 +164,13 @@ private sealed interface FmOperation {
 private enum class FmPanel { NEW, SORT, MORE }
 
 internal val WIDE_FROM = 640.dp
-internal val COLUMN_FROM = 250.dp
 
 /** A altura da doca: o espaço que sobra no fim da lista para o último item não ficar embaixo dela. Na tela em pé ela tem duas linhas. */
-internal fun fmDockRoom(wide: Boolean) = if (wide) 92.dp else 146.dp
+internal fun fmDockRoom(wide: Boolean) = if (wide) 84.dp else 134.dp
 
 /**
- * A página de arquivos: o caminho em cima, os atalhos do jogo de um lado, os arquivos no meio e, ao tocar num deles, a doca com tudo o
- * que dá para fazer.
+ * A página de arquivos: o caminho em cima, os atalhos do jogo de um lado e a lista no meio. Tocar num arquivo abre a folha com tudo o que
+ * dá para fazer com ele; com vários selecionados (ou algo copiado), as ações ficam embaixo da lista.
  * @param snackHost os avisos, mostrados na barra de cima
  * @param contentAlpha transparência durante o gesto de voltar
  * @param chosenGame a pasta da versão escolhida no Launcher, para os atalhos
@@ -191,9 +197,12 @@ fun FmMainPage(
     val openPanel: (FmPanel) -> Unit = { lastPanel = it; panel = it }
     /** null = a busca está fechada */
     var filter by remember(uiState.currentDir) { mutableStateOf<String?>(null) }
-    /** o item tocado, com as ações dele na doca */
+    /** o item tocado, com as ações dele na folha do lado */
     var focusKey by remember(uiState.currentDir) { mutableStateOf<String?>(null) }
     val focused = focusKey?.takeIf { !uiState.multiSelect }?.let { key -> uiState.rawList?.entries?.firstOrNull { entryPathKey(it) == key } }
+    /** o último tocado: a folha dele continua escrita enquanto sai da tela */
+    val lastFocused = remember { arrayOfNulls<FmEntry>(1) }
+    if (focused != null) lastFocused[0] = focused
 
     //o voltar do celular fecha primeiro o que está aberto por cima
     val closeTop: (() -> Unit)? = when {
@@ -220,10 +229,9 @@ fun FmMainPage(
                 onBack = { if (!vm.goParent()) onExit() },
                 actions = listOfNotNull(
                     FmAction(if (filter == null) R.drawable.ic_search else R.drawable.ic_close, stringResource(if (filter == null) R.string.generic_search else R.string.generic_close), enabled = !searchUi.running, active = filter != null) { filter = if (filter == null) "" else null },
-                    FmAction(R.drawable.ic_sort, stringResource(R.string.cryo_fm_sort)) { openPanel(FmPanel.SORT) }.takeIf { wide },
                     FmAction(R.drawable.ic_add, stringResource(R.string.cryo_fm_new), main = true) { openPanel(FmPanel.NEW) },
                     FmAction(R.drawable.ic_more_horiz, stringResource(R.string.generic_more)) { openPanel(FmPanel.MORE) },
-                    FmAction(R.drawable.ic_close, stringResource(R.string.fm_exit), danger = true) { onExit() }.takeIf { wide && !atRoot }
+                    FmAction(R.drawable.ic_exit_to_app, stringResource(R.string.fm_exit), danger = true) { onExit() }.takeIf { wide && !atRoot }
                 )
             ) {
                 FmNotice(snackHost, Modifier.fillMaxWidth()) {
@@ -235,12 +243,16 @@ fun FmMainPage(
             if (!wide) FmPlacesRow(shortcuts, currentFile, { vm.navigateTo(it.toPath()) })
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (wide) FmPlacesPanel(shortcuts, currentFile, { vm.navigateTo(it.toPath()) }, onOpenTrash)
-                Box(Modifier.weight(1f).fillMaxHeight().cryoSmokedGlass(24.dp, depth = 0.9f, glow = false)) {
-                    FmFiles(vm, uiState, filter.orEmpty(), focused, contentAlpha, fmDockRoom(wide), onFocus = { focusKey = it?.let(::entryPathKey) }, onNew = { openPanel(FmPanel.NEW) })
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    Box(Modifier.fillMaxSize().cryoSmokedGlass(24.dp, depth = 0.9f, glow = false)) {
+                        FmFiles(vm, uiState, filter.orEmpty(), focused, contentAlpha, fmDockRoom(wide), onFocus = { focusKey = it?.let(::entryPathKey) }, onNew = { openPanel(FmPanel.NEW) })
+                    }
+                    FmDock(dockContent(vm, uiState, updateOperation), wide)
                 }
             }
         }
-        Box(Modifier.fillMaxSize().padding(8.dp)) { FmDock(dockContent(vm, uiState, focused, ::edit, { focusKey = null }, updateOperation), wide) }
+        val item = focused ?: lastFocused[0]
+        FmSheet(focused != null, "", { focusKey = null }, head = { if (item != null) ItemHead(item) }) { if (item != null) FmActionGrid(itemActions(vm, item, ::edit, { focusKey = null }, updateOperation)) }
         FmSheet(panel != null, stringResource(when (lastPanel) { FmPanel.NEW -> R.string.cryo_fm_new; FmPanel.SORT -> R.string.cryo_fm_sort; FmPanel.MORE -> R.string.generic_more }), { panel = null }) {
             /** quase tudo aqui leva para outro lugar: fecha a folha e faz */
             fun leave(action: () -> Unit): () -> Unit = { panel = null; action() }
@@ -253,7 +265,7 @@ fun FmMainPage(
                 }
                 FmPanel.SORT -> SortRows(uiState.sortConfig, vm::setSortConfig)
                 FmPanel.MORE -> {
-                    if (!wide) FmSheetRow(R.drawable.ic_sort, stringResource(R.string.cryo_fm_sort)) { openPanel(FmPanel.SORT) }
+                    FmSheetRow(R.drawable.ic_sort, stringResource(R.string.cryo_fm_sort)) { openPanel(FmPanel.SORT) }
                     FmSheetRow(R.drawable.ic_select_all, stringResource(R.string.fm_select_all), onClick = leave { focusKey = null; vm.selectAll() })
                     FmSheetRow(R.drawable.ic_visibility_outlined, stringResource(R.string.fm_show_hidden), active = uiState.showHidden, trailing = { FmMark(uiState.showHidden) }) { vm.toggleHidden() }
                     FmSheetRow(R.drawable.ic_refresh, stringResource(R.string.cryo_fm_refresh), onClick = leave { vm.refresh() })
@@ -305,44 +317,48 @@ private fun SortRows(config: SortConfig, onChange: (SortConfig) -> Unit) {
     FmSheetRow(R.drawable.ic_folder_filled, stringResource(R.string.fm_sort_folder_first), trailing = { FmMark(config.folderFirst) }) { onChange(config.copy(folderFirst = !config.folderFirst)) }
 }
 
-/** O que a doca mostra: os selecionados, o item tocado, ou o que está copiado esperando um lugar. */
+/** O item tocado, no alto da folha. */
 @Composable
-private fun dockContent(vm: FileManagerViewModel, uiState: FileManagerUiState, focused: FmEntry?, onEdit: (FmEntry) -> Unit, onUnfocus: () -> Unit, updateOperation: (FmOperation) -> Unit): FmDockContent? {
+private fun ItemHead(entry: FmEntry) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    FmEntryArt(entry.path.toString(), entry.name, entry.isDirectory, size = 40.dp)
+    Column {
+        Text(entry.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = Color.White, maxLines = 2, overflow = TextOverflow.MiddleEllipsis)
+        Text(fmEntryDetails(entry), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Tudo o que dá para fazer com [entry]. */
+@Composable
+private fun itemActions(vm: FileManagerViewModel, entry: FmEntry, onEdit: (FmEntry) -> Unit, done: () -> Unit, updateOperation: (FmOperation) -> Unit): List<FmAction> {
     val context = LocalContext.current
+    val favorite = entry.isDirectory && FmFavorites.paths.contains(entry.path.toAbsolutePath().toString())
+    return listOfNotNull(
+        FmAction(R.drawable.ic_edit_outlined, stringResource(R.string.generic_edit)) { done(); onEdit(entry) }.takeIf { fmOpensAsText(entry) },
+        FmAction(R.drawable.ic_unarchive_filled, stringResource(R.string.fm_extract)) { done(); vm.showExtract(entry) }.takeIf { entry.archiveType != null },
+        FmAction(R.drawable.ic_content_copy_filled, stringResource(R.string.generic_copy)) { vm.copyEntry(entry); done() },
+        FmAction(R.drawable.ic_drive_file_move_filled, stringResource(R.string.cryo_fm_move)) { vm.cutEntry(entry); done() },
+        FmAction(R.drawable.ic_edit_filled, stringResource(R.string.generic_rename)) { done(); updateOperation(FmOperation.Rename(entry)) },
+        FmAction(R.drawable.ic_share_filled, stringResource(R.string.generic_share)) { done(); vm.showShare(entry) },
+        FmAction(R.drawable.ic_archive_filled, stringResource(R.string.fm_archive)) { done(); vm.compressEntry(entry) },
+        FmAction(R.drawable.ic_info_filled, stringResource(R.string.fm_property)) { done(); updateOperation(FmOperation.Property(entry)) },
+        FmAction(if (favorite) R.drawable.ic_star_filled else R.drawable.ic_star_outlined, stringResource(if (favorite) R.string.cryo_fm_unfavorite else R.string.cryo_fm_favorite), active = favorite) { toggleFavorite(context, vm, entry) }.takeIf { entry.isDirectory },
+        FmAction(R.drawable.ic_select_all, stringResource(R.string.cryo_fm_select_more)) { done(); vm.toggleSelection(entry) },
+        FmAction(R.drawable.ic_delete_filled, stringResource(R.string.generic_delete), danger = true) { done(); vm.stageSingleDelete(entry); updateOperation(FmOperation.DeleteConfirm(1)) }
+    )
+}
+
+/** O que a doca mostra: os selecionados, ou o que está copiado esperando um lugar. */
+@Composable
+private fun dockContent(vm: FileManagerViewModel, uiState: FileManagerUiState, updateOperation: (FmOperation) -> Unit): FmDockContent? {
     val copy = stringResource(R.string.generic_copy); val move = stringResource(R.string.cryo_fm_move); val delete = stringResource(R.string.generic_delete); val pack = stringResource(R.string.fm_archive)
-    val close = stringResource(R.string.generic_close)
     val picked = remember(uiState.selection, uiState.rawList) { uiState.rawList?.entries?.filter { entryPathKey(it) in uiState.selection }.orEmpty() }
-    //um só selecionado tem as mesmas ações de um item tocado
-    val single = focused ?: picked.singleOrNull()?.takeIf { uiState.multiSelect }
     val clip = uiState.clipboard
     return when {
-        single != null -> {
-            val inSelection = uiState.multiSelect
-            val done = { if (inSelection) vm.clearSelection() else onUnfocus() }
-            val favorite = single.isDirectory && FmFavorites.paths.contains(single.path.toAbsolutePath().toString())
-            FmDockContent(
-                key = "item:${single.path}", title = single.name, text = fmEntryDetails(single), onClose = done, closeLabel = close,
-                art = { FmEntryArt(single.path.toString(), single.name, single.isDirectory) },
-                actions = listOfNotNull(
-                    FmAction(R.drawable.ic_edit_outlined, stringResource(R.string.generic_edit)) { done(); onEdit(single) }.takeIf { fmOpensAsText(single) },
-                    FmAction(R.drawable.ic_unarchive_filled, stringResource(R.string.fm_extract)) { done(); vm.showExtract(single) }.takeIf { single.archiveType != null },
-                    FmAction(if (favorite) R.drawable.ic_star_filled else R.drawable.ic_star_outlined, stringResource(if (favorite) R.string.cryo_fm_unfavorite else R.string.cryo_fm_favorite), active = favorite) { toggleFavorite(context, vm, single) }.takeIf { single.isDirectory },
-                    FmAction(R.drawable.ic_content_copy_filled, copy) { vm.copyEntry(single); done() },
-                    FmAction(R.drawable.ic_drive_file_move_filled, move) { vm.cutEntry(single); done() },
-                    FmAction(R.drawable.ic_edit_filled, stringResource(R.string.generic_rename)) { done(); updateOperation(FmOperation.Rename(single)) },
-                    FmAction(R.drawable.ic_share_filled, stringResource(R.string.generic_share)) { done(); vm.showShare(single) },
-                    FmAction(R.drawable.ic_archive_filled, pack) { done(); vm.compressEntry(single) },
-                    FmAction(R.drawable.ic_info_filled, stringResource(R.string.fm_property)) { done(); updateOperation(FmOperation.Property(single)) },
-                    FmAction(R.drawable.ic_select_all, stringResource(R.string.cryo_fm_select_more)) { onUnfocus(); vm.toggleSelection(single) }.takeIf { !inSelection },
-                    FmAction(R.drawable.ic_delete_filled, delete, danger = true) { done(); vm.stageSingleDelete(single); updateOperation(FmOperation.DeleteConfirm(1)) }
-                )
-            )
-        }
         uiState.multiSelect -> {
             val size = picked.filter { it.isFile }.sumOf { it.size }
             FmDockContent(
                 key = "many", title = stringResource(R.string.fm_count_selected, uiState.selection.size), text = formatFileSize(size), onClose = { vm.clearSelection() }, closeLabel = stringResource(R.string.fm_clear_selection),
-                art = { FmMark(true, 40.dp) },
+                art = { FmMark(true, 34.dp) },
                 actions = listOf(
                     FmAction(R.drawable.ic_select_all, stringResource(R.string.fm_select_all)) { vm.selectAll() },
                     FmAction(R.drawable.ic_content_copy_filled, copy) { vm.bulkCopy(); vm.clearSelection() },
@@ -355,7 +371,7 @@ private fun dockContent(vm: FileManagerViewModel, uiState: FileManagerUiState, f
         clip != null -> FmDockContent(
             key = "clip", onClose = { vm.clearClipboard() }, closeLabel = stringResource(R.string.generic_cancel),
             title = (if (clip.isCut) move else copy) + ": " + (clip.sources.singleOrNull()?.fileName?.toString() ?: stringResource(R.string.fm_trash_items, clip.sources.size)),
-            text = stringResource(R.string.cryo_fm_paste_hint), art = { FmGem(if (clip.isCut) R.drawable.ic_drive_file_move_filled else R.drawable.ic_content_copy_filled, "", size = 40.dp, active = true) { } },
+            text = stringResource(R.string.cryo_fm_paste_hint), art = { FmGem(if (clip.isCut) R.drawable.ic_drive_file_move_filled else R.drawable.ic_content_copy_filled, "", size = 34.dp, active = true) { } },
             actions = listOf(FmAction(R.drawable.ic_assignment_filled, stringResource(R.string.cryo_fm_paste_here), main = true) { vm.requestPaste() })
         )
         else -> null
@@ -367,7 +383,7 @@ private fun toggleFavorite(context: android.content.Context, vm: FileManagerView
     vm.notice(context.getString(when (result) { FmFavorites.Result.ADDED -> R.string.cryo_fm_favorite_added; FmFavorites.Result.REMOVED -> R.string.cryo_fm_favorite_removed; FmFavorites.Result.FULL -> R.string.cryo_fm_favorite_full }, FmFavorites.MAX))
 }
 
-/** A lista: pastas e arquivos em grupos, em quantas colunas couberem. */
+/** A lista da pasta, uma linha por item. Na tela larga, com as colunas de tamanho e data. */
 @Composable
 private fun FmFiles(vm: FileManagerViewModel, uiState: FileManagerUiState, filter: String, focused: FmEntry?, contentAlpha: Animatable<Float, AnimationVector1D>, dock: Dp, onFocus: (FmEntry?) -> Unit, onNew: () -> Unit) {
     val raw = uiState.rawList
@@ -378,57 +394,77 @@ private fun FmFiles(vm: FileManagerViewModel, uiState: FileManagerUiState, filte
             val entries = remember(state, uiState.sortConfig, uiState.showHidden, filter) {
                 applyVisibility(state.entries, uiState.sortConfig, uiState.showHidden).let { all -> if (filter.isBlank()) all else all.filter { it.name.contains(filter.trim(), ignoreCase = true) } }
             }
-            if (entries.isEmpty()) FmEmpty(filtered = filter.isNotBlank(), onNew = onNew) else FmGrid(entries, uiState, vm, focused, dock, onFocus)
+            if (entries.isEmpty()) FmEmpty(filtered = filter.isNotBlank(), onNew = onNew) else FmGrid(entries, filter, uiState, vm, focused, dock, onFocus)
         }
         //enquanto a pasta é lida de novo, um toque não pode cair num item que está para sair do lugar
         if (uiState.refreshing) Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
     }
 }
 
-/** Título de grupo ou item, na ordem em que aparecem. */
-private class FmRow(val entry: FmEntry?, val title: Int = 0, val count: Int = 0)
-
 @Composable
-private fun FmGrid(entries: List<FmEntry>, uiState: FileManagerUiState, vm: FileManagerViewModel, focused: FmEntry?, dock: Dp, onFocus: (FmEntry?) -> Unit) {
-    val rows = remember(entries, uiState.sortConfig.folderFirst) {
-        if (!uiState.sortConfig.folderFirst) listOf(FmRow(null, R.string.cryo_fm_items, entries.size)) + entries.map { FmRow(it) }
-        else entries.partition { it.isDirectory }.let { (dirs, files) ->
-            listOf(dirs to R.string.fm_property_folders, files to R.string.fm_property_files).filter { it.first.isNotEmpty() }.flatMap { (list, title) -> listOf(FmRow(null, title, list.size)) + list.map { FmRow(it) } }
-        }
-    }
+private fun FmGrid(entries: List<FmEntry>, filter: String, uiState: FileManagerUiState, vm: FileManagerViewModel, focused: FmEntry?, dock: Dp, onFocus: (FmEntry?) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val table = maxWidth >= TABLE_FROM
     val clip = uiState.clipboard
     val cut = remember(clip) { if (clip?.isCut == true) clip.sources.map { it.normalize().toAbsolutePath().toString() }.toSet() else emptySet() }
-    val grid = rememberLazyGridState()
+    val list = rememberLazyListState()
     //veio de um resultado da busca: vai até ele e deixa aceso um instante
     val found = uiState.locateHighlightPath?.normalize()?.toAbsolutePath()?.toString()
-    LaunchedEffect(found, rows) {
-        val at = found?.let { key -> rows.indexOfFirst { row -> row.entry?.let(::entryPathKey) == key } } ?: return@LaunchedEffect
-        if (at >= 0) { grid.scrollToItem(at); delay(FmAnimations.LOCATE_HIGHLIGHT_MS.milliseconds); vm.consumeLocateHighlight() }
+    LaunchedEffect(found, entries) {
+        val at = found?.let { key -> entries.indexOfFirst { entryPathKey(it) == key } } ?: return@LaunchedEffect
+        if (at >= 0) { list.scrollToItem(at); delay(FmAnimations.LOCATE_HIGHLIGHT_MS.milliseconds); vm.consumeLocateHighlight() }
     }
+    //mudou o que se procura ou a ordem: a lista recomeça do alto
+    val order = filter to uiState.sortConfig; val shown = remember { arrayOf(order) }
+    LaunchedEffect(order) { if (shown[0] != order) { shown[0] = order; list.scrollToItem(0) } }
     val focusKey = focused?.let(::entryPathKey)
-    FmKeepInView(grid, focused?.path?.toString() ?: uiState.selection.singleOrNull(), dock)
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(COLUMN_FROM), modifier = Modifier.fillMaxSize(), state = grid,
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 8.dp, bottom = if (focused != null || uiState.multiSelect || clip != null) dock else 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(rows, key = { it.entry?.path?.toString() ?: "title:${it.title}" }, span = { GridItemSpan(if (it.entry == null) maxLineSpan else 1) }, contentType = { it.entry == null }) { row ->
-            val entry = row.entry
-            if (entry == null) { FmGroupTitle(stringResource(row.title), row.count); return@items }
-            val key = entryPathKey(entry)
-            FmPlate(
-                title = entry.name, details = fmEntryDetails(entry), badge = if (entry.isDirectory) null else fmBadge(entry.name), faded = key in cut,
-                selected = key in uiState.selection || key == focusKey || key == found, selecting = uiState.multiSelect, swipe = { onFocus(null); vm.swipeRangeSelect(entry) },
-                onClick = { if (uiState.multiSelect) vm.toggleSelection(entry) else if (entry.isDirectory) { onFocus(null); vm.enterDirectory(entry) } else onFocus(if (key == focusKey) null else entry) },
-                onHold = { if (!uiState.multiSelect) onFocus(null); vm.toggleSelection(entry) },
-                onMore = { onFocus(if (key == focusKey) null else entry) },
-                art = { FmEntryArt(entry.path.toString(), entry.name, entry.isDirectory) }
-            )
-        }
-        if (entries.size > 1 && !uiState.multiSelect) item(span = { GridItemSpan(maxLineSpan) }, contentType = "hint") {
-            Text(stringResource(R.string.cryo_fm_select_hint), Modifier.fillMaxWidth().padding(vertical = 6.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.6f))
+    FmKeepInView(list, uiState.selection.singleOrNull(), dock)
+    Column(Modifier.fillMaxSize()) {
+        if (table) FmColumnTitles(uiState.sortConfig, vm::setSortConfig)
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(), state = list,
+            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = if (table) 4.dp else 8.dp, bottom = if (uiState.multiSelect || clip != null) dock else 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            items(entries, key = { it.path.toString() }, contentType = { "item" }) { entry ->
+                val key = entryPathKey(entry)
+                FmPlate(
+                    title = entry.name, details = if (table) "" else fmEntryDetails(entry), columns = if (table) fmEntryColumns(entry) else null, faded = key in cut,
+                    selected = key in uiState.selection || key == focusKey || key == found, selecting = uiState.multiSelect, swipe = { onFocus(null); vm.swipeRangeSelect(entry) },
+                    onClick = { if (uiState.multiSelect) vm.toggleSelection(entry) else if (entry.isDirectory) { onFocus(null); vm.enterDirectory(entry) } else onFocus(entry) },
+                    onHold = { if (!uiState.multiSelect) onFocus(null); vm.toggleSelection(entry) },
+                    onMore = { onFocus(entry) },
+                    art = { FmEntryArt(entry.path.toString(), entry.name, entry.isDirectory) }
+                )
+            }
+            if (entries.size > 1 && !uiState.multiSelect) item(contentType = "hint") {
+                Text(stringResource(R.string.cryo_fm_select_hint), Modifier.fillMaxWidth().padding(vertical = 8.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.6f))
+            }
         }
     }
+}
+
+/** a partir de que largura a lista tem colunas */
+private val TABLE_FROM = 520.dp
+
+/** Os nomes das colunas. Tocar num deles ordena por ele; tocar de novo inverte a ordem. */
+@Composable
+private fun FmColumnTitles(config: SortConfig, onChange: (SortConfig) -> Unit) = Row(
+    Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp).height(28.dp), verticalAlignment = Alignment.CenterVertically
+) {
+    @Composable
+    fun title(field: FmConfig.SortField, label: Int, modifier: Modifier, end: Boolean) {
+        val on = config.field == field
+        Row(
+            modifier.fillMaxHeight().clip(RoundedCornerShape(10.dp)).clickable { onChange(if (on) config.copy(ascending = !config.ascending) else config.copy(field = field)) },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp, if (end) Alignment.End else Alignment.Start)
+        ) {
+            Text(stringResource(label), style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Black else FontWeight.SemiBold, color = if (on) CryoGlassColors.Ice else CryoGlassColors.Frost.copy(alpha = 0.75f), maxLines = 1)
+            if (on) Icon(painterResource(R.drawable.ic_arrow_upward), null, Modifier.size(13.dp).graphicsLayer { rotationZ = if (config.ascending) 0f else 180f }, tint = CryoGlassColors.Ice)
+        }
+    }
+    title(FmConfig.SortField.NAME, R.string.fm_sort_name, Modifier.weight(1f), end = false)
+    title(FmConfig.SortField.SIZE, R.string.fm_sort_size, Modifier.width(FM_SIZE_COLUMN), end = true)
+    title(FmConfig.SortField.MODIFIED, R.string.fm_sort_modified, Modifier.width(FM_DATE_COLUMN), end = true)
+    Box(Modifier.width(FM_MORE_COLUMN + 11.dp))
 }
 
 @Composable

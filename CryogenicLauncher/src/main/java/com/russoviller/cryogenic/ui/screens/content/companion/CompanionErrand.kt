@@ -703,7 +703,7 @@ internal class CompanionErrand {
         private val FRONT_L = floatArrayOf(-0.0557f, 0.9950f, 0.0825f)
         private val FRONT_R = floatArrayOf(0.0599f, 0.9950f, 0.0794f)
         private val TIP = floatArrayOf(0.0031f, 0.0288f, 0.0015f)
-        private val TIP_L = floatArrayOf(-0.0002f, 0.0308f, -0.0033f)
+        private val TIP_L = floatArrayOf(0.0044f, 0.0287f, -0.0016f)
 
         private fun tan(deg: Float): Float { val a = deg / DEG; return sin(a) / cos(a) }
         private inline fun spring(x: Float, to: Float, w: Float, dt: Float, v: Float, setV: (Float) -> Unit): Float {

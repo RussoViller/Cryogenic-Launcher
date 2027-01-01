@@ -483,6 +483,12 @@ object AllSettings : SettingsRegistry() {
 
     /** Liquid Glass: todo o visual do launcher em vidro líquido. */
     val cryoInterface2 = boolSetting("cryoInterface2", false)
+    /** Ligar o Liquid Glass com um toque, sem segurar o botão. */
+    val cryoLiquidSkipHold = boolSetting("cryoLiquidSkipHold", false)
+    /** Forma da onda ao ligar o Liquid Glass. */
+    val cryoLiquidWaveOn = enumSetting("cryoLiquidWaveOn", com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM)
+    /** Forma da onda ao desligar o Liquid Glass. */
+    val cryoLiquidWaveOff = enumSetting("cryoLiquidWaveOff", com.russoviller.cryogenic.setting.enums.CryoLiquidWave.RANDOM)
     val cryoGlowEnabled = boolSetting("cryoGlowEnabled", false)
 
     /** Brilho neon animado (na cor do tema) nas bordas dos cartões e botões. Padrão: desligado. */

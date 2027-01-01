@@ -72,9 +72,9 @@ class CloudVoiceTest {
             }
             x.close()
         }
-        server.start(); CloudTts.base = "http://127.0.0.1:${server.address.port}/"
+        CloudHealth.reset(); server.start(); CloudTts.base = "http://127.0.0.1:${server.address.port}/"
     }
-    @After fun close() { CloudTts.base = null; server.stop(0) }
+    @After fun close() { CloudHealth.reset(); CloudTts.base = null; server.stop(0) }
 
     private val key = CloudVoiceConfig(CloudVoiceProvider.FISH, "chave", "", "")
     private fun voice() = HyokaVoice(ApplicationProvider.getApplicationContext(), CoroutineScope(SupervisorJob() + Dispatchers.Default), { said += it to System.currentTimeMillis() }, { key }, { errors += it })
@@ -131,6 +131,23 @@ class CloudVoiceTest {
         //...e quando ela volta, a voz volta junto
         answer = { Answer(first = 20, sound = 1f, speed = 6f) }
         v.speak("Agora sim, voltei a falar com você."); assertTrue(wait(4_000) { startedAt() != null }); v.stop()
+    }
+
+    @Test fun aCrowdedServiceNeverHoldsTheScene() {
+        //o serviço aceita o pedido e só começa a responder muito depois: a cena esperava 13 s calada, em cada fala
+        answer = { Answer(first = 12_000, sound = 1f) }
+        val v = voice(); var from = System.currentTimeMillis(); v.rushLine("Tem um monte! Deixa eu ver... aqui!"); v.speakLine("Tem um monte! Deixa eu ver... aqui!", v.patience)
+        assertTrue(wait(9_000) { !v.active }); var took = System.currentTimeMillis() - from; assertTrue("$took ms", took in 4_000..6_500); assertTrue(wait(1_000) { errors.size == 1 })
+        //a próxima já sabe: quase não espera
+        from = System.currentTimeMillis(); v.speakLine("Agora é só tocar em Instalar!", v.patience); assertTrue(wait(6_000) { !v.active }); took = System.currentTimeMillis() - from
+        assertTrue("$took ms", took < 2_500); assertEquals("avisa uma vez só", 1, errors.size); v.release()
+    }
+
+    @Test fun aLateLineIsKeptForNextTime() {
+        answer = { n -> if (n < 2) Answer(first = 7_500, sound = 1f, speed = 8f) else Answer(first = 900, sound = 1f, speed = 8f) }
+        val v = voice(); val line = "Achei a versão que você queria!"; v.rushLine(line); assertTrue(wait(8_000) { v.isLineDone(line) }); assertFalse(v.isLineReady(line)); assertTrue(CloudHealth.down)
+        //baixada com calma depois; e como agora veio rápido, a nuvem está boa de novo
+        val app = ApplicationProvider.getApplicationContext<Application>(); assertTrue(wait(9_000) { HyokaVoice.stored(app, key, Lang.of(app), line) }); assertTrue(wait(1_000) { !CloudHealth.down }); v.release()
     }
 
     @Test fun aSceneLineStreamsAndIsKeptForNextTime() {

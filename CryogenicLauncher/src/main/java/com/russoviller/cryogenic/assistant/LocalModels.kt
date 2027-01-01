@@ -106,7 +106,8 @@ enum class LocalModel(
 
     val label: String get() = shortLabel + " (" + ZhScript.shown(Lang.say(kind.first, kind.second, kind.third)) + ")"
     fun file(context: Context) = File(LocalModels.dir(context), fileName)
-    fun isInstalled(context: Context) = file(context).let { it.isFile && it.length() == sizeBytes }
+    /** O arquivo só ganha este nome depois de baixado inteiro. Quem publica o modelo às vezes troca a revisão, e o tamanho muda um pouco. */
+    fun isInstalled(context: Context) = file(context).let { it.isFile && it.length() > sizeBytes * 9 / 10 }
     fun quickOn(hw: DeviceHardware) = hw.maxCpuGhz >= quickGhz
 }
 

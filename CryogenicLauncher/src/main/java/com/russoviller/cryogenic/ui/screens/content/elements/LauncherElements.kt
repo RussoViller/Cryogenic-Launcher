@@ -658,6 +658,7 @@ fun Background(
                             autoPlay = !com.russoviller.cryogenic.ui.components.CryoTheme.quiet || AllSettings.videoBackgroundVolume.state > 0,
                             volume = AllSettings.videoBackgroundVolume.state / 100f,
                             useSurfaceView = onSurface,
+                            resumeKey = "main:" + viewModel.backgroundFile.absolutePath,
                             //mesma posição na tela de carregamento do jogo (e de volta)
                             syncFile = com.russoviller.cryogenic.ui.screens.game.mainWallpaperSyncFile()
                         )

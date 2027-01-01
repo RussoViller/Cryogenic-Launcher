@@ -240,6 +240,11 @@ internal class ZalithErrand(
         val back = pick(lang.of(backPt, backEn, backZh))
         val happy = pick(lang.of(donePt, doneEn, doneZh)); done = happy; home = pick(lang.of(homePt, homeEn, homeZh))
         prepare(back)
+        //achou: a voz de "é essa aqui" já vai sendo feita enquanto ela ainda está longe, e não só quando o menu abre
+        val spokenLines = scope.async { search.await().getOrNull()?.let { pack ->
+            val seen = lacking(pack) + pick(if (request.version == null) lang.of(showPt, showEn, showZh) else lang.of(seekPt, seekEn, seekZh)).replace("%", spoken(pack.label)); val go = pick(lang.of(goPt, goEn, goZh))
+            prepare(seen); prepare(go); seen to go
+        } }
         var hand: MenuHand<VersionMenu>? = null
         stage?.onCue = { cue(it).complete(Unit); hand?.cue(it) }
         val acting = stage != null
@@ -266,8 +271,7 @@ internal class ZalithErrand(
                 if (walking) { await("rest", 9_000); stage!!.finish() }
                 return
             }
-            val seen = lacking(pack) + pick(if (request.version == null) lang.of(showPt, showEn, showZh) else lang.of(seekPt, seekEn, seekZh)).replace("%", spoken(pack.label)); val go = pick(lang.of(goPt, goEn, goZh))
-            prepare(seen); prepare(go)
+            val (seen, go) = spokenLines.await()!!
             val menu = ZalithFinder.menu(pack)
             scope.launch { menu.icon = icon.await() }
             if (walking) {

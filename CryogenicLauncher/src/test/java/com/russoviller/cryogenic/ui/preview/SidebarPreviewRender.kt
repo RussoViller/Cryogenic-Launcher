@@ -37,6 +37,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -73,9 +74,9 @@ class SidebarPreviewRender {
             }
         }
         repeat(4) { rule.mainClock.advanceTimeBy(300L); rule.waitForIdle() }
-        org.junit.Assert.assertEquals(2, rule.onAllNodesWithText("3", useUnmergedTree = true).fetchSemanticsNodes().size)
+        org.junit.Assert.assertEquals(2, rule.onAllNodesWithContentDescription("3").fetchSemanticsNodes().size)
         save("sidebar_p1.png")
-        rule.onAllNodesWithText("2", useUnmergedTree = true)[0].performClick()
+        rule.onAllNodesWithContentDescription("2")[0].performClick()
         repeat(4) { rule.mainClock.advanceTimeBy(300L); rule.waitForIdle() }
         rule.onNodeWithText("Mod 1").assertExists()
         save("sidebar_p2.png")

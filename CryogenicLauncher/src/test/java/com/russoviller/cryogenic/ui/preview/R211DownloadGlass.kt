@@ -19,10 +19,8 @@
 
 package com.russoviller.cryogenic.ui.preview
 
-import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -49,6 +47,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.R
@@ -201,32 +200,24 @@ class R211DownloadGlass {
     private val picked = androidx.compose.runtime.mutableIntStateOf(0)
     private fun tabs() = wheelNames.mapIndexed { i, (n, r) -> com.russoviller.cryogenic.ui.components.CryoTab({ androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(r), null) }, n, picked.intValue == i, { picked.intValue = i }) }
 
-    /** tocar em quem está à vista escolhe ele, inclusive na beirada, onde os escondidos passam por trás */
-    @Test fun wheelTaps() {
-        page { com.russoviller.cryogenic.ui.components.CryoWheel(tabs(), Modifier.padding(6.dp)) }
-        for ((name, at) in listOf("Otimização" to 3, "Texturas" to 5, "Favoritos" to 8, "Baixar por ID" to 9, "Mundos" to 6, "Shaders" to 4, "ModPack" to 1, "Minecraft" to 0)) { rule.onNodeWithContentDescription(name).performClick(); settle(1500); org.junit.Assert.assertEquals(name, at, picked.intValue) }
-        rule.onNodeWithContentDescription("Minecraft").performTouchInput { swipeUp(centerY, centerY - 130.dp.toPx(), 600) }; settle(1500); assertTrue("${picked.intValue}", picked.intValue in 2..7)
+    /** todas as categorias estão à vista e cada uma escolhe a si mesma com um toque; arrastar não muda nada */
+    @Test fun everyCategoryIsOneTapAway() {
+        page { com.russoviller.cryogenic.ui.components.CryoTabPad(tabs(), Modifier.padding(6.dp)) }; shot("pad_start")
+        wheelNames.forEachIndexed { at, (name, _) -> rule.onNodeWithText(name).assertIsDisplayed().performClick(); settle(900); org.junit.Assert.assertEquals(name, at, picked.intValue) }
+        rule.onNodeWithText("Mods").performClick(); settle(900)
+        rule.onNodeWithText("Mods").performTouchInput { swipeUp(centerY, centerY - 130.dp.toPx(), 600) }; settle(900); org.junit.Assert.assertEquals(2, picked.intValue); shot("pad_mods")
     }
 
-    /** tem começo e fim: o Minecraft fica no alto, "Por ID" embaixo, e puxar mais para fora não muda nada */
-    @Test fun wheelHasTwoEnds() {
-        page { com.russoviller.cryogenic.ui.components.CryoWheel(tabs(), Modifier.padding(6.dp)) }
-        val dock = { name: String -> rule.onNodeWithContentDescription(name) }
-        dock("Minecraft").performTouchInput { swipeDown(centerY, centerY + 160.dp.toPx(), 200) }; settle(1800); org.junit.Assert.assertEquals(0, picked.intValue); shot("wheel_start")
-        picked.intValue = 5; settle(1800); shot("wheel_middle"); picked.intValue = 9; settle(1800)
-        dock("Baixar por ID").performTouchInput { swipeUp(centerY, centerY - 160.dp.toPx(), 200) }; settle(1800); org.junit.Assert.assertEquals(9, picked.intValue); shot("wheel_end")
-    }
-
-    /** com a barra lateral e a roda dos lados, num celular comum e num estreito */
-    @Test fun discoverWithWheel() {
-        for ((n, w) in listOf("wide" to 900, "narrow" to 800)) { side.intValue = w; if (n == "wide") page { Row(Modifier.width(side.intValue.dp).fillMaxHeight().padding(start = 76.dp)) { Box(Modifier.weight(1f)) { Discover() }; com.russoviller.cryogenic.ui.components.CryoWheel(tabs(), Modifier.padding(start = 2.dp, top = 6.dp, end = 10.dp, bottom = 10.dp)) } } else settle(); shot("wheel_$n") }
+    /** com a barra lateral e as categorias dos lados, num celular comum e num estreito */
+    @Test fun discoverWithPad() {
+        for ((n, w) in listOf("wide" to 900, "narrow" to 800)) { side.intValue = w; if (n == "wide") page { Row(Modifier.width(side.intValue.dp).fillMaxHeight().padding(start = 172.dp)) { Box(Modifier.weight(1f)) { Discover() }; com.russoviller.cryogenic.ui.components.CryoTabPad(tabs(), Modifier.padding(start = 2.dp, top = 6.dp, end = 10.dp, bottom = 10.dp)) } } else settle(); shot("pad_$n") }
     }
     private val side = androidx.compose.runtime.mutableIntStateOf(900)
 
     @Test fun versionsPlain() {
         page(liquid = false) {
             Row(Modifier.fillMaxSize()) {
-                com.russoviller.cryogenic.ui.components.CryoWheel(tabs(), Modifier.padding(start = 10.dp, top = 6.dp, end = 2.dp, bottom = 10.dp), outerRight = false)
+                com.russoviller.cryogenic.ui.components.CryoTabPad(tabs(), Modifier.padding(start = 10.dp, top = 6.dp, end = 2.dp, bottom = 10.dp))
                 VersionTimeline(VersionFilter(old = true), versions, {}, {}, Modifier.padding(start = 12.dp, top = 6.dp, bottom = 10.dp))
                 VersionCategoryGrid(Modifier.weight(1f).fillMaxHeight(), versions, {}, {})
             }
@@ -240,7 +231,7 @@ class R211DownloadGlass {
                 var filter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(VersionFilter(snapshot = true)) }
                 VersionTimeline(filter, versions, { filter = it }, {}, Modifier.padding(start = 12.dp, top = 6.dp, bottom = 10.dp))
                 VersionCategoryGrid(Modifier.weight(1f).fillMaxHeight(), versions, {}, {})
-                com.russoviller.cryogenic.ui.components.CryoWheel(tabs(), Modifier.padding(start = 2.dp, top = 6.dp, end = 10.dp, bottom = 10.dp))
+                com.russoviller.cryogenic.ui.components.CryoTabPad(tabs(), Modifier.padding(start = 2.dp, top = 6.dp, end = 10.dp, bottom = 10.dp))
             }
         }
         shot("versions"); rule.onNodeWithText("26").performClick(); settle(); shot("versions_dialog", dialog = true)

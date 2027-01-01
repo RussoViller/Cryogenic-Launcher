@@ -347,8 +347,11 @@ object CryoTheme {
     private val quietWindows = androidx.compose.runtime.mutableIntStateOf(0)
     val quiet: Boolean get() = quietWindows.intValue > 0
 
-    /** Os enfeites (degradê, neon, neve, GIF) só retomam quando a última janela pesada fecha. */
-    suspend fun awaitMotion() { if (quiet) androidx.compose.runtime.snapshotFlow { quiet }.first { !it } }
+    /** Os enfeites (degradê, neon, neve, GIF) também esperam a onda do Liquid Glass passar: a tela inteira já se mexe nela. */
+    val resting: Boolean get() = quiet || CryoInterface2.morphing
+
+    /** Só retoma quando a última janela fecha (ou a onda termina). */
+    suspend fun awaitMotion() { if (resting) androidx.compose.runtime.snapshotFlow { resting }.first { !it } }
 
     @Composable
     fun QuietWhileOpen() = androidx.compose.runtime.DisposableEffect(Unit) {
@@ -512,7 +515,7 @@ fun CryoGradientTicker() {
                 base = CryoTheme.gradientPhase.floatValue
                 continue
             }
-            if (CryoTheme.quiet) {
+            if (CryoTheme.resting) {
                 CryoTheme.awaitMotion()
                 start = -1L
                 base = CryoTheme.gradientPhase.floatValue
@@ -546,7 +549,7 @@ fun CryoNeonTicker() {
                 start = -1L
                 continue
             }
-            if (CryoTheme.quiet) {
+            if (CryoTheme.resting) {
                 CryoTheme.awaitMotion()
                 start = -1L
             }
@@ -935,7 +938,7 @@ fun rememberCryoClock(periodMillis: Int, enabled: Boolean = true, ambient: Boole
         if (!enabled) return@produceState
         var start = -1L
         while (true) {
-            if (ambient && CryoTheme.quiet) {
+            if (ambient && CryoTheme.resting) {
                 CryoTheme.awaitMotion()
                 start = -1L
             }

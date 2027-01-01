@@ -375,7 +375,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         bonesParent = parentOf(ch.getFirstEntityByName("Hips"))
         val rest = Array(bones.size) { i -> FloatArray(16).also { tm.getTransform(tm.getInstance(bones[i]), it) } }
         val base = FloatArray(16).also { tm.getWorldTransform(tm.getInstance(bonesParent), it) }
-        return CompanionMotion(Array(bones.size) { ch.getName(bones[it]) ?: "" }, IntArray(bones.size) { at[parentOf(bones[it])] ?: -1 }, rest, base)
+        return CompanionMotion(Array(bones.size) { ch.getName(bones[it]) ?: "" }, IntArray(bones.size) { at[parentOf(bones[it])] ?: -1 }, rest, base,
+            readAsset("companion/hyoka_body.bin")?.let { b -> runCatching { CompanionShape.read(b) }.onFailure { Logger.warning(tag, "Body shape not loaded", it) }.getOrNull() })
     }
 
     private val bm = FloatArray(16)

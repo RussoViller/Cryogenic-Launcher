@@ -54,8 +54,8 @@ internal object HelpZh : HelpText() {
             "Ely.by 的网站挂了的时候，启动器也没办法，因为登录要靠它来确认。只能等它恢复。这段时间可以用离线账号玩：{accounts}，{addAccount}。",
             "嗯，Ely.by 就是这样，网站有时候会消失一下。这不是你的错，也不是启动器的错。等一会儿再试，或者先在{accounts}里用离线账号。"),
         "ELY.how" to listOf(
-            "点主页上的{accounts}，再点{addAccount}，选{elyLogin}。然后用跟他们网站一样的邮箱或昵称和密码就行。还没有账号的话，先去 Ely.by 的网站注册一个。",
-            "在主页打开{accounts}，然后点{addAccount}和{elyLogin}。登录信息和 Ely.by 网站完全一样。如果出错，先去网站上试试，因为有时候问题在那边。"),
+            "点{home}的账号卡片，再点{addAccount}，选{elyLogin}。然后用跟他们网站一样的邮箱或昵称和密码就行。还没有账号的话，先去 Ely.by 的网站注册一个。",
+            "在{home}打开账号卡片，然后点{addAccount}和{elyLogin}。登录信息和 Ely.by 网站完全一样。如果出错，先去网站上试试，因为有时候问题在那边。"),
         "WALL.wide" to listOf(
             "想换主页的 16 比 9 背景：在{home}找到那张大卡片，上面有个图片图标，点它，再点{pickWall}。照片、动图、视频都可以，从相册里选。",
             "在{home}，那张横着的主卡片上有个小小的图片按钮。点它，选{pickWall}，挑你喜欢的照片、动图或视频。想换回原来的，就点{useDefault}。"),
@@ -67,7 +67,7 @@ internal object HelpZh : HelpText() {
             "两个方法是一样的：在{home}，点大卡片的图片图标换 16 比 9，或者点竖框的图标换 9 比 16，然后选{pickWall}。它们互不影响。"),
         "WALL.launcher" to listOf(
             "整个启动器的背景在{settings}的{launcher}标签页。打开{wall}，点{launcherBg}，然后选视频、动图或照片。同一个窗口还能调透明度、模糊和视频音量。",
-            "点顶部的{settings}，进{launcher}标签页，打开{wall}，再点{launcherBg}，从相册里随便挑。看腻了的话，旁边就有{reset}。"),
+            "点左侧菜单的{settings}，进{launcher}标签页，打开{wall}，再点{launcherBg}，从相册里随便挑。看腻了的话，旁边就有{reset}。"),
         "WALL.all" to listOf(
             "启动器有三个分开的背景。16 比 9 是{home}的大卡片，9 比 16 是那个竖着的框：两个都是点图片图标，再点{pickWall}。整个启动器的背景在{settings}，{launcher}标签页，{wall}。",
             "看你想换哪一个！{home}的横卡片或竖框，点它们各自的图片图标，选{pickWall}。最后面那层大背景，就去{settings}，{launcher}标签页，{wall}，{launcherBg}。"),
@@ -111,10 +111,10 @@ internal object HelpZh : HelpText() {
             "打开{home}的{extras}卡片里的{launcherLogs}，点{clearLogs}。不过要先把需要的分享出去再删哦。"),
         "GAMELOG.share" to listOf(
             "游戏的日志是另外一个！它在{versions}：打开出问题的那个版本，进{overview}，点{shareLog}。",
-            "要找我的世界的日志，就点主页上的{versions}，打开那个版本，在{overview}标签页用{shareLog}。它保存的是你上次玩的那一次。"),
+            "要找我的世界的日志，就点左侧菜单的{versions}，打开那个版本，在{overview}标签页用{shareLog}。它保存的是你上次玩的那一次。"),
         "ARROWS.site" to listOf(
-            "最简单的是在这里直接用 RussoViller 的网站：主页上的{web}，{arrowSite}那一栏。选好主题包下载，下完以后光标会自动换上，而且主题包会保存在这里，想换随时可以换。",
-            "打开主页上的{web}，进{arrowSite}。在那里下载就什么都不用管了，启动器会自动应用，还会帮你存好。以后叫一声名字，我就帮你换！",
+            "最简单的是在这里直接用 RussoViller 的网站：左侧菜单的{web}，{arrowSite}那一栏。选好主题包下载，下完以后光标会自动换上，而且主题包会保存在这里，想换随时可以换。",
+            "打开左侧菜单的{web}，进{arrowSite}。在那里下载就什么都不用管了，启动器会自动应用，还会帮你存好。以后叫一声名字，我就帮你换！",
             "去{web}，{arrowSite}，喜欢哪个就下载哪个。它会马上生效，不用自己打开文件。要是你已经存了主题包，说出它的名字，我来帮你换上。"),
         "ARROWS.zip" to listOf(
             "如果你已经有压缩包，就去{settings}的{touch}标签页，打开{mouseStyle}，点{importArrows}。启动器会自己认出每个光标，少了哪个也会让你来选。",

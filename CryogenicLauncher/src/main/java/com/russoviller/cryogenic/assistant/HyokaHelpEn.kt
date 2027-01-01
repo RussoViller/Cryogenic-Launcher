@@ -53,8 +53,8 @@ internal object HelpEn : HelpText() {
             "When the Ely.by site goes down there's nothing to do in the Launcher, because the site is what confirms your login. You just have to wait. Meanwhile you can play with an offline account: {accounts}, {addAccount}.",
             "Yeah, Ely.by does that, sometimes the site just disappears. It isn't your fault or the Launcher's. Wait a bit and try later, or use an offline account in {accounts} until it's back."),
         "ELY.how" to listOf(
-            "Go to {accounts} on the Home screen, tap {addAccount} and choose {elyLogin}. Then use the same email or nickname and password as on their site. If you don't have an account yet, create one on the Ely.by site first.",
-            "On the Home screen, open {accounts}, then {addAccount} and {elyLogin}. The login is exactly the same as on the Ely.by site. If you get an error, try the site first, because sometimes the problem is there."),
+            "Tap the button on the account card, on the Home screen, then {addAccount} and choose {elyLogin}. Then use the same email or nickname and password as on their site. If you don't have an account yet, create one on the Ely.by site first.",
+            "On the Home screen, tap the button on the account card, then {addAccount} and {elyLogin}. The login is exactly the same as on the Ely.by site. If you get an error, try the site first, because sometimes the problem is there."),
         "WALL.wide" to listOf(
             "To change the 16 by 9 background of the home screen, go to {home} and find the big card. It has an image icon: tap it and then {pickWall}. It can be a photo, GIF or video from your gallery.",
             "On {home}, the main card, the wide one, has a little image button. Tap it, choose {pickWall} and pick whatever photo, GIF or video you like. To go back to the original, use {useDefault}."),
@@ -66,7 +66,7 @@ internal object HelpEn : HelpText() {
             "It works the same way for both: on {home}, tap the image icon of the big card for 16 by 9, or the one on the tall frame for 9 by 16, and choose {pickWall}. One doesn't change the other."),
         "WALL.launcher" to listOf(
             "The background of the whole Launcher is in {settings}, {launcher} tab. Open {wall} and tap {launcherBg}. Then pick a video, a GIF or a photo. The same window has opacity, blur and video volume.",
-            "Go to {settings}, the gear at the top, {launcher} tab, open {wall} and tap {launcherBg}. Pick anything from your gallery. If you get tired of it, {reset} is right there."),
+            "Go to {settings} on the left menu, {launcher} tab, open {wall} and tap {launcherBg}. Pick anything from your gallery. If you get tired of it, {reset} is right there."),
         "WALL.all" to listOf(
             "The Launcher has three separate backgrounds. 16 by 9 is the big card on {home}, and 9 by 16 is the tall frame: on both, tap the image icon and {pickWall}. The background of the whole Launcher is in {settings}, {launcher} tab, {wall}.",
             "It depends on which one you want! For the wide card or the tall frame on {home}, tap the image icon on each one and choose {pickWall}. For the background behind everything, go to {settings}, {launcher} tab, {wall}, {launcherBg}."),
@@ -110,10 +110,10 @@ internal object HelpEn : HelpText() {
             "Open {launcherLogs}, in the {extras} card on {home}, and tap {clearLogs}. Just do it after sharing what you need, okay?"),
         "GAMELOG.share" to listOf(
             "The game log is a different one! It's in {versions}: open the version that had the problem, go to {overview} and tap {shareLog}.",
-            "For the Minecraft log, go to {versions} on the Home screen, open the version, {overview} tab, and use {shareLog}. It keeps the one from your last session."),
+            "For the Minecraft log, go to {versions} on the left menu, open the version, {overview} tab, and use {shareLog}. It keeps the one from your last session."),
         "ARROWS.site" to listOf(
-            "The easiest way is RussoViller's site, right in here: {web} on the Home screen, {arrowSite} section. Choose the pack and download it. When it finishes, the cursors go on the mouse by themselves, and the pack stays saved here so you can switch whenever you want.",
-            "Open {web} on the Home screen and go to {arrowSite}. Downloading there you don't need to do anything else, the Launcher applies the pack by itself and keeps it too. Then just ask me by name and I'll switch it for you!",
+            "The easiest way is RussoViller's site, right in here: {web} on the left menu, {arrowSite} section. Choose the pack and download it. When it finishes, the cursors go on the mouse by themselves, and the pack stays saved here so you can switch whenever you want.",
+            "Open {web} on the left menu and go to {arrowSite}. Downloading there you don't need to do anything else, the Launcher applies the pack by itself and keeps it too. Then just ask me by name and I'll switch it for you!",
             "Go to {web}, {arrowSite}, and download whatever you like. It's applied right away, no need to open the file. And if you already have a pack saved, just say its name and I'll put it on."),
         "ARROWS.zip" to listOf(
             "If you already have the zip file, go to {settings}, {touch} tab, open {mouseStyle} and tap {importArrows}. The Launcher recognizes each cursor by itself, and if one is missing it lets you choose.",

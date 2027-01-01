@@ -209,10 +209,11 @@ object CloudTts {
 
     /**
      * Baixa o áudio de uma frase inteira, em MP3. Lança IOException com uma mensagem curta se falhar. A conexão fica aberta para a
-     * próxima frase; [onOpen] entrega ela, para quem pediu poder cortar no meio. [fresh] = por uma conexão nova.
+     * próxima frase; [onOpen] entrega ela, para quem pediu poder cortar no meio. [fresh] = por uma conexão nova; [stall] = quanto esperar
+     * sem chegar nada, em ms.
      */
-    fun fetch(cfg: CloudVoiceConfig, text: String, lang: Lang, fresh: Boolean = false, onOpen: (HttpURLConnection) -> Unit = {}): ByteArray {
-        val c = send(cfg, text, lang, raw = false, fresh, 15_000, onOpen)
+    fun fetch(cfg: CloudVoiceConfig, text: String, lang: Lang, fresh: Boolean = false, stall: Int = 15_000, onOpen: (HttpURLConnection) -> Unit = {}): ByteArray {
+        val c = send(cfg, text, lang, raw = false, fresh, stall, onOpen)
         var clean = false
         try {
             val bytes = c.inputStream.use { it.readBytes() }
@@ -238,6 +239,11 @@ object CloudTts {
         } finally { if (!good) c.disconnect() }
     }
     private const val HEAD = 2_048
+
+    /** Ninguém está esperando por esta: com o serviço lotado vale a pena ter paciência, pedindo uma vez só. */
+    const val PATIENT_MS = 120_000
+    /** Segundos de fala de um arquivo de [fetch] (MP3 a 128 kbps). */
+    fun seconds(file: ByteArray) = file.size / 16_000f
     private fun silent() = Lang.say("a voz na nuvem não mandou áudio", "the cloud voice sent no audio", "云端语音没有返回音频")
 
     /** MP3 (ou outro formato que o Android abra) → PCM float mono. */

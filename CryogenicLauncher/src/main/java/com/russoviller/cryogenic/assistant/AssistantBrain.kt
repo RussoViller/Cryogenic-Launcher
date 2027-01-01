@@ -174,7 +174,13 @@ object AssistantBrain {
             onSpeaking = { on -> scope.launch(Dispatchers.Main) { speaking = on } },
             cloud = { cloudVoiceConfig() },
             onCloudError = { msg ->
-                lastError = lang.of("Voz da nuvem: $msg. Esta fala ficou só no texto.", "Cloud voice: $msg. This line stayed as text only.", "云端语音：$msg。这句话只显示文字。")
+val spare = HyokaVoice.installed(app)
+                lastError = if (spare) lang.of("Voz da nuvem: $msg. Vou falar com a voz do aparelho até ela voltar.", "Cloud voice: $msg. I'll use the device voice until it's back.", "云端语音：$msg。在它恢复之前，我先用设备语音说话。")
+                    else lang.of("Voz da nuvem: $msg. Baixe a voz do aparelho para eu nunca ficar sem falar.", "Cloud voice: $msg. Download the device voice so I never go quiet.", "云端语音：$msg。下载设备语音，我就不会没声音了。")
+                if (!spare) offerSpareVoice()
+            },
+            onDeviceError = { msg ->
+                lastError = lang.of("Não consegui falar: $msg", "I couldn't speak: $msg", "我没能说出来：$msg")
             }
         )
         voiceInstalled = HyokaVoice.installed(app)
@@ -192,6 +198,7 @@ object AssistantBrain {
 
     fun changeVoice(on: Boolean) {
         voiceOn = on; prefs.edit().putBoolean("voice", on).apply()
+        if (on) offerVoice()
         if (!on) { voice.stop(); speaking = false }
     }
 
@@ -338,6 +345,7 @@ object AssistantBrain {
                 screen.finish(answer)
                 streaming = null
                 post(AiMessage(AiMessage.Role.ASSISTANT, answer, by = by))
+                if (voiceOn && talk == null && !voiceAsked) { voiceAsked = true; offerVoice() }
                 //a IA disse que está abrindo o jogo, mas só falou: ela cumpre de verdade
                 val promised = PlayIntent.promised(answer, msg, playTopic(), names, asked)
                 AssistantIntent.topicOfReply(answer, zalithTopic())?.let { setTopic(it) }
@@ -723,7 +731,7 @@ object AssistantBrain {
                 if (AccountsManager.currentAccountFlow.value == null) {
                     setPlayTopic(PlayIntent.Topic(offered = name, opening = true))
                     sayLine(lang.of("Quase! Pra eu abrir o jogo você precisa entrar numa conta primeiro. Toca no cartão da conta, na tela inicial, e depois me chama de novo, tá?", "Almost! I need you to sign in to an account before I open the game. Tap the account card on the Home screen and call me again, okay?",
-                        LauncherGuideZh.fill("就差一步啦！要先登录账号我才能打开游戏。去主页上的{accounts}登录，然后再叫我一次，好不好？", LauncherGuide.label)))
+                        LauncherGuideZh.fill("就差一步啦！要先登录账号我才能打开游戏。去{home}的账号卡片登录，然后再叫我一次，好不好？", LauncherGuide.label)))
                     return
                 }
                 setPlayTopic(null)
@@ -785,19 +793,20 @@ object AssistantBrain {
     /** Escreve no chat, fala e só volta quando a fala termina (sem voz, espera o tempo de ler). */
     private suspend fun sayLine(text: String, note: String? = null, onStart: () -> Unit = {}) {
         val voiced = voiceOn && voice.hasVoice()
+        val until = System.currentTimeMillis() + voice.patience
         if (voiced && !voice.isLineReady(text)) {
             //a voz desta ainda está sendo feita: o texto espera um pouquinho, para os dois saírem juntos
             voice.rushLine(text)
             streaming = ""
-            try { kotlinx.coroutines.withTimeoutOrNull(LINE_WAIT_MS) { while (!voice.canStart(text)) delay(20) } } finally { streaming = null }
+            try { kotlinx.coroutines.withTimeoutOrNull(minOf(LINE_WAIT_MS, voice.patience)) { while (!voice.canStart(text)) delay(20) } } finally { streaming = null }
         }
         post(AiMessage(AiMessage.Role.ASSISTANT, text, note = note))
         lastActivity = System.currentTimeMillis()
         if (!voiced) { onStart(); delay(700L + weight(text) * 45L); return }
-        //a que já estava sendo gerada é aproveitada; ela só abre a boca quando dá para ir até o fim sem parar no meio
-        voice.speakLine(text, LINE_LATE_MS)
-        var w = 0L
-        while (!speaking && voice.active && w < LINE_LATE_MS) { delay(20); w += 20 }
+        //a que já estava sendo gerada é aproveitada; ela só abre a boca quando dá para ir até o fim sem parar no meio. A voz que
+        //não veio até o limite não vem mais: a cena continua sem ela
+        voice.speakLine(text, (until - System.currentTimeMillis()).coerceAtLeast(200L))
+        while (!speaking && voice.active && System.currentTimeMillis() < until + 200L) delay(20)
         onStart()
         //a voz não veio: a cena espera o tempo de ler, em vez de atropelar o texto
         if (!speaking && !voice.active) { delay(700L + weight(text) * 45L); lastActivity = System.currentTimeMillis(); return }
@@ -805,10 +814,8 @@ object AssistantBrain {
     }
 
     private const val LINE_WAIT_MS = 3_000L
-    /** ...e uma voz que não veio até aqui não vem mais: a cena continua sem ela */
-    private const val LINE_LATE_MS = 9_000L
     /** a voz desta fala sai na hora (já está guardada no aparelho), ou ela está calada mesmo */
-    private fun voiceStored(text: String): Boolean = !voiceOn || !::app.isInitialized || HyokaVoice.stored(app, cloudVoiceConfig()?.takeIf { it.usable }, lang, text)
+    private fun voiceStored(text: String): Boolean = !voiceOn || !initialized || voice.stored(text)
 
     /** A sala está aberta e em uso: a voz da nuvem fica com a conexão pronta. */
     fun keepVoiceWarm() { if (initialized && voiceOn && System.currentTimeMillis() - lastActivity < 5 * 60_000L) voice.keepWarm() }
@@ -1134,11 +1141,14 @@ object AssistantBrain {
         if (initialized) scope.launch { runCatching { noticeFreshInstall() } }
         if (!initialized || !voiceOn) return
         //na ordem em que ela vai falar
-        voice.prepareLine(startledLine()); voice.prepareLine(seenLine())
-        voice.prepare(greeting().text)
+        voice.prepareLine(startledLine(), HELLO_MS); voice.prepareLine(seenLine(), HELLO_MS)
+        voice.prepare(greeting().text, HELLO_MS)
         prepareTouches()
         prepareCount()
     }
+
+    /** a voz da apresentação tem que estar pronta até aqui: a da nuvem que atrasar é trocada pela do aparelho */
+    private const val HELLO_MS = 3_500L
 
     /** O aceno da apresentação: espera a voz, sai agora, ou nem acontece (a pessoa já começou a conversar). */
     enum class Hello { WAIT, NOW, SKIP }
@@ -1250,6 +1260,23 @@ object AssistantBrain {
     /** Segundos de fala que ainda faltam: ela só começa um gesto novo se der tempo de terminar. */
     fun speechLeft(): Float = if (initialized) voice.speechLeft() else 0f
 
+    /** Ligada, mas sem voz nenhuma no aparelho nem na nuvem: oferece baixar, em vez de ficar muda sem explicar. */
+    private fun offerVoice() {
+        if (!initialized || voice.hasVoice() || HyokaVoice.installed(app) || downloadOffer != null || downloadProgress != null) return
+        downloadOffer = DownloadOffer.Voice
+    }
+    /** A voz da nuvem parou de responder e não há outra no aparelho: oferece baixar, quando a cena ou a resposta de agora acabar. */
+    private fun offerSpareVoice() {
+        if (voiceAsked) return
+        voiceAsked = true
+        scope.launch {
+            while (busy || speaking || errand != null) delay(300)
+            if (voiceOn && !HyokaVoice.installed(app) && downloadOffer == null && downloadProgress == null) downloadOffer = DownloadOffer.Voice
+        }
+    }
+    /** nesta visita ela já ofereceu baixar a voz depois de uma resposta */
+    private var voiceAsked = false
+
     fun deleteVoice() { voice.release(); HyokaVoice.delete(app); voiceInstalled = false }
 
     private fun speak(text: String) {
@@ -1266,7 +1293,7 @@ object AssistantBrain {
         inRoom = false; preparing?.cancel(); preparing = null
         topic = null; installOrder = null; errand = null; actor = null; playOrder = null
         playScene = null; playName = null; opening = false
-        lastAsk = null; packAskedAt = 0L; discordAsk = false
+        lastAsk = null; packAskedAt = 0L; discordAsk = false; voiceAsked = false
         lastActivity = 0L
         //sair da sala zera a conversa: na próxima visita o chat começa limpo
         messages.clear()

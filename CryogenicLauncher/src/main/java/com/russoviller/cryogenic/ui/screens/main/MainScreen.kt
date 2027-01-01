@@ -82,6 +82,7 @@ import com.russoviller.cryogenic.ui.components.CryoIdleMode
 import com.russoviller.cryogenic.ui.components.CryoNavEntry
 import com.russoviller.cryogenic.ui.components.CryoSidebar
 import com.russoviller.cryogenic.ui.components.CryoWallpaper
+import com.russoviller.cryogenic.ui.components.cryoShockwave
 import com.russoviller.cryogenic.ui.guide.sendStartGuideOnce
 import com.russoviller.cryogenic.ui.screens.NavStateHost
 import com.russoviller.cryogenic.ui.screens.NestedNavDisplay
@@ -322,11 +323,17 @@ fun MainScreen(
         }
         Surface(
             modifier = Modifier
-                .fillMaxSize(),
+                .fillMaxSize()
+                //onda de vidro do Liquid Glass passando pela interface (Android 13+)
+                .cryoShockwave(
+                    radiusFraction = { com.russoviller.cryogenic.ui.components.CryoInterface2.revealFraction() },
+                    amplitude = { com.russoviller.cryogenic.ui.components.CryoInterface2.waveAmplitude() },
+                    centerInWindow = { com.russoviller.cryogenic.ui.components.CryoInterface2.waveCenter() }
+                ),
             color = Color.Transparent,
             contentColor = onBackgroundColor()
         ) {
-            //barra lateral do modo desktop: esquerda ou direita (segurar 0,2 s e arrastar para trocar de lado)
+            //barra lateral: esquerda ou direita (segurar 0,2 s e arrastar para trocar de lado)
             val sidebarRight = AllSettings.cryoSidebarRight.state
             val sidebarDragX = remember { androidx.compose.animation.core.Animatable(0f) }
             var sidebarDragging by remember { mutableStateOf(false) }
@@ -363,6 +370,12 @@ fun MainScreen(
                     }
                 )
             }
+            val chunkBaseEntry = CryoNavEntry(
+                icon = painterResource(R.drawable.ic_cmenu_map),
+                label = stringResource(R.string.cryo_nav_chunkbase),
+                selected = inChunkBaseScreen,
+                onClick = { if (!inChunkBaseScreen) screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.ChunkBase) }
+            )
             val sidebarBlock: @Composable () -> Unit = {
                 AnimatedVisibility(
                     modifier = Modifier.zIndex(if (sidebarDragging || sidebarFloating) 10f else 0f),
@@ -471,12 +484,13 @@ fun MainScreen(
                                 selected = inDownloadScreen,
                                 onClick = { if (!inDownloadScreen) screenBackStackModel.navigateToDownload(screenBackStackModel.downloadGameScreen) }
                             ),
-                            CryoNavEntry(
+                            //no celular as contas ficam no cartão da tela inicial; no modo desktop a barra é a do Launcher de PC
+                            if (DesktopMode.active) CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_person_outlined),
                                 label = stringResource(R.string.cryo_nav_accounts),
                                 selected = inAccountsScreen,
                                 onClick = { if (!inAccountsScreen) toAccountsScreen() }
-                            ),
+                            ) else chunkBaseEntry,
                             CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_settings_filled),
                                 label = stringResource(R.string.cryo_nav_settings),
@@ -538,18 +552,8 @@ fun MainScreen(
                                         screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.ChunkEraser)
                                     }
                                 }
-                            ),
-                            CryoNavEntry(
-                                icon = painterResource(R.drawable.ic_public),
-                                label = stringResource(R.string.cryo_nav_chunkbase),
-                                selected = inChunkBaseScreen,
-                                onClick = {
-                                    if (!inChunkBaseScreen) {
-                                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.ChunkBase)
-                                    }
-                                }
                             )
-                        ) + mods }
+                        ) + listOfNotNull(chunkBaseEntry.takeIf { DesktopMode.active }) + mods }
                     )
                     }
                 }
@@ -559,10 +563,8 @@ fun MainScreen(
                     .fillMaxSize()
                     .onSizeChanged { rowWidth = it.width }
             ) {
-                //no celular as telas usam a largura toda; a barra lateral é só do modo desktop, como no PC.
-                //Na sala da Hyoka não tem nada do Launcher em volta (só as coisas dela)
-                val sidebar = DesktopMode.active && !inCompanionScreen
-                if (sidebar && !sidebarRight) sidebarBlock()
+                //na sala da Hyoka não tem nada do Launcher em volta (só as coisas dela)
+                if (!sidebarRight && !inCompanionScreen) sidebarBlock()
 
                 Column(
                     modifier = Modifier
@@ -597,12 +599,10 @@ fun MainScreen(
                         inMultiplayer = mainScreenKey is NormalNavKey.Multiplayer,
                         companion = { CompanionTopButton(selected = inCompanionScreen, onClick = toCompanionScreen) }
                     ) else if (!inCompanionScreen) PhoneTopBar(
+                        screen = mainScreenKey,
                         atHome = inLauncherScreen,
-                        inSettings = inSettingsScreen,
                         idle = idle,
                         onScreenBack = { screenBackStackModel.mainScreen.backStack.removeFirstOrNull() },
-                        onHome = { if (!inLauncherScreen) toMainScreen() },
-                        onSettings = { if (!inSettingsScreen) toSettingsScreen() },
                         onFiles = openFileManager,
                         onToggleIdle = toggleIdle,
                         companion = { CompanionTopButton(selected = inCompanionScreen, onClick = toCompanionScreen) }
@@ -628,7 +628,7 @@ fun MainScreen(
                     }
                 }
 
-                if (sidebar && sidebarRight) sidebarBlock()
+                if (sidebarRight && !inCompanionScreen) sidebarBlock()
             }
         }
 
@@ -643,6 +643,9 @@ fun MainScreen(
             delay(4000L)
             com.russoviller.cryogenic.extras.SavedWallpapers.refresh()
         }
+
+        //ligar e desligar o Liquid Glass: a interface vira a outra numa onda que sai do botão
+        com.russoviller.cryogenic.ui.components.Interface2Morph(modifier = Modifier.fillMaxSize())
 
         if (roomFade.value > 0f) {
             Box(

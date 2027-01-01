@@ -23,6 +23,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.os.Looper
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +55,11 @@ import com.russoviller.cryogenic.filemanager.ui.FmTrashScreen
 import com.russoviller.cryogenic.filemanager.viewmodel.FileManagerViewModel
 import com.russoviller.cryogenic.filemanager.viewmodel.SortConfig
 import com.russoviller.cryogenic.ui.components.CryoWallpaper
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -100,7 +106,9 @@ class R220Files {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 LaunchedEffect(Unit) { vm.initialize(); vm.setSortConfig(SortConfig()) }
                 Box(Modifier.fillMaxSize()) {
-                    CryoWallpaper(Modifier.fillMaxSize()); val alpha = remember { Animatable(1f) }; val host = remember { SnackbarHostState() }
+                    //no Liquid Glass, um fundo claro e colorido como os wallpapers de quem usa (o simulador não compila a lente)
+                    if (com.russoviller.cryogenic.setting.AllSettings.cryoInterface2.getValue()) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF3A1A2C), androidx.compose.ui.graphics.Color(0xFFF2B7C6), androidx.compose.ui.graphics.Color(0xFF7A3550), androidx.compose.ui.graphics.Color(0xFF1B2230)))))
+                    else CryoWallpaper(Modifier.fillMaxSize()); val alpha = remember { Animatable(1f) }; val host = remember { SnackbarHostState() }
                     val edit = editing
                     if (edit != null) com.russoviller.cryogenic.filemanager.ui.FmEditorScreen(edit.toPath(), vm, host, alpha, { editing = null }, { })
                     else if (trash) FmTrashScreen(vm, host, alpha, { trash = false }, { exits++ })
@@ -112,7 +120,13 @@ class R220Files {
     }
     private fun settle(ms: Long = 900) { repeat(8) { rule.mainClock.advanceTimeBy(ms / 8); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(25) }; rule.waitForIdle() }
     private fun save(name: String) = System.getProperty("cryo.previewDir")?.let { File(it).apply { mkdirs() } }?.let { d -> File(d, "arquivos_$name.png").outputStream().use { rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) } }
-    private fun tap(text: String) { rule.onAllNodesWithText(text)[0].performClick(); settle() }
+    /** rola a lista até o arquivo, se ele ainda não está desenhado */
+    private fun reveal(text: String) {
+        val list = rule.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        var n = 0; while (n++ < 8 && rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()) { list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 200f) }; settle() }
+    }
+    private fun tap(text: String) { reveal(text); rule.onAllNodesWithText(text)[0].performClick(); settle() }
+    private fun hold(text: String) { reveal(text); rule.onAllNodesWithText(text)[0].performTouchInput { longClick() }; settle() }
     private fun gem(label: String) { rule.onAllNodesWithContentDescription(label)[0].performClick(); settle() }
     private fun top(text: String) = rule.onAllNodesWithText(text)[0].fetchSemanticsNode().positionInRoot
 
@@ -123,13 +137,23 @@ class R220Files {
         //a página não se mexe: o arquivo continua no mesmo lugar
         assertEquals(before, top(name)); rule.onNodeWithText("Renomear").assertIsDisplayed(); rule.onNodeWithText("Apagar").assertIsDisplayed()
         assertEquals("um mod não abre no editor de texto", 0, rule.onAllNodesWithText("Editar").fetchSemanticsNodes().size)
-        //o voltar do celular fecha só a doca
+        //o voltar do celular fecha só a folha
         assertTrue(vm.consumeBack()); settle(); assertEquals(0, rule.onAllNodesWithText("Renomear").fetchSemanticsNodes().size); assertEquals(File(game, "mods").path, vm.state.value.currentDir.toString())
-        //tocou num que a doca taparia: ele sobe até aparecer inteiro
-        tap("noisium-fabric-2.8.3+mc1.21.11.jar"); settle(); save("2b_subiu")
-        val low = rule.onAllNodesWithText("noisium-fabric-2.8.3+mc1.21.11.jar").fetchSemanticsNodes().minOf { it.positionInRoot.y + it.size.height }; val dock = rule.onNodeWithText("Renomear").fetchSemanticsNode().positionInRoot.y
-        assertTrue("$low x $dock", low < dock - 20)
-        tap("leia-me.txt"); rule.onNodeWithText("Editar").assertIsDisplayed()
+        tap("leia-me.txt"); rule.onNodeWithText("Editar").assertIsDisplayed(); gem("Fechar"); assertEquals(0, rule.onAllNodesWithText("Editar").fetchSemanticsNodes().size)
+        //o botão do fim da linha abre a mesma folha, também numa pasta (tocar na pasta entra nela)
+        gem("Mais"); rule.onNodeWithText("Favoritar").assertIsDisplayed(); save("2c_pasta"); assertTrue(vm.consumeBack()); settle()
+    }
+
+    @Test fun theDockNeverCoversTheSelectedOne() {
+        open(); hold("noisium-fabric-2.8.3+mc1.21.11.jar"); settle(); save("2b_subiu")
+        val low = rule.onAllNodesWithText("noisium-fabric-2.8.3+mc1.21.11.jar").fetchSemanticsNodes().minOf { it.positionInRoot.y + it.size.height }; val dock = rule.onNodeWithText("Selecionados: 1").fetchSemanticsNode().positionInRoot.y
+        assertTrue("$low x $dock", low < dock)
+    }
+
+    @Test fun columnTitlesSort() {
+        open(); assertEquals(com.russoviller.cryogenic.filemanager.config.FmConfig.SortField.NAME, vm.state.value.sortConfig.field)
+        tap("Tamanho"); assertEquals(com.russoviller.cryogenic.filemanager.config.FmConfig.SortField.SIZE, vm.state.value.sortConfig.field); assertTrue(top("leia-me.txt").y < top("oneauras-cart-optimizer-1.0.5.jar").y)
+        tap("Tamanho"); assertFalse(vm.state.value.sortConfig.ascending); save("7b_por_tamanho"); assertTrue(top("sodium-fabric-0.8.14+mc1.21.11.jar").y < top("modmenu-17.0.1-beta.1.jar").y)
     }
 
     @Test fun copyAndPasteSomewhereElse() {
@@ -142,15 +166,15 @@ class R220Files {
     }
 
     @Test fun holdingSelectsSeveral() {
-        open(); rule.onNodeWithText("modmenu-17.0.1-beta.1.jar").performTouchInput { longClick() }; settle(); tap("moreculling-fabric-1.21.11-1.6.2.jar"); tap("noisium-fabric-2.8.3+mc1.21.11.jar"); save("5_varios")
+        open(); hold("modmenu-17.0.1-beta.1.jar"); tap("moreculling-fabric-1.21.11-1.6.2.jar"); tap("noisium-fabric-2.8.3+mc1.21.11.jar"); save("5_varios")
         assertEquals(3, vm.state.value.selection.size); rule.onNodeWithText("Selecionados: 3").assertIsDisplayed()
         tap("Mover"); assertFalse(vm.state.value.multiSelect); assertEquals(3, vm.state.value.clipboard!!.sources.size)
     }
 
     @Test fun sheetsAndFilter() {
-        open(); tap("Novo"); save("6_novo"); rule.onNodeWithText("Nova pasta").assertIsDisplayed(); gem("Fechar"); gem("Ordenar"); save("7_ordenar"); assertTrue(vm.consumeBack()); settle()
-        gem("Mais"); save("8_mais"); assertTrue(vm.consumeBack()); settle()
-        gem("Procurar"); rule.onAllNodesWithText("Filtrar esta pasta")[0].performClick(); rule.onRoot().let { rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("sodium") }; settle(); save("9_busca")
+        open(); tap("Novo"); save("6_novo"); rule.onNodeWithText("Nova pasta").assertIsDisplayed(); gem("Fechar"); tap("Mais"); tap("Ordenar"); save("7_ordenar"); assertTrue(vm.consumeBack()); settle()
+        tap("Mais"); save("8_mais"); assertTrue(vm.consumeBack()); settle()
+        tap("Procurar"); rule.onAllNodesWithText("Filtrar esta pasta")[0].performClick(); rule.onRoot().let { rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("sodium") }; settle(); save("9_busca")
         assertEquals(0, rule.onAllNodesWithText("leia-me.txt").fetchSemanticsNodes().size); rule.onNodeWithText("sodium-fabric-0.8.14+mc1.21.11.jar").assertIsDisplayed()
         assertTrue(vm.consumeBack()); settle(); rule.onNodeWithText("leia-me.txt").assertExists()
     }
@@ -167,9 +191,14 @@ class R220Files {
         trash = true; repeat(4) { settle(500) }; save("13_lixeira"); tap("pack.zip"); rule.onNodeWithText("Restaurar").assertIsDisplayed(); save("14_lixeira_tocado")
     }
 
+    @Test fun liquidGlass() {
+        val s = com.russoviller.cryogenic.setting.AllSettings; s.cryoInterface2.save(true); s.launcherColorTheme.save(com.russoviller.cryogenic.ui.theme.ColorThemeType.SAKURA)
+        try { open(); save("20_vidro"); tap("modmenu-17.0.1-beta.1.jar"); save("21_vidro_tocado"); assertTrue(vm.consumeBack()); settle(); tap("Mais"); save("22_vidro_mais") } finally { s.cryoInterface2.save(false); s.launcherColorTheme.save(com.russoviller.cryogenic.ui.theme.ColorThemeType.CRYOGENIC) }
+    }
+
     @Test fun textEditor() {
         File(game, "config/opcoes.json").writeText("{\n  \"fov\": 90,\n  \"som\": true\n}\n"); open(); editing = File(game, "config/opcoes.json"); repeat(5) { settle(500) }; save("17_editor")
-        gem("Mais"); save("18_editor_mais"); rule.onNodeWithText("Quebra automática de linha").assertIsDisplayed(); assertTrue(vm.consumeBack()); settle(); tap("Salvar")
+        tap("Mais"); save("18_editor_mais"); rule.onNodeWithText("Quebra automática de linha").assertIsDisplayed(); assertTrue(vm.consumeBack()); settle(); tap("Salvar")
     }
 
     @Test @Config(qualifiers = "pt-rBR-w411dp-h860dp-port-xhdpi") fun upright() { open(); save("15_em_pe"); tap("leia-me.txt"); save("16_em_pe_tocado"); rule.onNodeWithText("Renomear").assertIsDisplayed() }

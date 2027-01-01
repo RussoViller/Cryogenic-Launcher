@@ -19,18 +19,28 @@
 package com.russoviller.cryogenic.ui.components
 
 import androidx.media3.exoplayer.DefaultLoadControl
+import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
+import android.view.PixelCopy
+import android.view.SurfaceView
+import android.view.TextureView
 import androidx.annotation.FloatRange
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
@@ -155,15 +165,26 @@ private fun VideoLayer(
             ) as PlayerView
 
         playerView.apply {
+            //trocar de vídeo ou recriar o decodificador não apaga o quadro que já está na tela
+            setKeepContentOnPlayerReset(true)
+            //sem quadro nenhum ainda, aparece o vidro do cartão, e não um retângulo preto
+            if (!useSurfaceView) setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
             this.player = player
             this.resizeMode = resizeMode
         }
     }
 
+    //o último quadro guardado cobre o vídeo até o player mostrar o primeiro quadro dele
+    val posterKey = remember(videoUri, refreshTrigger) { VideoPosters.key(videoUri) }
+    val currentPosterKey = androidx.compose.runtime.rememberUpdatedState(posterKey)
+    val cover = remember { VideoCover() }
+
     LaunchedEffect(videoUri, refreshTrigger) {
         val mediaItem = MediaItem.fromUri(videoUri)
+        val poster = if (fresh) null else VideoPosters.load(context, posterKey)
         val start = if (fresh) null else syncFile?.let { VideoSync.read(it, videoUri, 0L) }
-            ?: resumeKey?.let { VideoResume.startPosition(it, player) }
+            //continua do quadro guardado: a imagem parada vira o vídeo sem pulo
+            ?: resumeKey?.let { poster?.position ?: VideoResume.startPosition(it, player) }
         if (start != null) player.setMediaItem(mediaItem, start) else player.setMediaItem(mediaItem)
         player.prepare()
     }
@@ -211,7 +232,7 @@ private fun VideoLayer(
     //estava aberto), o ExoPlayer fica parado em IDLE e o wallpaper congelava até reabrir o Launcher.
     //Agora ele tenta preparar de novo sozinho.
     DisposableEffect(player) {
-        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        val handler = Handler(Looper.getMainLooper())
         val retry = Runnable {
             if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0 &&
                 lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
@@ -233,6 +254,8 @@ private fun VideoLayer(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) failures[0] = 0
             }
+
+            override fun onRenderedFirstFrame() = cover.lift()
         }
         player.addListener(listener)
         onDispose {
@@ -258,7 +281,8 @@ private fun VideoLayer(
                     c.renderedOutputBufferCount.toLong() + c.skippedOutputBufferCount + c.droppedBufferCount
                 } ?: -1L
                 when (val action = watch.step(android.os.SystemClock.elapsedRealtime(), frames, player.currentPosition)) {
-                    VideoWatch.Action.NONE -> if (watch.moved) failures[1] = 0
+                    //quadros saindo: se o aviso do primeiro não veio, a imagem parada sai assim mesmo
+                    VideoWatch.Action.NONE -> if (watch.moved) { failures[1] = 0; if (cover.down) cover.lift() }
                     VideoWatch.Action.REDRAW -> {
                         player.playWhenReady = true
                         redraw.intValue++
@@ -276,6 +300,22 @@ private fun VideoLayer(
         }
     }
 
+    val snap = remember(player) {
+        { store: Boolean ->
+            //só quando o vídeo está mesmo na tela
+            if (!cover.down) snapVideo(context, playerView, currentPosterKey.value, player.currentPosition, store)
+        }
+    }
+    DisposableEffect(snap) {
+        val leaving = { snap(false) }
+        VideoPosters.attach(leaving, backdrop = syncFile != null)
+        onDispose { VideoPosters.detach(leaving) }
+    }
+    LaunchedEffect(cover.turn, posterKey) {
+        cover.settle()
+        if (!cover.down && VideoPosters[posterKey] == null) { delay(1_500); snap(true) }
+    }
+
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -291,6 +331,7 @@ private fun VideoLayer(
                     player.playWhenReady = currentAutoPlayState.value
                 }
                 Lifecycle.Event.ON_PAUSE -> {
+                    snap(true)
                     if (syncFile != null) syncState.lastWrite = VideoSync.write(syncFile, videoUri, player)
                 }
                 Lifecycle.Event.ON_STOP -> {
@@ -298,6 +339,7 @@ private fun VideoLayer(
                     //em vez de só pausar e deixar tudo ocupando RAM e o hardware de vídeo
                     player.playWhenReady = false
                     player.stop()
+                    cover.drop()
                 }
                 else -> {}
             }
@@ -318,7 +360,7 @@ private fun VideoLayer(
             playerView.player = null
             player.playWhenReady = false
             player.stop()
-            val handler = android.os.Handler(android.os.Looper.getMainLooper())
+            val handler = Handler(Looper.getMainLooper())
             var released = false
             val release = Runnable { if (!released) { released = true; runCatching { player.release() } } }
             handler.postDelayed({ android.os.Looper.myQueue().addIdleHandler { release.run(); false } }, 900L)
@@ -330,13 +372,55 @@ private fun VideoLayer(
     AndroidView(
         factory = { playerView },
         //ler "redraw" aqui faz a tela pedir o vídeo de novo quando o vigia manda
-        modifier = modifier.fillMaxSize().drawWithContent { redraw.intValue; drawContent() }
+        modifier = modifier.fillMaxSize().drawWithContent {
+            redraw.intValue
+            drawContent()
+            val alpha = cover.alpha.floatValue
+            if (alpha > 0f) VideoPosters[posterKey]?.let { drawPoster(it.image, alpha, whole = resizeMode == AspectRatioFrameLayout.RESIZE_MODE_FIT) }
+        }
     )
 
     //declarado por último: no descarte roda antes do stop() acima, com a posição ainda válida
     if (syncFile != null) {
         DisposableEffect(player, syncFile) {
             onDispose { syncState.lastWrite = VideoSync.write(syncFile, videoUri, player) }
+        }
+    }
+}
+
+/** A imagem parada por cima do vídeo: cai quando ele solta o decodificador e sai quando o primeiro quadro aparece. */
+private class VideoCover {
+    /** lido só na hora de desenhar */
+    val alpha = mutableFloatStateOf(1f)
+    /** está cobrindo: o vídeo ainda não mostrou nada */
+    var down = true; private set
+    /** muda a cada queda ou saída */
+    var turn by mutableIntStateOf(0); private set
+
+    fun drop() { down = true; alpha.floatValue = 1f; turn++ }
+    fun lift() { down = false; turn++ }
+
+    /** Sai aos poucos, depois que o quadro entregue pelo decodificador chegou mesmo à tela. */
+    suspend fun settle() {
+        if (down) { alpha.floatValue = 1f; return }
+        if (alpha.floatValue == 0f) return
+        repeat(3) { withFrameNanos {} }
+        animate(alpha.floatValue, 0f, animationSpec = tween(140)) { value, _ -> alpha.floatValue = value }
+    }
+}
+
+/** Guarda o quadro que está na tela agora. */
+private fun snapVideo(context: android.content.Context, playerView: PlayerView, key: String, position: Long, store: Boolean) {
+    val view = playerView.videoSurfaceView ?: return
+    if (view.width < 1 || view.height < 1) return
+    val size = VideoPosters.sizeOf(view.width, view.height)
+    runCatching {
+        when (view) {
+            is TextureView -> if (view.isAvailable) view.getBitmap(size.width, size.height)?.let { VideoPosters.keep(context, key, it, position, store) }
+            is SurfaceView -> if (view.holder.surface.isValid) {
+                val bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
+                PixelCopy.request(view, bitmap, { if (it == PixelCopy.SUCCESS) VideoPosters.keep(context, key, bitmap, position, store) }, Handler(Looper.getMainLooper()))
+            }
         }
     }
 }

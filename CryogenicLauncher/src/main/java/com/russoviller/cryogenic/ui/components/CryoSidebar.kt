@@ -21,7 +21,6 @@ package com.russoviller.cryogenic.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -34,7 +33,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,8 +41,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -88,6 +84,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.border
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -147,7 +147,7 @@ private fun SidebarBody(
     modifier: Modifier = Modifier,
     /**
      * Botões das próximas páginas (funções extras e botões de CryoMods), 5 por página. As
-     * páginas aparecem como números ("1 2 3...") no lugar do antigo botão "Mais".
+     * páginas aparecem como pontos numa cápsula ([SidebarPager]).
      */
     moreEntries: List<CryoNavEntry> = emptyList(),
     /** Barra presa do lado direito da tela (o respiro fica do lado de fora). */
@@ -261,60 +261,31 @@ private fun BrandPlate(version: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        LogoGem(46.dp, ring = 2.2.dp, inset = 5.dp)
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .drawWithCache {
+                    val r = size.minDimension / 2f; val ring = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round); val inset = ring.width / 2f; val box = Size(size.width - ring.width, size.height - ring.width)
+                    val shade = Brush.linearGradient(listOf(Color.White, ice, aurora)); val halo = safeRadialGradient(listOf(ice.copy(alpha = 0.50f), ice.copy(alpha = 0.10f), Color.Transparent), Offset(size.width / 2f, size.height / 2f), r * 1.35f)
+                    onDrawBehind {
+                        drawCircle(halo, r * 1.35f); drawCircle(deep.copy(alpha = 0.80f), r)
+                        for (i in 0 until 3) drawArc(shade, -78f + i * 120f, 84f, false, Offset(inset, inset), box, style = ring)
+                    }
+                }
+                .padding(5.dp),
+            contentAlignment = Alignment.Center
+        ) { CryoAnimatedLogo(modifier = Modifier.fillMaxSize()) }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            BrandName(17.5.sp)
+            Box {
+                BootText("CRYOGENIC", 17.5.sp, lerp(soft, aurora, 0.5f), Modifier.graphicsLayer { translationX = 1.1.dp.toPx(); translationY = 1.1.dp.toPx(); alpha = 0.55f }, italic = true, fit = 11.sp)
+                BootText("CRYOGENIC", 17.5.sp, Color.White, italic = true, fit = 11.sp, brush = Brush.verticalGradient(listOf(Color.White, lerp(Color.White, ice, 0.45f), ice)))
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 BootText("LAUNCHER", 7.5.sp, CryoGlassColors.Frost, Modifier.weight(1f, fill = false), spacing = 1.2.sp, fit = 5.sp)
                 Box(Modifier.clip(CircleShape).background(Brush.horizontalGradient(listOf(ice, aurora))).padding(horizontal = 7.dp, vertical = 1.5.dp)) { BootText(version, 10.sp, deep) }
             }
         }
     }
-}
-
-/** A marca na barra de cima do celular: a mesma da placa, numa pílula da altura dos botões. */
-@Composable
-fun CryoBrandPill(version: String, modifier: Modifier = Modifier) {
-    val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora
-    Row(
-        modifier = modifier
-            .height(38.dp)
-            .then(if (cryoLiquid) Modifier.cryoSmokedGlass(19.dp, depth = 0.95f) else Modifier.cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp).coldShade(19.dp, 0.50f, 0.62f))
-            .padding(start = 3.dp, end = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        LogoGem(32.dp, ring = 1.6.dp, inset = 3.5.dp)
-        BrandName(16.sp)
-        Box(Modifier.clip(CircleShape).background(Brush.horizontalGradient(listOf(ice, aurora))).padding(horizontal = 7.dp, vertical = 1.5.dp)) { BootText(version, 10.sp, CryoGlassColors.Deep) }
-    }
-}
-
-/** A logo dentro da mira de gelo. */
-@Composable
-private fun LogoGem(size: Dp, ring: Dp, inset: Dp) {
-    val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora; val deep = CryoGlassColors.Deep
-    Box(
-        modifier = Modifier
-            .size(size)
-            .drawWithCache {
-                val r = this.size.minDimension / 2f; val line = Stroke(ring.toPx(), cap = StrokeCap.Round); val edge = line.width / 2f; val box = Size(this.size.width - line.width, this.size.height - line.width)
-                val shade = Brush.linearGradient(listOf(Color.White, ice, aurora)); val halo = safeRadialGradient(listOf(ice.copy(alpha = 0.50f), ice.copy(alpha = 0.10f), Color.Transparent), Offset(this.size.width / 2f, this.size.height / 2f), r * 1.35f)
-                onDrawBehind {
-                    drawCircle(halo, r * 1.35f); drawCircle(deep.copy(alpha = 0.80f), r)
-                    for (i in 0 until 3) drawArc(shade, -78f + i * 120f, 84f, false, Offset(edge, edge), box, style = line)
-                }
-            }
-            .padding(inset),
-        contentAlignment = Alignment.Center
-    ) { CryoAnimatedLogo(modifier = Modifier.fillMaxSize()) }
-}
-
-@Composable
-private fun BrandName(size: androidx.compose.ui.unit.TextUnit) = Box {
-    val ice = CryoGlassColors.Ice
-    BootText("CRYOGENIC", size, lerp(CryoGlassColors.IceSoft, CryoGlassColors.Aurora, 0.5f), Modifier.graphicsLayer { translationX = 1.1.dp.toPx(); translationY = 1.1.dp.toPx(); alpha = 0.55f }, italic = true, fit = 11.sp)
-    BootText("CRYOGENIC", size, Color.White, italic = true, fit = 11.sp, brush = Brush.verticalGradient(listOf(Color.White, lerp(Color.White, ice, 0.45f), ice)))
 }
 
 // ------------------------------------------------------------------ os botões
@@ -400,57 +371,63 @@ private fun Seam() {
 }
 
 /**
- * Números das páginas da barra lateral (no lugar do antigo "Mais"): rola para o lado quando há
- * muitas páginas, e a página atual fica em destaque e visível.
+ * As páginas da barra lateral numa cápsula só: uma luz comprida marca a página em que você está e as outras são pontos. Tocar num
+ * ponto vai direto para a página; as setas, para a vizinha.
  */
 @Composable
 private fun SidebarPager(count: Int, page: Int, onPage: (Int) -> Unit) {
-    val state = rememberLazyListState(); val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora; val deep = CryoGlassColors.Deep
-    //mantém a página atual no meio da faixa de números
-    LaunchedEffect(page, count) { state.animateScrollToItem((page - 1).coerceAtLeast(0)) }
-    Row(modifier = Modifier.fillMaxWidth().height(32.dp).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    val ice = CryoGlassColors.Ice; val deep = CryoGlassColors.Deep
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(30.dp)
+            .then(if (cryoLiquid) Modifier.cryoGlassTile(15.dp) else Modifier.clip(CircleShape).background(deep.copy(alpha = 0.50f)).border(1.dp, ice.copy(alpha = 0.28f), CircleShape)),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         PagerArrow(left = true, enabled = page > 0) { onPage(page - 1) }
-        LazyRow(
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            state = state,
-            contentPadding = PaddingValues(horizontal = 1.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items(count) { index ->
-                val selected = index == page
-                val width by animateDpAsState(if (selected) 36.dp else 24.dp, tween(200), label = "pageW")
-                val interaction = remember { MutableInteractionSource() }
+        Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            //com muitas páginas aparecem as vizinhas da atual
+            val from = (page - PAGER_DOTS / 2).coerceIn(0, maxOf(0, count - PAGER_DOTS)); val to = minOf(count, from + PAGER_DOTS)
+            for (index in from until to) {
+                val on by animateFloatAsState(if (index == page) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 420f), label = "pageDot")
                 Box(
                     modifier = Modifier
-                        .width(width)
-                        .height(24.dp)
-                        .cryoLiquidPress(interaction)
-                        .then(if (selected) Modifier.cryoGlassGem(12.dp) else if (cryoLiquid) Modifier.cryoGlassTile(12.dp) else Modifier.clip(CircleShape).background(deep.copy(alpha = 0.55f)))
-                        .clickable(interactionSource = interaction, indication = LocalIndication.current) { onPage(index) },
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .semantics { selected = index == page; contentDescription = "${index + 1}" }
+                        .clickable { onPage(index) }
+                        .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center
-                ) { BootText("${index + 1}", 13.sp, if (selected) deep else Color.White.copy(alpha = 0.85f)) }
+                ) {
+                    Box(
+                        Modifier
+                            .width((8f + 22f * on).coerceAtLeast(4f).dp)
+                            .height(8.dp)
+                            .clip(CircleShape)
+                            .then(if (index == page) Modifier.cryoBackground(cryoGradient()) else Modifier.background(Color.White.copy(alpha = 0.42f)))
+                    )
+                }
             }
         }
         PagerArrow(left = false, enabled = page < count - 1) { onPage(page + 1) }
     }
 }
 
+/** quantas páginas aparecem na cápsula ao mesmo tempo */
+private const val PAGER_DOTS = 5
+
 @Composable
 private fun PagerArrow(left: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val ice = CryoGlassColors.Ice
+    val alpha by animateFloatAsState(if (enabled) 1f else 0.28f, tween(180), label = "pagerArrow")
     Box(
-        modifier = Modifier
-            .size(28.dp)
-            .then(if (cryoLiquid) Modifier.cryoGlassTile(10.dp, active = enabled) else Modifier.clip(TileShape).background(Brush.linearGradient(listOf(ice.copy(alpha = if (enabled) 0.40f else 0.10f), CryoGlassColors.Deep.copy(alpha = 0.55f)))))
-            .clickable(enabled = enabled, onClick = onClick),
+        modifier = Modifier.size(34.dp, 30.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             painter = painterResource(if (left) R.drawable.ic_keyboard_arrow_left else R.drawable.ic_keyboard_arrow_right),
             contentDescription = null,
-            modifier = Modifier.size(19.dp),
-            tint = Color.White.copy(alpha = if (enabled) 1f else 0.30f)
+            modifier = Modifier.size(20.dp),
+            tint = Color.White.copy(alpha = alpha)
         )
     }
 }

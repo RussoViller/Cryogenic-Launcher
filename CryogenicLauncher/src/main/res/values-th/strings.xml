@@ -2466,6 +2466,7 @@
     <string name="cryo_stream_place">จัดตำแหน่ง</string>
     <string name="cryo_home_reload">โหลดใหม่</string>
     <string name="cryo_home_wallpapers_reloaded">โหลดวอลเปเปอร์ใหม่แล้ว</string>
+    <string name="cryo_ui2_hold_hint">กดค้าง 3.5 วินาทีเพื่อเปิด ลิควิดกลาส</string>
     <string name="cryo_ui2_setting_title">ลิควิดกลาส</string>
     <string name="cryo_ui2_setting_summary">เปลี่ยนหน้าตาทั้งหมดของ Launcher เป็นสไตล์ ลิควิดกลาส</string>
     <string name="cryo_stream_widgets_paused">หยุดวิดเจ็ตชั่วคราวเพื่อปกป้องเกม (หน่วยความจำเต็ม) เปิดเกมใหม่เพื่อแสดงอีกครั้ง</string>
@@ -2533,6 +2534,8 @@
     <string name="cryo_phone_media_on">อนุญาตแล้ว</string>
     <string name="cryo_phone_media_off">ยังไม่อนุญาต</string>
     <string name="cryo_phone_media_toast">Show the Lyrics มองไม่เห็นเพลงในโทรศัพท์: อนุญาตการเข้าถึงการแจ้งเตือนใน การตั้งค่า → เกม</string>
+    <string name="cryo_ui2_skiphold_title">ข้ามเวลากดค้าง</string>
+    <string name="cryo_ui2_skiphold_summary">เปิด ลิควิดกลาส ด้วยการแตะปุ่มบนแถบด้านบนครั้งเดียว</string>
     <string name="cryo_nav_chunks">ลบชังก์</string>
     <string name="cryo_discord_state_chunks">กำลังแก้ไขชังก์ของแมพ</string>
     <string name="cryo_chunks_pick_version">เลือกเวอร์ชัน</string>
@@ -2865,7 +2868,7 @@
     <string name="cryo_cmods_title">Cryo ม็อด</string>
     <string name="cryo_cmods_launcher_mods">ม็อดลันเชอร์</string>
     <string name="cryo_cmods_launcher_mods_summary">ติดตั้งไฟล์ .cmod ที่เพิ่มฟีเจอร์ใหม่ให้ลันเชอร์</string>
-    <string name="cryo_cmods_sidebar_title">ปุ่มบนหน้าหลัก</string>
+    <string name="cryo_cmods_sidebar_title">ปุ่มในแถบด้านข้าง</string>
     <string name="cryo_cmods_count">ติดตั้ง %1$d · เปิดใช้ %2$d</string>
     <string name="cryo_cmods_import">นำเข้า .cmod</string>
     <string name="cryo_cmods_import_wrong">นำเข้าได้เฉพาะไฟล์ .cmod</string>
@@ -3175,7 +3178,7 @@
     <string name="cryo_account_kind_ms">Microsoft</string>
     <string name="cryo_account_kind_local">ออฟไลน์</string>
     <string name="cryo_account_kind_server">เซิร์ฟเวอร์</string>
-    <string name="cryo_cmods_sidebar_summary">ปุ่มของม็อดในแผงเครื่องมือบนหน้าหลัก (สูงสุด %1$d ม็อด)</string>
+    <string name="cryo_cmods_sidebar_summary">ปุ่มของม็อดในหน้า 2, 3… ของแถบด้านข้าง (หน้าละ 5 ปุ่ม สูงสุด %1$d ม็อด)</string>
     <string name="language_simplified_chinese">简体中文 · จีนตัวย่อ</string>
     <string name="language_traditional_chinese">繁體中文 · จีนตัวเต็ม</string>
     <string name="cryo_login_subtitle">เลือกวิธีเข้าสู่ระบบ</string>
@@ -3248,6 +3251,16 @@
     <string name="cryo_secondary_account_login_failed">เข้าสู่ระบบไม่ได้: %1$s</string>
     <string name="cryo_secondary_account_only">เฉพาะหน้าจอที่สอง</string>
     <string name="cryo_secondary_account_launcher">จาก Launcher</string>
+    <string name="cryo_wave_random">สุ่ม (ค่าเริ่มต้น)</string>
+    <string name="cryo_wave_top_down">จากบนลงล่าง</string>
+    <string name="cryo_wave_bottom_up">จากล่างขึ้นบน</string>
+    <string name="cryo_wave_left_right">จากซ้ายไปขวา</string>
+    <string name="cryo_wave_three_points">3 จุดมารวมกัน</string>
+    <string name="cryo_wave_on_title">คลื่นตอนเปิด</string>
+    <string name="cryo_wave_on_summary">รูปแบบคลื่นเมื่อเปิด Liquid Glass</string>
+    <string name="cryo_wave_off_title">คลื่นตอนปิด</string>
+    <string name="cryo_wave_off_summary">รูปแบบคลื่นเมื่อกลับไปยังหน้าตาเริ่มต้น</string>
+    <string name="cryo_liquid_entry_summary">เปิดใช้งาน และคลื่นเมื่อเปิดและปิด</string>
     <string name="cryo_seedmap_bastion_units">ที่พักอาศัย</string>
     <string name="cryo_seedmap_bastion_hoglin">คอกฮอกลิน</string>
     <string name="cryo_seedmap_bastion_treasure">สมบัติ</string>

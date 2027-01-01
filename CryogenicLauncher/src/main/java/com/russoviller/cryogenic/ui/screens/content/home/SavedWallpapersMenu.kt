@@ -53,7 +53,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -251,8 +251,8 @@ internal suspend fun AwaitPointerEventScope.swallowUntilUp() {
 }
 
 /** Leva [index] ao começo da página mesmo com o dedo ainda nela: a rolagem do dedo não interrompe esta. */
-internal suspend fun LazyListState.alignTo(index: Int) {
-    val distance = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.offset ?: return animateScrollToItem(index)
+internal suspend fun ScrollState.alignTo(top: Int) {
+    val distance = top - value
     scroll(MutatePriority.PreventUserInput) {
         var done = 0f
         AnimationState(0f).animateTo(distance.toFloat(), tween(300, easing = FastOutSlowInEasing)) {

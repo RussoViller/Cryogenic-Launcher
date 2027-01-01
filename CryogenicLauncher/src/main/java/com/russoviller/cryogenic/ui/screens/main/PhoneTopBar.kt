@@ -20,12 +20,7 @@
 package com.russoviller.cryogenic.ui.screens.main
 
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,9 +49,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.russoviller.cryogenic.BuildConfig
 import com.russoviller.cryogenic.R
-import com.russoviller.cryogenic.ui.components.CryoBrandPill
+import com.russoviller.cryogenic.ui.AndroidStringText
+import com.russoviller.cryogenic.ui.androidText
+import com.russoviller.cryogenic.ui.components.Interface2Button
+import com.russoviller.cryogenic.ui.screens.BackStackNavKey
+import com.russoviller.cryogenic.ui.screens.TitledNavKey
+import androidx.compose.animation.Crossfade
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.cryoBackground
 import com.russoviller.cryogenic.ui.components.cryoGlass
@@ -66,17 +65,15 @@ import com.russoviller.cryogenic.ui.components.cryoGradient
 import com.russoviller.cryogenic.ui.screens.content.extras.QuickThemesButton
 
 /**
- * A barra de cima do celular. À esquerda, voltar e a marca; à direita, a casinha (só fora da tela inicial), as Configurações, a sala da
- * Hyoka e os Arquivos. No Modo Descanso sobram os temas rápidos e a saída dele.
+ * A barra de cima do celular: à esquerda, voltar e o nome da tela em que você está; à direita, o Liquid Glass, a sala da Hyoka e os
+ * Arquivos. No Modo Descanso sobram os temas rápidos e a saída dele.
  */
 @Composable
 internal fun PhoneTopBar(
+    screen: TitledNavKey?,
     atHome: Boolean,
-    inSettings: Boolean,
     idle: Boolean,
     onScreenBack: () -> Unit,
-    onHome: () -> Unit,
-    onSettings: () -> Unit,
     onFiles: () -> Unit,
     onToggleIdle: () -> Unit,
     companion: @Composable () -> Unit,
@@ -93,20 +90,73 @@ internal fun PhoneTopBar(
             IdleToggleButton(idle = true, onClick = onToggleIdle)
             return@Row
         }
-        val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-        TopBarRoundButton(R.drawable.ic_arrow_back, stringResource(R.string.generic_back), onClick = { back?.onBackPressed() ?: onScreenBack() })
-        CryoBrandPill(BuildConfig.VERSION_NAME)
+        BackPill(screen, atHome, onScreenBack)
         Spacer(Modifier.weight(1f))
-        //os dois juntos: a casinha entra e sai sem deixar um espaço sobrando entre os botões
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AnimatedVisibility(visible = !atHome, enter = fadeIn() + expandHorizontally(clip = false), exit = fadeOut() + shrinkHorizontally(clip = false)) {
-                TopBarRoundButton(R.drawable.ic_home_filled, stringResource(R.string.cryo_nav_home), Modifier.padding(end = 8.dp), iconSize = 20.dp, onClick = onHome)
-            }
-            TopBarRoundButton(R.drawable.ic_settings_filled, stringResource(R.string.cryo_nav_settings), selected = inSettings, iconSize = 20.dp, onClick = onSettings)
-        }
+        Interface2Button()
         companion()
-        TopBarRoundButton(R.drawable.ic_folder_filled, stringResource(R.string.cryo_nav_files), onClick = onFiles)
+        TopBarPill(R.drawable.ic_folder_filled, stringResource(R.string.cryo_nav_files), onFiles)
     }
+}
+
+/** Voltar e onde você está ("Download › Mods"). Na tela inicial não há para onde voltar: fica o floco de neve. */
+@Composable
+private fun BackPill(screen: TitledNavKey?, atHome: Boolean, onScreenBack: () -> Unit) {
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val parent = screen?.title
+    val child = (screen as? BackStackNavKey<*>)?.currentKey?.title
+    Row(
+        modifier = Modifier
+            .height(38.dp)
+            .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
+            .clickable(enabled = !atHome, onClickLabel = stringResource(R.string.generic_back)) { back?.onBackPressed() ?: onScreenBack() }
+            .padding(start = 4.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        PillIcon(if (atHome) R.drawable.ic_cryo_snowflake else R.drawable.ic_arrow_back, stringResource(R.string.generic_back))
+        Crossfade(targetState = parent to child, label = "barTitle") { (where, inside) ->
+            val style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black, color = Color.White)
+            AndroidStringText(
+                text = when {
+                    where == null -> androidText(R.string.cryo_nav_home)
+                    inside != null -> androidText(where, androidText("  ›  "), inside)
+                    else -> where
+                },
+                style = style,
+                softWrap = false,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** Um botão da barra de cima com o ícone e o nome. */
+@Composable
+private fun TopBarPill(icon: Int, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .height(38.dp)
+            .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
+            .clickable(onClick = onClick)
+            .padding(start = 4.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        PillIcon(icon, null)
+        Text(text = label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+    }
+}
+
+/** O ícone redondo na cor do tema, na ponta das pílulas. */
+@Composable
+private fun PillIcon(icon: Int, label: String?) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .cryoBackground(cryoGradient()),
+        contentAlignment = Alignment.Center
+    ) { Icon(painterResource(icon), label, Modifier.size(18.dp), tint = CryoGlassColors.Deep) }
 }
 
 /** Botão redondo da barra de cima: só o ícone, do tamanho dos vizinhos. [label] é o nome lido pela acessibilidade. */
