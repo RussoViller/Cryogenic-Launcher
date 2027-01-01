@@ -19,6 +19,7 @@
 
 package com.russoviller.cryogenic.ui.preview
 
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -203,8 +204,17 @@ class R211DownloadGlass {
     /** tocar em quem está à vista escolhe ele, inclusive na beirada, onde os escondidos passam por trás */
     @Test fun wheelTaps() {
         page { com.russoviller.cryogenic.ui.components.CryoWheel(tabs(), Modifier.padding(6.dp)) }
-        for ((name, at) in listOf("Schematics" to 7, "Shaders" to 4, "Mods" to 2, "Minecraft" to 0, "Favoritos" to 8, "ModPack" to 1, "Minecraft" to 0)) { rule.onNodeWithContentDescription(name).performClick(); settle(1500); org.junit.Assert.assertEquals(name, at, picked.intValue) }
-        rule.onNodeWithContentDescription("Minecraft").performTouchInput { swipeUp(centerY, centerY - 130.dp.toPx(), 600) }; settle(1500); assertTrue("${picked.intValue}", picked.intValue in 1..4)
+        for ((name, at) in listOf("Otimização" to 3, "Texturas" to 5, "Favoritos" to 8, "Baixar por ID" to 9, "Mundos" to 6, "Shaders" to 4, "ModPack" to 1, "Minecraft" to 0)) { rule.onNodeWithContentDescription(name).performClick(); settle(1500); org.junit.Assert.assertEquals(name, at, picked.intValue) }
+        rule.onNodeWithContentDescription("Minecraft").performTouchInput { swipeUp(centerY, centerY - 130.dp.toPx(), 600) }; settle(1500); assertTrue("${picked.intValue}", picked.intValue in 2..7)
+    }
+
+    /** tem começo e fim: o Minecraft fica no alto, "Por ID" embaixo, e puxar mais para fora não muda nada */
+    @Test fun wheelHasTwoEnds() {
+        page { com.russoviller.cryogenic.ui.components.CryoWheel(tabs(), Modifier.padding(6.dp)) }
+        val dock = { name: String -> rule.onNodeWithContentDescription(name) }
+        dock("Minecraft").performTouchInput { swipeDown(centerY, centerY + 160.dp.toPx(), 200) }; settle(1800); org.junit.Assert.assertEquals(0, picked.intValue); shot("wheel_start")
+        picked.intValue = 5; settle(1800); shot("wheel_middle"); picked.intValue = 9; settle(1800)
+        dock("Baixar por ID").performTouchInput { swipeUp(centerY, centerY - 160.dp.toPx(), 200) }; settle(1800); org.junit.Assert.assertEquals(9, picked.intValue); shot("wheel_end")
     }
 
     /** com a barra lateral e a roda dos lados, num celular comum e num estreito */

@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -75,7 +76,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -87,9 +89,10 @@ internal fun Modifier.cryoDock(radius: Dp): Modifier = glassPanelOr(radius, 1.1f
 }
 
 /**
- * Roda de categorias: uma coluna de vidro em que os itens giram em volta de um eixo, como um tambor. O escolhido para sempre na lente
- * do meio. Arrastar gira (com embalo, e dá a volta sem fim), tocar num item leva ele até a lente. [outerRight] = para que lado os
- * itens de cima e de baixo se curvam.
+ * Roda de categorias: uma coluna de vidro em que os itens giram em volta de um eixo, como um tambor. Tem começo e fim: com o primeiro
+ * item escolhido a lente fica no alto, com o último fica embaixo, e a lista preenche o painel todo no caminho. Arrastar gira (com embalo;
+ * nas pontas ela só cede um pouco ao dedo e volta), tocar num item leva a lente até ele. [outerRight] = para que lado os itens de cima e
+ * de baixo se curvam.
  */
 @Composable
 fun CryoWheel(tabs: List<CryoTab>, modifier: Modifier = Modifier, outerRight: Boolean = true, width: Dp = WHEEL_WIDTH) {
@@ -99,13 +102,15 @@ fun CryoWheel(tabs: List<CryoTab>, modifier: Modifier = Modifier, outerRight: Bo
     val spin = remember { Animatable(current.toFloat()) }
     val scope = rememberCoroutineScope()
     val step = with(LocalDensity.current) { STEP.toPx() }
+    //quanto o dedo anda para a lente passar de um item para o próximo
+    val pull = step * wheelRate(tabs.size)
     val haptic = LocalHapticFeedback.current
-    //a categoria mudou por outro caminho (um favorito aberto, a Hyoka...): a roda vai junto, pelo lado mais perto
+    //a categoria mudou por outro caminho (um favorito aberto, a Hyoka...): a roda vai junto
     LaunchedEffect(current, tabs.size) {
-        if (wheelIndex(spin.targetValue, tabs.size) != current) spin.animateTo(wheelNearest(spin.value, current, tabs.size), SETTLE)
+        if (spin.targetValue != current.toFloat()) spin.animateTo(current.toFloat(), SETTLE)
     }
     //um tique a cada item que passa pela lente
-    LaunchedEffect(Unit) { snapshotFlow { spin.value.roundToInt() }.distinctUntilChanged().drop(1).collect { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
+    LaunchedEffect(Unit) { snapshotFlow { wheelIndex(spin.value, list.size) }.distinctUntilChanged().drop(1).collect { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
 
     Box(
         modifier = modifier
@@ -115,11 +120,12 @@ fun CryoWheel(tabs: List<CryoTab>, modifier: Modifier = Modifier, outerRight: Bo
             .clipToBounds()
             .draggable(
                 orientation = Orientation.Vertical,
-                state = rememberDraggableState { d -> scope.launch { spin.snapTo(spin.value - d / step) } },
+                state = rememberDraggableState { d -> scope.launch { spin.snapTo(wheelDrag(spin.value, -d / pull, list.size)) } },
                 onDragStopped = { v ->
-                    val to = (spin.value - v / step * FLING).roundToInt().toFloat()
-                    scope.launch { spin.animateTo(to, SETTLE, initialVelocity = -v / step) }
-                    list[wheelIndex(to, list.size)].let { if (!it.selected) it.onClick() }
+                    val to = wheelIndex(spin.value - v / pull * FLING, list.size); val room = abs(to - spin.value)
+                    //perto do começo ou do fim sobra pouco caminho: o embalo diminui junto, para não passar muito do ponto
+                    scope.launch { spin.animateTo(to.toFloat(), SETTLE, initialVelocity = (-v / pull).coerceIn(-room * PACE - 2f, room * PACE + 2f)) }
+                    list[to].let { if (!it.selected) it.onClick() }
                 }
             ),
         contentAlignment = Alignment.Center
@@ -127,16 +133,17 @@ fun CryoWheel(tabs: List<CryoTab>, modifier: Modifier = Modifier, outerRight: Bo
         //a lente
         Box(
             Modifier
-                .padding(horizontal = 7.dp)
                 .fillMaxWidth()
                 .height(LENS)
+                .graphicsLayer { onDrum(spin.value - wheelTop(spin.value, list.size), step, outerRight, 1f) }
+                .padding(horizontal = 7.dp)
                 .then(if (cryoLiquid) Modifier else Modifier.cryoGlow(22.dp, selected = true, strength = 0.7f))
                 .clip(RoundedCornerShape(22.dp))
                 .cryoBackground(cryoGradient())
         )
         tabs.forEachIndexed { i, tab ->
-            WheelItem(tab, { wheelOffset(i - spin.value, list.size) }, step, outerRight) {
-                scope.launch { spin.animateTo(wheelNearest(spin.value, i, list.size), SETTLE) }
+            WheelItem(tab, { i - wheelTop(spin.value, list.size) }, { i - spin.value }, step, outerRight) {
+                scope.launch { spin.animateTo(i.toFloat(), SETTLE) }
                 tab.onClick()
             }
         }
@@ -144,20 +151,18 @@ fun CryoWheel(tabs: List<CryoTab>, modifier: Modifier = Modifier, outerRight: Bo
 }
 
 @Composable
-private fun WheelItem(tab: CryoTab, offset: () -> Float, step: Float, outerRight: Boolean, onClick: () -> Unit) {
+private fun WheelItem(tab: CryoTab, place: () -> Float, offset: () -> Float, step: Float, outerRight: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(LENS)
             .graphicsLayer {
                 //só o desenho lê a posição: girar não recompõe nada
-                val d = offset()
+                val d = place()
                 //atrás do tambor: sai do caminho, para não receber o toque de quem está à vista
                 if (abs(d) >= HIDDEN) { alpha = 0f; translationY = 1e5f; return@graphicsLayer }
-                val turn = (d * ARC).coerceIn(-1.45f, 1.45f); val near = cos(turn)
-                translationY = sin(turn) / ARC * step; translationX = (1f - near) * 20.dp.toPx() * (if (outerRight) 1f else -1f)
-                val s = 0.58f + 0.42f * near; scaleX = s; scaleY = s
-                alpha = ((HIDDEN - abs(d)) / 0.9f).coerceIn(0f, 1f) * (0.35f + 0.65f * near)
+                val lit = inLens(offset()); val near = onDrum(d, step, outerRight, lit)
+                alpha = lit + (1f - lit) * ((HIDDEN - abs(d)) / 0.9f).coerceIn(0f, 1f) * (0.35f + 0.65f * near)
             }
             .padding(horizontal = 7.dp)
             .clip(RoundedCornerShape(22.dp))
@@ -169,6 +174,14 @@ private fun WheelItem(tab: CryoTab, offset: () -> Float, step: Float, outerRight
         WheelFace(tab, CryoGlassColors.Frost, Modifier.graphicsLayer { alpha = 1f - inLens(offset()) })
         WheelFace(tab, CryoGlassColors.Deep, Modifier.graphicsLayer { alpha = inLens(offset()) })
     }
+}
+
+/** põe a camada no lugar do tambor a [d] itens do meio do painel; devolve o quanto ela está de frente (1 = no meio). [lit] = o quanto ela é a escolhida, que fica sempre quase de frente */
+private fun GraphicsLayerScope.onDrum(d: Float, step: Float, outerRight: Boolean, lit: Float): Float {
+    val turn = (d * ARC).coerceIn(-1.45f, 1.45f); val near = cos(turn)
+    translationY = sin(turn) / ARC * step; translationX = (1f - near) * 20.dp.toPx() * (1f - lit) * (if (outerRight) 1f else -1f)
+    val back = 0.58f + 0.42f * near; val s = back + (max(back, 0.94f) - back) * lit; scaleX = s; scaleY = s
+    return near
 }
 
 private fun inLens(d: Float) = (1.25f - abs(d) * 1.9f).coerceIn(0f, 1f)
@@ -193,12 +206,21 @@ private fun WheelFace(tab: CryoTab, color: Color, modifier: Modifier) {
     }
 }
 
-/** qual item está na lente com a roda em [spin] */
-internal fun wheelIndex(spin: Float, n: Int): Int = Math.floorMod(spin.roundToInt(), n)
-/** distância até a lente, sempre pelo lado mais curto da volta */
-internal fun wheelOffset(d: Float, n: Int): Float = d - n * floor(d / n + 0.5f)
-/** a posição mais perto de [spin] em que o item [i] está na lente */
-internal fun wheelNearest(spin: Float, i: Int, n: Int): Float { val at = spin.roundToInt(); return (at + wheelOffset((i - at).toFloat(), n)).roundToInt().toFloat() }
+/** qual item fica na lente com a roda em [spin] */
+internal fun wheelIndex(spin: Float, n: Int): Int = spin.roundToInt().coerceIn(0, n - 1)
+/** a quantos itens do meio do painel a lente fica quando está no primeiro ou no último */
+private fun wheelEdge(n: Int): Float = min(EDGE, (n - 1) * 0.325f)
+/** quantos itens o tambor anda para a lente andar um */
+internal fun wheelRate(n: Int): Float = if (n < 2) 1f else (n - 1 - 2f * wheelEdge(n)) / (n - 1)
+/** que item (com fração) está no meio do painel com a lente em [spin] */
+internal fun wheelTop(spin: Float, n: Int): Float = wheelEdge(n) + spin * wheelRate(n)
+/** a roda em [spin] puxada [by] itens: depois do primeiro ou do último ela resiste cada vez mais, até [STRETCH] */
+internal fun wheelDrag(spin: Float, by: Float, n: Int): Float {
+    val over = if (spin < 0f) -spin else max(0f, spin - (n - 1))
+    val outward = if (spin < 0f) by < 0f else spin > n - 1 && by > 0f
+    val to = spin + if (outward) by * 0.5f * (1f - over / STRETCH).coerceAtLeast(0f) else by
+    return to.coerceIn(-STRETCH, n - 1 + STRETCH)
+}
 
 val WHEEL_WIDTH = 90.dp
 private val STEP = 64.dp
@@ -206,6 +228,12 @@ private val LENS = 62.dp
 /** curvatura do tambor (radianos por item) e quanto do embalo do dedo continua */
 private const val ARC = 0.37f
 private const val FLING = 0.11f
-/** a partir de quantos itens da lente ele some */
+/** quantos itens por segundo de embalo ela guarda para cada item que ainda falta */
+private const val PACE = 7f
+/** onde a lente para no primeiro e no último item, contando do meio do painel (itens) */
+private const val EDGE = 2.1f
+/** quanto ela cede depois do primeiro e do último item */
+private const val STRETCH = 0.6f
+/** a partir de quantos itens do meio do painel ele some */
 private const val HIDDEN = 3.7f
 private val SETTLE = spring<Float>(dampingRatio = 0.74f, stiffness = Spring.StiffnessMediumLow)

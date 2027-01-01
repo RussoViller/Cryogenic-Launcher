@@ -23,11 +23,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CryoWheelTest {
-    /** do último para o primeiro a roda anda um item só, e não volta o caminho todo */
-    @Test fun goesAroundTheShortWay() {
-        assertEquals(10f, wheelNearest(9f, 0, 10)); assertEquals(-1f, wheelNearest(0f, 9, 10)); assertEquals(23f, wheelNearest(21.4f, 3, 10)); assertEquals(0f, wheelNearest(0f, 0, 1))
-        for (from in -25..25) for (to in 0..8) { val at = wheelNearest(from.toFloat(), to, 9); assertEquals(to, wheelIndex(at, 9)); assertEquals(true, kotlin.math.abs(at - from) <= 4.5f) }
+    /** tem começo e fim: por mais embalo que o dedo dê, para no primeiro ou no último */
+    @Test fun stopsAtBothEnds() {
+        assertEquals(0, wheelIndex(-8f, 10)); assertEquals(9, wheelIndex(25f, 10)); assertEquals(4, wheelIndex(4.3f, 10)); assertEquals(0, wheelIndex(3f, 1))
     }
 
-    @Test fun offsetsStayAroundTheLens() { for (d in -40..40) assertEquals(true, wheelOffset(d / 2f, 10) in -5f..5f) }
+    /** a lente vai do alto do painel até embaixo, e a lista sempre anda para o mesmo lado que o dedo */
+    @Test fun lensGoesFromTopToBottom() {
+        for (n in 1..12) {
+            val first = 0f - wheelTop(0f, n); val last = n - 1f - wheelTop(n - 1f, n)
+            assertEquals(-first, last, 1e-4f); assertEquals(true, wheelRate(n) >= 0.34f); assertEquals(true, n < 9 || last > 1.9f)
+        }
+    }
+
+    /** no meio anda junto com o dedo; puxando para fora cede cada vez menos, e de volta anda na hora */
+    @Test fun givesALittleAtTheEnds() {
+        assertEquals(4.5f, wheelDrag(4f, 0.5f, 10), 1e-5f)
+        var at = 0f; var last = 1f
+        repeat(60) { val to = wheelDrag(at, -0.1f, 10); val moved = at - to; assertEquals(true, moved in 0f..last); last = if (it == 0) 1f else moved + 1e-4f; at = to }
+        assertEquals(true, at in -0.6f..-0.3f); assertEquals(at + 0.2f, wheelDrag(at, 0.2f, 10), 1e-5f)
+        at = 9f; repeat(60) { at = wheelDrag(at, 0.1f, 10) }; assertEquals(true, at in 9.3f..9.6f)
+    }
 }
