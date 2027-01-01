@@ -1,0 +1,66 @@
+name: Criar Plag V2
+on:
+  push:
+    branches: [plag-v2-build]
+permissions:
+  contents: write
+  actions: write
+jobs:
+  v2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python3 - <<'EOF'
+          import re, pathlib, shutil
+          M = pathlib.Path("CryogenicLauncher/src/main")
+          U = M / "java/com/russoviller/cryogenic/ui/screens"
+          def span(s, i, o="(", c=")"):
+              d = 0
+              for j in range(s.index(o, i), len(s)):
+                  d += (s[j] == o) - (s[j] == c)
+                  if d == 0: return j + 1
+          def sub(s, a, b):
+              n, k = re.subn(a, b, s, flags=re.S)
+              assert k, a
+              return n
+          def cut(s, start):
+              i = s.index(start)
+              j = span(s, i)
+              m = re.compile(r"\s*,").match(s, j)
+              return s[:i] + s[m.end() if m else j:]
+          def edit(f, fn):
+              p = U / f
+              p.write_text(fn(p.read_text()))
+          def main_screen(s):
+              s = sub(s, r"bottomEntries = listOf\(.*?(?=footer =)", "bottomEntries = emptyList(),\n            ")
+              s = sub(s, r"moreEntries = sidebarModEntries.*?\+ mods \}", "moreEntries = emptyList()")
+              s = sub(s, r"if \(DesktopMode\.active\) CryoNavEntry\(", "*listOfNotNull(if (DesktopMode.active) CryoNavEntry(")
+              s = sub(s, r"\) else chunkBaseEntry,", ") else null).toTypedArray(),")
+              s = sub(s, r"\n[^\n]*delay\(4_000\); com\.russoviller\.cryogenic\.assistant\.[^\n]*", "")
+              while "companion = { CompanionTopButton" in s:
+                  i = s.index("companion = { CompanionTopButton")
+                  s = s[:i] + "companion = {}" + s[span(s, i, "{", "}"):]
+              return s
+          edit("main/MainScreen.kt", main_screen)
+          edit("content/home/CryoHome.kt", lambda s: cut(cut(s, 'QuickShortcut("cryomods"'), 'QuickShortcut("chunkbase"'))
+          edit("content/DownloadScreen.kt", lambda s: cut(s, "CategoryItem(NormalNavKey.Schematics"))
+          shutil.rmtree(M / "assets/companion")
+          g = pathlib.Path("CryogenicLauncher/gradle.properties")
+          t = sub(g.read_text(), r"launcher_name=CryogenicLauncher", "launcher_name=PlagLauncherV2")
+          t = sub(t, r"launcher_app_name=[^\n]*", "launcher_app_name=Plag Launcher V2")
+          g.write_text(sub(t, r"launcher_short_name=[^\n]*", "launcher_short_name=PLAG"))
+          with open("NOTICE", "a") as f:
+              f.write("\nPlag Launcher V2: modified version of Cryogenic Launcher (January 2027).\n")
+          EOF
+      - run: |
+          git config user.name plag
+          git config user.email plag@users.noreply.github.com
+          git switch -c plag-v2
+          git commit -qam "Plag Launcher V2: primeiro corte"
+          git push origin plag-v2
+          gh workflow run debug_apk.yml --ref plag-v2 --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
