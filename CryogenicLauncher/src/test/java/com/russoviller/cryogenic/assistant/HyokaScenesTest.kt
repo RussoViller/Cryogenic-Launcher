@@ -44,7 +44,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Duration
 
-/** As cenas da Hyoka v1.5 sem a tela: responder de cabeça sem nenhuma IA, o botão do Discord na mão dela e os packs de setas. */
+/** As cenas da Hyoka v1.7 sem a tela: responder de cabeça sem nenhuma IA, o botão do Discord na mão dela e os packs de setas. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "pt-rBR", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
 class HyokaScenesTest {

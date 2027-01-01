@@ -2198,6 +2198,10 @@
     <string name="cryo_stream_tab_texts">텍스트</string>
     <string name="cryo_stream_where">표시 위치</string>
     <string name="cryo_stream_where_both">휴대폰과 방송</string>
+    <string name="cryo_stream_screen_both">두 화면 모두</string>
+    <string name="cryo_stream_screen_wide">16:9 화면</string>
+    <string name="cryo_stream_screen_tall">9:16 화면</string>
+    <string name="cryo_stream_screens">표시할 화면</string>
     <string name="cryo_stream_where_live">방송에만</string>
     <string name="cryo_stream_where_both_note">내 화면과 시청자 모두에게 보입니다.</string>
     <string name="cryo_stream_where_live_note">시청자에게만 보이고 나에게는 보이지 않습니다. 런처의 TikTok 방송에서 작동하며, 다른 앱은 화면에 있는 것만 녹화합니다.</string>
@@ -2724,12 +2728,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (이 기능은 테스트 중입니다)</string>
     <string name="cryo_live_testing_banner">이 기능은 테스트 중입니다</string>
-    <string name="cryo_live_screen_title">TikTok 라이브</string>
-    <string name="cryo_live_screen_subtitle">TikTok에서 게임을 라이브 방송하세요</string>
-    <string name="cryo_live_preview_title">라이브 미리보기</string>
     <string name="cryo_live_fullscreen_open">전체 화면으로 열기</string>
     <string name="cryo_live_fullscreen_close">전체 화면 종료</string>
-    <string name="cryo_live_status_title">라이브 상태</string>
     <string name="cryo_live_preview_idle">라이브가 시작되면 여기에 표시됩니다</string>
     <string name="cryo_live_preview_game">미리보기는 런처의 TikTok 라이브 화면에 있습니다</string>
     <string name="cryo_live_section_bubble">플로팅 버튼</string>
@@ -2751,7 +2751,6 @@
     <string name="cryo_live_fps">초당 프레임</string>
     <string name="cryo_live_bitrate">비트레이트</string>
     <string name="cryo_live_bitrate_auto">자동 (%1$d kbps)</string>
-    <string name="cryo_live_orientation">영상 형식</string>
     <string name="cryo_live_orientation_landscape">가로 (16:9)</string>
     <string name="cryo_live_orientation_portrait">세로 (9:16)</string>
     <string name="cryo_live_section_audio">오디오</string>
@@ -3201,7 +3200,6 @@
     <string name="cryo_login_ely_desc">Ely.by로 로그인 및 스킨</string>
     <string name="cryo_login_server_desc">나만의 로그인 서버 추가</string>
     <string name="cryo_login_servers">인증 서버</string>
-    <string name="cryo_topbar_time">시간</string>
     <string name="cryo_hud_import_bedrock_short">Bedrock 가져오기</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">PojaRush의 Bedrock HUD 시스템(제작: WandersTest3). 버튼 이미지는 포함되지 않습니다. 편집기에서 추가하세요.</string>

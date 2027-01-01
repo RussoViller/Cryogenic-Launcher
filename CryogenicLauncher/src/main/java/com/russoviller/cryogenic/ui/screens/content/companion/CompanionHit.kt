@@ -89,22 +89,22 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
     fun test(px: Float, py: Float): Int {
         x = px; y = py
         val head = at("Head") ?: return NONE
-        val hc = doubleArrayOf(head[0], head[1] + 0.14, head[2])
+        val hc = doubleArrayOf(head[0], head[1] + 0.115, head[2])
         val c = screen(hc) ?: return NONE
-        val rad = pxRad(hc, 0.17); val dx = x - c[0]; val dy = y - c[1]
+        val rad = pxRad(hc, 0.175); val dx = x - c[0]; val dy = y - c[1]
         //frente ou trás: para onde o rosto aponta comparado com a câmera
         val back = at("headfront")?.let { f -> (f[0] - head[0]) * (cam[0] - head[0]) + (f[2] - head[2]) * (cam[2] - head[2]) < 0.0 } == true
         if (dx * dx + dy * dy <= rad * rad) return if (back) HEAD_BACK else HEAD
         //de costas o cabelo cobre até o ombro
         if (back && near(hc, doubleArrayOf(head[0], head[1] + 0.07, head[2]), 0.16, caps = true)) return HEAD_BACK
-        //tronco: do pescoço até a cintura (o cinto), sem descer pra saia. As costas vão só até a altura da cintura
+        //tronco: do pescoço até a cintura (o cinto), sem descer pra saia. Visto por trás não conta
         val waist = at("Hips")?.let { doubleArrayOf(it[0], it[1] + 0.02, it[2]) }
-        if (near(at("neck") ?: head, waist, 0.14, caps = false)) return if (!onTheBack()) BODY else if (waist != null && mid[1] > waist[1] + 0.07) BACK else NONE
+        if (near(at("neck") ?: head, waist, 0.14, caps = false)) return if (onTheBack()) NONE else BODY
         //braços e mãos (as mangas são fofas: raio maior em cima)
         for (sd in SIDES) {
             val el = at(sd + "ForeArm"); val wr = at(sd + "Hand")
-            //por trás, o ombro ainda é costas; o antebraço e a mão, não
-            if (near(at(sd + "Arm"), el, 0.08, caps = true)) return if (onTheBack()) BACK else BODY
+            //por trás ela não reage: só o cabelo e os pés têm resposta de costas
+            if (near(at(sd + "Arm"), el, 0.08, caps = true)) return if (onTheBack()) NONE else BODY
             if (near(el, wr, 0.07, caps = true)) return if (onTheBack()) NONE else BODY
             if (el != null && wr != null) {
                 val l = sqrt((0..2).sumOf { (wr[it] - el[it]) * (wr[it] - el[it]) }).coerceAtLeast(1e-6)
@@ -138,8 +138,6 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         /** os pés são os dela: de frente, o esquerdo aparece do lado direito da tela */
         const val LEFT_FOOT = 4
         const val RIGHT_FOOT = 5
-        /** as costas e os ombros vistos por trás, com ela de costas ou de lado */
-        const val BACK = 6
         /** os pés vistos por trás, com ela de costas ou de lado */
         const val LEFT_HEEL = 7
         const val RIGHT_HEEL = 8

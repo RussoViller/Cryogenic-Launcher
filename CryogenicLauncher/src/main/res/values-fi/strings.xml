@@ -2198,6 +2198,10 @@
     <string name="cryo_stream_tab_texts">Tekstit</string>
     <string name="cryo_stream_where">Missä näkyy</string>
     <string name="cryo_stream_where_both">Puhelin ja live</string>
+    <string name="cryo_stream_screen_both">Molemmat ruudut</string>
+    <string name="cryo_stream_screen_wide">16:9-ruutu</string>
+    <string name="cryo_stream_screen_tall">9:16-ruutu</string>
+    <string name="cryo_stream_screens">Näytä ruudussa</string>
     <string name="cryo_stream_where_live">Vain livessä</string>
     <string name="cryo_stream_where_both_note">Näkyy näytölläsi ja katsojille.</string>
     <string name="cryo_stream_where_live_note">Vain katsojat näkevät, sinä et. Toimii Launcherin omassa TikTok-livessä; muut sovellukset tallentavat vain sen, mikä on näytöllä.</string>
@@ -2724,12 +2728,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (TÄMÄ VAIHTOEHTO ON TESTIVAIHEESSA)</string>
     <string name="cryo_live_testing_banner">TÄMÄ VAIHTOEHTO ON TESTIVAIHEESSA</string>
-    <string name="cryo_live_screen_title">TikTok Live</string>
-    <string name="cryo_live_screen_subtitle">Lähetä pelisi livenä TikTokissa</string>
-    <string name="cryo_live_preview_title">Liven esikatselu</string>
     <string name="cryo_live_fullscreen_open">Avaa koko näytölle</string>
     <string name="cryo_live_fullscreen_close">Poistu koko näytöltä</string>
-    <string name="cryo_live_status_title">Liven tila</string>
     <string name="cryo_live_preview_idle">Livesi näkyy tässä, kun se alkaa</string>
     <string name="cryo_live_preview_game">Esikatselu on käynnistimen TikTok Live -näytöllä</string>
     <string name="cryo_live_section_bubble">Kelluva painike</string>
@@ -2751,7 +2751,6 @@
     <string name="cryo_live_fps">Kuvaa sekunnissa</string>
     <string name="cryo_live_bitrate">Bittinopeus</string>
     <string name="cryo_live_bitrate_auto">Automaattinen (%1$d kbps)</string>
-    <string name="cryo_live_orientation">Videomuoto</string>
     <string name="cryo_live_orientation_landscape">Vaaka (16:9)</string>
     <string name="cryo_live_orientation_portrait">Pysty (9:16)</string>
     <string name="cryo_live_section_audio">Ääni</string>
@@ -3201,7 +3200,6 @@
     <string name="cryo_login_ely_desc">Kirjautuminen ja skinit Ely.by:n kautta</string>
     <string name="cryo_login_server_desc">Lisää oma kirjautumispalvelin</string>
     <string name="cryo_login_servers">Todennuspalvelimet</string>
-    <string name="cryo_topbar_time">Aika</string>
     <string name="cryo_hud_import_bedrock_short">Tuo Bedrock</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">PojaRushin Bedrock-HUD-järjestelmä (tekijä WandersTest3). Painikkeiden kuvat eivät sisälly: lisää ne editorissa.</string>

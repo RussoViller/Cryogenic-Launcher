@@ -1,17 +1,18 @@
 """poltrona sem textura embutida (a imagem vai em sofa.webp, o app põe no material de neve) + partículas de neve na superfície dela"""
-import sys, io, struct, numpy as np, pygltflib as G
+# uso: python3 snow_bake.py poltrona.glb pasta_companion
+import sys, io, os, struct, numpy as np, pygltflib as G
 from PIL import Image
-A='/home/claude/cryogenic-launcher/CryogenicLauncher/src/main/assets/companion/'; O='/home/claude/snow/out/'
-import os; os.makedirs(O,exist_ok=True)
-SRC='/home/claude/snow/sofa_prev.glb'
+SRC,A=sys.argv[1],sys.argv[2].rstrip('/')+'/'; O=A
+HALF,BACK,FRONT=0.504,-0.48087,0.24744          # metade da largura e onde ela começa e termina (metros): é o lugar em que a Hyoka se senta
 g=G.GLTF2().load(SRC); blob=g.binary_blob()
 def acc(i):
     a=g.accessors[i]; bv=g.bufferViews[a.bufferView]; n={'SCALAR':1,'VEC2':2,'VEC3':3}[a.type]; dt={5126:np.float32,5125:np.uint32,5123:np.uint16}[a.componentType]
     return np.frombuffer(blob,dt,a.count*n,(bv.byteOffset or 0)+(a.byteOffset or 0)).reshape(a.count,n)
-pr=g.meshes[0].primitives[0]; P=acc(pr.attributes.POSITION); UV=acc(pr.attributes.TEXCOORD_0); N=acc(pr.attributes.NORMAL); F=acc(pr.indices).reshape(-1,3)
+pr=g.meshes[0].primitives[0]; P=acc(pr.attributes.POSITION).astype(np.float64); UV=acc(pr.attributes.TEXCOORD_0); N=acc(pr.attributes.NORMAL); F=acc(pr.indices).reshape(-1,3).astype(np.uint32)
+k=2*HALF/(P[:,0].max()-P[:,0].min()); P=P*k; P[:,0]-=(P[:,0].max()+P[:,0].min())/2; P[:,1]-=P[:,1].min(); P[:,2]+=(BACK+FRONT)/2-(P[:,2].max()+P[:,2].min())/2; P=P.astype(np.float32)
 # ---- textura separada ----
-src=G.GLTF2().load('/home/claude/hyoka2/sofa_new.glb'); b=src.binary_blob(); m=src.materials[src.meshes[0].primitives[0].material]; im=src.images[src.textures[m.pbrMetallicRoughness.baseColorTexture.index].source]; bv=src.bufferViews[im.bufferView]
-tex=Image.open(io.BytesIO(b[bv.byteOffset:bv.byteOffset+bv.byteLength])).convert('RGB').resize((2048,2048),Image.LANCZOS); tex.save(O+'sofa.webp',quality=90,method=6)
+m=g.materials[pr.material]; im=g.images[g.textures[m.pbrMetallicRoughness.baseColorTexture.index].source]; bv=g.bufferViews[im.bufferView]
+tex=Image.open(io.BytesIO(blob[bv.byteOffset:bv.byteOffset+bv.byteLength])).convert('RGB').resize((2048,2048),Image.LANCZOS); tex.save(O+'sofa.webp',quality=90,method=6)
 # ---- neve ----
 FR0,FR1,DUR=-0.48,1.22,1.85          # iguais aos do CompanionSnow.kt
 def front(t): u=np.clip(t/DUR,0,1); return FR0+(FR1-FR0)*(0.35*u+0.65*u*u*(3-2*u))
@@ -30,7 +31,7 @@ for kind,k,size,life in ((0,1300,(0.0045,0.011),(0.9,1.7)),(1,130,(0.009,0.026),
     if kind==2: v*=0.45
     rows.append(np.c_[p+nn*0.006,v,t0,size[0]+(size[1]-size[0])*rng.random(k)**1.8,r(*life),rng.random(k),np.full(k,kind)])
 R=np.concatenate(rows).astype('<f4'); R=R[np.argsort(R[:,2])]     # de trás para a frente
-open(O+'snow.bin','wb').write(struct.pack('<I',len(R))+R.tobytes()); print('particulas',len(R),'nasc',R[:,6].min(),R[:,6].max(),'fim',(R[:,6]+R[:,8]).max())
+open(O+'snow/snow.bin','wb').write(struct.pack('<I',len(R))+R.tobytes()); print('particulas',len(R),'nasc',R[:,6].min(),R[:,6].max(),'fim',(R[:,6]+R[:,8]).max())
 # ---- glb só com a malha (textura de enfeite 8x8 para o material padrão, usado se o de neve não abrir) ----
 out=bytearray(); bvs=[]; accs=[]
 def add(arr,ct,ty,target,mm=False):
@@ -46,5 +47,4 @@ gl=G.GLTF2(asset=G.Asset(version='2.0',generator='Cryogenic Hyoka'),scene=0,scen
     materials=[G.Material(name='Sofa',pbrMetallicRoughness=G.PbrMetallicRoughness(baseColorTexture=G.TextureInfo(index=0),metallicFactor=0.0,roughnessFactor=1.0),doubleSided=True,alphaMode='BLEND',extensions={'KHR_materials_unlit':{}})],
     textures=[G.Texture(source=0,sampler=0)],images=[G.Image(bufferView=len(bvs)-1,mimeType='image/jpeg')],samplers=[G.Sampler(magFilter=9729,minFilter=9987,wrapS=10497,wrapT=10497)],accessors=accs,bufferViews=bvs,buffers=[G.Buffer(byteLength=len(out))],extensionsUsed=['KHR_materials_unlit'])
 gl.set_binary_blob(bytes(out)); gl.save_binary(O+'sofa.glb')
-for l in range(6): tex.convert('RGBA').resize((2048>>l,2048>>l),Image.LANCZOS if l==0 else Image.BOX).tofile if False else open(f'/home/claude/snow/desk/tex{l}.raw','wb').write(tex.convert('RGBA').resize((2048>>l,2048>>l),Image.BOX).tobytes())
-print({f:os.path.getsize(O+f) for f in os.listdir(O)}, 'uv',UV.min(0),UV.max(0))
+print('poltrona',P.min(0),P.max(0),{f:os.path.getsize(O+f) for f in ('sofa.glb','sofa.webp','snow/snow.bin')},'uv',UV.min(0),UV.max(0))

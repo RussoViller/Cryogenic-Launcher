@@ -298,15 +298,15 @@ private fun EditorCanvas(modifier: Modifier, tall: Boolean, upright: Boolean) {
         val shared = if (tall) live else px(game.on(ratio, lying))
         val full = if (tall) short else long
         Box(video.clip(RoundedCornerShape(12.dp)).background(Color.Black)) {
-            if (tall) Shrunk(Modifier.at(live), full) { ExtraItems(Modifier.fillMaxSize(), tall = true, images = { !it.tfront }) }
+            if (tall) Shrunk(Modifier.at(live), full) { ExtraItems(Modifier.fillMaxSize(), tall = true, images = { it.screens.has(true) && !it.tfront }) }
             PhoneScreen(Modifier.at(phone).clickable(indication = null, interactionSource = null) { Studio.tab = Studio.GAME }, upright)
             if (!tall) Shrunk(Modifier.at(shared).clipToBounds(), full) {
-                OverlayItems(Modifier.fillMaxSize(), mute = true) { !it.liveOnly }
-                ExtraItems(Modifier.fillMaxSize(), images = { !it.liveOnly }, texts = { !it.liveOnly })
+                OverlayItems(Modifier.fillMaxSize(), mute = true) { it.screens.has(false) && !it.liveOnly }
+                ExtraItems(Modifier.fillMaxSize(), images = { it.screens.has(false) && !it.liveOnly }, texts = { it.screens.has(false) && !it.liveOnly })
             }
             Shrunk(Modifier.at(live), full) {
-                OverlayItems(Modifier.fillMaxSize(), tall = tall, mute = true) { tall || it.liveOnly }
-                ExtraItems(Modifier.fillMaxSize(), tall = tall, images = { if (tall) it.tfront else it.liveOnly }, texts = { tall || it.liveOnly })
+                OverlayItems(Modifier.fillMaxSize(), tall = tall, mute = true) { it.screens.has(tall) && (tall || it.liveOnly) }
+                ExtraItems(Modifier.fillMaxSize(), tall = tall, images = { it.screens.has(tall) && (if (tall) it.tfront else it.liveOnly) }, texts = { it.screens.has(tall) && (tall || it.liveOnly) })
             }
         }
         Box(video.border(1.5.dp, CryoGlassColors.Ice.copy(alpha = 0.55f), RoundedCornerShape(12.dp)))
@@ -412,9 +412,9 @@ private fun Handles(tall: Boolean, vw: Float, vh: Float, live: FloatArray, share
     data class One(val tab: Int, val index: Int)
     val all = buildList {
         val order = if (tall) images.backToFront() else images.indices.toList()
-        order.forEach { if (StreamExtrasStore.shows(images[it])) add(One(1, it)) }
-        links.forEachIndexed { i, o -> if (StreamOverlayStore.shows(o)) add(One(0, i)) }
-        texts.forEachIndexed { i, t -> if (StreamExtrasStore.shows(t)) add(One(2, i)) }
+        order.forEach { if (StreamExtrasStore.shows(images[it], tall)) add(One(1, it)) }
+        links.forEachIndexed { i, o -> if (StreamOverlayStore.shows(o, tall)) add(One(0, i)) }
+        texts.forEachIndexed { i, t -> if (StreamExtrasStore.shows(t, tall)) add(One(2, i)) }
     }
     val picked = One(Studio.tab, when (Studio.tab) { 0 -> Studio.link; 1 -> Studio.image; 2 -> Studio.text; else -> -1 })
     for (one in all.filter { it != picked } + all.filter { it == picked }) key(one.tab, one.index, tall) {

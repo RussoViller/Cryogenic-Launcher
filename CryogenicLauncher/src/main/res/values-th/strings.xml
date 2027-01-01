@@ -2197,6 +2197,10 @@
     <string name="cryo_stream_tab_texts">ข้อความ</string>
     <string name="cryo_stream_where">แสดงที่ไหน</string>
     <string name="cryo_stream_where_both">มือถือและไลฟ์</string>
+    <string name="cryo_stream_screen_both">ทั้งสองจอ</string>
+    <string name="cryo_stream_screen_wide">จอ 16:9</string>
+    <string name="cryo_stream_screen_tall">จอ 9:16</string>
+    <string name="cryo_stream_screens">แสดงบน</string>
     <string name="cryo_stream_where_live">เฉพาะในไลฟ์</string>
     <string name="cryo_stream_where_both_note">แสดงบนหน้าจอของคุณและผู้ชม</string>
     <string name="cryo_stream_where_live_note">เฉพาะผู้ชมที่เห็น คุณจะไม่เห็น ใช้ได้กับไลฟ์ TikTok ของ Launcher เท่านั้น แอปอื่นบันทึกได้เฉพาะสิ่งที่อยู่บนหน้าจอ</string>
@@ -2723,12 +2727,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (ตัวเลือกนี้อยู่ระหว่างทดสอบ)</string>
     <string name="cryo_live_testing_banner">ตัวเลือกนี้อยู่ระหว่างทดสอบ</string>
-    <string name="cryo_live_screen_title">TikTok Live</string>
-    <string name="cryo_live_screen_subtitle">ไลฟ์สดเกมของคุณบน TikTok</string>
-    <string name="cryo_live_preview_title">ตัวอย่างไลฟ์</string>
     <string name="cryo_live_fullscreen_open">เปิดแบบเต็มหน้าจอ</string>
     <string name="cryo_live_fullscreen_close">ออกจากเต็มหน้าจอ</string>
-    <string name="cryo_live_status_title">สถานะไลฟ์</string>
     <string name="cryo_live_preview_idle">ไลฟ์ของคุณจะแสดงที่นี่เมื่อเริ่ม</string>
     <string name="cryo_live_preview_game">ตัวอย่างอยู่ในหน้าจอ TikTok Live ของลันเชอร์</string>
     <string name="cryo_live_section_bubble">ปุ่มลอย</string>
@@ -2750,7 +2750,6 @@
     <string name="cryo_live_fps">เฟรมต่อวินาที</string>
     <string name="cryo_live_bitrate">บิตเรต</string>
     <string name="cryo_live_bitrate_auto">อัตโนมัติ (%1$d kbps)</string>
-    <string name="cryo_live_orientation">รูปแบบวิดีโอ</string>
     <string name="cryo_live_orientation_landscape">แนวนอน (16:9)</string>
     <string name="cryo_live_orientation_portrait">แนวตั้ง (9:16)</string>
     <string name="cryo_live_section_audio">เสียง</string>
@@ -3200,7 +3199,6 @@
     <string name="cryo_login_ely_desc">เข้าสู่ระบบและสกินผ่าน Ely.by</string>
     <string name="cryo_login_server_desc">เพิ่มเซิร์ฟเวอร์ล็อกอินของคุณเอง</string>
     <string name="cryo_login_servers">เซิร์ฟเวอร์ยืนยันตัวตน</string>
-    <string name="cryo_topbar_time">เวลา</string>
     <string name="cryo_hud_import_bedrock_short">นำเข้า Bedrock</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">ระบบ HUD แบบ Bedrock ของ PojaRush (โดย WandersTest3) ไม่มีรูปปุ่มมาให้ เพิ่มได้ในตัวแก้ไข</string>

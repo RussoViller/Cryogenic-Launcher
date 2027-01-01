@@ -42,6 +42,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -279,6 +280,7 @@ internal fun PageController(
     onNavigatePage: (Int) -> Unit
 ) {
     var editPageNumber by remember { mutableStateOf(false) }
+    var words = true
     val canPrevious = page.pageNumber > 1
     val canNext = !page.isLastPage
 
@@ -302,20 +304,25 @@ internal fun PageController(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             val tint = if (enabled) CryoGlassColors.Deep else CryoGlassColors.Frost
-            if (iconFirst) Icon(modifier = Modifier.size(20.dp), painter = painterResource(iconRes), contentDescription = null, tint = tint)
-            Text(
+            if (iconFirst) Icon(modifier = Modifier.size(20.dp), painter = painterResource(iconRes), contentDescription = text.takeIf { !words }, tint = tint)
+            if (words) Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge.copy(shadow = null),
                 fontWeight = FontWeight.Black,
                 color = tint,
                 maxLines = 1
             )
-            if (!iconFirst) Icon(modifier = Modifier.size(20.dp), painter = painterResource(iconRes), contentDescription = null, tint = tint)
+            if (!iconFirst) Icon(modifier = Modifier.size(20.dp), painter = painterResource(iconRes), contentDescription = text.takeIf { !words }, tint = tint)
         }
     }
 
+    BoxWithConstraints(modifier) {
+    //com pouco espaço ficam só as setas, e por último só a página de agora e a última
+    val all = visiblePageNumbers(page.pageNumber, page.totalPage)
+    words = maxWidth >= 250.dp + 42.dp * all.size
+    val numbers = if (words || maxWidth >= 120.dp + 42.dp * all.size) all else listOf(page.pageNumber, 0, page.totalPage).filterIndexed { i, n -> i == 0 || page.totalPage > page.pageNumber && (i == 2 || page.totalPage > page.pageNumber + 1) }
     Row(
-        modifier = modifier
+        modifier = Modifier
             .glassPanelOr(GlassPill, depth = 1.5f) {
                 clip(androidx.compose.foundation.shape.CircleShape)
                     .background(CryoGlassColors.Deep.copy(alpha = 0.94f))
@@ -369,7 +376,7 @@ internal fun PageController(
                 Icon(modifier = Modifier.size(18.dp), painter = painterResource(R.drawable.ic_check), contentDescription = null, tint = CryoGlassColors.Deep)
             }
         } else {
-            visiblePageNumbers(page.pageNumber, page.totalPage).forEach { number ->
+            numbers.forEach { number ->
                 if (number == 0) {
                     Text(
                         modifier = Modifier.padding(horizontal = 2.dp),
@@ -419,6 +426,7 @@ internal fun PageController(
             iconFirst = false,
             onClick = onNextPage
         )
+    }
     }
 }
 

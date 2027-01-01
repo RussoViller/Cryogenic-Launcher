@@ -99,8 +99,8 @@ object StreamLiveOnly {
     internal fun hidden(link: StreamOverlay, tall: Boolean): Boolean = if (tall) !link.tallPhone else link.liveOnly
 
     /** O jogo mostra isto na tela agora? (processo do jogo) */
-    internal fun onGameScreen(liveOnly: Boolean): Boolean = when {
-        StreamFormatEditor.open -> false
+    internal fun onGameScreen(liveOnly: Boolean, screens: StreamScreens = StreamScreens.BOTH): Boolean = when {
+        StreamFormatEditor.open || !screens.has(tall) -> false
         //ajustando a posição na tela: a pessoa precisa ver onde está pondo
         StreamOverlayStore.editing || StreamExtrasStore.editing != null -> true
         //sem live, o que é só para quem assiste continua fora da tela
@@ -110,11 +110,11 @@ object StreamLiveOnly {
 
     /** O mesmo para um link, que na live em pé também pode ir para a tela. */
     internal fun onGameScreen(link: StreamOverlay, canFloat: Boolean): Boolean = when {
-        StreamFormatEditor.open -> false
+        StreamFormatEditor.open || !link.screens.has(tall) -> false
         StreamOverlayStore.editing || StreamExtrasStore.editing != null -> true
         !LiveClient.active -> !hidden(link, tall)
         twin(link.tallPhone, LiveClient.tall, inGame = true, outside = true, canFloat = canFloat, broken = LiveClient.overlaysBroken) == StreamSpot.GAME -> true
-        else -> onGameScreen(link.liveOnly)
+        else -> onGameScreen(link.liveOnly, link.screens)
     }
 
     /** Na live em pé quem tem o som dos links é o vídeo: na tela eles ficam mudos, para o alerta não tocar duas vezes. */

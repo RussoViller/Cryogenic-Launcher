@@ -502,7 +502,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
                 Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(12.dp), tint = CryoGlassColors.Deep)
             }
             Text(
-                text = "${AssistantBrain.name} - v1.5",
+                text = "${AssistantBrain.name} - v1.7",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 0.5.sp),
                 color = Color.White
             )

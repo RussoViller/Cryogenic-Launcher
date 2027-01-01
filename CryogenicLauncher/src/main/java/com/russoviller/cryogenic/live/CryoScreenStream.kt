@@ -41,6 +41,7 @@ import com.pedro.encoder.input.sources.OrientationConfig
 import com.pedro.encoder.input.sources.audio.AudioSource
 import com.pedro.encoder.utils.gl.AspectRatioMode
 import com.pedro.library.view.GlStreamInterface
+import com.pedro.common.socket.base.SocketType
 import com.pedro.rtmp.rtmp.RtmpClient
 import com.russoviller.cryogenic.utils.logging.Logger
 import java.nio.ByteBuffer
@@ -63,7 +64,11 @@ class CryoScreenStream(
     connectChecker: ConnectChecker,
     private val audioSource: AudioSource
 ) {
-    private val rtmp = RtmpClient(connectChecker)
+    //o socket do Java para de aceitar quando a internet não leva mais. O outro guardava mais de 1 MB sem avisar: a live parecia em dia,
+    //nunca baixava o bitrate, e a fila que ela enchia era a mesma por onde passa o jogo (ping lá em cima em qualquer qualidade)
+    private val rtmp = RtmpClient(connectChecker).apply { socketType = SocketType.JAVA }
+    private val socket = LiveSocket(rtmp)
+    private var pace: LivePace? = null
     private val control = HandlerThread("CryoLiveControl").apply { start() }
     private val controlHandler = Handler(control.looper)
     private val encoderThread = HandlerThread("CryoLiveEncoder", Process.THREAD_PRIORITY_DEFAULT).apply { start() }
@@ -71,7 +76,6 @@ class CryoScreenStream(
     private var width = 0
     private var height = 0
     private var fps = 30
-    private var targetBitrate = 0
     @Volatile private var currentBitrate = 0
 
     private var codec: MediaCodec? = null
@@ -155,8 +159,8 @@ class CryoScreenStream(
         this.width = width
         this.height = height
         this.fps = fps
-        this.targetBitrate = bitrate
         this.currentBitrate = bitrate
+        pace = LivePace(bitrate, audioBitrate)
         if (!prepareVideo()) return false
         if (!audioSource.init(sampleRate, stereo, false, false)) return false
         rtmp.setAudioInfo(sampleRate, stereo)
@@ -233,6 +237,7 @@ class CryoScreenStream(
         shotW = width; shotH = height
         if (glWanted) controlHandler.post { switchToGl() }
         controlHandler.postDelayed(watchdog, WATCHDOG_MS)
+        controlHandler.postDelayed(paceTick, PACE_MS)
     }
 
     private fun startVideoCodec() {
@@ -492,16 +497,26 @@ class CryoScreenStream(
         runCatching { codec?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bps) }) }
     }
 
-    /**
-     * Chamado a cada medição de envio (~1 s): com a rede engasgando, baixa o bitrate (a live
-     * atrasaria e cairia); quando a fila esvazia, volta aos poucos ao bitrate escolhido.
-     */
-    fun onBitrateTick() {
-        if (!streaming || targetBitrate <= 0) return
-        val min = (targetBitrate * 0.35f).toInt()
-        val next = if (rtmp.hasCongestion()) (currentBitrate * 0.8f).toInt().coerceAtLeast(min)
-        else (currentBitrate * 1.08f).toInt().coerceAtMost(targetBitrate)
-        applyBitrate(next)
+    private var lastSent = 0L
+    private var stuckMs = 0L
+
+    /** Cinco vezes por segundo: mede a conexão e acerta o bitrate e o ritmo de envio (ver [LivePace]). */
+    private val paceTick = object : Runnable {
+        override fun run() {
+            if (!streaming) return
+            controlHandler.postDelayed(this, PACE_MS)
+            val p = pace ?: return
+            val waiting = rtmp.getItemsInCache(); val sent = rtmp.bytesSend
+            //quadros do vídeo + pacotes do som por segundo
+            p.step(socket.read(), waiting * 1000 / (fps + 47), PACE_MS.toInt())
+            //mudança pequena espera juntar: o codificador não é mexido à toa
+            if (p.video >= p.top || kotlin.math.abs(p.video - currentBitrate) > currentBitrate * 0.03f) applyBitrate(p.video)
+            socket.pace(p.paceBytes)
+            //a conexão morreu sem avisar (trocou de rede): corta, e a live conecta de novo
+            stuckMs = if (sent == lastSent && waiting > STUCK_ITEMS) stuckMs + PACE_MS else 0L
+            lastSent = sent
+            if (stuckMs >= STUCK_MS) { stuckMs = 0L; Logger.warning(TAG, "Nothing sent in ${STUCK_MS / 1000}s: reconnecting"); socket.cut() }
+        }
     }
 
     fun shouldRetry(reason: String): Boolean = rtmp.shouldRetry(reason)
@@ -514,6 +529,7 @@ class CryoScreenStream(
         if (!streaming && display == null) return
         streaming = false
         controlHandler.removeCallbacksAndMessages(null)
+        socket.cutLater()
         runCatching { rtmp.disconnect() }
         runCatching { display?.release() }
         display = null
@@ -593,6 +609,10 @@ class CryoScreenStream(
         /** MediaFormat.KEY_MAX_FPS_TO_ENCODER (existe desde o Android 10; o nome funciona antes também) */
         private const val KEY_MAX_FPS = "max-fps-to-encoder"
         private const val WATCHDOG_MS = 4_000L
+        private const val PACE_MS = 200L
+        /** nada saiu por este tempo com a fila cheia: a conexão não existe mais */
+        private const val STUCK_MS = 10_000L
+        private const val STUCK_ITEMS = 200
         /** tela do celular sem mandar quadro por este tempo: o vídeo passa a andar sozinho */
         private const val STILL_MS = 100L
         private const val MAX_GL_FAILURES = 10

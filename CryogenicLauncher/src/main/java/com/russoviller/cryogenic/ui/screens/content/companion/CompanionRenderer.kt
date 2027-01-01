@@ -235,11 +235,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         /** metros que cabem na altura da tela, na distância em que ela fica */
         private const val VIEW_HEIGHT = 1.97f
         /** do ombro até a ponta do dedo dela, com o braço à vontade (metros) */
-        private const val REACH = 0.45f
+        private const val REACH = 0.39f
         /** tocar no corpo dela: um pulo de cada vez */
         private val JUMPS = listOf("jump", "jump_b")
         /** cada lugar com reação própria */
-        private val TOUCHED = mapOf(CompanionHit.HEAD to HyokaLines.Spot.HEAD, CompanionHit.HEAD_BACK to HyokaLines.Spot.HAIR, CompanionHit.BACK to HyokaLines.Spot.BACK, CompanionHit.LEFT_FOOT to HyokaLines.Spot.LEFT_FOOT, CompanionHit.RIGHT_FOOT to HyokaLines.Spot.RIGHT_FOOT, CompanionHit.LEFT_HEEL to HyokaLines.Spot.HEEL, CompanionHit.RIGHT_HEEL to HyokaLines.Spot.HEEL)
+        private val TOUCHED = mapOf(CompanionHit.HEAD to HyokaLines.Spot.HEAD, CompanionHit.HEAD_BACK to HyokaLines.Spot.HAIR, CompanionHit.LEFT_FOOT to HyokaLines.Spot.LEFT_FOOT, CompanionHit.RIGHT_FOOT to HyokaLines.Spot.RIGHT_FOOT, CompanionHit.LEFT_HEEL to HyokaLines.Spot.HEEL, CompanionHit.RIGHT_HEEL to HyokaLines.Spot.HEEL)
         /** quanto tempo ela fica distraída depois que a sala termina de clarear, e quanto mais ela espera a voz do susto */
         private const val DISTRACTED = 0.7f
         private const val STARTLED_WAIT = 0.6f
@@ -677,7 +677,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         if (errand.active) {
             yawVel = 0f; yaw = errand.yaw
         } else if (phase == Phase.LIVE && anims.entries.firstOrNull { it.value == cur }?.key in CompanionTouch.BEHIND) {
-            //olhando por cima do ombro para quem mexeu no cabelo ou nas costas: até a animação acabar ninguém gira ela
+            //olhando por cima do ombro para quem mexeu no cabelo ou nos pés: até a animação acabar ninguém gira ela
             yaw += yawVel * dt; yawVel *= exp(-16f * dt)
         } else if (phase == Phase.LIVE) {
             if (d != 0f) {
@@ -747,7 +747,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val r = rot3(w)
         //testa, do lado direito da tela (lado esquerdo dela), um pouco pra frente
         //(olhando por cima do ombro, do lado que a pessoa está vendo)
-        val ox = if (touchNow != null && touchNow in CompanionTouch.BEHIND.values) 0.062f * overSide else 0.062f; val oy = 0.165f; val oz = 0.07f
+        val ox = if (touchNow != null && touchNow in CompanionTouch.BEHIND.values) 0.074f * overSide else 0.074f; val oy = 0.158f; val oz = 0.10f
         val p = doubleArrayOf(
             (w[12] + r[0] * ox + r[3] * oy + r[6] * oz).toDouble(),
             (w[13] + r[1] * ox + r[4] * oy + r[7] * oz).toDouble(),
@@ -757,7 +757,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val proj = DoubleArray(16).also { camera.getProjectionMatrix(it) }
         val eye = DoubleArray(3).also { camera.getPosition(it) }
         //o símbolo é da testa: de lado ele vai sumindo, e de costas a cabeça fica na frente dele
-        val shown = a * facing(doubleArrayOf(p[0] - w[12] - r[3] * 0.14f, p[1] - w[13] - r[4] * 0.14f, p[2] - w[14] - r[5] * 0.14f), doubleArrayOf(eye[0] - p[0], eye[1] - p[1], eye[2] - p[2]))
+        val shown = a * facing(doubleArrayOf(p[0] - w[12] - r[3] * 0.115f, p[1] - w[13] - r[4] * 0.115f, p[2] - w[14] - r[5] * 0.115f), doubleArrayOf(eye[0] - p[0], eye[1] - p[1], eye[2] - p[2]))
         if (shown <= 0f) { if (angerMark.value != null) angerMark.value = null; return }
         val c = toScreen(p, view, proj) ?: run { angerMark.value = null; return }
         val up = toScreen(doubleArrayOf(p[0], p[1] + 0.045, p[2]), view, proj) ?: return

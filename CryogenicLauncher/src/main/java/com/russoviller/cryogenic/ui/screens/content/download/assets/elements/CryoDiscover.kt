@@ -19,6 +19,8 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download.assets.elements
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.layout
 import com.russoviller.cryogenic.ui.components.GlassPill
 import com.russoviller.cryogenic.ui.components.glassTileOr
 import com.russoviller.cryogenic.ui.components.glassPanelOr
@@ -29,6 +31,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -140,8 +143,12 @@ fun DiscoverCommandBar(
     onToggleFilters: () -> Unit
 ) {
     val focus = LocalFocusManager.current
+    //apertada (filtros abertos num celular estreito), os botões ficam só com o ícone para sobrar lugar para digitar
+    BoxWithConstraints(modifier) {
+    val short = maxWidth < 430.dp
     Row(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxWidth()
             .height(58.dp)
             .discoverGlass(29.dp, strong = true)
             .padding(horizontal = 7.dp),
@@ -162,7 +169,7 @@ fun DiscoverCommandBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(modifier = Modifier.size(20.dp), painter = painterResource(R.drawable.ic_search), contentDescription = null, tint = CryoGlassColors.Ice)
+            if (!short) Icon(modifier = Modifier.size(20.dp), painter = painterResource(R.drawable.ic_search), contentDescription = null, tint = CryoGlassColors.Ice)
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (searchName.isEmpty()) {
                     Text(
@@ -199,12 +206,12 @@ fun DiscoverCommandBar(
                         focus.clearFocus()
                         onSearch()
                     }
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = if (short) 10.dp else 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(modifier = Modifier.size(17.dp), painter = painterResource(R.drawable.ic_search), contentDescription = null, tint = CryoGlassColors.Deep)
-                Text(
+                Icon(modifier = Modifier.size(17.dp), painter = painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.generic_search), tint = CryoGlassColors.Deep)
+                if (!short) Text(
                     text = stringResource(R.string.generic_search),
                     style = MaterialTheme.typography.labelLarge.copy(shadow = null),
                     fontWeight = FontWeight.Black,
@@ -215,7 +222,8 @@ fun DiscoverCommandBar(
         }
         //mostrar/esconder o painel de filtros
         Box {
-            DiscoverPill(
+            if (short) DiscoverOrb(iconRes = R.drawable.ic_filter_alt_outlined, size = 44, active = filtersOpen, onClick = onToggleFilters)
+            else DiscoverPill(
                 iconRes = R.drawable.ic_filter_alt_outlined,
                 text = stringResource(R.string.cryo_discover_filters),
                 active = filtersOpen,
@@ -240,6 +248,7 @@ fun DiscoverCommandBar(
                 }
             }
         }
+    }
     }
 }
 
@@ -796,7 +805,11 @@ fun DiscoverRowCard(
     ) {
         Box(
             modifier = Modifier
-                .width(DISCOVER_ROW_BANNER_WIDTH)
+                //com a lista apertada (filtros abertos num celular estreito) quem encolhe é a capa, não o nome
+                .layout { m, c ->
+                    val w = (c.maxWidth * 0.30f).roundToInt().coerceIn(84.dp.roundToPx(), DISCOVER_ROW_BANNER_WIDTH.roundToPx())
+                    val p = m.measure(c.copy(minWidth = w, maxWidth = w)); layout(w, p.height) { p.place(0, 0) }
+                }
                 .fillMaxHeight()
         ) {
             DiscoverBanner(
@@ -841,9 +854,9 @@ fun DiscoverRowCard(
                 .padding(vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            //o autor passa para baixo do nome quando os dois não cabem na mesma linha
+            FlowRow(itemVerticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp), maxLines = 2) {
                 Text(
-                    modifier = Modifier.weight(1f, fill = false),
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Black,
@@ -853,7 +866,6 @@ fun DiscoverRowCard(
                 )
                 author?.let {
                     Text(
-                        modifier = Modifier.weight(1f, fill = false),
                         text = it,
                         style = MaterialTheme.typography.labelMedium,
                         color = CryoGlassColors.Ice.copy(alpha = 0.9f),

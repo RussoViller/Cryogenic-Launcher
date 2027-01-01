@@ -247,7 +247,7 @@ fun VersionCategoryGrid(
 
     LazyVerticalGrid(
         modifier = modifier,
-        columns = GridCells.Fixed(3),
+        columns = GridCells.Adaptive(150.dp),
         contentPadding = PaddingValues(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)

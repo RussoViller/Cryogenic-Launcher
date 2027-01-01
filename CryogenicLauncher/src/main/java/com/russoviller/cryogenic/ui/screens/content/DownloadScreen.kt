@@ -19,7 +19,7 @@
 package com.russoviller.cryogenic.ui.screens.content
 
 import com.russoviller.cryogenic.ui.components.CryoTab
-import com.russoviller.cryogenic.ui.components.CryoTabStrip
+import com.russoviller.cryogenic.ui.components.CryoWheel
 import com.russoviller.cryogenic.ui.components.CryoRailItem
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
@@ -139,13 +139,10 @@ fun DownloadScreen(
         currentKey = backScreenViewModel.mainScreen.currentKey,
         useClassEquality = true
     ) { isVisible: Boolean ->
-        Column(modifier = Modifier.fillMaxSize()) {
-            TabMenu(
-                modifier = Modifier.fillMaxWidth(),
-                isVisible = isVisible,
-                backStack = key.backStack,
-                backScreenViewModel = backScreenViewModel,
-            )
+        //a roda fica do lado contrário ao da barra lateral
+        val wheelLeft = com.russoviller.cryogenic.setting.AllSettings.cryoSidebarRight.state
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (wheelLeft) CategoryWheel(isVisible, key.backStack, backScreenViewModel, left = true)
 
             NavigationUI(
                 key = key,
@@ -153,36 +150,40 @@ fun DownloadScreen(
                 eventViewModel = eventViewModel,
                 modpackImportViewModel = modpackImportViewModel,
                 submitError = submitError,
-                modifier = Modifier.fillMaxWidth().weight(1f)
+                modifier = Modifier.fillMaxHeight().weight(1f)
             )
+
+            if (!wheelLeft) CategoryWheel(isVisible, key.backStack, backScreenViewModel, left = false)
         }
     }
 }
 
 @Composable
-private fun TabMenu(
-    modifier: Modifier = Modifier,
+private fun CategoryWheel(
     isVisible: Boolean,
     backStack: NavBackStack<TitledNavKey>,
     backScreenViewModel: ScreenBackStackViewModel,
+    left: Boolean
 ) {
     val downloadsList = listOf(
         CategoryItem(backScreenViewModel.downloadGameScreen, { CategoryIcon(R.drawable.ic_sports_esports_outlined, R.string.download_category_game) }, R.string.download_category_game),
-        CategoryItem(backScreenViewModel.downloadOptimizationScreen, { CategoryIcon(R.drawable.ic_bolt, R.string.cryo_download_category_optimization) }, R.string.cryo_download_category_optimization).takeIf { Platform.CURSEFORGE.isEnabled },
-        CategoryItem(backScreenViewModel.downloadModScreen, { CategoryIcon(R.drawable.ic_extension_outlined, R.string.download_category_mod) }, R.string.download_category_mod),
-        CategoryItem(backScreenViewModel.downloadShadersScreen, { CategoryIcon(R.drawable.ic_lightbulb, R.string.download_category_shaders) }, R.string.download_category_shaders),
         CategoryItem(backScreenViewModel.downloadModPackScreen, { CategoryIcon(R.drawable.ic_package_2_outlined, R.string.download_category_modpack) }, R.string.download_category_modpack),
+        CategoryItem(backScreenViewModel.downloadModScreen, { CategoryIcon(R.drawable.ic_extension_outlined, R.string.download_category_mod) }, R.string.download_category_mod),
+        CategoryItem(backScreenViewModel.downloadOptimizationScreen, { CategoryIcon(R.drawable.ic_bolt, R.string.cryo_download_category_optimization) }, R.string.cryo_download_category_optimization).takeIf { Platform.CURSEFORGE.isEnabled },
+        CategoryItem(backScreenViewModel.downloadShadersScreen, { CategoryIcon(R.drawable.ic_lightbulb, R.string.download_category_shaders) }, R.string.download_category_shaders),
         CategoryItem(backScreenViewModel.downloadResourcePackScreen, { CategoryIcon(R.drawable.ic_format_paint_outlined, R.string.download_category_resource_pack) }, R.string.download_category_resource_pack),
-        //Schematics: entre Texturas e Mundos
-        CategoryItem(NormalNavKey.Schematics, { CategoryIcon(R.drawable.ic_cryo_schematic, R.string.cryo_schem_title) }, R.string.cryo_schem_title),
         CategoryItem(backScreenViewModel.downloadSavesScreen, { CategoryIcon(R.drawable.ic_public, R.string.download_category_saves) }, R.string.download_category_saves).takeIf { Platform.CURSEFORGE.isEnabled },
+        CategoryItem(NormalNavKey.Schematics, { CategoryIcon(R.drawable.ic_cryo_schematic, R.string.cryo_schem_title) }, R.string.cryo_schem_title),
         CategoryItem(backScreenViewModel.downloadFavoritesScreen, { CategoryIcon(R.drawable.ic_favorite_outlined, R.string.download_category_favorites) }, R.string.download_category_favorites),
-        CategoryItem(NormalNavKey.SearchId, { CategoryIcon(R.drawable.ic_card, R.string.download_category_by_id) }, R.string.download_category_by_id),
-).filterNotNull()
+        CategoryItem(NormalNavKey.SearchId, { CategoryIcon(R.drawable.ic_card, R.string.download_category_by_id) }, R.string.download_category_by_id)
+    ).filterNotNull()
 
     val ctx = rememberAnimatedContext(isVisible = isVisible)
-    CryoTabStrip(
-        modifier = modifier.animated(ctx, from = AnimatedDirection.Top),
+    CryoWheel(
+        modifier = Modifier
+            .animated(ctx, from = if (left) AnimatedDirection.Left else AnimatedDirection.Right)
+            .padding(start = if (left) 10.dp else 2.dp, top = 6.dp, end = if (left) 2.dp else 10.dp, bottom = 10.dp),
+        outerRight = !left,
         tabs = downloadsList.map { item ->
             CryoTab(
                 icon = { item.icon() },

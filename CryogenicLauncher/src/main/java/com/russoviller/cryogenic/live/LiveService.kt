@@ -1015,7 +1015,6 @@ class LiveService : Service(), ConnectChecker {
     override fun onAuthSuccess() {}
 
     override fun onNewBitrate(bitrate: Long) {
-        stream?.onBitrateTick()
         main.post {
             bitrateKbps = bitrate / 1000L
             broadcastState(force = false)

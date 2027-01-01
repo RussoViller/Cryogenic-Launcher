@@ -19,6 +19,12 @@
 
 package com.russoviller.cryogenic.ui.preview
 
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -190,11 +196,41 @@ class R211DownloadGlass {
     private fun mc(id: String, day: Int) = MinecraftVersion(VersionManifest.Version(id = id, type = "release", url = "", time = "", releaseTime = "2026-0${day}-10T10:00:00+00:00"), MinecraftVersion.Type.Release, null)
     private val versions = listOf(mc("26.4", 9), mc("26.3", 8), mc("1.21.11", 7), mc("1.21.1", 6), mc("1.20.1", 5), mc("1.19.4", 4))
 
+    private val wheelNames = listOf("Minecraft" to R.drawable.ic_sports_esports_outlined, "ModPack" to R.drawable.ic_package_2_outlined, "Mods" to R.drawable.ic_extension_outlined, "Otimização" to R.drawable.ic_bolt, "Shaders" to R.drawable.ic_lightbulb, "Texturas" to R.drawable.ic_format_paint_outlined, "Mundos" to R.drawable.ic_public, "Schematics" to R.drawable.ic_cryo_schematic, "Favoritos" to R.drawable.ic_favorite_outlined, "Baixar por ID" to R.drawable.ic_card)
+    private val picked = androidx.compose.runtime.mutableIntStateOf(0)
+    private fun tabs() = wheelNames.mapIndexed { i, (n, r) -> com.russoviller.cryogenic.ui.components.CryoTab({ androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(r), null) }, n, picked.intValue == i, { picked.intValue = i }) }
+
+    /** tocar em quem está à vista escolhe ele, inclusive na beirada, onde os escondidos passam por trás */
+    @Test fun wheelTaps() {
+        page { com.russoviller.cryogenic.ui.components.CryoWheel(tabs(), Modifier.padding(6.dp)) }
+        for ((name, at) in listOf("Schematics" to 7, "Shaders" to 4, "Mods" to 2, "Minecraft" to 0, "Favoritos" to 8, "ModPack" to 1, "Minecraft" to 0)) { rule.onNodeWithContentDescription(name).performClick(); settle(1500); org.junit.Assert.assertEquals(name, at, picked.intValue) }
+        rule.onNodeWithContentDescription("Minecraft").performTouchInput { swipeUp(centerY, centerY - 130.dp.toPx(), 600) }; settle(1500); assertTrue("${picked.intValue}", picked.intValue in 1..4)
+    }
+
+    /** com a barra lateral e a roda dos lados, num celular comum e num estreito */
+    @Test fun discoverWithWheel() {
+        for ((n, w) in listOf("wide" to 900, "narrow" to 800)) { side.intValue = w; if (n == "wide") page { Row(Modifier.width(side.intValue.dp).fillMaxHeight().padding(start = 76.dp)) { Box(Modifier.weight(1f)) { Discover() }; com.russoviller.cryogenic.ui.components.CryoWheel(tabs(), Modifier.padding(start = 2.dp, top = 6.dp, end = 10.dp, bottom = 10.dp)) } } else settle(); shot("wheel_$n") }
+    }
+    private val side = androidx.compose.runtime.mutableIntStateOf(900)
+
+    @Test fun versionsPlain() {
+        page(liquid = false) {
+            Row(Modifier.fillMaxSize()) {
+                com.russoviller.cryogenic.ui.components.CryoWheel(tabs(), Modifier.padding(start = 10.dp, top = 6.dp, end = 2.dp, bottom = 10.dp), outerRight = false)
+                VersionTimeline(VersionFilter(old = true), versions, {}, {}, Modifier.padding(start = 12.dp, top = 6.dp, bottom = 10.dp))
+                VersionCategoryGrid(Modifier.weight(1f).fillMaxHeight(), versions, {}, {})
+            }
+        }
+        shot("versions_plain")
+    }
+
     @Test fun versions() {
         page {
-            Column(Modifier.fillMaxSize()) {
-                VersionHeader(Modifier.fillMaxWidth().padding(horizontal = 12.dp), VersionFilter(), {}, Color.Black, Color.White)
-                VersionCategoryGrid(Modifier.weight(1f), versions, {}, {})
+            Row(Modifier.fillMaxSize()) {
+                var filter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(VersionFilter(snapshot = true)) }
+                VersionTimeline(filter, versions, { filter = it }, {}, Modifier.padding(start = 12.dp, top = 6.dp, bottom = 10.dp))
+                VersionCategoryGrid(Modifier.weight(1f).fillMaxHeight(), versions, {}, {})
+                com.russoviller.cryogenic.ui.components.CryoWheel(tabs(), Modifier.padding(start = 2.dp, top = 6.dp, end = 10.dp, bottom = 10.dp))
             }
         }
         shot("versions"); rule.onNodeWithText("26").performClick(); settle(); shot("versions_dialog", dialog = true)

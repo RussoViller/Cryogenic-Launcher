@@ -59,7 +59,9 @@ data class StreamOverlay(
     val ty: Float = 0f,
     val tw: Float = -1f,
     /** na live em pé: aparece também na tela da pessoa, no lugar que ele tem deitado (ver StreamLiveOnly.twin) */
-    val tallPhone: Boolean = false
+    val tallPhone: Boolean = false,
+    /** em qual formato da live aparece */
+    val screens: StreamScreens = StreamScreens.BOTH
 ) {
     /** Tamanho do recorte, em pixels da página. */
     val cropWidth: Float get() = (cropR - cropL) * pageW
@@ -187,6 +189,8 @@ object StreamOverlayStore {
 
     /** Está ligado e tem um link que dá para abrir. */
     fun shows(o: StreamOverlay): Boolean = o.enabled && normalizeUrl(o.url) != null
+    /** ...e vale no formato [tall] da live. */
+    fun shows(o: StreamOverlay, tall: Boolean): Boolean = o.screens.has(tall) && shows(o)
 
     /** Esvazia o widget (o lugar dele na tela continua guardado). */
     fun clear(index: Int) = update(index) { StreamOverlay(x = it.x, y = it.y, w = it.w, tx = it.tx, ty = it.ty, tw = it.tw) }

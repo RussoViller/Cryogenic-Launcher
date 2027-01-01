@@ -2197,6 +2197,10 @@
     <string name="cryo_stream_tab_texts">Văn bản</string>
     <string name="cryo_stream_where">Hiển thị ở đâu</string>
     <string name="cryo_stream_where_both">Điện thoại và live</string>
+    <string name="cryo_stream_screen_both">Cả hai màn hình</string>
+    <string name="cryo_stream_screen_wide">Màn hình 16:9</string>
+    <string name="cryo_stream_screen_tall">Màn hình 9:16</string>
+    <string name="cryo_stream_screens">Hiện trên</string>
     <string name="cryo_stream_where_live">Chỉ trên live</string>
     <string name="cryo_stream_where_both_note">Hiện trên màn hình của bạn và cho người xem.</string>
     <string name="cryo_stream_where_live_note">Chỉ người xem thấy, bạn thì không. Hoạt động với live TikTok của chính Launcher; ứng dụng khác chỉ ghi những gì có trên màn hình.</string>
@@ -2723,12 +2727,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (TÙY CHỌN NÀY ĐANG THỬ NGHIỆM)</string>
     <string name="cryo_live_testing_banner">TÙY CHỌN NÀY ĐANG THỬ NGHIỆM</string>
-    <string name="cryo_live_screen_title">TikTok Live</string>
-    <string name="cryo_live_screen_subtitle">Phát trực tiếp trò chơi của bạn trên TikTok</string>
-    <string name="cryo_live_preview_title">Xem trước livestream</string>
     <string name="cryo_live_fullscreen_open">Mở toàn màn hình</string>
     <string name="cryo_live_fullscreen_close">Thoát toàn màn hình</string>
-    <string name="cryo_live_status_title">Trạng thái livestream</string>
     <string name="cryo_live_preview_idle">Buổi live của bạn sẽ hiện ở đây khi bắt đầu</string>
     <string name="cryo_live_preview_game">Bản xem trước nằm trong màn hình TikTok Live của launcher</string>
     <string name="cryo_live_section_bubble">Nút nổi</string>
@@ -2750,7 +2750,6 @@
     <string name="cryo_live_fps">Khung hình mỗi giây</string>
     <string name="cryo_live_bitrate">Tốc độ bit</string>
     <string name="cryo_live_bitrate_auto">Tự động (%1$d kbps)</string>
-    <string name="cryo_live_orientation">Định dạng video</string>
     <string name="cryo_live_orientation_landscape">Ngang (16:9)</string>
     <string name="cryo_live_orientation_portrait">Dọc (9:16)</string>
     <string name="cryo_live_section_audio">Âm thanh</string>
@@ -3200,7 +3199,6 @@
     <string name="cryo_login_ely_desc">Đăng nhập và skin qua Ely.by</string>
     <string name="cryo_login_server_desc">Thêm máy chủ đăng nhập riêng</string>
     <string name="cryo_login_servers">Máy chủ xác thực</string>
-    <string name="cryo_topbar_time">Giờ</string>
     <string name="cryo_hud_import_bedrock_short">Nhập Bedrock</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">Hệ thống HUD Bedrock của PojaRush (bởi WandersTest3). Không kèm hình nút: hãy thêm trong trình chỉnh sửa.</string>

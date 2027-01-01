@@ -2198,6 +2198,10 @@
     <string name="cryo_stream_tab_texts">Textar</string>
     <string name="cryo_stream_where">Hvar það birtist</string>
     <string name="cryo_stream_where_both">Sími og bein</string>
+    <string name="cryo_stream_screen_both">Báðir skjáir</string>
+    <string name="cryo_stream_screen_wide">16:9 skjár</string>
+    <string name="cryo_stream_screen_tall">9:16 skjár</string>
+    <string name="cryo_stream_screens">Sýna á</string>
     <string name="cryo_stream_where_live">Aðeins í beinni</string>
     <string name="cryo_stream_where_both_note">Sést á skjánum þínum og hjá áhorfendum.</string>
     <string name="cryo_stream_where_live_note">Aðeins áhorfendur sjá það, ekki þú. Virkar með TikTok-útsendingu Launcher; önnur forrit taka aðeins upp það sem er á skjánum.</string>
@@ -2724,12 +2728,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (ÞESSI VALKOSTUR ER Í PRÓFUN)</string>
     <string name="cryo_live_testing_banner">ÞESSI VALKOSTUR ER Í PRÓFUN</string>
-    <string name="cryo_live_screen_title">TikTok Live</string>
-    <string name="cryo_live_screen_subtitle">Sendu leikinn þinn beint út á TikTok</string>
-    <string name="cryo_live_preview_title">Forskoðun útsendingar</string>
     <string name="cryo_live_fullscreen_open">Opna á öllum skjánum</string>
     <string name="cryo_live_fullscreen_close">Hætta í öllum skjánum</string>
-    <string name="cryo_live_status_title">Staða útsendingar</string>
     <string name="cryo_live_preview_idle">Útsendingin þín birtist hér þegar hún hefst</string>
     <string name="cryo_live_preview_game">Forskoðunin er á TikTok Live-skjá ræsiforritsins</string>
     <string name="cryo_live_section_bubble">Fljótandi hnappur</string>
@@ -2751,7 +2751,6 @@
     <string name="cryo_live_fps">Rammar á sekúndu</string>
     <string name="cryo_live_bitrate">Bitahraði</string>
     <string name="cryo_live_bitrate_auto">Sjálfvirkt (%1$d kbps)</string>
-    <string name="cryo_live_orientation">Myndsniðið</string>
     <string name="cryo_live_orientation_landscape">Lárétt (16:9)</string>
     <string name="cryo_live_orientation_portrait">Lóðrétt (9:16)</string>
     <string name="cryo_live_section_audio">Hljóð</string>
@@ -3201,7 +3200,6 @@
     <string name="cryo_login_ely_desc">Innskráning og skinn í gegnum Ely.by</string>
     <string name="cryo_login_server_desc">Bættu við eigin innskráningarþjóni</string>
     <string name="cryo_login_servers">Auðkenningarþjónar</string>
-    <string name="cryo_topbar_time">Klukka</string>
     <string name="cryo_hud_import_bedrock_short">Flytja inn Bedrock</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">Bedrock HUD-kerfi PojaRush (eftir WandersTest3). Myndir hnappanna fylgja ekki: bættu þeim við í ritlinum.</string>

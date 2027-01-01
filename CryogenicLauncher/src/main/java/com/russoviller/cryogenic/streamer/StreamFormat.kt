@@ -20,6 +20,7 @@
 package com.russoviller.cryogenic.streamer
 
 import androidx.compose.ui.geometry.Offset
+import com.russoviller.cryogenic.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -70,6 +71,19 @@ internal class EdgePull {
         return end to if (end == to) free - to else 0f
     }
     private companion object { const val PULL = 0.012f }
+}
+
+/** Em qual formato da live um overlay aparece. */
+@kotlinx.serialization.Serializable
+enum class StreamScreens(val label: Int) {
+    TALL(R.string.cryo_stream_screen_tall), WIDE(R.string.cryo_stream_screen_wide), BOTH(R.string.cryo_stream_screen_both);
+
+    fun has(tall: Boolean): Boolean = this == BOTH || (this == TALL) == tall
+
+    companion object {
+        /** O que é criado num dos editores fica só no formato dele; no menu do jogo, que não é de nenhum, vale para os dois. */
+        fun onlyOn(tall: Boolean?): StreamScreens = when (tall) { null -> BOTH; true -> TALL; false -> WIDE }
+    }
 }
 
 /** O overlay com o lugar dele no formato pedido. */

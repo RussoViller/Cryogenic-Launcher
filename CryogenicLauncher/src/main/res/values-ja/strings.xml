@@ -2197,6 +2197,10 @@
     <string name="cryo_stream_tab_texts">テキスト</string>
     <string name="cryo_stream_where">表示する場所</string>
     <string name="cryo_stream_where_both">端末と配信</string>
+    <string name="cryo_stream_screen_both">両方の画面</string>
+    <string name="cryo_stream_screen_wide">16:9 画面</string>
+    <string name="cryo_stream_screen_tall">9:16 画面</string>
+    <string name="cryo_stream_screens">表示する画面</string>
     <string name="cryo_stream_where_live">配信のみ</string>
     <string name="cryo_stream_where_both_note">自分の画面と視聴者の両方に表示されます。</string>
     <string name="cryo_stream_where_live_note">視聴者にだけ見え、自分には見えません。ランチャーのTikTok配信で使えます。他のアプリは画面に映っているものしか録画できません。</string>
@@ -2723,12 +2727,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok（この機能はテスト中です）</string>
     <string name="cryo_live_testing_banner">この機能はテスト中です</string>
-    <string name="cryo_live_screen_title">TikTok ライブ</string>
-    <string name="cryo_live_screen_subtitle">ゲームを TikTok でライブ配信</string>
-    <string name="cryo_live_preview_title">ライブプレビュー</string>
     <string name="cryo_live_fullscreen_open">全画面で開く</string>
     <string name="cryo_live_fullscreen_close">全画面を終了</string>
-    <string name="cryo_live_status_title">ライブの状態</string>
     <string name="cryo_live_preview_idle">ライブが始まるとここに表示されます</string>
     <string name="cryo_live_preview_game">プレビューはランチャーの TikTok ライブ画面にあります</string>
     <string name="cryo_live_section_bubble">フローティングボタン</string>
@@ -2750,7 +2750,6 @@
     <string name="cryo_live_fps">フレームレート</string>
     <string name="cryo_live_bitrate">ビットレート</string>
     <string name="cryo_live_bitrate_auto">自動（%1$d kbps）</string>
-    <string name="cryo_live_orientation">動画の形式</string>
     <string name="cryo_live_orientation_landscape">横向き（16:9）</string>
     <string name="cryo_live_orientation_portrait">縦向き（9:16）</string>
     <string name="cryo_live_section_audio">音声</string>
@@ -3200,7 +3199,6 @@
     <string name="cryo_login_ely_desc">Ely.by でログインとスキン</string>
     <string name="cryo_login_server_desc">独自のログインサーバーを追加</string>
     <string name="cryo_login_servers">認証サーバー</string>
-    <string name="cryo_topbar_time">時刻</string>
     <string name="cryo_hud_import_bedrock_short">Bedrockをインポート</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">PojaRushのBedrock HUDシステム（作者：WandersTest3）。ボタン画像は含まれていません。エディターで追加してください。</string>

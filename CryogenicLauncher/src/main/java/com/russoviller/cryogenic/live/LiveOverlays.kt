@@ -165,12 +165,12 @@ internal class LiveOverlays(private val context: Context, private val onChanged:
     /** Cada overlay ligado e onde ele aparece agora. */
     private fun plan(): List<Pair<FloatingOverlays.Item, StreamSpot>> = buildList {
         StreamOverlayStore.slots.forEachIndexed { i, o ->
-            if (!StreamOverlayStore.shows(o)) return@forEachIndexed
+            if (!StreamOverlayStore.shows(o, tall)) return@forEachIndexed
             add(FloatingOverlays.Item(FloatingOverlays.Kind.LINK, i) to spot(o))
             if (!adjusting) add(FloatingOverlays.Item(FloatingOverlays.Kind.LINK, i, twin = true) to StreamLiveOnly.twin(o.tallPhone, tall, inGame, outside, canFloat, broken))
         }
-        StreamExtrasStore.images.forEachIndexed { i, o -> if (StreamExtrasStore.shows(o)) add(FloatingOverlays.Item(FloatingOverlays.Kind.IMAGE, i) to spot(o)) }
-        StreamExtrasStore.texts.forEachIndexed { i, o -> if (StreamExtrasStore.shows(o)) add(FloatingOverlays.Item(FloatingOverlays.Kind.TEXT, i) to spot(o)) }
+        StreamExtrasStore.images.forEachIndexed { i, o -> if (StreamExtrasStore.shows(o, tall)) add(FloatingOverlays.Item(FloatingOverlays.Kind.IMAGE, i) to spot(o)) }
+        StreamExtrasStore.texts.forEachIndexed { i, o -> if (StreamExtrasStore.shows(o, tall)) add(FloatingOverlays.Item(FloatingOverlays.Kind.TEXT, i) to spot(o)) }
     }
 
     private fun wantedWindows() = plan().filter { it.second == StreamSpot.WINDOW }.map { it.first }
@@ -210,9 +210,9 @@ internal class LiveOverlays(private val context: Context, private val onChanged:
     private fun FrontContent() {
         /** [live] recebe se a coisa é só da live */
         val area: @Composable (live: (Boolean) -> Boolean) -> Unit = { live ->
-            OverlayItems(Modifier.fillMaxSize(), tall = tall) { live(it.liveOnly) && spot(it) == StreamSpot.FRONT }
-            ExtraItems(Modifier.fillMaxSize(), tall = tall, images = { live(it.liveOnly) && spot(it) == StreamSpot.FRONT })
-            ExtraItems(Modifier.fillMaxSize(), tall = tall, texts = { live(it.liveOnly) && spot(it) == StreamSpot.FRONT })
+            OverlayItems(Modifier.fillMaxSize(), tall = tall) { it.screens.has(tall) && live(it.liveOnly) && spot(it) == StreamSpot.FRONT }
+            ExtraItems(Modifier.fillMaxSize(), tall = tall, images = { it.screens.has(tall) && live(it.liveOnly) && spot(it) == StreamSpot.FRONT })
+            ExtraItems(Modifier.fillMaxSize(), tall = tall, texts = { it.screens.has(tall) && live(it.liveOnly) && spot(it) == StreamSpot.FRONT })
         }
         if (tall) Box(Modifier.fillMaxSize()) { area { true } } else {
             //deitada: as posições são as da tela do celular deitado, que o Android encaixa no meio do vídeo

@@ -2197,6 +2197,10 @@
     <string name="cryo_stream_tab_texts">Teks</string>
     <string name="cryo_stream_where">Tampil di mana</string>
     <string name="cryo_stream_where_both">Ponsel dan live</string>
+    <string name="cryo_stream_screen_both">Kedua layar</string>
+    <string name="cryo_stream_screen_wide">Layar 16:9</string>
+    <string name="cryo_stream_screen_tall">Layar 9:16</string>
+    <string name="cryo_stream_screens">Tampilkan di</string>
     <string name="cryo_stream_where_live">Hanya di live</string>
     <string name="cryo_stream_where_both_note">Tampil di layarmu dan untuk penonton.</string>
     <string name="cryo_stream_where_live_note">Hanya penonton yang melihat, kamu tidak. Bekerja dengan live TikTok dari Launcher; aplikasi lain hanya merekam yang ada di layar.</string>
@@ -2723,12 +2727,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (OPSI INI SEDANG DIUJI)</string>
     <string name="cryo_live_testing_banner">OPSI INI SEDANG DIUJI</string>
-    <string name="cryo_live_screen_title">TikTok Live</string>
-    <string name="cryo_live_screen_subtitle">Siarkan game-mu secara langsung di TikTok</string>
-    <string name="cryo_live_preview_title">Pratinjau live</string>
     <string name="cryo_live_fullscreen_open">Buka layar penuh</string>
     <string name="cryo_live_fullscreen_close">Keluar dari layar penuh</string>
-    <string name="cryo_live_status_title">Status live</string>
     <string name="cryo_live_preview_idle">Live-mu muncul di sini setelah dimulai</string>
     <string name="cryo_live_preview_game">Pratinjau ada di layar TikTok Live di launcher</string>
     <string name="cryo_live_section_bubble">Tombol mengambang</string>
@@ -2750,7 +2750,6 @@
     <string name="cryo_live_fps">Frame per detik</string>
     <string name="cryo_live_bitrate">Bitrate</string>
     <string name="cryo_live_bitrate_auto">Otomatis (%1$d kbps)</string>
-    <string name="cryo_live_orientation">Format video</string>
     <string name="cryo_live_orientation_landscape">Lanskap (16:9)</string>
     <string name="cryo_live_orientation_portrait">Potret (9:16)</string>
     <string name="cryo_live_section_audio">Audio</string>
@@ -3200,7 +3199,6 @@
     <string name="cryo_login_ely_desc">Masuk dan skin lewat Ely.by</string>
     <string name="cryo_login_server_desc">Tambahkan server login sendiri</string>
     <string name="cryo_login_servers">Server autentikasi</string>
-    <string name="cryo_topbar_time">Jam</string>
     <string name="cryo_hud_import_bedrock_short">Impor Bedrock</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">Sistem HUD Bedrock dari PojaRush (oleh WandersTest3). Gambar tombol tidak disertakan: tambahkan di editor.</string>

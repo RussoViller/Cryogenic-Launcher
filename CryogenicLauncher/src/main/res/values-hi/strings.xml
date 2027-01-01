@@ -2198,6 +2198,10 @@
     <string name="cryo_stream_tab_texts">टेक्स्ट</string>
     <string name="cryo_stream_where">कहाँ दिखेगा</string>
     <string name="cryo_stream_where_both">फ़ोन और लाइव</string>
+    <string name="cryo_stream_screen_both">दोनों स्क्रीन</string>
+    <string name="cryo_stream_screen_wide">16:9 स्क्रीन</string>
+    <string name="cryo_stream_screen_tall">9:16 स्क्रीन</string>
+    <string name="cryo_stream_screens">यहाँ दिखाएँ</string>
     <string name="cryo_stream_where_live">सिर्फ़ लाइव में</string>
     <string name="cryo_stream_where_both_note">आपकी स्क्रीन और दर्शकों दोनों को दिखेगा।</string>
     <string name="cryo_stream_where_live_note">सिर्फ़ दर्शकों को दिखेगा, आपको नहीं। यह Launcher की अपनी TikTok लाइव में काम करता है; बाकी ऐप सिर्फ़ स्क्रीन पर मौजूद चीज़ें रिकॉर्ड करते हैं।</string>
@@ -2724,12 +2728,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (यह विकल्प परीक्षण में है)</string>
     <string name="cryo_live_testing_banner">यह विकल्प परीक्षण में है</string>
-    <string name="cryo_live_screen_title">TikTok Live</string>
-    <string name="cryo_live_screen_subtitle">अपना गेम TikTok पर लाइव स्ट्रीम करें</string>
-    <string name="cryo_live_preview_title">लाइव प्रीव्यू</string>
     <string name="cryo_live_fullscreen_open">फुल स्क्रीन में खोलें</string>
     <string name="cryo_live_fullscreen_close">फुल स्क्रीन से बाहर निकलें</string>
-    <string name="cryo_live_status_title">लाइव स्थिति</string>
     <string name="cryo_live_preview_idle">लाइव शुरू होते ही यहाँ दिखेगा</string>
     <string name="cryo_live_preview_game">प्रीव्यू लॉन्चर की TikTok Live स्क्रीन पर है</string>
     <string name="cryo_live_section_bubble">फ्लोटिंग बटन</string>
@@ -2751,7 +2751,6 @@
     <string name="cryo_live_fps">फ्रेम प्रति सेकंड</string>
     <string name="cryo_live_bitrate">बिटरेट</string>
     <string name="cryo_live_bitrate_auto">ऑटो (%1$d kbps)</string>
-    <string name="cryo_live_orientation">वीडियो फ़ॉर्मैट</string>
     <string name="cryo_live_orientation_landscape">लैंडस्केप (16:9)</string>
     <string name="cryo_live_orientation_portrait">पोर्ट्रेट (9:16)</string>
     <string name="cryo_live_section_audio">ऑडियो</string>
@@ -3201,7 +3200,6 @@
     <string name="cryo_login_ely_desc">Ely.by से लॉग इन और स्किन</string>
     <string name="cryo_login_server_desc">अपना लॉग इन सर्वर जोड़ें</string>
     <string name="cryo_login_servers">प्रमाणीकरण सर्वर</string>
-    <string name="cryo_topbar_time">समय</string>
     <string name="cryo_hud_import_bedrock_short">Bedrock आयात करें</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">PojaRush का Bedrock HUD सिस्टम (WandersTest3 द्वारा)। बटन की तस्वीरें शामिल नहीं हैं: उन्हें एडिटर में जोड़ें।</string>

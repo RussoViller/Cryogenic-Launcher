@@ -77,3 +77,8 @@
 -dontwarn com.google.auto.value.**
 -dontwarn com.google.mediapipe.framework.**
 -keep class com.k2fsa.sherpa.onnx.** { *; }
+
+# Live: o socket dentro da biblioteca (LiveSocket.kt) é lido pelo nome
+-keepclassmembers class com.pedro.rtmp.rtmp.RtmpClient { com.pedro.rtmp.utils.socket.RtmpSocket socket; }
+-keepclassmembers class com.pedro.rtmp.utils.socket.TcpSocket { com.pedro.common.socket.base.TcpStreamSocket socket; }
+-keepclassmembers class com.pedro.common.socket.java.TcpStreamSocketJavaBase { java.net.Socket socket; }

@@ -52,6 +52,13 @@ LOCAL_SRC_FILES := capture_hide.c
 include $(BUILD_SHARED_LIBRARY)
 
 
+# Live: o ritmo de envio, para o ping do jogo não subir (ver LivePace.kt)
+include $(CLEAR_VARS)
+LOCAL_MODULE := cryo_live
+LOCAL_SRC_FILES := live_socket.c
+include $(BUILD_SHARED_LIBRARY)
+
+
 # ChunkBase: biomas e estruturas a partir da seed (cubiomes, MIT)
 include $(CLEAR_VARS)
 LOCAL_MODULE := cryoseed

@@ -4,7 +4,7 @@
 
 ### A modern, futuristic and gamer-focused Minecraft launcher experience for Android.
 
-**Release:** `r2.1.2` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
+**Release:** `r2.2.0` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
 
 [RussoViller WebPage](https://russoviller.github.io/RussoViller-WebPage/index.html#inicio)
 
@@ -29,8 +29,8 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Skins:** save your skins in the Wardrobe and install new skins and capes from skin sites right inside the launcher.
 - **Download center:** mods, shaders, modpacks, textures, schematics and worlds.
 - **Schematics:** search and download builds, farms and machines from The Schematic Index straight into your version's `schematics` folder, also from the in-game menu.
-- **TikTok Live:** stream your game to TikTok straight from the launcher, with a start screen and a paused screen of your own (PNG, JPG, GIF or MP4).
-- **Streamer mode:** widgets, images, GIFs and texts on your live, inside and outside the game, with an Overlay editor for 16:9 and 9:16 where you can also move and zoom the game screen.
+- **TikTok Live:** stream your game to TikTok straight from the launcher, with a start screen and a paused screen of your own (PNG, JPG, GIF or MP4). The bitrate follows your upload, so the live does not raise the ping of your game.
+- **Streamer mode:** widgets, images, GIFs and texts on your live, inside and outside the game, with an Overlay editor for 16:9 and 9:16 where you can also move and zoom the game screen, and choose if each overlay shows on 9:16, 16:9 or both.
 - **ChunkBase**
 - **Delete Chunks:** erase unwanted chunks from your world to free up space!
 - **Multiplayer (Terracotta):** create or join a room with friends over the internet, right from the in-game menu. CrossPlay with Cryogenic on PC, and the room shows who is on PC and who is on mobile.
@@ -42,7 +42,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Quick version switch:** long-press the version card on the home screen to switch versions.
 - **Clean main card:** double tap the home main card to hide its info and show only the wallpaper (remembered).
 - **Saved wallpapers:** hold the 16:9 or 9:16 card on the home screen to go back to any wallpaper you already used, or tap the arrows to swap the side of the card!
-- **Hyoka (v1.5):** the launcher's animated 3D assistant (sofa button): sits on her armchair, stands up, waves, blinks, talks with lip movement, jumps when touched and reacts when you touch her head, her hair, her back or either foot (with different reactions from behind), can be turned 360°, breathes, gestures while talking and makes random remarks while idle. She teaches the launcher step by step, checks the Minecraft Wiki for game questions and can install the Zalith Optimized modpack (Fabric, Forge or NeoForge) when asked (she fetches the button, finds the version in a glass menu floating beside her and the standard modpack installation runs), opens any installed version (she drags the menu with her own finger until your version shows up, taps it and says goodbye) and remembers the conversation until the chat is cleared or the room is closed. She also applies any saved cursor pack by its name, answers common questions (Ely.by login, backgrounds, settings and presets, logs, RAM, renderers, FPS) without needing any AI, and opens her hand with a button to the community Discord. Talk to her by typing or with the microphone, with a natural offline neural voice or realistic cloud voices (Fish Audio, ElevenLabs, OpenAI, Pollinations), in Portuguese, Mandarin Chinese or English following the launcher language, using local AI (LFM 2.5 / Gemma 4 / Qwen 3 / Qwen 3.5 on device, from a light one for phones with 6 GB of RAM up, including the Gemma 4 12B "Super Intelligent" option for devices with 12 GB of RAM, or Ollama), cloud AI (Gemini, Groq, Pollinations, OpenAI or any OpenAI-compatible service) or automatic selection based on the device's hardware.
+- **Hyoka (v1.7):** the launcher's animated 3D assistant (sofa button): sits on her armchair, stands up, waves, blinks, talks with lip movement, jumps when touched and reacts when you touch her head, her hair or either foot (with different reactions from behind), can be turned 360°, breathes, gestures while talking and makes random remarks while idle. She teaches the launcher step by step, checks the Minecraft Wiki for game questions and can install the Zalith Optimized modpack (Fabric, Forge or NeoForge) when asked (she fetches the button, finds the version in a glass menu floating beside her and the standard modpack installation runs), opens any installed version (she drags the menu with her own finger until your version shows up, taps it and says goodbye) and remembers the conversation until the chat is cleared or the room is closed. She also applies any saved cursor pack by its name, answers common questions (Ely.by login, backgrounds, settings and presets, logs, RAM, renderers, FPS) without needing any AI, and opens her hand with a button to the community Discord. Talk to her by typing or with the microphone, with a natural offline neural voice or realistic cloud voices (Fish Audio, ElevenLabs, OpenAI, Pollinations), in Portuguese, Mandarin Chinese or English following the launcher language, using local AI (LFM 2.5 / Gemma 4 / Qwen 3 / Qwen 3.5 on device, from a light one for phones with 6 GB of RAM up, including the Gemma 4 12B "Super Intelligent" option for devices with 12 GB of RAM, or Ollama), cloud AI (Gemini, Groq, Pollinations, OpenAI or any OpenAI-compatible service) or automatic selection based on the device's hardware.
 - **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor (launcher style with Liquid Glass), including a special mouse action to turn the virtual mouse on/off in game.
 - **Secondary Version:** play a second version in a floating window over the game.
 - **Automatic touch:** hold to break blocks, tap to hit, place or interact.
@@ -83,9 +83,9 @@ Other credits: the game loading screen uses the **[Oxanium](https://github.com/s
 | Item | Details |
 |---|---|
 | Application | Cryogenic Launcher |
-| Version | `r2.1.2` |
-| APK filename | `CryogenicLauncher-r2.1.2-arm64-v8a.apk/CryogenicLauncher-r2.1.2-armeabi-v7a.apk` |
-| APK filename (IS) | `CryogenicLauncher-r2.1.2-arm64-v8a-IS.apk/CryogenicLauncher-r2.1.2-armeabi-v7a-IS.apk` |
+| Version | `r2.2.0` |
+| APK filename | `CryogenicLauncher-r2.2.0-arm64-v8a.apk/CryogenicLauncher-r2.2.0-armeabi-v7a.apk` |
+| APK filename (IS) | `CryogenicLauncher-r2.2.0-arm64-v8a-IS.apk/CryogenicLauncher-r2.2.0-armeabi-v7a-IS.apk` |
 | Package architecture | ARM64/ARM32 (`arm64-v8a/armeabi-v7a`) |
 | Platform | Android |
 | Project identity | RussoViller |
@@ -148,7 +148,7 @@ Official APKs are signed with RussoViller's certificate (SHA-256 `c73a7377aa0750
 
 <div align="center">
 
-**Cryogenic Launcher r2.1.2**
+**Cryogenic Launcher r2.2.0**
 
 *Freeze the limits. Play beyond.*
 

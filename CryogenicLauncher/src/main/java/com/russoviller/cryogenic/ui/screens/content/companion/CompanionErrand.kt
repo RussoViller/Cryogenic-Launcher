@@ -692,7 +692,7 @@ internal class CompanionErrand {
         /** quanto dura a onda do toque */
         const val WAVE_TIME = 0.95f
         /** onde ele flutua, e para onde olha parado, na hora do clique e enquanto ela fala inclinada */
-        private val REST = floatArrayOf(0.2542f, 1.1219f, 0.4521f)
+        private val REST = floatArrayOf(0.2272f, 1.0939f, 0.4311f)
         private const val BUTTON_REST = -15f
         private const val BUTTON_PRESS = -16f
         private const val BUTTON_HOVER = -15f
@@ -702,8 +702,8 @@ internal class CompanionErrand {
         private val GRIP_R = floatArrayOf(-0.0779f, 0.0657f, 0.0670f)
         private val FRONT_L = floatArrayOf(-0.0557f, 0.9950f, 0.0825f)
         private val FRONT_R = floatArrayOf(0.0599f, 0.9950f, 0.0794f)
-        private val TIP = floatArrayOf(0.0026f, 0.0237f, 0.0012f)
-        private val TIP_L = floatArrayOf(-0.0026f, 0.0237f, 0.0012f)
+        private val TIP = floatArrayOf(-0.0018f, 0.0232f, 0.0031f)
+        private val TIP_L = floatArrayOf(0.0047f, 0.0233f, 0.0012f)
 
         private fun tan(deg: Float): Float { val a = deg / DEG; return sin(a) / cos(a) }
         private inline fun spring(x: Float, to: Float, w: Float, dt: Float, v: Float, setV: (Float) -> Unit): Float {

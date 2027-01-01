@@ -2197,6 +2197,10 @@
     <string name="cryo_stream_tab_texts">Metinler</string>
     <string name="cryo_stream_where">Nerede görünür</string>
     <string name="cryo_stream_where_both">Telefon ve canlı</string>
+    <string name="cryo_stream_screen_both">Her iki ekran</string>
+    <string name="cryo_stream_screen_wide">16:9 ekran</string>
+    <string name="cryo_stream_screen_tall">9:16 ekran</string>
+    <string name="cryo_stream_screens">Göster</string>
     <string name="cryo_stream_where_live">Yalnızca canlıda</string>
     <string name="cryo_stream_where_both_note">Hem ekranında hem izleyenlerde görünür.</string>
     <string name="cryo_stream_where_live_note">Yalnızca izleyenler görür, sen görmezsin. Launcher\'ın kendi TikTok yayınıyla çalışır; diğer uygulamalar yalnızca ekrandakini kaydeder.</string>
@@ -2723,12 +2727,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (BU SEÇENEK TEST AŞAMASINDA)</string>
     <string name="cryo_live_testing_banner">BU SEÇENEK TEST AŞAMASINDA</string>
-    <string name="cryo_live_screen_title">TikTok Canlı</string>
-    <string name="cryo_live_screen_subtitle">Oyununu TikTok\'ta canlı yayınla</string>
-    <string name="cryo_live_preview_title">Canlı yayın önizlemesi</string>
     <string name="cryo_live_fullscreen_open">Tam ekran aç</string>
     <string name="cryo_live_fullscreen_close">Tam ekrandan çık</string>
-    <string name="cryo_live_status_title">Canlı yayın durumu</string>
     <string name="cryo_live_preview_idle">Canlı yayının başladığında burada görünür</string>
     <string name="cryo_live_preview_game">Önizleme başlatıcının TikTok Canlı ekranında</string>
     <string name="cryo_live_section_bubble">Kayan düğme</string>
@@ -2750,7 +2750,6 @@
     <string name="cryo_live_fps">Saniyedeki kare sayısı</string>
     <string name="cryo_live_bitrate">Bit hızı</string>
     <string name="cryo_live_bitrate_auto">Otomatik (%1$d kbps)</string>
-    <string name="cryo_live_orientation">Video biçimi</string>
     <string name="cryo_live_orientation_landscape">Yatay (16:9)</string>
     <string name="cryo_live_orientation_portrait">Dikey (9:16)</string>
     <string name="cryo_live_section_audio">Ses</string>
@@ -3200,7 +3199,6 @@
     <string name="cryo_login_ely_desc">Ely.by ile giriş ve skinler</string>
     <string name="cryo_login_server_desc">Kendi giriş sunucunu ekle</string>
     <string name="cryo_login_servers">Kimlik doğrulama sunucuları</string>
-    <string name="cryo_topbar_time">Saat</string>
     <string name="cryo_hud_import_bedrock_short">Bedrock içe aktar</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">PojaRush Bedrock HUD sistemi (WandersTest3). Düğme görselleri dahil değil: düzenleyicide ekleyin.</string>

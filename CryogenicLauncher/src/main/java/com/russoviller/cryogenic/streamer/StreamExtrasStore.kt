@@ -70,7 +70,9 @@ data class StreamImage(
     val ty: Float = 0f,
     val tw: Float = -1f,
     /** na live em pé: na frente da tela do jogo (o normal é atrás, aparecendo só nas faixas) */
-    val tfront: Boolean = false
+    val tfront: Boolean = false,
+    /** em qual formato da live aparece */
+    val screens: StreamScreens = StreamScreens.BOTH
 ) {
     val hasImage: Boolean get() = file.isNotEmpty() && imgW > 0 && imgH > 0
     val cropWidth: Float get() = (cropR - cropL) * imgW
@@ -102,7 +104,9 @@ data class StreamText(
     /** o lugar dele na live em pé; [tsize] 0 = ainda não foi posto */
     val tx: Float = 0f,
     val ty: Float = 0f,
-    val tsize: Int = 0
+    val tsize: Int = 0,
+    /** em qual formato da live aparece */
+    val screens: StreamScreens = StreamScreens.BOTH
 )
 
 enum class StreamEditMode { IMAGES, TEXTS }
@@ -214,6 +218,9 @@ object StreamExtrasStore {
 
     fun shows(o: StreamImage): Boolean = o.enabled && o.hasImage
     fun shows(o: StreamText): Boolean = o.enabled && o.text.isNotBlank()
+    /** ...e vale no formato [tall] da live. */
+    fun shows(o: StreamImage, tall: Boolean): Boolean = o.screens.has(tall) && shows(o)
+    fun shows(o: StreamText, tall: Boolean): Boolean = o.screens.has(tall) && shows(o)
 
     /** Apaga o texto e o estilo dele (o lugar na tela continua). */
     fun removeText(index: Int) = updateText(index) { StreamText(x = it.x, y = it.y, tx = it.tx, ty = it.ty, tsize = it.tsize) }
@@ -263,7 +270,8 @@ object StreamExtrasStore {
                     w = (0.25f * w / h * 9f / 16f).coerceIn(0.08f, 0.5f),
                     cropL = 0f, cropT = 0f, cropR = 1f, cropB = 1f,
                     //imagem nova: na live em pé ela volta para a faixa
-                    tw = -1f
+                    tw = -1f,
+                    screens = if (old.hasImage) old.screens else StreamScreens.onlyOn(StreamFormatEditor.tall)
                 )
             )
             saveImages()
@@ -329,7 +337,8 @@ object StreamExtrasStore {
                     w = (0.25f * w / h * 9f / 16f).coerceIn(0.08f, 0.5f),
                     cropL = 0f, cropT = 0f, cropR = 1f, cropB = 1f,
                     //imagem nova: na live em pé ela volta para a faixa
-                    tw = -1f
+                    tw = -1f,
+                    screens = if (old.hasImage) old.screens else StreamScreens.onlyOn(StreamFormatEditor.tall)
                 )
             )
             saveImages()

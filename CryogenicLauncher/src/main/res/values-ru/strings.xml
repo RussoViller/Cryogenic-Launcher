@@ -2197,6 +2197,10 @@
     <string name="cryo_stream_tab_texts">Тексты</string>
     <string name="cryo_stream_where">Где видно</string>
     <string name="cryo_stream_where_both">Телефон и эфир</string>
+    <string name="cryo_stream_screen_both">Оба экрана</string>
+    <string name="cryo_stream_screen_wide">Экран 16:9</string>
+    <string name="cryo_stream_screen_tall">Экран 9:16</string>
+    <string name="cryo_stream_screens">Показывать на</string>
     <string name="cryo_stream_where_live">Только в эфире</string>
     <string name="cryo_stream_where_both_note">Видно на вашем экране и зрителям.</string>
     <string name="cryo_stream_where_live_note">Видят только зрители, вы — нет. Работает с эфиром TikTok самого лаунчера; другие приложения записывают только то, что на экране.</string>
@@ -2723,12 +2727,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (ЭТА ФУНКЦИЯ В ТЕСТИРОВАНИИ)</string>
     <string name="cryo_live_testing_banner">ЭТА ФУНКЦИЯ В ТЕСТИРОВАНИИ</string>
-    <string name="cryo_live_screen_title">TikTok Live</string>
-    <string name="cryo_live_screen_subtitle">Транслируйте игру в прямом эфире TikTok</string>
-    <string name="cryo_live_preview_title">Предпросмотр эфира</string>
     <string name="cryo_live_fullscreen_open">Открыть на весь экран</string>
     <string name="cryo_live_fullscreen_close">Выйти из полноэкранного режима</string>
-    <string name="cryo_live_status_title">Статус эфира</string>
     <string name="cryo_live_preview_idle">Ваш эфир появится здесь, когда начнётся</string>
     <string name="cryo_live_preview_game">Предпросмотр находится на экране TikTok Live в лаунчере</string>
     <string name="cryo_live_section_bubble">Плавающая кнопка</string>
@@ -2750,7 +2750,6 @@
     <string name="cryo_live_fps">Кадров в секунду</string>
     <string name="cryo_live_bitrate">Битрейт</string>
     <string name="cryo_live_bitrate_auto">Авто (%1$d кбит/с)</string>
-    <string name="cryo_live_orientation">Формат видео</string>
     <string name="cryo_live_orientation_landscape">Горизонтальный (16:9)</string>
     <string name="cryo_live_orientation_portrait">Вертикальный (9:16)</string>
     <string name="cryo_live_section_audio">Звук</string>
@@ -3200,7 +3199,6 @@
     <string name="cryo_login_ely_desc">Вход и скины через Ely.by</string>
     <string name="cryo_login_server_desc">Добавьте свой сервер входа</string>
     <string name="cryo_login_servers">Серверы авторизации</string>
-    <string name="cryo_topbar_time">Время</string>
     <string name="cryo_hud_import_bedrock_short">Импорт Bedrock</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">Система HUD Bedrock от PojaRush (автор WandersTest3). Картинки кнопок не входят: добавьте их в редакторе.</string>

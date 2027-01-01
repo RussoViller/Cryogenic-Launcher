@@ -2202,6 +2202,10 @@
     <string name="cryo_stream_tab_texts">文字</string>
     <string name="cryo_stream_where">显示在哪里</string>
     <string name="cryo_stream_where_both">手机和直播</string>
+    <string name="cryo_stream_screen_both">两个画面</string>
+    <string name="cryo_stream_screen_wide">16:9 画面</string>
+    <string name="cryo_stream_screen_tall">9:16 画面</string>
+    <string name="cryo_stream_screens">显示在</string>
     <string name="cryo_stream_where_live">仅直播</string>
     <string name="cryo_stream_where_both_note">你的屏幕和观众都能看到。</string>
     <string name="cryo_stream_where_both_tall_note">你在手机上看到它（位置与 16:9 相同），观众则在这里选定的位置看到它。</string>
@@ -2729,12 +2733,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok（此功能处于测试阶段）</string>
     <string name="cryo_live_testing_banner">此功能处于测试阶段</string>
-    <string name="cryo_live_screen_title">TikTok 直播</string>
-    <string name="cryo_live_screen_subtitle">在 TikTok 上直播你的游戏</string>
-    <string name="cryo_live_preview_title">直播预览</string>
     <string name="cryo_live_fullscreen_open">全屏打开</string>
     <string name="cryo_live_fullscreen_close">退出全屏</string>
-    <string name="cryo_live_status_title">直播状态</string>
     <string name="cryo_live_preview_idle">直播开始后会显示在这里</string>
     <string name="cryo_live_preview_game">预览在启动器的 TikTok 直播界面中</string>
     <string name="cryo_live_section_bubble">悬浮按钮</string>
@@ -2756,7 +2756,6 @@
     <string name="cryo_live_fps">每秒帧数</string>
     <string name="cryo_live_bitrate">码率</string>
     <string name="cryo_live_bitrate_auto">自动（%1$d kbps）</string>
-    <string name="cryo_live_orientation">视频格式</string>
     <string name="cryo_live_orientation_landscape">横屏（16:9）</string>
     <string name="cryo_live_orientation_portrait">竖屏（9:16）</string>
     <string name="cryo_live_section_audio">音频</string>
@@ -3206,7 +3205,6 @@
     <string name="cryo_login_ely_desc">通过 Ely.by 登录和使用皮肤</string>
     <string name="cryo_login_server_desc">添加你自己的登录服务器</string>
     <string name="cryo_login_servers">认证服务器</string>
-    <string name="cryo_topbar_time">时间</string>
     <string name="cryo_hud_import_bedrock_short">导入 Bedrock</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">PojaRush 的 Bedrock HUD 系统（作者 WandersTest3）。不含按钮图片，请在编辑器中添加。</string>

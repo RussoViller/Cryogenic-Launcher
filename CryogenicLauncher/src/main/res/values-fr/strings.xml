@@ -2198,6 +2198,10 @@
     <string name="cryo_stream_tab_texts">Textes</string>
     <string name="cryo_stream_where">Où ça s\'affiche</string>
     <string name="cryo_stream_where_both">Téléphone et live</string>
+    <string name="cryo_stream_screen_both">Les deux écrans</string>
+    <string name="cryo_stream_screen_wide">Écran 16:9</string>
+    <string name="cryo_stream_screen_tall">Écran 9:16</string>
+    <string name="cryo_stream_screens">Afficher sur</string>
     <string name="cryo_stream_where_live">Live seulement</string>
     <string name="cryo_stream_where_both_note">Visible sur ton écran et par tes spectateurs.</string>
     <string name="cryo_stream_where_live_note">Seuls tes spectateurs le voient, pas toi. Marche avec le live TikTok du Launcher ; les autres applis n\'enregistrent que ce qui est à l\'écran.</string>
@@ -2724,12 +2728,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (CETTE OPTION EST EN TEST)</string>
     <string name="cryo_live_testing_banner">CETTE OPTION EST EN TEST</string>
-    <string name="cryo_live_screen_title">TikTok Live</string>
-    <string name="cryo_live_screen_subtitle">Diffusez votre jeu en direct sur TikTok</string>
-    <string name="cryo_live_preview_title">Aperçu du live</string>
     <string name="cryo_live_fullscreen_open">Ouvrir en plein écran</string>
     <string name="cryo_live_fullscreen_close">Quitter le plein écran</string>
-    <string name="cryo_live_status_title">État du live</string>
     <string name="cryo_live_preview_idle">Votre live apparaît ici dès qu\'il commence</string>
     <string name="cryo_live_preview_game">L\'aperçu est sur l\'écran TikTok Live du launcher</string>
     <string name="cryo_live_section_bubble">Bouton flottant</string>
@@ -2751,7 +2751,6 @@
     <string name="cryo_live_fps">Images par seconde</string>
     <string name="cryo_live_bitrate">Débit</string>
     <string name="cryo_live_bitrate_auto">Auto (%1$d kbps)</string>
-    <string name="cryo_live_orientation">Format vidéo</string>
     <string name="cryo_live_orientation_landscape">Paysage (16:9)</string>
     <string name="cryo_live_orientation_portrait">Portrait (9:16)</string>
     <string name="cryo_live_section_audio">Audio</string>
@@ -3201,7 +3200,6 @@
     <string name="cryo_login_ely_desc">Connexion et skins via Ely.by</string>
     <string name="cryo_login_server_desc">Ajoutez votre propre serveur de connexion</string>
     <string name="cryo_login_servers">Serveurs d\'authentification</string>
-    <string name="cryo_topbar_time">Heure</string>
     <string name="cryo_hud_import_bedrock_short">Importer Bedrock</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">Système de HUD Bedrock de PojaRush (par WandersTest3). Les images des boutons ne sont pas incluses : ajoutez-les dans l\'éditeur.</string>

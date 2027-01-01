@@ -2198,6 +2198,10 @@
     <string name="cryo_stream_tab_texts">نصوص</string>
     <string name="cryo_stream_where">أين يظهر</string>
     <string name="cryo_stream_where_both">الهاتف والبث</string>
+    <string name="cryo_stream_screen_both">كلتا الشاشتين</string>
+    <string name="cryo_stream_screen_wide">شاشة 16:9</string>
+    <string name="cryo_stream_screen_tall">شاشة 9:16</string>
+    <string name="cryo_stream_screens">الظهور في</string>
     <string name="cryo_stream_where_live">في البث فقط</string>
     <string name="cryo_stream_where_both_note">يظهر على شاشتك وللمشاهدين.</string>
     <string name="cryo_stream_where_live_note">يراه المشاهدون فقط ولا تراه أنت. يعمل مع بث TikTok الخاص باللانشر؛ التطبيقات الأخرى تسجل ما على الشاشة فقط.</string>
@@ -2724,12 +2728,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (هذا الخيار قيد الاختبار)</string>
     <string name="cryo_live_testing_banner">هذا الخيار قيد الاختبار</string>
-    <string name="cryo_live_screen_title">TikTok Live</string>
-    <string name="cryo_live_screen_subtitle">بثّ لعبتك مباشرة على TikTok</string>
-    <string name="cryo_live_preview_title">معاينة البث</string>
     <string name="cryo_live_fullscreen_open">فتح بملء الشاشة</string>
     <string name="cryo_live_fullscreen_close">الخروج من ملء الشاشة</string>
-    <string name="cryo_live_status_title">حالة البث</string>
     <string name="cryo_live_preview_idle">سيظهر بثك هنا عند بدئه</string>
     <string name="cryo_live_preview_game">المعاينة موجودة في شاشة TikTok Live في المشغّل</string>
     <string name="cryo_live_section_bubble">زر عائم</string>
@@ -2751,7 +2751,6 @@
     <string name="cryo_live_fps">إطارات في الثانية</string>
     <string name="cryo_live_bitrate">معدل البت</string>
     <string name="cryo_live_bitrate_auto">تلقائي (%1$d kbps)</string>
-    <string name="cryo_live_orientation">صيغة الفيديو</string>
     <string name="cryo_live_orientation_landscape">أفقي (16:9)</string>
     <string name="cryo_live_orientation_portrait">عمودي (9:16)</string>
     <string name="cryo_live_section_audio">الصوت</string>
@@ -3201,7 +3200,6 @@
     <string name="cryo_login_ely_desc">تسجيل الدخول والسكنات عبر Ely.by</string>
     <string name="cryo_login_server_desc">أضف خادم تسجيل دخول خاصًا بك</string>
     <string name="cryo_login_servers">خوادم المصادقة</string>
-    <string name="cryo_topbar_time">الوقت</string>
     <string name="cryo_hud_import_bedrock_short">استيراد Bedrock</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">نظام واجهة Bedrock من PojaRush (بواسطة WandersTest3). صور الأزرار غير مضمنة: أضفها في المحرر.</string>

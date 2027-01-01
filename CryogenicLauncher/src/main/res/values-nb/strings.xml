@@ -2198,6 +2198,10 @@
     <string name="cryo_stream_tab_texts">Tekster</string>
     <string name="cryo_stream_where">Hvor det vises</string>
     <string name="cryo_stream_where_both">Mobil og live</string>
+    <string name="cryo_stream_screen_both">Begge skjermer</string>
+    <string name="cryo_stream_screen_wide">16:9-skjerm</string>
+    <string name="cryo_stream_screen_tall">9:16-skjerm</string>
+    <string name="cryo_stream_screens">Vis på</string>
     <string name="cryo_stream_where_live">Bare i live</string>
     <string name="cryo_stream_where_both_note">Synlig på skjermen din og for seerne.</string>
     <string name="cryo_stream_where_live_note">Bare seerne ser det, ikke du. Fungerer med Launcherens egen TikTok-live; andre apper tar bare opp det som er på skjermen.</string>
@@ -2724,12 +2728,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (DETTE ALTERNATIVET TESTES)</string>
     <string name="cryo_live_testing_banner">DETTE ALTERNATIVET TESTES</string>
-    <string name="cryo_live_screen_title">TikTok Live</string>
-    <string name="cryo_live_screen_subtitle">Strøm spillet ditt direkte på TikTok</string>
-    <string name="cryo_live_preview_title">Forhåndsvisning av live</string>
     <string name="cryo_live_fullscreen_open">Åpne i fullskjerm</string>
     <string name="cryo_live_fullscreen_close">Avslutt fullskjerm</string>
-    <string name="cryo_live_status_title">Livestatus</string>
     <string name="cryo_live_preview_idle">Liven din vises her når den starter</string>
     <string name="cryo_live_preview_game">Forhåndsvisningen er på TikTok Live-skjermen i launcheren</string>
     <string name="cryo_live_section_bubble">Flytende knapp</string>
@@ -2751,7 +2751,6 @@
     <string name="cryo_live_fps">Bilder per sekund</string>
     <string name="cryo_live_bitrate">Bithastighet</string>
     <string name="cryo_live_bitrate_auto">Auto (%1$d kbps)</string>
-    <string name="cryo_live_orientation">Videoformat</string>
     <string name="cryo_live_orientation_landscape">Liggende (16:9)</string>
     <string name="cryo_live_orientation_portrait">Stående (9:16)</string>
     <string name="cryo_live_section_audio">Lyd</string>
@@ -3201,7 +3200,6 @@
     <string name="cryo_login_ely_desc">Innlogging og skins via Ely.by</string>
     <string name="cryo_login_server_desc">Legg til din egen innloggingsserver</string>
     <string name="cryo_login_servers">Autentiseringsservere</string>
-    <string name="cryo_topbar_time">Klokke</string>
     <string name="cryo_hud_import_bedrock_short">Importer Bedrock</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">PojaRush sitt Bedrock-HUD-system (av WandersTest3). Knappebildene følger ikke med: legg dem til i redigeringsverktøyet.</string>

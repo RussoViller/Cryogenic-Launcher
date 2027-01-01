@@ -436,7 +436,7 @@ fun SearchAssetsScreen(
                 Column(
                     modifier = Modifier
                         .padding(start = 12.dp, bottom = 12.dp)
-                        .width(290.dp)
+                        .width(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 880) 252.dp else 290.dp)
                         .fillMaxHeight()
                         .discoverGlass(26.dp, strong = true)
                 ) {

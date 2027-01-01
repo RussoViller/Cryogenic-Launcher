@@ -71,4 +71,21 @@ class StreamAfterLiveTest {
         format(true); StreamExtrasStore.editing = StreamEditMode.IMAGES
         assertEquals(true, StreamLiveOnly.onGameScreen(true)); assertEquals(true, StreamLiveOnly.onGameScreen(StreamOverlay(), canFloat = false))
     }
+
+    /** cada overlay só aparece no formato escolhido para ele */
+    @Test
+    fun eachFormatHasItsOwnOverlays() {
+        assertEquals(listOf(true, false), listOf(false, true).map { StreamScreens.WIDE.has(it) }); assertEquals(listOf(false, true), listOf(false, true).map { StreamScreens.TALL.has(it) }); assertEquals(listOf(true, true), listOf(false, true).map { StreamScreens.BOTH.has(it) })
+        for (tall in listOf(false, true)) {
+            format(tall); live(LiveStatus.LIVE, tall)
+            for (s in StreamScreens.entries) {
+                val link = StreamOverlay(url = "https://livepix.gg/x", enabled = true, tallPhone = true, screens = s)
+                assertEquals("$tall $s", s.has(tall), StreamLiveOnly.onGameScreen(link, canFloat = false)); assertEquals("$tall $s", s.has(tall) && !tall, StreamLiveOnly.onGameScreen(false, s))
+                assertEquals("$tall $s", s.has(tall), StreamExtrasStore.shows(StreamText(text = "oi", enabled = true, screens = s), tall))
+            }
+        }
+        //o que já existia continua nos dois; o que nasce num dos editores é só dele
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        assertEquals(StreamScreens.BOTH, json.decodeFromString<StreamOverlay>("{\"url\":\"a\"}").screens); assertEquals(StreamScreens.TALL, StreamScreens.onlyOn(true)); assertEquals(StreamScreens.WIDE, StreamScreens.onlyOn(false)); assertEquals(StreamScreens.BOTH, StreamScreens.onlyOn(null))
+    }
 }

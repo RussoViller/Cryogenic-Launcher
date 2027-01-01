@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -135,9 +136,9 @@ fun StreamerPanel(
         }
     }
     val canPlace = when (Studio.tab) {
-        0 -> links.any { StreamOverlayStore.shows(it) }
-        1 -> images.any { StreamExtrasStore.shows(it) }
-        else -> texts.any { StreamExtrasStore.shows(it) }
+        0 -> links.any { StreamOverlayStore.shows(it, StreamLiveOnly.tall) }
+        1 -> images.any { StreamExtrasStore.shows(it, StreamLiveOnly.tall) }
+        else -> texts.any { StreamExtrasStore.shows(it, StreamLiveOnly.tall) }
     }
     Column(modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
@@ -256,7 +257,7 @@ private fun PlaceButton(enabled: Boolean, onClick: () -> Unit) {
 
 /** Um item da lista: [lead] é o quadradinho dele; embaixo do nome, onde ele aparece. */
 @Composable
-private fun ItemRow(row: Boolean, selected: Boolean, title: String, on: Boolean, liveOnly: Boolean, lead: @Composable () -> Unit, onClick: () -> Unit) {
+private fun ItemRow(row: Boolean, selected: Boolean, title: String, on: Boolean, liveOnly: Boolean, screens: StreamScreens, lead: @Composable () -> Unit, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
@@ -273,9 +274,11 @@ private fun ItemRow(row: Boolean, selected: Boolean, title: String, on: Boolean,
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(title, color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(if (!on) Color.White.copy(alpha = 0.3f) else if (liveOnly) OnAir else Color(0xFF58E6A0)))
+                //é só do outro formato: aqui ele não aparece
+                val away = on && !screens.has(studioTall(StreamFormatEditor.tall))
+                Box(Modifier.size(7.dp).clip(CircleShape).background(if (!on || away) Color.White.copy(alpha = 0.3f) else if (liveOnly) OnAir else Color(0xFF58E6A0)))
                 Text(
-                    stringResource(if (!on) R.string.cryo_live_off else if (liveOnly) R.string.cryo_stream_where_live else R.string.cryo_stream_where_both),
+                    stringResource(if (!on) R.string.cryo_live_off else if (away) screens.label else if (liveOnly) R.string.cryo_stream_where_live else R.string.cryo_stream_where_both),
                     color = CryoGlassColors.Frost.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
@@ -340,6 +343,35 @@ private fun WherePicker(liveOnly: Boolean, both: Int = R.string.cryo_stream_wher
         )
     }
 }
+
+/** Em qual formato da live o overlay aparece: só em pé, só deitada ou nas duas. */
+@Composable
+private fun ScreenPicker(now: StreamScreens, onPick: (StreamScreens) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.cryo_stream_screens), color = CryoGlassColors.Ice, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.32f)).border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.25f), RoundedCornerShape(18.dp)).padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            for (s in StreamScreens.entries) {
+                val on = s == now; val ink = if (on) CryoGlassColors.Deep else Color.White
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).then(if (on) Modifier.cryoBackground(cryoGradient()) else Modifier).clickable { onPick(s) }.padding(horizontal = 4.dp, vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(Modifier.height(20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (s != StreamScreens.WIDE) FormatShape(10.dp, 18.dp, if (on) ink else CryoGlassColors.Ice)
+                        if (s != StreamScreens.TALL) FormatShape(20.dp, 11.dp, if (on) ink else CryoGlassColors.Ice)
+                    }
+                    Text(stringResource(s.label), color = ink, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormatShape(w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp, color: Color) = Box(Modifier.size(w, h).border(1.5.dp, color, RoundedCornerShape(3.5.dp)))
 
 @Composable
 private fun WhereCard(modifier: Modifier, icon: Int, label: String, accent: Color, selected: Boolean, onClick: () -> Unit) {
@@ -473,7 +505,7 @@ internal fun LinkList(row: Boolean) {
     val free = slots.indexOfFirst { it.url.isBlank() }
     slots.forEachIndexed { i, o ->
         if (o.url.isBlank()) return@forEachIndexed
-        ItemRow(row, Studio.link == i, WidgetSites.name(o.url) ?: stringResource(R.string.cryo_stream_overlay_n, i + 1), o.enabled, StreamLiveOnly.hidden(o, studioTall(StreamFormatEditor.tall)), lead = { NumberTile(i + 1, o.enabled) }) { Studio.link = i }
+        ItemRow(row, Studio.link == i, WidgetSites.name(o.url) ?: stringResource(R.string.cryo_stream_overlay_n, i + 1), o.enabled, StreamLiveOnly.hidden(o, studioTall(StreamFormatEditor.tall)), o.screens, lead = { NumberTile(i + 1, o.enabled) }) { Studio.link = i }
     }
     if (free >= 0) AddRow(row, slots.getOrNull(Studio.link)?.url?.isBlank() != false, stringResource(R.string.cryo_stream_add_link)) { Studio.link = free }
 }
@@ -495,12 +527,13 @@ internal fun LinkDetail(form: Boolean? = null, place: (Int?) -> Unit) {
     key(i) {
         Card {
             DetailHeader(stringResource(R.string.cryo_stream_overlay_n, i + 1) + (WidgetSites.name(o.url)?.let { "  ·  $it" } ?: ""), o.enabled && filled, enabled = filled) { on -> StreamOverlayStore.update(i) { it.copy(enabled = on) } }
-            LinkField(o.url) { url -> StreamOverlayStore.update(i) { it.copy(url = url, enabled = if (url.isBlank()) false else if (it.url.isBlank()) true else it.enabled) }; Studio.link = i }
+            LinkField(o.url) { url -> StreamOverlayStore.update(i) { it.copy(url = url, enabled = if (url.isBlank()) false else if (it.url.isBlank()) true else it.enabled, screens = if (it.url.isBlank()) StreamScreens.onlyOn(form) else it.screens) }; Studio.link = i }
             if (!filled) Text(stringResource(R.string.cryo_stream_link_help), color = CryoGlassColors.Frost.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
         }
         if (filled) {
             //cada formato guarda a sua escolha; no 9:16 só os links podem ir para a tela da pessoa
             Card {
+                ScreenPicker(o.screens) { v -> StreamOverlayStore.update(i) { it.copy(screens = v) } }
                 if (studioTall(form)) WherePicker(!o.tallPhone, both = R.string.cryo_stream_where_both_tall_note) { v -> StreamOverlayStore.update(i) { it.copy(tallPhone = !v) } }
                 else WherePicker(o.liveOnly) { v -> StreamOverlayStore.update(i) { it.copy(liveOnly = v) } }
             }
@@ -595,9 +628,15 @@ private fun ImageTile(modifier: Modifier, img: StreamImage, selected: Boolean, l
         modifier.clip(shape).background(Color.Black.copy(alpha = 0.32f)).border(if (selected) 2.5.dp else 1.dp, CryoGlassColors.Ice.copy(alpha = if (selected) 1f else 0.22f), shape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Thumb(img, Modifier.fillMaxSize().padding(8.dp).alpha(if (img.enabled) 1f else 0.35f))
+        Thumb(img, Modifier.fillMaxSize().padding(8.dp).alpha(if (img.enabled && img.screens.has(studioTall(StreamFormatEditor.tall))) 1f else 0.35f))
         if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = CryoGlassColors.Ice, strokeWidth = 2.dp)
-        if (img.enabled && img.liveOnly && !studioTall(StreamFormatEditor.tall)) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp).clip(CircleShape).background(OnAir), contentAlignment = Alignment.Center) {
+        val here = studioTall(StreamFormatEditor.tall)
+        if (img.enabled && !img.screens.has(here)) Text(
+            if (here) "16:9" else "9:16",
+            Modifier.align(Alignment.BottomCenter).padding(5.dp).clip(CircleShape).background(CryoGlassColors.Deep.copy(alpha = 0.88f)).padding(horizontal = 8.dp, vertical = 2.dp),
+            color = CryoGlassColors.Ice, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall, maxLines = 1
+        )
+        else if (img.enabled && img.liveOnly && !here) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp).clip(CircleShape).background(OnAir), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_cryo_on_air), stringResource(R.string.cryo_stream_where_live), Modifier.size(14.dp), tint = Color.White)
         }
     }
@@ -638,6 +677,7 @@ internal fun ImageDetail(picker: StreamImagePicker, form: Boolean? = null, place
     key(i) {
         Card {
             DetailHeader(stringResource(R.string.cryo_stream_image_n, i + 1), img.enabled) { on -> StreamExtrasStore.updateImage(i) { it.copy(enabled = on) } }
+            ScreenPicker(img.screens) { v -> StreamExtrasStore.updateImage(i) { it.copy(screens = v) } }
             if (form == true) {
                 FillRow { how -> StreamExtrasStore.updateImage(i) { it.put(true, how(it)) } }
                 LayerPicker(img.tfront) { v -> StreamExtrasStore.updateImage(i) { it.copy(tfront = v) } }
@@ -665,7 +705,7 @@ internal fun TextList(row: Boolean) {
     val texts = StreamExtrasStore.texts; val free = texts.indexOfFirst { it.text.isBlank() }
     texts.forEachIndexed { i, t ->
         if (t.text.isBlank()) return@forEachIndexed
-        ItemRow(row, Studio.text == i, t.text.replace('\n', ' ').trim(), t.enabled, StreamLiveOnly.hidden(t.liveOnly, studioTall(StreamFormatEditor.tall)), lead = {
+        ItemRow(row, Studio.text == i, t.text.replace('\n', ' ').trim(), t.enabled, StreamLiveOnly.hidden(t.liveOnly, studioTall(StreamFormatEditor.tall)), t.screens, lead = {
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(if (t.bg) Color(t.bgColor) else Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
                 Text("Aa", color = Color(t.color), fontWeight = if (t.bold) FontWeight.Black else FontWeight.Normal, style = MaterialTheme.typography.titleSmall)
             }
@@ -688,7 +728,7 @@ internal fun TextDetail(form: Boolean? = null, place: (Int?) -> Unit) {
                 BasicTextField(
                     modifier = Modifier.fillMaxWidth(), value = t.text, maxLines = 4, textStyle = TextStyle(color = Color.White, fontSize = 14.sp), cursorBrush = SolidColor(ice),
                     //o primeiro texto já aparece ligado
-                    onValueChange = { v -> edit { it.copy(text = v.take(300), enabled = if (it.text.isBlank() && v.isNotBlank()) true else it.enabled) } }
+                    onValueChange = { v -> edit { it.copy(text = v.take(300), enabled = if (it.text.isBlank() && v.isNotBlank()) true else it.enabled, screens = if (it.text.isBlank()) StreamScreens.onlyOn(form) else it.screens) } }
                 )
             }
             if (filled) Box(Modifier.fillMaxWidth().clip(shape).background(Color(0xFF2B3A4A)).horizontalScroll(rememberScrollState()).padding(10.dp)) {
@@ -696,7 +736,10 @@ internal fun TextDetail(form: Boolean? = null, place: (Int?) -> Unit) {
             }
         }
         if (filled) {
-            if (form != true) Card { if (studioTall(form)) OnlyOnLiveNote() else WherePicker(t.liveOnly) { v -> edit { it.copy(liveOnly = v) } } }
+            Card {
+                ScreenPicker(t.screens) { v -> edit { it.copy(screens = v) } }
+                if (form != true) if (studioTall(form)) OnlyOnLiveNote() else WherePicker(t.liveOnly) { v -> edit { it.copy(liveOnly = v) } }
+            }
             Actions(
                 Act(R.drawable.ic_cryo_move, R.string.cryo_stream_place, enabled = t.enabled) { place(null) }.takeIf { form == null },
                 Act(R.drawable.ic_delete_outlined, R.string.cryo_stream_remove, danger = true) { StreamExtrasStore.removeText(i) }

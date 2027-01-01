@@ -18,14 +18,6 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download.game
 
-import com.russoviller.cryogenic.ui.components.cryoLiquid
-import com.russoviller.cryogenic.ui.components.GlassPill
-import com.russoviller.cryogenic.ui.components.glassTileOr
-import com.russoviller.cryogenic.ui.components.glassPanelOr
-import com.russoviller.cryogenic.ui.components.cryoBackground
-import com.russoviller.cryogenic.ui.components.cryoGlow
-import androidx.compose.ui.draw.rotate
-import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
@@ -35,30 +27,23 @@ import androidx.compose.foundation.background
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.nonInteractiveScrollbar
 import com.russoviller.cryogenic.ui.components.PullToRefreshLayout
@@ -68,6 +53,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -78,9 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -92,18 +77,12 @@ import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.ui.AndroidStringText
 import com.russoviller.cryogenic.ui.androidText
 import com.russoviller.cryogenic.ui.base.BaseScreen
-import com.russoviller.cryogenic.ui.components.CheckChip
-import com.russoviller.cryogenic.ui.components.EdgeDirection
-import com.russoviller.cryogenic.ui.components.LittleTextLabel
 import com.russoviller.cryogenic.ui.components.ScalingLabel
-import com.russoviller.cryogenic.ui.components.SimpleTextInputField
 import com.russoviller.cryogenic.ui.components.animated
-import com.russoviller.cryogenic.ui.components.fadeEdge
 import com.russoviller.cryogenic.ui.components.rememberAnimatedContext
 import com.russoviller.cryogenic.ui.screens.NestedNavKey
 import com.russoviller.cryogenic.ui.screens.NormalNavKey
 import com.russoviller.cryogenic.ui.screens.TitledNavKey
-import com.russoviller.cryogenic.ui.screens.content.elements.backgroundGlass
 import com.russoviller.cryogenic.ui.theme.cardColor
 import com.russoviller.cryogenic.ui.theme.onCardColor
 import com.russoviller.cryogenic.utils.animation.getAnimateTween
@@ -271,13 +250,26 @@ private fun SelectGameVersionContent(
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
 
-    Column(
+    val allVersions by MinecraftVersions.allVersions.collectAsStateWithLifecycle()
+
+    Row(
         modifier = Modifier
             .fillMaxSize()
             .animated(ctx)
     ) {
+        //sempre na tela: atualizar ou ficar sem internet só troca a lista ao lado
+        VersionTimeline(
+            modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 10.dp),
+            filter = viewModel.versionFilter,
+            versions = allVersions,
+            onFilter = { viewModel.filterWith(it) },
+            onRefresh = { viewModel.refresh(true) }
+        )
+
         PullToRefreshLayout(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
             isRefreshing = false,
             enabled = viewModel.versionState !is VersionState.Loading,
             onRefresh = { viewModel.refresh(true) }
@@ -315,29 +307,14 @@ private fun SelectGameVersionContent(
                 }
 
                 is VersionState.None -> {
-                    Column {
-                        VersionHeader(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp),
-                            versionFilter = viewModel.versionFilter,
-                            onVersionFilterChange = { viewModel.filterWith(it) },
-                            itemContainerColor = cardColor(),
-                            itemContentColor = onCardColor(),
-                            onRefreshClick = {
-                                viewModel.refresh(true)
-                            }
-                        )
-
-                        VersionCategoryGrid(
-                            modifier = Modifier.weight(1f),
-                            versions = state.versions,
-                            onVersionSelect = onVersionSelect,
-                            openLink = { url ->
-                                eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
-                            }
-                        )
-                    }
+                    VersionCategoryGrid(
+                        modifier = Modifier.fillMaxSize(),
+                        versions = state.versions,
+                        onVersionSelect = onVersionSelect,
+                        openLink = { url ->
+                            eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
+                        }
+                    )
                 }
             }
         }
@@ -360,162 +337,6 @@ private fun List<MinecraftVersion>.filterVersions(
     //Fix：单独过滤版本名称
     val versionId = versionFilter.id
     versionId.isEmptyOrBlank() || version.version.id.contains(versionId)
-}
-
-@Composable
-internal fun VersionHeader(
-    modifier: Modifier = Modifier,
-    versionFilter: VersionFilter,
-    onVersionFilterChange: (VersionFilter) -> Unit,
-    itemContainerColor: Color,
-    itemContentColor: Color,
-    onRefreshClick: () -> Unit = {}
-) {
-    Column(modifier = modifier) {
-        //no Liquid Glass a barra inteira é um painel de vidro: filtros, busca e atualizar aparecem em qualquer wallpaper
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (cryoLiquid) Modifier.padding(top = 10.dp) else Modifier)
-                .glassPanelOr(27.dp, depth = 1.1f) { this }
-                .then(if (cryoLiquid) Modifier.padding(start = 8.dp, top = 4.dp, end = 4.dp, bottom = 4.dp) else Modifier)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                val scrollState = rememberScrollState()
-                Row(
-                    modifier = Modifier
-                        .fadeEdge(
-                            state = scrollState,
-                            direction = EdgeDirection.Horizontal
-                        )
-                        .widthIn(max = this@BoxWithConstraints.maxWidth / 5 * 3) //3/5
-                        .horizontalScroll(scrollState),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    //版本筛选条件
-                    VersionTypeItem(
-                        selected = versionFilter.release,
-                        onClick = {
-                            onVersionFilterChange(versionFilter.copy(release = versionFilter.release.not()))
-                        },
-                        text = stringResource(R.string.download_game_type_release)
-                    )
-                    VersionTypeItem(
-                        selected = versionFilter.snapshot,
-                        onClick = {
-                            onVersionFilterChange(versionFilter.copy(snapshot = versionFilter.snapshot.not()))
-                        },
-                        text = stringResource(R.string.download_game_type_snapshot)
-                    )
-                    VersionTypeItem(
-                        selected = versionFilter.aprilFools,
-                        onClick = {
-                            onVersionFilterChange(versionFilter.copy(aprilFools = versionFilter.aprilFools.not()))
-                        },
-                        text = stringResource(R.string.download_game_type_april_fools)
-                    )
-                    VersionTypeItem(
-                        selected = versionFilter.old,
-                        onClick = {
-                            onVersionFilterChange(versionFilter.copy(old = versionFilter.old.not()))
-                        },
-                        text = stringResource(R.string.download_game_type_old)
-                    )
-                }
-
-                //搜索、刷新
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SimpleTextInputField(
-                        modifier = Modifier.weight(1f),
-                        value = versionFilter.id,
-                        onValueChange = { onVersionFilterChange(versionFilter.copy(id = it)) },
-                        color = itemContainerColor,
-                        contentColor = itemContentColor,
-                        singleLine = true,
-                        hint = {
-                            Text(
-                                text = stringResource(R.string.generic_search),
-                                style = TextStyle(color = itemContentColor).copy(fontSize = 12.sp),
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                        }
-                    )
-
-                    IconButton(
-                        onClick = onRefreshClick
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_refresh),
-                            contentDescription = stringResource(R.string.generic_refresh),
-                            tint = if (cryoLiquid) Color.White else androidx.compose.material3.LocalContentColor.current
-                        )
-                    }
-                }
-            }
-        }
-
-        if (!cryoLiquid) HorizontalDivider(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-        )
-    }
-}
-
-@Composable
-private fun VersionTypeItem(
-    selected: Boolean,
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val ice = com.russoviller.cryogenic.ui.components.CryoGlassColors.Ice
-    val deep = com.russoviller.cryogenic.ui.components.CryoGlassColors.Deep
-    val radius = if (cryoLiquid) GlassPill else 10.dp
-    val shape = com.russoviller.cryogenic.ui.components.cryoChamferShape(radius)
-    Row(
-        modifier = modifier
-            .height(38.dp)
-            .then(if (selected && !cryoLiquid) Modifier.cryoGlow(10.dp, selected = true, strength = 0.6f) else Modifier)
-            .clip(shape)
-            .then(
-                if (selected) Modifier.cryoBackground(com.russoviller.cryogenic.ui.components.cryoGradient())
-                else Modifier.glassTileOr(radius) { background(deep.copy(alpha = 0.6f)) }
-            )
-            .then(if (cryoLiquid) Modifier else Modifier.border(1.dp, ice.copy(alpha = if (selected) 0.9f else 0.35f), shape))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .rotate(45f)
-                .border(1.5.dp, if (selected) deep else ice.copy(alpha = 0.6f), RoundedCornerShape(2.dp))
-                .padding(2.dp)
-                .background(if (selected) deep else Color.Transparent, RoundedCornerShape(1.dp))
-        )
-        Text(
-            text = text.uppercase(),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                letterSpacing = 1.sp,
-                shadow = null
-            ),
-            fontWeight = FontWeight.Black,
-            color = if (selected) deep else Color.White,
-            maxLines = 1
-        )
-    }
 }
 
 @Composable

@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onRoot
@@ -137,7 +138,7 @@ class LivePreviewRender {
             TikTokLiveLauncherContent(Modifier.fillMaxSize().padding(12.dp), Color(0x99223344), Color.White)
         }
         rule.mainClock.autoAdvance = true
-        rule.onNodeWithText("Open in full screen").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Open in full screen").performClick()
         rule.mainClock.advanceTimeBy(600L)
         rule.waitForIdle()
         rule.onNodeWithText("Exit full screen", substring = true).assertExists()
@@ -167,19 +168,19 @@ class LivePreviewRender {
             File(dir(), name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         rule.mainClock.autoAdvance = true
-        rule.onNodeWithText("Screen lock").performClick()
+        rule.onNodeWithContentDescription("Screen lock").performClick()
         save("live_lock_tab.png")
         rule.onNodeWithText("Change screen").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Choose screen").assertIsDisplayed()
         save("live_lock_tab_cards.png")
-        rule.onNodeWithText("🔒 Start screen").performScrollTo().performTouchInput { longClick() }
+        rule.onNodeWithContentDescription("Start screen").performTouchInput { longClick() }
         repeat(4) { Thread.sleep(80); rule.mainClock.advanceTimeBy(300L); rule.waitForIdle() }
         rule.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap().let { b -> File(dir(), "live_lock_menu.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         rule.onNodeWithText("Lock the screen with").assertIsDisplayed()
         rule.onAllNodes(androidx.compose.ui.test.hasText("Paused screen")).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()
         rule.mainClock.advanceTimeBy(600L); rule.waitForIdle()
         org.junit.Assert.assertEquals(com.russoviller.cryogenic.live.LiveLock.PAUSE, LiveConfig.load(ctx).lock)
-        rule.onNodeWithText("🔒 Screen paused").assertExists()
+        rule.onNodeWithContentDescription("Screen paused").assertExists()
     }
 
     @Test

@@ -42,9 +42,7 @@ import com.russoviller.cryogenic.ui.components.CryoNavEntry
 import com.russoviller.cryogenic.ui.components.CryoSidebar
 import com.russoviller.cryogenic.ui.components.cryoFrostEdge
 import com.russoviller.cryogenic.ui.components.CryoBackdrop
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -134,13 +132,11 @@ import com.russoviller.cryogenic.game.version.installed.Version
 import com.russoviller.cryogenic.game.version.installed.VersionsManager
 import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.setting.AllSettings
-import com.russoviller.cryogenic.ui.AndroidStringText
 import com.russoviller.cryogenic.ui.androidText
 import com.russoviller.cryogenic.ui.components.BackgroundCard
 import com.russoviller.cryogenic.ui.components.CardTitleLayout
 import com.russoviller.cryogenic.ui.components.TextRailItem
 import com.russoviller.cryogenic.ui.guide.sendStartGuideOnce
-import com.russoviller.cryogenic.ui.screens.BackStackNavKey
 import com.russoviller.cryogenic.ui.screens.NavStateHost
 import com.russoviller.cryogenic.ui.screens.NestedNavDisplay
 import com.russoviller.cryogenic.ui.screens.NestedNavKey
@@ -655,13 +651,7 @@ fun MainScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
-                        mainScreenKey = mainScreenKey,
-                        inLauncherScreen = inLauncherScreen,
                         contentColor = onBackgroundColor(),
-                        onScreenBack = {
-                            screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
-                        },
-                        toAccountsScreen = toAccountsScreen,
                         openFileManager = openFileManager,
                         idle = idle,
                         onToggleIdle = toggleIdle,
@@ -727,13 +717,9 @@ fun MainScreen(
 }
 
 @Composable
-private fun <E: TitledNavKey> TopBar(
-    mainScreenKey: E?,
-    inLauncherScreen: Boolean,
+private fun TopBar(
     modifier: Modifier = Modifier,
     contentColor: Color,
-    onScreenBack: () -> Unit,
-    toAccountsScreen: () -> Unit,
     openFileManager: () -> Unit,
     idle: Boolean,
     onToggleIdle: () -> Unit,
@@ -747,65 +733,7 @@ private fun <E: TitledNavKey> TopBar(
             modifier = modifier.padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-            val parentRes = mainScreenKey?.title
-            val childRes = (mainScreenKey as? BackStackNavKey<*>)?.currentKey?.title
-
-            AnimatedVisibility(
-                visible = !idle,
-                enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
-                exit = fadeOut() + slideOutVertically(targetOffsetY = { -it })
-            ) {
-            Row(
-                modifier = Modifier
-                    .height(38.dp)
-                    .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
-                    .padding(start = 4.dp, end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .cryoBackground(cryoGradient())
-                        .clickable(enabled = !inLauncherScreen) {
-                            backDispatcher?.onBackPressed() ?: run { onScreenBack() }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        modifier = Modifier.size(18.dp),
-                        painter = painterResource(if (inLauncherScreen) R.drawable.ic_cryo_snowflake else R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.generic_back),
-                        tint = CryoGlassColors.Deep
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Crossfade(targetState = parentRes to childRes) { (parent, child) ->
-                    val style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black)
-                    if (parent == null) {
-                        Text(
-                            text = stringResource(R.string.cryo_nav_home),
-                            style = style,
-                            color = Color.White
-                        )
-                    } else {
-                        val titleText = if (child != null) {
-                            androidText(parent, androidText("  ›  "), child)
-                        } else {
-                            parent
-                        }
-                        AndroidStringText(
-                            text = titleText,
-                            style = style.copy(color = Color.White),
-                            softWrap = false,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-            }
-            //Modo Descanso: no lugar do título, o botão de Temas rápidos (predefinições salvas)
+            //Modo Descanso: o botão de Temas rápidos (predefinições salvas)
             AnimatedVisibility(
                 visible = idle,
                 enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
@@ -831,93 +759,50 @@ private fun <E: TitledNavKey> TopBar(
                 enter = fadeIn() + expandHorizontally(expandFrom = Alignment.Start),
                 exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start)
             ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                modifier = Modifier
-                    .padding(start = 8.dp, end = 8.dp)
-                    .height(38.dp)
-                    .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
-                    .clickable(onClick = openFileManager)
-                    .padding(start = 4.dp, end = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .cryoBackground(cryoGradient()),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        modifier = Modifier.size(17.dp),
-                        painter = painterResource(R.drawable.ic_folder_filled),
-                        contentDescription = null,
-                        tint = CryoGlassColors.Deep
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.cryo_nav_files),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    maxLines = 1
+                TopBarRoundButton(
+                    modifier = Modifier.padding(start = 8.dp),
+                    icon = R.drawable.ic_folder_filled,
+                    label = stringResource(R.string.cryo_nav_files),
+                    onClick = openFileManager
                 )
-            }
-            //Hora do aparelho (fuso que o celular segue), no lugar da conta
-            TopBarClock()
-            }
             }
         }
     }
 }
 
-/**
- * Relógio da barra de cima: hora do aparelho (o mesmo fuso que o celular segue), atualizada a cada
- * segundo só enquanto a tela está aberta. Só este pedaço recompõe.
- */
+/** Botão redondo da barra de cima: só o ícone, do tamanho dos vizinhos. [label] é o nome lido pela acessibilidade. */
 @Composable
-private fun TopBarClock() {
-    val formatter = remember { java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss", java.util.Locale.ROOT) }
-    var now by remember { mutableStateOf(java.time.LocalTime.now().format(formatter)) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                now = java.time.LocalTime.now(java.time.ZoneId.systemDefault()).format(formatter)
-                delay(1000L - System.currentTimeMillis() % 1000L)
-            }
-        }
-    }
-    Row(
-        modifier = Modifier
-            .height(38.dp)
+private fun TopBarRoundButton(
+    icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    iconSize: androidx.compose.ui.unit.Dp = 18.dp
+) {
+    Box(
+        modifier = modifier
+            .size(38.dp)
+            .then(if (selected) Modifier.cryoGlow(19.dp, selected = true, strength = 0.8f) else Modifier)
             .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
-            .padding(start = 4.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .clickable(onClickLabel = label, onClick = onClick)
+            .padding(4.dp),
+        contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
+                .fillMaxSize()
                 .clip(CircleShape)
                 .cryoBackground(cryoGradient()),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                modifier = Modifier.size(17.dp),
-                painter = painterResource(R.drawable.ic_schedule_outlined),
-                contentDescription = stringResource(R.string.cryo_topbar_time),
+                modifier = Modifier.size(iconSize),
+                painter = painterResource(icon),
+                contentDescription = label,
                 tint = CryoGlassColors.Deep
             )
         }
-        Text(
-            text = now,
-            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            maxLines = 1
-        )
     }
 }
 
@@ -930,30 +815,7 @@ private fun CompanionTopButton(selected: Boolean, onClick: () -> Unit) {
     //botão do tamanho dos outros (sofá) com o "Beta" dourado por cima, na parte de cima do botão
     //(a sala da Hyoka ainda está em desenvolvimento)
     Box(contentAlignment = Alignment.TopCenter) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .then(if (selected) Modifier.cryoGlow(19.dp, selected = true, strength = 0.8f) else Modifier)
-                .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
-                .clickable(onClickLabel = label, onClick = onClick)
-                .padding(4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape)
-                    .cryoBackground(cryoGradient()),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    modifier = Modifier.size(20.dp),
-                    painter = painterResource(R.drawable.ic_cryo_sofa),
-                    contentDescription = label,
-                    tint = CryoGlassColors.Deep
-                )
-            }
-        }
+        TopBarRoundButton(icon = R.drawable.ic_cryo_sofa, label = label, selected = selected, iconSize = 20.dp, onClick = onClick)
         Text(
             modifier = Modifier.offset(y = (-6).dp),
             text = "Beta",

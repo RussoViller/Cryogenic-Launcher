@@ -429,7 +429,7 @@ fun StreamOverlayEditor(modifier: Modifier = Modifier) {
     ) { sw, sh ->
         val density = LocalDensity.current
         StreamOverlayStore.slots.forEachIndexed { index, raw ->
-            if (!StreamOverlayStore.shows(raw)) return@forEachIndexed
+            if (!StreamOverlayStore.shows(raw, StreamLiveOnly.tall)) return@forEachIndexed
             val slot = StreamOverlayStore.fitToScreen(raw, sw, sh); val pull = remember(index) { EdgePull() }
             StreamEditFrame(
                 modifier = Modifier

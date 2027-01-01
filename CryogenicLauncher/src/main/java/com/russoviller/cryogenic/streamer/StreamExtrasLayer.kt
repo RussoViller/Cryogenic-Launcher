@@ -240,7 +240,7 @@ fun StreamTextView(modifier: Modifier = Modifier, item: StreamText, placeholder:
 fun StreamExtrasLayer(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { LiveConfigStore.ensureLoaded(context); StreamExtrasStore.ensureLoaded() }
-    if (rememberGameInFront()) ExtraItems(modifier, images = { StreamLiveOnly.onGameScreen(it.liveOnly) }, texts = { StreamLiveOnly.onGameScreen(it.liveOnly) })
+    if (rememberGameInFront()) ExtraItems(modifier, images = { StreamLiveOnly.onGameScreen(it.liveOnly, it.screens) }, texts = { StreamLiveOnly.onGameScreen(it.liveOnly, it.screens) })
 }
 
 /** As imagens e os textos ligados que passam em [images] e [texts] (null = nenhum), no lugar deles em cada formato ([tall] = live em pé). */
@@ -336,7 +336,7 @@ private fun ImagesEditor(modifier: Modifier) {
     ) { sw, sh ->
         val density = LocalDensity.current
         StreamExtrasStore.images.forEachIndexed { index, raw ->
-            if (!StreamExtrasStore.shows(raw)) return@forEachIndexed
+            if (!StreamExtrasStore.shows(raw, StreamLiveOnly.tall)) return@forEachIndexed
             val img = StreamExtrasStore.fitToScreen(raw, sw, sh); val pull = remember(index) { EdgePull() }
             StreamEditFrame(
                 modifier = Modifier
@@ -386,7 +386,7 @@ private fun TextsEditor(modifier: Modifier) {
     ) { sw, sh ->
         val px = LocalDensity.current.density
         StreamExtrasStore.texts.forEachIndexed { index, item ->
-            if (!StreamExtrasStore.shows(item)) return@forEachIndexed
+            if (!StreamExtrasStore.shows(item, StreamLiveOnly.tall)) return@forEachIndexed
             fun box() = measured[index] ?: IntSize.Zero
             val edges = remember(index) { EdgePull() }
             val pull = remember(index) { floatArrayOf(0f) }

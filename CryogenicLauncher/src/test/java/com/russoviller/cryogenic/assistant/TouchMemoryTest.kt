@@ -52,8 +52,8 @@ class TouchMemoryTest {
         for (l in Lang.entries) for (seed in 1..6) {
             val m = TouchMemory(Random(seed)); val hair = HyokaLines.Spot.HAIR; val first = m.next(hair, l, 0L)
             assertEquals("hair_look", first.scene); assertNotEquals("hair_look", m.next(hair, l, 90_000L).scene)
-            //as costas e os pés por trás têm as falas deles, e nunca a mesma duas vezes seguidas
-            for ((spot, open) in listOf(HyokaLines.Spot.BACK to "back_who", HyokaLines.Spot.HEEL to "heel_step")) {
+            //os pés por trás têm as falas deles, e nunca a mesma duas vezes seguidas
+            for ((spot, open) in listOf(HyokaLines.Spot.HEEL to "heel_step")) {
                 var last = m.next(spot, l, 0L).scene; assertEquals(open, last); val seen = hashSetOf(last)
                 for (i in 1..40) { val now = m.next(spot, l, i * 9_000L).scene; assertNotEquals(last, now); last = now; seen += now }
                 assertEquals(4, seen.size)

@@ -2198,6 +2198,10 @@
     <string name="cryo_stream_tab_texts">Teksten</string>
     <string name="cryo_stream_where">Waar het verschijnt</string>
     <string name="cryo_stream_where_both">Telefoon en live</string>
+    <string name="cryo_stream_screen_both">Beide schermen</string>
+    <string name="cryo_stream_screen_wide">16:9-scherm</string>
+    <string name="cryo_stream_screen_tall">9:16-scherm</string>
+    <string name="cryo_stream_screens">Tonen op</string>
     <string name="cryo_stream_where_live">Alleen live</string>
     <string name="cryo_stream_where_both_note">Zichtbaar op je scherm en voor je kijkers.</string>
     <string name="cryo_stream_where_live_note">Alleen je kijkers zien het, jij niet. Werkt met de TikTok-live van de Launcher; andere apps nemen alleen op wat op het scherm staat.</string>
@@ -2724,12 +2728,8 @@
     <string name="cryo_live_tiktok">TikTok</string>
     <string name="cryo_live_tiktok_testing">TikTok (DEZE OPTIE WORDT GETEST)</string>
     <string name="cryo_live_testing_banner">DEZE OPTIE WORDT GETEST</string>
-    <string name="cryo_live_screen_title">TikTok Live</string>
-    <string name="cryo_live_screen_subtitle">Stream je spel live op TikTok</string>
-    <string name="cryo_live_preview_title">Livevoorbeeld</string>
     <string name="cryo_live_fullscreen_open">Openen op volledig scherm</string>
     <string name="cryo_live_fullscreen_close">Volledig scherm sluiten</string>
-    <string name="cryo_live_status_title">Livestatus</string>
     <string name="cryo_live_preview_idle">Je live verschijnt hier zodra hij begint</string>
     <string name="cryo_live_preview_game">Het voorbeeld staat op het TikTok Live-scherm van de launcher</string>
     <string name="cryo_live_section_bubble">Zwevende knop</string>
@@ -2751,7 +2751,6 @@
     <string name="cryo_live_fps">Beelden per seconde</string>
     <string name="cryo_live_bitrate">Bitrate</string>
     <string name="cryo_live_bitrate_auto">Auto (%1$d kbps)</string>
-    <string name="cryo_live_orientation">Videoformaat</string>
     <string name="cryo_live_orientation_landscape">Liggend (16:9)</string>
     <string name="cryo_live_orientation_portrait">Staand (9:16)</string>
     <string name="cryo_live_section_audio">Audio</string>
@@ -3201,7 +3200,6 @@
     <string name="cryo_login_ely_desc">Inloggen en skins via Ely.by</string>
     <string name="cryo_login_server_desc">Voeg je eigen inlogserver toe</string>
     <string name="cryo_login_servers">Authenticatieservers</string>
-    <string name="cryo_topbar_time">Tijd</string>
     <string name="cryo_hud_import_bedrock_short">Bedrock importeren</string>
     <string name="cryo_hud_template_bedrock">Bedrock</string>
     <string name="cryo_hud_template_bedrock_desc">Bedrock-HUD-systeem van PojaRush (door WandersTest3). Knopafbeeldingen zitten er niet bij: voeg ze toe in de editor.</string>
