@@ -143,3 +143,5 @@ assert 'Temas do Plag' in read(T), 'temas'
 assert 'downloadOptimizationScreen, {' not in read(D), 'otimizacao'
 assert 'ColorThemeType.CUSTOM' in read(A), 'tema padrao'
 assert 'Plag Launcher' in read(P), 'nome'
+
+# CI: validação do alinhamento dos recursos AppTheme.Plag.
