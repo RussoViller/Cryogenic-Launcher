@@ -27,8 +27,8 @@ for f in glob.glob(M+'java/**/*.kt',recursive=True):
 # O brand() altera o valor de postSplashScreenTheme para AppTheme.Plag;
 # as declarações e o Manifest precisam apontar para o mesmo recurso.
 for f in (R+'values/themes.xml', R+'values-night/themes.xml'):
-    sub(f, r'AppTheme\\.Cryogenic', 'AppTheme.Plag')
-sub(M+'AndroidManifest.xml', r'AppTheme\\.Cryogenic', 'AppTheme.Plag')
+    sub(f, r'AppTheme\.Cryogenic', 'AppTheme.Plag')
+sub(M+'AndroidManifest.xml', r'AppTheme\.Cryogenic', 'AppTheme.Plag')
 
 # sem a aba Otimizacao
 D=J+'ui/screens/content/DownloadScreen.kt'
