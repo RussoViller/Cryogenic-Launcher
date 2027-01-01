@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -165,7 +166,8 @@ class CryoHomeActions(
     val openCryoMods: () -> Unit = {},
     val openGamepadSettings: () -> Unit = {},
     val openLauncherExtras: () -> Unit = {},
-    val openMultiplayer: () -> Unit = {}
+    val openMultiplayer: () -> Unit = {},
+    val openDonation: () -> Unit = {}
 )
 
 /** Botão redondo do Multiplayer (Terracotta) no canto do cartão da versão. */
@@ -281,10 +283,13 @@ private fun CryoHomeContent(
             else -> Unit
         }
     }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+    //a largura é toda da página: o wallpaper principal fica o mais perto de 16:9 que a altura da tela deixa, com a linha de baixo ainda à vista
+    val heroHeight = ((maxWidth - PAGE_SIDE * 2 - 14.dp) * HERO_SHARE * (9f / 16f)).coerceIn(200.dp, maxOf(200.dp, maxHeight * 0.68f))
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         state = page,
-        contentPadding = PaddingValues(start = 12.dp, end = 14.dp, top = 6.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = PAGE_SIDE, end = PAGE_SIDE, top = 6.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -294,7 +299,7 @@ private fun CryoHomeContent(
                 width = { row, gap -> ((row.width - gap) * HERO_SHARE).roundToInt() },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(200.dp)
+                    .height(heroHeight)
                     .animated(ctx1, from = AnimatedDirection.Top),
                 card = {
                     HeroCard(
@@ -335,14 +340,7 @@ private fun CryoHomeContent(
                             onSwap = { AllSettings.cryoHomeSwapAccount.save(it) },
                             weightFirst = 1.2f,
                             weightSecond = 0.95f,
-                            first = { m ->
-                                VersionsListCard(
-                                    modifier = m,
-                                    versions = versions,
-                                    current = version,
-                                    actions = actions
-                                )
-                            },
+                            first = { m -> ToolsCard(actions, m) },
                             second = { m ->
                                 AccountCard(
                                     modifier = m,
@@ -370,7 +368,11 @@ private fun CryoHomeContent(
             )
         }
     }
+    }
 }
+
+/** O respiro dos dois lados da tela inicial. */
+private val PAGE_SIDE = 12.dp
 
 /** O wallpaper principal e o Estúdio de temas: as janelas das Configurações, direto na tela inicial. Segurar e arrastar troca os dois de lado. */
 @Composable
@@ -502,15 +504,8 @@ private fun CryoIdleHome(
                             .height(182.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        val versionsCard: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-                            VersionsListCard(
-                                modifier = Modifier
-                                    .weight(1.2f)
-                                    .fillMaxHeight(),
-                                versions = versions,
-                                current = version,
-                                actions = actions
-                            )
+                        val toolsCard: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+                            ToolsCard(actions, Modifier.weight(1.2f).fillMaxHeight())
                         }
                         val accountCard: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
                             AccountCard(
@@ -525,9 +520,9 @@ private fun CryoIdleHome(
                         //mesma ordem escolhida na tela normal
                         if (AllSettings.cryoHomeSwapAccount.state) {
                             accountCard()
-                            versionsCard()
+                            toolsCard()
                         } else {
-                            versionsCard()
+                            toolsCard()
                             accountCard()
                         }
                     }
@@ -638,7 +633,7 @@ internal fun PortraitWallpaperCard(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CardHeader(
+internal fun CardHeader(
     iconRes: Int,
     title: String,
     action: String? = null,
@@ -695,7 +690,7 @@ private fun CardHeader(
 }
 
 @Composable
-private fun GlassCard(
+internal fun GlassCard(
     modifier: Modifier = Modifier,
     padding: Dp = 14.dp,
     content: @Composable ColumnScope.() -> Unit
@@ -2292,7 +2287,7 @@ private fun IslandArt(modifier: Modifier) {
 }
 
 
-private object ContainScrollConnection : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+internal object ContainScrollConnection : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
     override fun onPostScroll(
         consumed: androidx.compose.ui.geometry.Offset,
         available: androidx.compose.ui.geometry.Offset,

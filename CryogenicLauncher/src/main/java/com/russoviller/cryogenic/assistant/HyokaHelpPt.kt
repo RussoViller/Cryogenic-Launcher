@@ -53,8 +53,8 @@ internal object HelpPt : HelpText() {
             "Quando o site do Ely.by cai, não tem o que fazer no Launcher, porque é ele que confirma o seu login. O jeito é esperar voltar. Enquanto isso, dá para jogar com uma conta offline: {accounts}, {addAccount}.",
             "Ih, o Ely.by tem dessas mesmo, de vez em quando o site some. Nessa hora a culpa não é sua nem do Launcher. Espera um pouco e tenta mais tarde, ou usa uma conta offline em {accounts} até ele voltar."),
         "ELY.how" to listOf(
-            "Vai em {accounts}, no menu da esquerda, toca em {addAccount} e escolhe {elyLogin}. Aí é só usar o mesmo e-mail ou nick e a mesma senha do site deles. Se ainda não tem conta, cria uma no site do Ely.by primeiro.",
-            "No menu da esquerda, abre {accounts}, depois {addAccount} e {elyLogin}. O login é igualzinho ao do site do Ely.by. Se der erro, tenta entrar no site primeiro, porque às vezes o problema é lá."),
+            "Vai em {accounts}, na tela inicial, toca em {addAccount} e escolhe {elyLogin}. Aí é só usar o mesmo e-mail ou nick e a mesma senha do site deles. Se ainda não tem conta, cria uma no site do Ely.by primeiro.",
+            "Na tela inicial, abre {accounts}, depois {addAccount} e {elyLogin}. O login é igualzinho ao do site do Ely.by. Se der erro, tenta entrar no site primeiro, porque às vezes o problema é lá."),
         // ----- planos de fundo -----
         "WALL.wide" to listOf(
             "Para trocar o fundo 16 por 9 da tela inicial, vai em {home} e procura o cartão grande. Nele tem um ícone de imagem: toca nele e depois em {pickWall}. Pode ser foto, GIF ou vídeo da sua galeria.",
@@ -67,7 +67,7 @@ internal object HelpPt : HelpText() {
             "É o mesmo jeitinho nos dois: na tela {home}, toca no ícone de imagem do cartão grande para o 16 por 9, ou no do quadro em pé para o 9 por 16, e escolhe {pickWall}. Um não mexe no outro."),
         "WALL.launcher" to listOf(
             "O fundo do Launcher inteiro fica em {settings}, na aba {launcher}. Abre {wall} e toca em {launcherBg}. Aí é só escolher um vídeo, um GIF ou uma foto. Na mesma janela dá para mexer na opacidade, no desfoque e no volume do vídeo.",
-            "Vai em {settings}, no menu da esquerda, aba {launcher}, abre {wall} e toca em {launcherBg}. Escolhe o que quiser da galeria. Se enjoar, tem o botão {reset} ali mesmo."),
+            "Vai em {settings}, a engrenagem lá em cima, aba {launcher}, abre {wall} e toca em {launcherBg}. Escolhe o que quiser da galeria. Se enjoar, tem o botão {reset} ali mesmo."),
         "WALL.all" to listOf(
             "O Launcher tem três fundos separados. O 16 por 9 é o do cartão grande da tela {home}, e o 9 por 16 é o do quadro em pé: nos dois, toca no ícone de imagem e em {pickWall}. Já o fundo do Launcher inteiro fica em {settings}, aba {launcher}, {wall}.",
             "Depende de qual você quer! Para o cartão deitado ou o quadro em pé da tela {home}, toca no ícone de imagem que tem em cada um e escolhe {pickWall}. Para o fundo que fica atrás de tudo, vai em {settings}, aba {launcher}, {wall}, {launcherBg}."),
@@ -114,11 +114,11 @@ internal object HelpPt : HelpText() {
             "Abre {launcherLogs}, no cartão {extras} da tela {home}, e toca em {clearLogs}. Só faz isso depois de compartilhar o que você precisa, tá?"),
         "GAMELOG.share" to listOf(
             "O log do jogo é outro! Ele fica em {versions}: abre a versão que deu problema, vai em {overview} e toca em {shareLog}.",
-            "Para o log do Minecraft, vai em {versions}, no menu da esquerda, abre a versão, aba {overview}, e usa {shareLog}. Ele guarda o da última vez que você jogou."),
+            "Para o log do Minecraft, vai em {versions}, na tela inicial, abre a versão, aba {overview}, e usa {shareLog}. Ele guarda o da última vez que você jogou."),
         // ----- setas -----
         "ARROWS.site" to listOf(
-            "O jeito mais fácil é pelo site do RussoViller, aqui dentro mesmo: {web}, no menu da esquerda, seção {arrowSite}. Escolhe o pack e baixa. Quando termina, as setas já entram sozinhas no mouse, e o pack fica salvo aqui para você trocar quando quiser.",
-            "Abre {web} no menu da esquerda e vai em {arrowSite}. Baixando por ali você não precisa fazer mais nada, o Launcher aplica o pack sozinho e ainda guarda ele. Depois é só me pedir pelo nome que eu troco para você!",
+            "O jeito mais fácil é pelo site do RussoViller, aqui dentro mesmo: {web}, na tela inicial, seção {arrowSite}. Escolhe o pack e baixa. Quando termina, as setas já entram sozinhas no mouse, e o pack fica salvo aqui para você trocar quando quiser.",
+            "Abre {web} na tela inicial e vai em {arrowSite}. Baixando por ali você não precisa fazer mais nada, o Launcher aplica o pack sozinho e ainda guarda ele. Depois é só me pedir pelo nome que eu troco para você!",
             "Vai em {web}, {arrowSite}, e baixa o que você gostar. Ele é aplicado na hora, sem precisar abrir o arquivo. E olha, se você já tem um pack salvo, é só falar o nome dele que eu coloco."),
         "ARROWS.zip" to listOf(
             "Se você já tem o arquivo zip, vai em {settings}, aba {touch}, abre {mouseStyle} e toca em {importArrows}. O Launcher reconhece cada seta sozinho, e se faltar alguma ele te mostra para escolher.",

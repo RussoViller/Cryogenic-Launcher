@@ -187,7 +187,7 @@ private fun VideoLayer(
     //áudio a cada quadro
     val currentVolume = androidx.compose.runtime.rememberUpdatedState(volume)
     LaunchedEffect(player) {
-        androidx.compose.runtime.snapshotFlow { currentVolume.value * CryoInterface2.audioScale.floatValue * CryoInterface2.roomDuck.floatValue }
+        androidx.compose.runtime.snapshotFlow { currentVolume.value * WallpaperMood.duck.floatValue }
             .collectLatest { level ->
                 gain.level = level
                 //em zero o player também cala, depois que o fim do fade (que já estava na fila) terminou de tocar

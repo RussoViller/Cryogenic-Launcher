@@ -60,7 +60,6 @@ import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.ui.AndroidStringText
 import com.russoviller.cryogenic.ui.androidText
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
-import com.russoviller.cryogenic.ui.components.Interface2Button
 import com.russoviller.cryogenic.ui.components.cryoBackground
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.cryoGlassShape
@@ -120,7 +119,6 @@ internal fun DesktopTopBar(
         }
         Spacer(Modifier.weight(1f))
         if (!idle) {
-            PhoneSized { Interface2Button() }
             PhoneSized { companion() }
             RoundPill(R.drawable.ic_cryo_multiplayer, stringResource(R.string.terracotta_terracotta), selected = inMultiplayer, onClick = onMultiplayer)
             RoundPill(R.drawable.ic_folder_filled, stringResource(R.string.cryo_nav_files), onClick = onFiles)

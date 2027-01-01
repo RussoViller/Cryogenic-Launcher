@@ -722,8 +722,8 @@ object AssistantBrain {
                 }
                 if (AccountsManager.currentAccountFlow.value == null) {
                     setPlayTopic(PlayIntent.Topic(offered = name, opening = true))
-                    sayLine(lang.of("Quase! Pra eu abrir o jogo você precisa entrar numa conta primeiro. Vai em Contas, no menu da esquerda, e depois me chama de novo, tá?", "Almost! I need you to sign in to an account before I open the game. Go to Accounts on the left menu and call me again, okay?",
-                        LauncherGuideZh.fill("就差一步啦！要先登录账号我才能打开游戏。去左侧菜单的{accounts}登录，然后再叫我一次，好不好？", LauncherGuide.label)))
+                    sayLine(lang.of("Quase! Pra eu abrir o jogo você precisa entrar numa conta primeiro. Toca no cartão da conta, na tela inicial, e depois me chama de novo, tá?", "Almost! I need you to sign in to an account before I open the game. Tap the account card on the Home screen and call me again, okay?",
+                        LauncherGuideZh.fill("就差一步啦！要先登录账号我才能打开游戏。去主页上的{accounts}登录，然后再叫我一次，好不好？", LauncherGuide.label)))
                     return
                 }
                 setPlayTopic(null)

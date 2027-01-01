@@ -37,8 +37,8 @@ import kotlin.math.sqrt
  *    tela (com a velocidade que ela tinha) se dissolve numa curva de quinto grau. Nada para nem "derrete" no meio.
  * 2. Molas nos ossos: cabeça, braços, mãos e dedos seguem a animação com um pouco de atraso, passam do ponto e assentam.
  * 3. Vida: microbalanços que nunca se repetem, para ela nunca ficar congelada.
- * 4. Cadeias (cabelo, franja, laços, fitas, saia): vários segmentos com mola, vento, inércia e colisão. As fitas do vestido nascem na saia
- *    e andam com ela, e as que ficam por cima nunca entram no pano ([keepOver]). O pano da saia encosta no corpo
+ * 4. Cadeias (cabelo, franja, abas, saia): vários segmentos com mola, vento, inércia e colisão. As abas do cinto são duas camadas, e cada
+ *    uma fica por fora da que está embaixo dela: a comprida por cima da saia, a curta por cima da comprida ([keepOver]). O pano da saia encosta no corpo
  *    de verdade ([CompanionBody]) e desliza por cima dele em vez de entrar, pule ela, ande ou se incline para onde for ([drape]).
  * 5. Mãos: uma nunca entra na outra, nem quando as molas ou a troca de animação levariam para lá ([handsApart]).
  * 6. Sentada de pernas cruzadas: a canela de cima é um pêndulo que encosta na perna de baixo em vez de entrar nela, e as mãos
@@ -121,7 +121,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         val calm: Boolean = false,
         /** mecha da frente: sobe para o lado, nunca passa por cima do rosto */
         val face: Boolean = false,
-        /** fita que fica por cima da saia */
+        /** aba que fica por cima da saia */
         val over: Boolean = false
     )
     private class Chain(val kind: Kind, val nodes: IntArray, val phase: Float) {
@@ -144,7 +144,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         var opens = 0f
         /** saia: 1 = na frente, em cima do colo quando ela se senta; 0 = atrás e dos lados, onde o pano só pende */
         var front = 0f
-        /** abas e fitas laterais: encostam na mão desse lado */
+        /** abas: encostam na mão desse lado */
         var hand = false; var right = false; var handDepth = 0.03f
         /** onde o repouso estava no passo anterior (o ar freia a mecha em relação a isso) */
         val goalPrev = FloatArray(n * 3)
@@ -154,10 +154,12 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         val reach = Array(n) { FloatArray(0) }
         var ringNext: Chain? = null
         val ringLen = FloatArray(n)
-        /** nasce em cima de outra peça (uma fita presa na saia) / outra peça nasce nela */
-        var rides = false; var carries = false
-        /** fita por cima da saia: a folga de cada pedaço até o pano, em repouso */
-        val above = FloatArray(n)
+        /** aba: a comprida que fica embaixo desta curta, e a aba vizinha do mesmo lado */
+        var under: Chain? = null; var beside: Chain? = null
+        /** aba por cima da saia: a folga de cada pedaço até o pano, e até a aba de baixo, em repouso (negativa = não fica em cima) */
+        val above = FloatArray(n); val onTail = FloatArray(n)
+        /** aba: para que lado ela é larga (no espaço do quadril) e a distância de repouso de cada ponto testado até cada perna */
+        val wideB = FloatArray(3); val clear = FloatArray(n * LIMBS * LIMB_POINTS)
         val parentPrevP = FloatArray(3); val parentPrevQ = FloatArray(4)
     }
     private val chains = ArrayList<Chain>()
@@ -196,20 +198,14 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
 
     private fun kindOf(n: String) = when {
         //cabelo solto: raiz mais firme, ponta mais mole e atrasada
-        n.startsWith("Hair") -> Kind(2.2f, 1.75f, 0.40f, 0.42f, 0.085f, 0.50f, head = true, carry = 0.56f, loft = 0.16f, flare = 0.26f, calm = true)
+        n.startsWith("Hair") -> Kind(2.2f, 1.75f, 0.40f, 0.42f, 0.085f, 0.50f, head = true, carry = 0.56f, loft = 0.20f, flare = 0.33f, calm = true)
         //as duas mechas da frente do rosto: iguais ao cabelo, só que mais curtas, então respondem um pouco mais rápido
-        n.startsWith("Lock") -> Kind(2.5f, 2.0f, 0.38f, 0.32f, 0.085f, 0.46f, head = true, carry = 0.56f, loft = 0.12f, flare = 0.16f, calm = true, face = true)
+        n.startsWith("Lock") -> Kind(2.5f, 2.0f, 0.36f, 0.30f, 0.090f, 0.50f, head = true, carry = 0.56f, loft = 0.18f, flare = 0.28f, calm = true, face = true)
         n.startsWith("Bang") -> Kind(2.6f, 2.6f, 0.32f, 0.12f, 0.050f, 0.20f, carry = 0.50f, loft = 0.05f, flare = 0.06f)
         n.startsWith("Ahoge") -> Kind(3.1f, 3.1f, 0.17f, 0.0f, 0.075f, 0.50f, carry = 0.40f)
-        n.startsWith("Ribbon") -> Kind(1.9f, 1.6f, 0.34f, 0.55f, 0.080f, 0.60f, carry = 0.40f, loft = 0.28f, flare = 0.28f)
-        //as fitas azuis dos lados, compridas e soltas, com uma joia na ponta
-        n.startsWith("Sash") -> Kind(1.65f, 1.35f, 0.33f, 0.66f, 0.085f, 1.05f, legs = true, sofa = true, carry = 0.35f, spin = 0.74f, loft = 0.30f, flare = 0.14f)
-        //as pontas do laço das costas
-        n.startsWith("Tail") -> Kind(1.9f, 1.5f, 0.34f, 0.42f, 0.070f, 0.85f, legs = true, sofa = true, carry = 0.40f, spin = 0.84f, loft = 0.26f, flare = 0.18f, over = true)
-        //as fitas prateadas da frente
-        n.startsWith("Drop") -> Kind(2.3f, 1.9f, 0.34f, 0.20f, 0.050f, 0.65f, legs = true, sofa = true, carry = 0.45f, spin = 0.90f, loft = 0.14f, flare = 0.14f, over = true)
-        //as duas voltas do laço das costas: firmes, só balançam
-        n.startsWith("Loop") -> Kind(3.3f, 2.7f, 0.22f, 0.0f, 0.030f, 0.34f, carry = 0.42f, spin = 0.90f, loft = 0.20f, flare = 0.10f)
+        //as abas azuis do cinto, três de cada lado: as curtas por cima e as compridas por baixo
+        n.startsWith("Fin") -> Kind(2.3f, 1.9f, 0.36f, 0.25f, 0.050f, 0.55f, legs = true, sofa = true, carry = 0.45f, spin = 0.84f, loft = 0.20f, flare = 0.10f, over = true)
+        n.startsWith("Tail") -> Kind(1.6f, 1.35f, 0.33f, 0.70f, 0.085f, 1.05f, legs = true, sofa = true, carry = 0.35f, spin = 0.72f, loft = 0.30f, flare = 0.12f, over = true)
         n.startsWith("Skirt") -> Kind(2.5f, 2.0f, 0.36f, 0.10f, 0.045f, 0.85f, legs = true, sofa = true, carry = 0.45f, spin = 0.93f, loft = 0.04f, flare = 0.09f, rise = 0.76f)
         else -> null
     }
@@ -222,6 +218,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         cap("neck", "Head", 0.050f, head = true)
         cap("LeftShoulder", "LeftArm", 0.045f, head = true); cap("RightShoulder", "RightArm", 0.045f, head = true)
         cap("Spine", "Spine01", 0.085f, head = true)
+        //os braços levantados empurram o cabelo para o lado: braço, manga fofa e mão
+        for (sd in SIDES) { cap(sd + "Arm", sd + "ForeArm", 0.050f, head = true); cap(sd + "ForeArm", sd + "Hand", 0.082f, head = true); cap(sd + "Hand", sd + "Fingers2", 0.036f, head = true) }
         cap("LeftUpLeg", "LeftLeg", 0.066f, legs = true); cap("RightUpLeg", "RightLeg", 0.066f, legs = true)
         updateCapsules()
 
@@ -242,8 +240,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
                 val o = ((rear + 0.8f) / 1.6f).coerceIn(0f, 1f); ch.opens = o * o * (3 - 2 * o)
                 ch.front = ease((0.2f - rear) / 0.8f)
             }
-            ch.hand = base.startsWith("Sash"); ch.right = base.endsWith("R")
-            ch.handDepth = 0.07f
+            ch.hand = kind.over; ch.right = base.endsWith("R")
+            ch.handDepth = if (base.startsWith("Fin")) 0.075f else 0.065f
             for (s in 0 until ch.n) {
                 val a = ch.nodes[s]; val b = ch.nodes[s + 1]
                 for (c in 0..2) tmpA[c] = wp[b * 3 + c] - wp[a * 3 + c]
@@ -279,10 +277,23 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             for (s in 0 until min(sk[i].n, nx.n)) sk[i].ringLen[s] = dist(wp, sk[i].nodes[s + 1] * 3, wp, nx.nodes[s + 1] * 3)
         }
         if (sk.size > 2 && sk.all { it.n == 2 && parent[it.nodes[0]] == iHips } && iLegL >= 0 && iLegR >= 0) buildDrape(sk)
-        //as fitas nascem na saia: ela é calculada primeiro
-        for (ch in chains) chains.find { o -> o !== ch && parent[ch.nodes[0]] in o.nodes }?.let { ch.rides = true; it.carries = true }
-        chains.sortBy { if (it.rides) 1 else 0 }
-        for (ch in chains) if (ch.kind.over) for (s in 0 until ch.n) { for (c in 0..2) tmpC[c] = wp[ch.nodes[s + 1] * 3 + c] - wp[iHips * 3 + c]; ch.above[s] = ringAt(tmpC)?.let { sqrt(tmpC[0] * tmpC[0] + tmpC[2] * tmpC[2]) - it } ?: -1f }
+        //de dentro para fora: a saia, as abas compridas e as curtas
+        chains.sortBy { if (!it.kind.over) 0 else if (names[it.nodes[0]].startsWith("Tail")) 1 else 2 }
+        flaps = chains.filter { it.kind.over }.toTypedArray()
+        for (ch in flaps) {
+            val base = names[ch.nodes[0]].dropLast(2); val kind = base.dropLast(2); val slot = base[base.length - 2] - '0'; val side = base.last()
+            ch.beside = flaps.find { names[it.nodes[0]] == "$kind${slot + 1}${side}_0" }
+            if (kind == "Fin") ch.under = flaps.find { names[it.nodes[0]] == "Tail$slot${side}_0" }
+            for (s in 0 until ch.n) {
+                for (c in 0..2) tmpC[c] = wp[ch.nodes[s + 1] * 3 + c] - wp[iHips * 3 + c]
+                val r = sqrt(tmpC[0] * tmpC[0] + tmpC[2] * tmpC[2])
+                ch.above[s] = ringAt(tmpC)?.let { r - it } ?: -1f
+                if (s == 0) { ch.wideB[0] = tmpC[2] / r * FLAP_HALF; ch.wideB[1] = 0f; ch.wideB[2] = -tmpC[0] / r * FLAP_HALF }
+                for (c in 0..2) { piv[c] = wp[ch.nodes[s] * 3 + c]; goal[c] = ch.dirW[s * 3 + c]; cur[c] = wp[ch.nodes[s + 1] * 3 + c] }
+                for (l in 0 until LIMBS) for (n in 0 until LIMB_POINTS) ch.clear[(s * LIMBS + l) * LIMB_POINTS + n] = limbGap(l, n, cur, 0, ch.wideB) * 0.97f
+                ch.onTail[s] = ch.under?.let { u -> tailAt(u, tmpC[1]) { n, o -> for (c in 0..2) o[c] = wp[u.nodes[n] * 3 + c] - wp[iHips * 3 + c] } }?.let { r - it } ?: -1f
+            }
+        }
         wq.copyInto(wq0); wp.copyInto(wp0)
     }
 
@@ -866,17 +877,19 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         updateCapsules()
         if (!first && sc.yawStep != 0f) for (ch in chains) if (ch.kind.spin > 0f) turn(ch, sc.yawStep * DEG * ch.kind.spin, sc.yawX, sc.yawZ)
         updateHands(); if (cloth.isNotEmpty()) thighs()
+        chair = if (sc.onSofa) CHAIR_TIME else max(0f, chair - dt)
+        if (flaps.isNotEmpty()) hipTurn()
         if (cloth.isNotEmpty()) { skinBody(); if (first) skinB.copyInto(skinA) }
         val steps = if (first) 1 else max(1, ceil(dt * 140f).toInt())
         val h = dt / steps
         for (st in 1..steps) {
             val f = st.toFloat() / steps
-            for (ch in chains) if (!ch.rides) stepChain(ch, h, f, first, sc, time - dt + h * st)
+            for (ch in chains) if (!ch.kind.over) stepChain(ch, h, f, first, sc, time - dt + h * st)
             if (!first) for (ch in chains) { val nx = ch.ringNext ?: continue; ring(ch, nx) }
             if (!first && !sc.onSofa) drape(f, dt)
             if (!first && cloth.isNotEmpty()) overThighs()
-            for (ch in chains) if (ch.carries) writeChain(ch)
-            for (ch in chains) if (ch.rides) stepChain(ch, h, f, first, sc, time - dt + h * st)
+            for (ch in flaps) stepChain(ch, h, f, first, sc, time - dt + h * st)
+            if (!first) for (ch in flaps) ch.beside?.let { apart(ch, it) }
         }
         if (cloth.isNotEmpty()) skinB.copyInto(skinA)
         //guarda o pai deste quadro para interpolar no próximo
@@ -1073,12 +1086,12 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
 
     private fun stepChain(ch: Chain, h: Float, f: Float, first: Boolean, sc: Scene, t: Float) {
         val root = parent[ch.nodes[0]]; val k = ch.kind
-        if (first || ch.rides) { for (c in 0..2) pp[c] = wp[root * 3 + c]; for (c in 0..3) pq[c] = wq[root * 4 + c] }
+        if (first) { for (c in 0..2) pp[c] = wp[root * 3 + c]; for (c in 0..3) pq[c] = wq[root * 4 + c] }
         else {
             for (c in 0..2) pp[c] = ch.parentPrevP[c] + (wp[root * 3 + c] - ch.parentPrevP[c]) * f
             nlerp(ch.parentPrevQ, 0, wq, root * 4, f, pq)
         }
-        if (ch.rides) bodyYaw(iHips, wq, iHips * 4) else bodyYaw(root, pq, 0)
+        bodyYaw(root, pq, 0)
         val easy = if (k.calm) 1f - fly else 0f
         if (k.calm) pq.copyInto(baseQ)
         if (k.face) { rotate(baseQ, 0, ch.asideB, 0, aside, 0); pp.copyInto(headP) }
@@ -1110,7 +1123,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
                 limitLen(ch.x, o, L)
                 //a velocidade sai daqui: as correções abaixo só empurram a posição, não viram impulso
                 for (c in 0..2) ch.v[o + c] = ((ch.x[o + c] - old[c]) / h).coerceIn(-2.6f, 2.6f)
-                if (k.head || k.legs) for (ci in capsules.indices) {
+                if (k.over) legsOut(ch, s, L) else if (k.head || k.legs) for (ci in capsules.indices) {
                     val cp = capsules[ci]; if (!((cp.head && k.head) || (cp.legs && k.legs))) continue
                     val r = ch.reach[s][ci]; closest(cp, ch.x, o)
                     var dx = ch.x[o] - tmpB[0]; var dy = ch.x[o + 1] - tmpB[1]; var dz = ch.x[o + 2] - tmpB[2]
@@ -1128,7 +1141,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
                 }
                 if (ch.hand && !sc.onSofa) handPush(ch, o, h)
                 if (k.over && !sc.onSofa) keepOver(ch, s)
-                if (k.sofa && sc.onSofa && sofa(ch.x, o)) for (c in 0..2) ch.v[o + c] *= 0.8f
+                if (k.sofa && chair > 0f && (k.over || sc.onSofa) && sofa(ch.x, o)) for (c in 0..2) ch.v[o + c] *= 0.8f
                 limitLen(ch.x, o, L)
                 //limite do balanço em volta do repouso
                 for (c in 0..2) cur[c] = (ch.x[o + c] - piv[c]) / L
@@ -1261,15 +1274,88 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         val v = ((top - p[1]) / (top - low)).coerceIn(0f, 1f); return rr(s) * (1 - v) + rr(s + 1) * v
     }
 
-    /** a fita fica por cima do pano: onde ela entraria na saia, sai para fora e perde a velocidade com que entrava */
+    /** as abas do cinto, as compridas antes das curtas */
+    private var flaps: Array<Chain> = emptyArray()
+    private val tailHi = FloatArray(3); private val tailLo = FloatArray(3)
+
+    /** a que distância do eixo do quadril a aba comprida [u] está na altura [y]; [node] dá cada ponto dela no espaço do quadril. null = ela não chega nessa altura */
+    private inline fun tailAt(u: Chain, y: Float, node: (Int, FloatArray) -> Unit): Float? {
+        node(0, tailHi)
+        for (n in 1..u.n) {
+            node(n, tailLo)
+            if (y >= tailLo[1] && y <= tailHi[1] && tailHi[1] - tailLo[1] > 1e-3f) {
+                val t = (tailHi[1] - y) / (tailHi[1] - tailLo[1]); val x = tailHi[0] + (tailLo[0] - tailHi[0]) * t; val z = tailHi[2] + (tailLo[2] - tailHi[2]) * t
+                return sqrt(x * x + z * z)
+            }
+            tailLo.copyInto(tailHi)
+        }
+        return null
+    }
+
+    /** a aba fica por fora do que está embaixo dela (a saia, e para as curtas também a comprida): onde entraria, sai e perde a velocidade com que entrava */
     private fun keepOver(ch: Chain, s: Int) {
-        if (ch.above[s] < 0f) return
+        if (ch.above[s] < 0f && ch.onTail[s] < 0f) return
         val o = s * 3; for (c in 0..2) tmpA[c] = ch.x[o + c] - wp[iHips * 3 + c]
         unrotate(hipQ, 0, tmpA, 0, tmpC, 0)
-        val r = sqrt(tmpC[0] * tmpC[0] + tmpC[2] * tmpC[2]); val need = (ringAt(tmpC) ?: return) + min(ch.above[s], 0.02f) * 0.85f - r; if (need <= 0f || r < 1e-3f) return
+        val r = sqrt(tmpC[0] * tmpC[0] + tmpC[2] * tmpC[2]); if (r < 1e-3f) return
+        var need = 0f
+        if (ch.above[s] >= 0f) ringAt(tmpC)?.let { need = it + min(ch.above[s], 0.02f) * 0.85f - r }
+        if (ch.onTail[s] >= 0f) ch.under?.let { u ->
+            tailAt(u, tmpC[1]) { n, to ->
+                if (n > 0) for (c in 0..2) tmpA[c] = u.x[(n - 1) * 3 + c] - wp[iHips * 3 + c]
+                else { for (c in 0..2) tmpB[c] = restT[u.nodes[0] * 3 + c] * scale; rotate(wq, iHips * 4, tmpB, 0, tmpA, 0) }
+                unrotate(hipQ, 0, tmpA, 0, to, 0)
+            }?.let { need = max(need, it + ch.onTail[s] * 0.8f - r) }
+        }
+        if (need <= 0f) return
         tmpA[0] = tmpC[0] / r; tmpA[1] = 0f; tmpA[2] = tmpC[2] / r; rotate(hipQ, 0, tmpA, 0, tmpB, 0); val m = min(need, 0.04f) * 0.6f
         var into = 0f; for (c in 0..2) { ch.x[o + c] += tmpB[c] * m; into += ch.v[o + c] * tmpB[c] }
         if (into < 0f) for (c in 0..2) ch.v[o + c] -= tmpB[c] * into * 0.6f
+    }
+
+    // ---------------- as abas e as pernas ----------------
+    private val limbs = arrayOf("LeftUpLeg" to "LeftLeg", "RightUpLeg" to "RightLeg", "LeftLeg" to "LeftFoot", "RightLeg" to "RightFoot").map { (a, b) -> intArrayOf(index(a) * 3, index(b) * 3) }
+    /** quanto o quadril girou desde o repouso, e a largura de uma aba com esse giro */
+    private val turned = FloatArray(4); private val wide = FloatArray(3); private val limbOut = FloatArray(3)
+    private fun hipTurn() { conj(wq0, iHips * 4, rq); mul(wq, iHips * 4, rq, 0, turned, 0) }
+
+    /**
+     * Distância do ponto [n] do pedaço (raiz em piv, ponta em [x]) até o eixo da perna [l]; limbOut = do eixo para o ponto.
+     * Os pontos: o meio e a ponta do pedaço, cada um no centro e nas duas beiradas da aba. Devolve também em limbR a grossura da perna ali.
+     */
+    private var limbR = 0f
+    private fun limbGap(l: Int, n: Int, x: FloatArray, o: Int, wd: FloatArray): Float {
+        val a = limbs[l][0]; val b = limbs[l][1]; if (a < 0 || b < 0) return 9f
+        val t = if (n < 3) 0.5f else 1f; val e = (n % 3 - 1).toFloat()
+        var dot = 0f; var ll = 0f
+        for (c in 0..2) { limbOut[c] = piv[c] + (x[o + c] - piv[c]) * t + wd[c] * e - wp[a + c]; val v = wp[b + c] - wp[a + c]; dot += limbOut[c] * v; ll += v * v }
+        val u = (dot / max(1e-8f, ll)).coerceIn(0f, 1f); for (c in 0..2) limbOut[c] -= (wp[b + c] - wp[a + c]) * u
+        limbR = if (l < 2) THIGH_TOP + (THIGH_KNEE - THIGH_TOP) * u else CALF_TOP + (CALF_LOW - CALF_TOP) * u
+        return len(limbOut)
+    }
+
+    /** a aba inteira (o meio, a ponta e as beiradas de cada pedaço) fica por fora das coxas e das canelas */
+    private fun legsOut(ch: Chain, s: Int, length: Float) {
+        val o = s * 3; rotate(turned, 0, ch.wideB, 0, wide, 0)
+        for (l in 0 until LIMBS) for (n in 0 until LIMB_POINTS) {
+            val d = limbGap(l, n, ch.x, o, wide); val r = min(limbR, ch.clear[(s * LIMBS + l) * LIMB_POINTS + n]); if (d >= r) continue
+            //sai pelo lado em que ela está no repouso (se fosse só pela posição, podia trocar de lado de uma vez)
+            for (c in 0..2) old[c] = limbOut[c] / r
+            for (c in 0..2) cur[c] = piv[c] + goal[c] * length
+            val g = max(1e-5f, limbGap(l, n, cur, 0, wide)); for (c in 0..2) old[c] += limbOut[c] / g
+            val m = max(1e-5f, len(old)); val t = if (n < 3) 0.7f else 1f; var into = 0f
+            for (c in 0..2) { old[c] /= m; ch.x[o + c] += old[c] * (r - d) * t * 0.5f; into += ch.v[o + c] * old[c] }
+            if (into < 0f) for (c in 0..2) ch.v[o + c] -= old[c] * into * t
+        }
+    }
+
+    /** abas vizinhas do mesmo lado: uma não passa para o lugar da outra */
+    private fun apart(a: Chain, b: Chain) {
+        for (s in 0 until min(a.n, b.n)) {
+            val o = s * 3; val d = dist(a.x, o, b.x, o); val least = dist(wp0, a.nodes[s + 1] * 3, wp0, b.nodes[s + 1] * 3) * 0.8f; if (d >= least || d < 1e-5f) continue
+            val g = (least - d) / d * 0.25f
+            for (c in 0..2) { val e = (b.x[o + c] - a.x[o + c]) * g; a.x[o + c] -= e; b.x[o + c] += e }
+        }
     }
 
     private fun limitLen(x: FloatArray, o: Int, L: Float) {
@@ -1406,12 +1492,15 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         }
     }
 
-    /** assento e encosto da poltrona: o tecido deita em cima em vez de atravessar */
+    /** por quanto tempo (s) a poltrona ainda segura as abas: o tempo todo sentada, e enquanto ela se levanta e sai */
+    private var chair = 0f
+    /** assento, almofada e braços da poltrona: o tecido deita em cima ou encosta, em vez de atravessar */
     private fun sofa(p: FloatArray, o: Int): Boolean {
-        if (abs(p[o]) > 0.26f || p[o + 2] > 0.22f) return false
+        val x = abs(p[o]); if (x > 0.34f || p[o + 2] > SEAT_FRONT || p[o + 2] < -0.30f) return false
         var hit = false
-        if (p[o + 1] < 0.47f && p[o + 2] > -0.09f) { p[o + 1] += (0.47f - p[o + 1]) * 0.5f; hit = true }
-        if (p[o + 2] < -0.09f && p[o + 1] < 0.86f) { p[o + 2] += (-0.09f - p[o + 2]) * 0.5f; hit = true }
+        if (x > SEAT_SIDE && p[o + 1] < 0.55f && p[o + 2] < 0.11f) { val n = SEAT_SIDE - x; p[o] += (if (p[o] < 0f) -n else n) * 0.35f; hit = true }
+        if (p[o + 1] < SEAT && p[o + 2] > SEAT_BACK) { p[o + 1] += (SEAT - p[o + 1]) * 0.5f; hit = true }
+        if (p[o + 2] < SEAT_BACK && x < 0.17f && p[o + 1] < 0.60f) { p[o + 2] += (SEAT_BACK - p[o + 2]) * 0.35f; hit = true }
         return hit
     }
 
@@ -1452,7 +1541,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         private const val CALM_CARRY = 0.88f
         private const val CALM_DAMP = 0.34f
         /** mechas da frente no pulo: quanto elas abrem para o lado e a que distância do meio do rosto (metros) elas ficam */
-        private const val ASIDE_PULL = 0.34f
+        private const val ASIDE_PULL = 0.52f
         private const val ASIDE_AIR = 0.085f
         private const val DEG = 0.017453292f
         /** o pano para a esta distância da pele (a grossura dele mais uma folguinha) */
@@ -1460,6 +1549,18 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         /** grossura das coxas com a folga do pano, no quadril e no joelho; pontos testados em cada pedaço da saia (de lado e para baixo) */
         private const val THIGH_TOP = 0.082f
         private const val THIGH_KNEE = 0.056f
+        /** grossura das canelas, no joelho e no tornozelo; a meia largura das abas; quantas pernas e pontos são testados em cada pedaço delas */
+        private const val CALF_TOP = 0.058f
+        private const val CALF_LOW = 0.048f
+        private const val FLAP_HALF = 0.032f
+        private const val LIMBS = 4
+        private const val LIMB_POINTS = 6
+        /** a poltrona, medida no modelo dela: altura do assento com o tecido em cima, a beirada da frente, a almofada das costas e os braços */
+        private const val SEAT = 0.447f
+        private const val SEAT_FRONT = 0.21f
+        private const val SEAT_BACK = -0.085f
+        private const val SEAT_SIDE = 0.258f
+        private const val CHAIR_TIME = 1.1f
         private const val LAP_T = 3
         private const val LAP_V = 3
         private const val LAP = LAP_T * LAP_V
@@ -1468,8 +1569,8 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         private const val OPEN_FALL = 0.50f
         private const val OPEN_MAX = 0.92f
         /** distância entre os ossos quando a canela de cima encosta na coxa e na canela de baixo (medida na malha dela) */
-        private const val TOUCH_THIGH = 0.1068f
-        private const val TOUCH_CALF = 0.1115f
+        private const val TOUCH_THIGH = 0.1150f
+        private const val TOUCH_CALF = 0.1150f
         /** quanto o contato entre as pernas cede antes de ficar firme */
         private const val SQUEEZE = 0.0016f
         private val SIDES = arrayOf("Left", "Right")
@@ -1479,7 +1580,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         private const val INDEX_1 = 0.10f
         private const val INDEX_2 = 0.24f
         private val THUMB = floatArrayOf(0.373f, 0.274f, -0.487f)
-        private val TIP_L = floatArrayOf(0.0047f, 0.0233f, 0.0012f)
+        private val TIP_L = floatArrayOf(-0.0002f, 0.0308f, -0.0033f)
         /** até onde o braço estica (1 = todo), e entre que profundidades a ponta do dedo pode ficar em relação ao ombro */
         private const val REACHED = 0.94f
         private const val SOFT_FROM = 0.86f

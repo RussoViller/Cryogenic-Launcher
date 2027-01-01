@@ -110,7 +110,7 @@ import com.russoviller.cryogenic.assistant.voice.HyokaVoice
 import com.russoviller.cryogenic.assistant.LocalModel
 import com.russoviller.cryogenic.ui.components.CryoButton
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
-import com.russoviller.cryogenic.ui.components.CryoInterface2
+import com.russoviller.cryogenic.ui.components.WallpaperMood
 import com.russoviller.cryogenic.ui.components.CryoTonalButton
 import com.russoviller.cryogenic.ui.components.cryoBackground
 import com.russoviller.cryogenic.ui.components.cryoGlass
@@ -140,29 +140,29 @@ fun CompanionScreen(
 
     //entrar na sala: wallpaper mais escuro e som dele quase mudo (volta ao sair)
     LaunchedEffect(Unit) {
-        val dim = Animatable(CryoInterface2.roomDim.floatValue)
-        val duck = Animatable(CryoInterface2.roomDuck.floatValue)
-        launch { dim.animateTo(ROOM_DIM, tween(900)) { CryoInterface2.roomDim.floatValue = value } }
-        launch { duck.animateTo(ROOM_VOLUME, tween(900)) { CryoInterface2.roomDuck.floatValue = value } }
+        val dim = Animatable(WallpaperMood.dim.floatValue)
+        val duck = Animatable(WallpaperMood.duck.floatValue)
+        launch { dim.animateTo(ROOM_DIM, tween(900)) { WallpaperMood.dim.floatValue = value } }
+        launch { duck.animateTo(ROOM_VOLUME, tween(900)) { WallpaperMood.duck.floatValue = value } }
     }
     DisposableEffect(Unit) {
         onDispose {
             AssistantBrain.onScreenClosed()
             //fora da composição não existe relógio de quadros do Compose (Animatable crasha aqui):
             //volta o escurecimento e o som com o ValueAnimator do Android
-            val dim0 = CryoInterface2.roomDim.floatValue
-            val duck0 = CryoInterface2.roomDuck.floatValue
+            val dim0 = WallpaperMood.dim.floatValue
+            val duck0 = WallpaperMood.duck.floatValue
             android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = 700
                 addUpdateListener { a ->
                     val f = a.animatedFraction
-                    CryoInterface2.roomDim.floatValue = dim0 * (1f - (f * 700f / 500f).coerceAtMost(1f))
-                    CryoInterface2.roomDuck.floatValue = duck0 + (1f - duck0) * f
+                    WallpaperMood.dim.floatValue = dim0 * (1f - (f * 700f / 500f).coerceAtMost(1f))
+                    WallpaperMood.duck.floatValue = duck0 + (1f - duck0) * f
                 }
                 addListener(object : android.animation.AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: android.animation.Animator) {
-                        CryoInterface2.roomDim.floatValue = 0f
-                        CryoInterface2.roomDuck.floatValue = 1f
+                        WallpaperMood.dim.floatValue = 0f
+                        WallpaperMood.duck.floatValue = 1f
                     }
                     override fun onAnimationCancel(animation: android.animation.Animator) = onAnimationEnd(animation)
                 })

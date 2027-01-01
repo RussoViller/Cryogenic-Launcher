@@ -21,7 +21,6 @@ package com.russoviller.cryogenic.ui.preview
 
 import android.app.Application
 import android.graphics.Bitmap
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,8 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -52,7 +49,6 @@ import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.ui.components.cryoBackdropSource
 import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.cryoGlassShape
-import com.russoviller.cryogenic.ui.components.cryoShockwave
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -135,41 +131,22 @@ class R168PreviewRender {
             floatArrayOf(1250f, 220f, 780f, 192f, 96f),
             floatArrayOf(1450f, 560f, 360f, 360f, 180f)
         )
-        var waveMode by androidx.compose.runtime.mutableStateOf(false)
         rule.setContent {
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 val sx = size.width / w
                 val sy = size.height / h
-                if (!waveMode) {
-                    drawImage(bg.asImageBitmap(), dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()))
-                    for (pnl in panels) {
-                        val (l, t, pw, ph, r) = pnl.toList()
-                        withTransform({ scale(sx, sy, Offset.Zero); translate(l, t) }) {
-                            drawRoundRect(androidx.compose.ui.graphics.ShaderBrush(lens(pw, ph, r, l, t)), size = Size(pw, ph), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
-                            drawRoundRect(Color(0x2E0A1A33), size = Size(pw, ph), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
-                        }
-                    }
-                } else {
-                    val ws = android.graphics.RuntimeShader(legacy(com.russoviller.cryogenic.ui.components.SHOCKWAVE_SHADER)).apply {
-                        setInputShader("content", bgShader(0f, 0f))
-                        setFloatUniform("uCenter", w / 2f, h / 2f)
-                        setFloatUniform("uRadius", w * 0.3f)
-                        setFloatUniform("uWidth", 46f * 3f)
-                        setFloatUniform("uAmp", 28f * 3f)
-                        setFloatUniform("uWobble", 1f)
-                        setFloatUniform("uTime", 12.8f)
-                    }
-                    withTransform({ scale(sx, sy, Offset.Zero) }) {
-                        drawRect(androidx.compose.ui.graphics.ShaderBrush(ws), size = Size(w.toFloat(), h.toFloat()))
+                drawImage(bg.asImageBitmap(), dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()))
+                for (pnl in panels) {
+                    val (l, t, pw, ph, r) = pnl.toList()
+                    withTransform({ scale(sx, sy, Offset.Zero); translate(l, t) }) {
+                        drawRoundRect(androidx.compose.ui.graphics.ShaderBrush(lens(pw, ph, r, l, t)), size = Size(pw, ph), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+                        drawRoundRect(Color(0x2E0A1A33), size = Size(pw, ph), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
                     }
                 }
             }
         }
         rule.waitForIdle()
         save("lens.png")
-        waveMode = true
-        rule.waitForIdle()
-        save("wave.png")
     }
 
     @Test
@@ -201,15 +178,5 @@ class R168PreviewRender {
         }
         rule.waitForIdle()
         save("glass.png")
-    }
-
-    @Test
-    fun shockwave() {
-        assumeTrue(System.getProperty("cryo.previewDir") != null)
-        rule.setContent {
-            Box(Modifier.fillMaxSize().cryoShockwave({ 0.3f }, { 1f }).then(backdrop()))
-        }
-        rule.waitForIdle()
-        save("wave.png")
     }
 }

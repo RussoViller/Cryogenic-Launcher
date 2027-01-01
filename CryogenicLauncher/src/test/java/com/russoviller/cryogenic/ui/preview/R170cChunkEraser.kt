@@ -245,7 +245,7 @@ class R170cChunkEraser {
         rule.waitForIdle()
         val tag = if (liquid) "liquid" else "neon"
         save(dir!!, "sidebar_${tag}_p0.png")
-        rule.onNodeWithText("Mais").performClick()
+        rule.onNodeWithText("2").performClick()
         rule.mainClock.advanceTimeBy(600L)
         rule.waitForIdle()
         save(dir, "sidebar_${tag}_p1.png")

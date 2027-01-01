@@ -261,31 +261,60 @@ private fun BrandPlate(version: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(46.dp)
-                .drawWithCache {
-                    val r = size.minDimension / 2f; val ring = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round); val inset = ring.width / 2f; val box = Size(size.width - ring.width, size.height - ring.width)
-                    val shade = Brush.linearGradient(listOf(Color.White, ice, aurora)); val halo = safeRadialGradient(listOf(ice.copy(alpha = 0.50f), ice.copy(alpha = 0.10f), Color.Transparent), Offset(size.width / 2f, size.height / 2f), r * 1.35f)
-                    onDrawBehind {
-                        drawCircle(halo, r * 1.35f); drawCircle(deep.copy(alpha = 0.80f), r)
-                        for (i in 0 until 3) drawArc(shade, -78f + i * 120f, 84f, false, Offset(inset, inset), box, style = ring)
-                    }
-                }
-                .padding(5.dp),
-            contentAlignment = Alignment.Center
-        ) { CryoAnimatedLogo(modifier = Modifier.fillMaxSize()) }
+        LogoGem(46.dp, ring = 2.2.dp, inset = 5.dp)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Box {
-                BootText("CRYOGENIC", 17.5.sp, lerp(soft, aurora, 0.5f), Modifier.graphicsLayer { translationX = 1.1.dp.toPx(); translationY = 1.1.dp.toPx(); alpha = 0.55f }, italic = true, fit = 11.sp)
-                BootText("CRYOGENIC", 17.5.sp, Color.White, italic = true, fit = 11.sp, brush = Brush.verticalGradient(listOf(Color.White, lerp(Color.White, ice, 0.45f), ice)))
-            }
+            BrandName(17.5.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 BootText("LAUNCHER", 7.5.sp, CryoGlassColors.Frost, Modifier.weight(1f, fill = false), spacing = 1.2.sp, fit = 5.sp)
                 Box(Modifier.clip(CircleShape).background(Brush.horizontalGradient(listOf(ice, aurora))).padding(horizontal = 7.dp, vertical = 1.5.dp)) { BootText(version, 10.sp, deep) }
             }
         }
     }
+}
+
+/** A marca na barra de cima do celular: a mesma da placa, numa pílula da altura dos botões. */
+@Composable
+fun CryoBrandPill(version: String, modifier: Modifier = Modifier) {
+    val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora
+    Row(
+        modifier = modifier
+            .height(38.dp)
+            .then(if (cryoLiquid) Modifier.cryoSmokedGlass(19.dp, depth = 0.95f) else Modifier.cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp).coldShade(19.dp, 0.50f, 0.62f))
+            .padding(start = 3.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        LogoGem(32.dp, ring = 1.6.dp, inset = 3.5.dp)
+        BrandName(16.sp)
+        Box(Modifier.clip(CircleShape).background(Brush.horizontalGradient(listOf(ice, aurora))).padding(horizontal = 7.dp, vertical = 1.5.dp)) { BootText(version, 10.sp, CryoGlassColors.Deep) }
+    }
+}
+
+/** A logo dentro da mira de gelo. */
+@Composable
+private fun LogoGem(size: Dp, ring: Dp, inset: Dp) {
+    val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora; val deep = CryoGlassColors.Deep
+    Box(
+        modifier = Modifier
+            .size(size)
+            .drawWithCache {
+                val r = this.size.minDimension / 2f; val line = Stroke(ring.toPx(), cap = StrokeCap.Round); val edge = line.width / 2f; val box = Size(this.size.width - line.width, this.size.height - line.width)
+                val shade = Brush.linearGradient(listOf(Color.White, ice, aurora)); val halo = safeRadialGradient(listOf(ice.copy(alpha = 0.50f), ice.copy(alpha = 0.10f), Color.Transparent), Offset(this.size.width / 2f, this.size.height / 2f), r * 1.35f)
+                onDrawBehind {
+                    drawCircle(halo, r * 1.35f); drawCircle(deep.copy(alpha = 0.80f), r)
+                    for (i in 0 until 3) drawArc(shade, -78f + i * 120f, 84f, false, Offset(edge, edge), box, style = line)
+                }
+            }
+            .padding(inset),
+        contentAlignment = Alignment.Center
+    ) { CryoAnimatedLogo(modifier = Modifier.fillMaxSize()) }
+}
+
+@Composable
+private fun BrandName(size: androidx.compose.ui.unit.TextUnit) = Box {
+    val ice = CryoGlassColors.Ice
+    BootText("CRYOGENIC", size, lerp(CryoGlassColors.IceSoft, CryoGlassColors.Aurora, 0.5f), Modifier.graphicsLayer { translationX = 1.1.dp.toPx(); translationY = 1.1.dp.toPx(); alpha = 0.55f }, italic = true, fit = 11.sp)
+    BootText("CRYOGENIC", size, Color.White, italic = true, fit = 11.sp, brush = Brush.verticalGradient(listOf(Color.White, lerp(Color.White, ice, 0.45f), ice)))
 }
 
 // ------------------------------------------------------------------ os botões

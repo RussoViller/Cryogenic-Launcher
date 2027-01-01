@@ -19,6 +19,7 @@
 
 package com.russoviller.cryogenic.utils.device
 
+import com.russoviller.cryogenic.ui.components.findActivity
 import android.content.Context
 import android.os.Build
 import android.os.GpuHeadroomParams
@@ -246,7 +247,7 @@ private object WindowGpuTimer {
     /** na thread da tela */
     fun start(context: Context) {
         if (Build.VERSION.SDK_INT < 31) return
-        val target = with(com.russoviller.cryogenic.ui.components.CryoInterface2) { context.activityOrNull() }?.window ?: return
+        val target = context.findActivity()?.window ?: return
         if (users++ > 0) return
         window = target
         synchronized(frames) { frames.clear(); since = SystemClock.elapsedRealtimeNanos() }

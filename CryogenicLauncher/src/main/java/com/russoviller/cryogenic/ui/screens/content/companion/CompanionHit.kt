@@ -89,9 +89,9 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
     fun test(px: Float, py: Float): Int {
         x = px; y = py
         val head = at("Head") ?: return NONE
-        val hc = doubleArrayOf(head[0], head[1] + 0.115, head[2])
+        val hc = doubleArrayOf(head[0], head[1] + 0.105, head[2])
         val c = screen(hc) ?: return NONE
-        val rad = pxRad(hc, 0.175); val dx = x - c[0]; val dy = y - c[1]
+        val rad = pxRad(hc, 0.158); val dx = x - c[0]; val dy = y - c[1]
         //frente ou trás: para onde o rosto aponta comparado com a câmera
         val back = at("headfront")?.let { f -> (f[0] - head[0]) * (cam[0] - head[0]) + (f[2] - head[2]) * (cam[2] - head[2]) < 0.0 } == true
         if (dx * dx + dy * dy <= rad * rad) return if (back) HEAD_BACK else HEAD

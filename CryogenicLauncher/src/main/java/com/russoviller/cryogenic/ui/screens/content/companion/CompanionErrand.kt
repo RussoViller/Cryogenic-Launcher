@@ -671,7 +671,7 @@ internal class CompanionErrand {
         private const val OFFER_YAW = 12f
         private const val PLAY_SIZE = 0.60f
         /** meio da palma no osso da mão esquerda; o botão flutua acima dela, um pouco pra fora */
-        private val PALM = floatArrayOf(0.0143f, 0.0679f, 0.0109f)
+        private val PALM = floatArrayOf(0.0143f, 0.0520f, 0.0109f)
         private const val PALM_LIFT = 0.063f
         private const val PALM_OUT = 0.042f
         /** o botão em relação a ela parado na palma (graus) e quanto ele sobe quando está virado de outro jeito */
@@ -692,18 +692,18 @@ internal class CompanionErrand {
         /** quanto dura a onda do toque */
         const val WAVE_TIME = 0.95f
         /** onde ele flutua, e para onde olha parado, na hora do clique e enquanto ela fala inclinada */
-        private val REST = floatArrayOf(0.2272f, 1.0939f, 0.4311f)
+        private val REST = floatArrayOf(0.2442f, 1.1029f, 0.4551f)
         private const val BUTTON_REST = -15f
         private const val BUTTON_PRESS = -16f
         private const val BUTTON_HOVER = -15f
         private const val TOUCH_X = -0.070f
         /** a pegada, no espaço do osso de cada mão: ponto do botão em cima da palma e direção da frente dele */
-        private val GRIP_L = floatArrayOf(0.0813f, 0.0657f, 0.0628f)
-        private val GRIP_R = floatArrayOf(-0.0779f, 0.0657f, 0.0670f)
+        private val GRIP_L = floatArrayOf(0.0813f, 0.0457f, 0.0628f)
+        private val GRIP_R = floatArrayOf(-0.0779f, 0.0457f, 0.0670f)
         private val FRONT_L = floatArrayOf(-0.0557f, 0.9950f, 0.0825f)
         private val FRONT_R = floatArrayOf(0.0599f, 0.9950f, 0.0794f)
-        private val TIP = floatArrayOf(-0.0018f, 0.0232f, 0.0031f)
-        private val TIP_L = floatArrayOf(0.0047f, 0.0233f, 0.0012f)
+        private val TIP = floatArrayOf(0.0031f, 0.0288f, 0.0015f)
+        private val TIP_L = floatArrayOf(-0.0002f, 0.0308f, -0.0033f)
 
         private fun tan(deg: Float): Float { val a = deg / DEG; return sin(a) / cos(a) }
         private inline fun spring(x: Float, to: Float, w: Float, dt: Float, v: Float, setV: (Float) -> Unit): Float {

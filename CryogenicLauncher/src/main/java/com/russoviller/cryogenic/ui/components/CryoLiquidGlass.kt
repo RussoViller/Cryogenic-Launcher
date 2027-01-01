@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
@@ -317,7 +316,7 @@ private class BackdropSourceNode(var moving: Boolean) : Modifier.Node(), DrawMod
             while (true) {
                 val left = drawnAt + REST_MS - SystemClock.uptimeMillis()
                 if (left > 0) delay(left)
-                else if (SwapClock.isSwapping() || CryoInterface2.morphing || CryoInterface2.playing) delay(60)
+                else if (SwapClock.isSwapping()) delay(60)
                 else if (!alive) break
                 else {
                     catchUp()
@@ -465,80 +464,5 @@ half4 main(float2 p) {
     // mostravam um quadrado reto e bem transparente (fundo refratado + brilho da borda)
     half cover = half(clamp(0.5 - d, 0.0, 1.0));
     return col * cover;
-}
-"""
-
-// ------------------------------------------------------------------ onda da cutscene
-
-/**
- * Onda de choque da cutscene sobre a interface (Android 13+): um anel que se expande a partir do
- * centro e entorta a interface por onde passa, com as cores separadas.
- */
-@androidx.compose.runtime.Composable
-fun Modifier.cryoShockwave(
-    radiusFraction: () -> Float,
-    amplitude: () -> Float,
-    /** centro da onda na janela (null = centro da tela) */
-    centerInWindow: () -> Offset? = { null },
-    /** quanto a borda ondula (a abertura da cena não é um círculo perfeito) */
-    wobble: () -> Float = { 0f },
-    time: () -> Float = { 0f }
-): Modifier {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
-    val shader = androidx.compose.runtime.remember { RuntimeShader(agslSource(SHOCKWAVE_SHADER)) }
-    val origin = androidx.compose.runtime.remember { floatArrayOf(0f, 0f) }
-    return this
-        .then(Modifier.onGloballyPositioned { c ->
-            val p = c.positionInWindow()
-            origin[0] = p.x
-            origin[1] = p.y
-        })
-        .graphicsLayer {
-        val a = amplitude()
-        if (a <= 0.01f || size.minDimension <= 0f) {
-            renderEffect = null
-            return@graphicsLayer
-        }
-        val c = centerInWindow()
-        if (c != null) shader.setFloatUniform("uCenter", c.x - origin[0], c.y - origin[1])
-        else shader.setFloatUniform("uCenter", size.width / 2f, size.height / 2f)
-        shader.setFloatUniform("uRadius", size.maxDimension * radiusFraction())
-        shader.setFloatUniform("uWidth", 46.dp.toPx())
-        shader.setFloatUniform("uAmp", a * 14.dp.toPx())
-        shader.setFloatUniform("uWobble", wobble())
-        shader.setFloatUniform("uTime", time())
-        renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
-    }
-}
-
-internal const val SHOCKWAVE_SHADER = """
-uniform shader content;
-uniform float2 uCenter;
-uniform float uRadius;
-uniform float uWidth;
-uniform float uAmp;
-uniform float uWobble;
-uniform float uTime;
-
-half4 main(float2 p) {
-    float2 d = p - uCenter;
-    float dist = length(d);
-    float2 n = dist > 0.001 ? d / dist : float2(0.0);
-    //a mesma borda ondulada que a cena desenha
-    float a = atan(-d.y, d.x);
-    float edge = uRadius * (1.0 + uWobble * (0.040 * sin(a * 3.0 + uTime * 1.9) + 0.026 * sin(a * 7.0 - uTime * 2.7) + 0.014 * sin(a * 13.0 + uTime * 3.9)));
-    float x = (dist - edge) / uWidth;
-    float w = exp(-x * x * 2.5);
-    //atrás da frente, a interface ainda balança como água que acabou de ser tocada
-    float back = max(-x, 0.0);
-    float swell = sin(back * 2.3) * exp(-back * 0.42) * step(x, 0.0) * (1.0 - w);
-    float off = (sin(x * 3.14159) * w + swell * 0.62) * uAmp;
-    half4 g = content.eval(p - n * off);
-    half4 r = content.eval(p - n * off * 1.14);
-    half4 b = content.eval(p - n * off * 0.86);
-    half4 col = half4(r.r, g.g, b.b, g.a);
-    float light = w * 0.18 + max(cos(back * 2.3), 0.0) * exp(-back * 0.60) * step(x, 0.0) * (1.0 - w) * 0.07;
-    col.rgb = col.rgb + half3(0.6, 0.85, 1.0) * half(light * min(uAmp / uWidth * 4.0, 1.0)) * col.a;
-    return col;
 }
 """

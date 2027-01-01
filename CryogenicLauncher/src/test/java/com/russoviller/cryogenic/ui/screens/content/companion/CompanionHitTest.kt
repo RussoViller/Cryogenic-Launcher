@@ -97,7 +97,7 @@ class CompanionHitTest {
         val turned = b.mapValues { (_, p) -> doubleArrayOf(-p[0], p[1], 0.68 - p[2]) }; val behind = CompanionHit(turned::get, ::screen, eye)
         fun back(p: DoubleArray, dx: Float = 0f, dy: Float = 0f) = screen(p).let { behind.test(it[0] + dx, it[1] + dy) }
         val head = turned.getValue("Head")
-        for (up in listOf(0.26, 0.14, 0.05, -0.04)) for (dx in listOf(-40f, 0f, 40f)) assertEquals("cabelo em $up, $dx", CompanionHit.HEAD_BACK, back(doubleArrayOf(head[0], head[1] + up, head[2]), dx))
+        for (up in listOf(0.22, 0.12, 0.05, -0.04)) for (dx in listOf(-40f, 0f, 40f)) assertEquals("cabelo em $up, $dx", CompanionHit.HEAD_BACK, back(doubleArrayOf(head[0], head[1] + up, head[2]), dx))
         for (u in listOf(0.3, 0.5, 0.6)) assertEquals("costas em $u", CompanionHit.NONE, back(mix(turned.getValue("neck"), turned.getValue("Hips"), u)))
         for (n in listOf("LeftArm", "RightArm")) assertEquals("$n por trás", CompanionHit.NONE, back(turned.getValue(n), dy = 20f))
         for (n in listOf("LeftHand", "RightHand")) assertEquals("$n por trás", CompanionHit.NONE, back(turned.getValue(n)))

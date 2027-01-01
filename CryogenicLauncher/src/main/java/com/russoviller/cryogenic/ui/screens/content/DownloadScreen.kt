@@ -18,6 +18,7 @@
 
 package com.russoviller.cryogenic.ui.screens.content
 
+import com.russoviller.cryogenic.ui.base.DesktopMode
 import com.russoviller.cryogenic.ui.components.CryoTab
 import com.russoviller.cryogenic.ui.components.CryoWheel
 import com.russoviller.cryogenic.ui.components.CryoRailItem
@@ -139,8 +140,8 @@ fun DownloadScreen(
         currentKey = backScreenViewModel.mainScreen.currentKey,
         useClassEquality = true
     ) { isVisible: Boolean ->
-        //a roda fica do lado contrário ao da barra lateral
-        val wheelLeft = com.russoviller.cryogenic.setting.AllSettings.cryoSidebarRight.state
+        //no modo desktop a roda fica do lado contrário ao da barra lateral; no celular, à direita
+        val wheelLeft = DesktopMode.active && com.russoviller.cryogenic.setting.AllSettings.cryoSidebarRight.state
         Row(modifier = Modifier.fillMaxSize()) {
             if (wheelLeft) CategoryWheel(isVisible, key.backStack, backScreenViewModel, left = true)
 

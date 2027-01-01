@@ -21,36 +21,22 @@ package com.russoviller.cryogenic.ui.screens.main
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -64,8 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -77,9 +61,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -96,17 +78,10 @@ import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.ui.androidText
 import com.russoviller.cryogenic.ui.base.DesktopMode
-import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.CryoIdleMode
 import com.russoviller.cryogenic.ui.components.CryoNavEntry
 import com.russoviller.cryogenic.ui.components.CryoSidebar
 import com.russoviller.cryogenic.ui.components.CryoWallpaper
-import com.russoviller.cryogenic.ui.components.cryoBackground
-import com.russoviller.cryogenic.ui.components.cryoGlass
-import com.russoviller.cryogenic.ui.components.cryoGlassShape
-import com.russoviller.cryogenic.ui.components.cryoGlow
-import com.russoviller.cryogenic.ui.components.cryoGradient
-import com.russoviller.cryogenic.ui.components.cryoShockwave
 import com.russoviller.cryogenic.ui.guide.sendStartGuideOnce
 import com.russoviller.cryogenic.ui.screens.NavStateHost
 import com.russoviller.cryogenic.ui.screens.NestedNavDisplay
@@ -347,21 +322,11 @@ fun MainScreen(
         }
         Surface(
             modifier = Modifier
-                .fillMaxSize()
-                //onda de vidro da cutscene do Liquid Glass passando pela interface (Android 13+)
-                .cryoShockwave(
-                    radiusFraction = { com.russoviller.cryogenic.ui.components.CryoInterface2.revealFraction() },
-                    amplitude = { com.russoviller.cryogenic.ui.components.CryoInterface2.waveAmplitude() },
-                    centerInWindow = { com.russoviller.cryogenic.ui.components.CryoInterface2.waveCenter() },
-                    wobble = { com.russoviller.cryogenic.ui.components.CryoInterface2.waveWobble() },
-                    time = { com.russoviller.cryogenic.ui.components.CryoInterface2.time.floatValue }
-                )
-                //com a cena do Liquid Glass cobrindo tudo, a GPU fica só para ela
-                .drawWithContent { if (!com.russoviller.cryogenic.ui.components.CryoInterface2.covered) drawContent() },
+                .fillMaxSize(),
             color = Color.Transparent,
             contentColor = onBackgroundColor()
         ) {
-            //barra lateral: esquerda ou direita (segurar 0,2 s e arrastar para trocar de lado)
+            //barra lateral do modo desktop: esquerda ou direita (segurar 0,2 s e arrastar para trocar de lado)
             val sidebarRight = AllSettings.cryoSidebarRight.state
             val sidebarDragX = remember { androidx.compose.animation.core.Animatable(0f) }
             var sidebarDragging by remember { mutableStateOf(false) }
@@ -594,8 +559,10 @@ fun MainScreen(
                     .fillMaxSize()
                     .onSizeChanged { rowWidth = it.width }
             ) {
-                //na sala da Hyoka não tem nada do Launcher em volta (só as coisas dela)
-                if (!sidebarRight && !inCompanionScreen) sidebarBlock()
+                //no celular as telas usam a largura toda; a barra lateral é só do modo desktop, como no PC.
+                //Na sala da Hyoka não tem nada do Launcher em volta (só as coisas dela)
+                val sidebar = DesktopMode.active && !inCompanionScreen
+                if (sidebar && !sidebarRight) sidebarBlock()
 
                 Column(
                     modifier = Modifier
@@ -629,16 +596,16 @@ fun MainScreen(
                         },
                         inMultiplayer = mainScreenKey is NormalNavKey.Multiplayer,
                         companion = { CompanionTopButton(selected = inCompanionScreen, onClick = toCompanionScreen) }
-                    ) else if (!inCompanionScreen) TopBar(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp),
-                        contentColor = onBackgroundColor(),
-                        openFileManager = openFileManager,
+                    ) else if (!inCompanionScreen) PhoneTopBar(
+                        atHome = inLauncherScreen,
+                        inSettings = inSettingsScreen,
                         idle = idle,
+                        onScreenBack = { screenBackStackModel.mainScreen.backStack.removeFirstOrNull() },
+                        onHome = { if (!inLauncherScreen) toMainScreen() },
+                        onSettings = { if (!inSettingsScreen) toSettingsScreen() },
+                        onFiles = openFileManager,
                         onToggleIdle = toggleIdle,
-                        inCompanionScreen = inCompanionScreen,
-                        toCompanionScreen = toCompanionScreen,
+                        companion = { CompanionTopButton(selected = inCompanionScreen, onClick = toCompanionScreen) }
                     )
 
                     Box(
@@ -661,7 +628,7 @@ fun MainScreen(
                     }
                 }
 
-                if (sidebarRight && !inCompanionScreen) sidebarBlock()
+                if (sidebar && sidebarRight) sidebarBlock()
             }
         }
 
@@ -677,11 +644,6 @@ fun MainScreen(
             com.russoviller.cryogenic.extras.SavedWallpapers.refresh()
         }
 
-        //Cutscene da Interface 2.0: por cima de qualquer tela do Launcher
-        com.russoviller.cryogenic.ui.components.Interface2Cutscene(modifier = Modifier.fillMaxSize())
-        //Liquid Glass sem cutscene: a interface vira vidro numa onda que sai do botão
-        com.russoviller.cryogenic.ui.components.Interface2Morph(modifier = Modifier.fillMaxSize())
-
         if (roomFade.value > 0f) {
             Box(
                 modifier = Modifier
@@ -693,166 +655,6 @@ fun MainScreen(
                             while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
                         }
                     }
-            )
-        }
-    }
-}
-
-@Composable
-private fun TopBar(
-    modifier: Modifier = Modifier,
-    contentColor: Color,
-    openFileManager: () -> Unit,
-    idle: Boolean,
-    onToggleIdle: () -> Unit,
-    inCompanionScreen: Boolean = false,
-    toCompanionScreen: () -> Unit = {},
-) {
-    CompositionLocalProvider(
-        LocalContentColor provides contentColor
-    ) {
-        Row(
-            modifier = modifier.padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            //Modo Descanso: o botão de Temas rápidos (predefinições salvas)
-            AnimatedVisibility(
-                visible = idle,
-                enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
-                exit = fadeOut() + slideOutVertically(targetOffsetY = { -it })
-            ) {
-                com.russoviller.cryogenic.ui.screens.content.extras.QuickThemesButton()
-            }
-            Spacer(Modifier.weight(1f))
-
-            if (!idle) {
-                com.russoviller.cryogenic.ui.components.Interface2Button(modifier = Modifier.padding(end = 8.dp))
-                //Aba da personagem (sofá); o Multiplayer foi para o cartão da versão na tela inicial
-                CompanionTopButton(selected = inCompanionScreen, onClick = toCompanionScreen)
-            }
-            //O olho para entrar no modo descanso fica no cartão principal da tela inicial;
-            //aqui só aparece a pílula para sair do modo descanso.
-            if (idle) {
-                IdleToggleButton(idle = idle, onClick = onToggleIdle)
-            }
-
-            AnimatedVisibility(
-                visible = !idle,
-                enter = fadeIn() + expandHorizontally(expandFrom = Alignment.Start),
-                exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start)
-            ) {
-                TopBarRoundButton(
-                    modifier = Modifier.padding(start = 8.dp),
-                    icon = R.drawable.ic_folder_filled,
-                    label = stringResource(R.string.cryo_nav_files),
-                    onClick = openFileManager
-                )
-            }
-        }
-    }
-}
-
-/** Botão redondo da barra de cima: só o ícone, do tamanho dos vizinhos. [label] é o nome lido pela acessibilidade. */
-@Composable
-private fun TopBarRoundButton(
-    icon: Int,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    selected: Boolean = false,
-    iconSize: androidx.compose.ui.unit.Dp = 18.dp
-) {
-    Box(
-        modifier = modifier
-            .size(38.dp)
-            .then(if (selected) Modifier.cryoGlow(19.dp, selected = true, strength = 0.8f) else Modifier)
-            .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
-            .clickable(onClickLabel = label, onClick = onClick)
-            .padding(4.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .cryoBackground(cryoGradient()),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                modifier = Modifier.size(iconSize),
-                painter = painterResource(icon),
-                contentDescription = label,
-                tint = CryoGlassColors.Deep
-            )
-        }
-    }
-}
-
-/**
- * Botão redondo da aba da personagem (sofá), no mesmo estilo do botão do modo descanso.
- */
-@Composable
-private fun CompanionTopButton(selected: Boolean, onClick: () -> Unit) {
-    val label = stringResource(R.string.cryo_companion_title)
-    //botão do tamanho dos outros (sofá) com o "Beta" dourado por cima, na parte de cima do botão
-    //(a sala da Hyoka ainda está em desenvolvimento)
-    Box(contentAlignment = Alignment.TopCenter) {
-        TopBarRoundButton(icon = R.drawable.ic_cryo_sofa, label = label, selected = selected, iconSize = 20.dp, onClick = onClick)
-        Text(
-            modifier = Modifier.offset(y = (-6).dp),
-            text = "Beta",
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.sp,
-                lineHeight = 10.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-                brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(androidx.compose.ui.graphics.Color(0xFFFFE27A), androidx.compose.ui.graphics.Color(0xFFFFB300), androidx.compose.ui.graphics.Color(0xFFE09A00))
-                ),
-                shadow = androidx.compose.ui.graphics.Shadow(androidx.compose.ui.graphics.Color(0xE6000000), blurRadius = 5f)
-            ),
-            maxLines = 1
-        )
-    }
-}
-
-/**
- * Botão do olho: liga/desliga o modo inativo. No modo inativo vira uma pílula com o aviso de como sair.
- */
-@Composable
-private fun IdleToggleButton(idle: Boolean, onClick: () -> Unit) {
-    val label = stringResource(if (idle) R.string.cryo_idle_exit else R.string.cryo_idle_enter)
-    Row(
-        modifier = Modifier
-            .height(38.dp)
-            .then(if (idle) Modifier.cryoGlow(19.dp, selected = true, strength = 0.8f) else Modifier)
-            .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
-            .clickable(onClickLabel = label, onClick = onClick)
-            .animateContentSize()
-            .padding(start = 4.dp, end = if (idle) 14.dp else 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                .cryoBackground(cryoGradient()),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                modifier = Modifier.size(18.dp),
-                painter = painterResource(if (idle) R.drawable.ic_visibility_off_outlined else R.drawable.ic_visibility_outlined),
-                contentDescription = label,
-                tint = CryoGlassColors.Deep
-            )
-        }
-        if (idle) {
-            Text(
-                text = stringResource(R.string.cryo_idle_badge),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                maxLines = 1
             )
         }
     }

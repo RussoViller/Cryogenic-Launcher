@@ -26,13 +26,11 @@ import androidx.compose.foundation.border
 import com.russoviller.cryogenic.ui.components.CryoTonalButton
 import com.russoviller.cryogenic.ui.components.CryoButton
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.TextInputSettingsCard
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -52,8 +50,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -72,8 +68,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -82,7 +76,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.materialkolor.PaletteStyle
 import com.russoviller.colorpicker.ColorPickerController
 import com.russoviller.colorpicker.components.HueBarPicker
-import com.russoviller.colorpicker.rememberColorPickerController
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.contract.MediaPickerContract
 import com.russoviller.cryogenic.coroutine.Task
@@ -92,7 +85,6 @@ import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.setting.enums.AppLanguage
 import com.russoviller.cryogenic.setting.enums.applyLanguage
 import com.russoviller.cryogenic.setting.enums.BackgroundBlur
-import com.russoviller.cryogenic.setting.enums.DarkMode
 import com.russoviller.cryogenic.setting.enums.MirrorSourceType
 import com.russoviller.cryogenic.setting.unit.floatRange
 import com.russoviller.cryogenic.ui.androidText
@@ -113,13 +105,11 @@ import com.russoviller.cryogenic.ui.screens.NormalNavKey
 import com.russoviller.cryogenic.ui.screens.TitledNavKey
 import com.russoviller.cryogenic.ui.screens.content.elements.DisabledAlpha
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.CardPosition
-import com.russoviller.cryogenic.ui.screens.content.settings.layouts.EnumSettingsCard
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.IntSliderSettingsCard
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.ListSettingsCard
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SettingsCard
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SettingsCardColumn
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SwitchSettingsCard
-import com.russoviller.cryogenic.ui.theme.ColorThemeType
 import com.russoviller.cryogenic.ui.theme.cardColor
 import com.russoviller.cryogenic.ui.theme.onCardColor
 import com.russoviller.cryogenic.utils.file.shareFile
@@ -306,126 +296,18 @@ internal fun IdleModeBlock(modifier: Modifier = Modifier) {
     }
 }
 
-/** Liquid Glass (aba Launcher): abre a janela com tudo do Liquid Glass. */
+/** Liquid Glass (aba Launcher): o único lugar em que ele é ligado e desligado. */
 @Composable
 internal fun LiquidGlassBlock(modifier: Modifier = Modifier) {
-    var show by remember { mutableStateOf(false) }
+    val on = AllSettings.cryoInterface2
     CryoSettingsEntryCard(
         modifier = modifier,
         iconRes = R.drawable.ic_star_filled,
-        title = stringResource(R.string.cryo_settings_tab_liquid),
-        summary = stringResource(R.string.cryo_liquid_entry_summary),
-        onOpen = { show = true }
+        title = stringResource(R.string.cryo_ui2_setting_title),
+        summary = stringResource(R.string.cryo_ui2_setting_summary),
+        onOpen = { on.save(!on.getValue()) },
+        trailing = { com.russoviller.cryogenic.ui.components.DefaultSwitch(checked = on.state, onCheckedChange = { on.save(it) }) }
     )
-    if (show) LiquidGlassSettingsDialog(onDismiss = { show = false })
-}
-
-/**
- * Janela "Liquid Glass": ligar/desligar (a onda sai de onde a pessoa tocou), cutscene, segurar
- * para ligar e as formas da onda de quando liga (sem cutscene) e de quando desliga.
- */
-@Composable
-internal fun LiquidGlassSettingsDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val activity = remember(context) { with(com.russoviller.cryogenic.ui.components.CryoInterface2) { context.activityOrNull() } }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    CryoSettingsDialog(
-        iconRes = R.drawable.ic_star_filled,
-        title = stringResource(R.string.cryo_settings_tab_liquid),
-        onDismiss = onDismiss,
-        //a janela fica aberta: a onda passa por ela também
-        overlay = {
-            com.russoviller.cryogenic.ui.components.Interface2Morph(
-                modifier = Modifier.fillMaxSize(),
-                overWindow = true
-            )
-        }
-    ) {
-        val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
-                //o cartão inteiro liga/desliga; a onda sai do ponto tocado
-                val holder = remember { LiquidTouch() }
-                SwitchSettingsCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onGloballyPositioned { holder.coords = it }
-                        .pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                                    val down = event.changes.firstOrNull { it.pressed } ?: continue
-                                    val c = holder.coords
-                                    if (c != null && c.isAttached) holder.lastOnScreen = c.localToScreen(down.position)
-                                }
-                            }
-                        },
-                    position = CardPosition.Top,
-                    checked = AllSettings.cryoInterface2.state,
-                    onCheckedChange = {
-                        val onScreen = holder.lastOnScreen
-                            ?: holder.coords?.takeIf { it.isAttached }?.let { it.localToScreen(androidx.compose.ui.geometry.Offset(it.size.width / 2f, it.size.height / 2f)) }
-                        //a onda sai do ponto tocado e passa pela tela e por esta janela
-                        val origin = onScreen?.let { p ->
-                            val loc = IntArray(2)
-                            activity?.window?.decorView?.getLocationOnScreen(loc)
-                            androidx.compose.ui.geometry.Offset(p.x - loc[0], p.y - loc[1])
-                        } ?: androidx.compose.ui.geometry.Offset.Zero
-                        com.russoviller.cryogenic.ui.components.CryoInterface2.request(activity, origin, scope, dialogWindow)
-                    },
-                    title = stringResource(R.string.cryo_ui2_setting_title),
-                    summary = stringResource(R.string.cryo_ui2_setting_summary)
-                )
-                SwitchSettingsCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    position = CardPosition.Middle,
-                    unit = AllSettings.cryoLiquidSkipCutscene,
-                    title = stringResource(R.string.cryo_ui2_cutscene_title),
-                    summary = stringResource(R.string.cryo_ui2_cutscene_summary)
-                )
-                SwitchSettingsCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    position = CardPosition.Bottom,
-                    unit = AllSettings.cryoLiquidSkipHold,
-                    title = stringResource(R.string.cryo_ui2_skiphold_title),
-                    summary = stringResource(R.string.cryo_ui2_skiphold_summary)
-                )
-            }
-            SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
-                ListSettingsCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    position = CardPosition.Top,
-                    unit = AllSettings.cryoLiquidWaveOn,
-                    items = com.russoviller.cryogenic.setting.enums.CryoLiquidWave.entries,
-                    title = stringResource(R.string.cryo_wave_on_title),
-                    summary = stringResource(R.string.cryo_wave_on_summary),
-                    getItemText = { stringResource(it.textRes) },
-                    //com a cutscene ativa, ligar toca a cutscene (a onda é só sem ela)
-                    enabled = AllSettings.cryoLiquidSkipCutscene.state
-                )
-                ListSettingsCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    position = CardPosition.Bottom,
-                    unit = AllSettings.cryoLiquidWaveOff,
-                    items = com.russoviller.cryogenic.setting.enums.CryoLiquidWave.entries,
-                    title = stringResource(R.string.cryo_wave_off_title),
-                    summary = stringResource(R.string.cryo_wave_off_summary),
-                    getItemText = { stringResource(it.textRes) }
-                )
-            }
-        }
-    }
-}
-
-/** Último toque no cartão do Liquid Glass (na tela). */
-private class LiquidTouch {
-    var coords: androidx.compose.ui.layout.LayoutCoordinates? = null
-    var lastOnScreen: androidx.compose.ui.geometry.Offset? = null
 }
 
 /** Janela "Wallpaper principal e outros": wallpaper, brilho e animações de transição. */
@@ -731,7 +613,9 @@ internal fun CryoSettingsEntryCard(
     title: String,
     summary: String,
     onOpen: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** na ponta do cartão, no lugar da seta (ex.: a chave de ligar) */
+    trailing: (@Composable () -> Unit)? = null
 ) {
     val glass = com.russoviller.cryogenic.ui.components.CryoGlassColors
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
@@ -773,7 +657,7 @@ internal fun CryoSettingsEntryCard(
                 color = glass.Frost.copy(alpha = 0.8f)
             )
         }
-        Icon(
+        if (trailing != null) trailing() else Icon(
             modifier = Modifier.size(20.dp),
             painter = painterResource(R.drawable.ic_keyboard_arrow_right),
             contentDescription = null,
@@ -788,8 +672,6 @@ internal fun CryoSettingsDialog(
     iconRes: Int,
     title: String,
     onDismiss: () -> Unit,
-    /** Desenhado por cima da janela inteira, no formato dela (ex.: a onda do Liquid Glass). */
-    overlay: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val glass = com.russoviller.cryogenic.ui.components.CryoGlassColors
@@ -858,13 +740,6 @@ internal fun CryoSettingsDialog(
             ) {
                 content()
             }
-        }
-        overlay?.let { draw ->
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
-            ) { draw() }
         }
         }
         }

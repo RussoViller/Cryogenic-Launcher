@@ -38,8 +38,6 @@ import com.russoviller.cryogenic.ui.screens.content.settings.layouts.CardPositio
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.ListSettingsCard
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SettingsCardColumn
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SwitchSettingsCard
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -70,7 +68,7 @@ class R210LiquidTwo {
                         SettingsCardColumn(Modifier.fillMaxWidth()) {
                             ListSettingsCard(items = listOf("Seguir o sistema"), currentId = "Seguir o sistema", defaultId = "Seguir o sistema", title = "Idioma", summary = "Idioma da interface do launcher. Por padrão, segue o idioma do sistema.", position = CardPosition.Top, getItemText = { it }, getItemId = { it })
                             SwitchSettingsCard(modifier = Modifier.fillMaxWidth(), position = CardPosition.Middle, checked = true, onCheckedChange = {}, title = "Modo Tela cheia", summary = "Coloque as páginas do launcher em tela cheia, ignorando áreas seguras como entalhes e furos na tela")
-                            SwitchSettingsCard(modifier = Modifier.fillMaxWidth(), position = CardPosition.Bottom, unit = AllSettings.cryoLiquidSkipCutscene, title = "Pular cutscene", summary = "Liga o Liquid Glass na hora, sem a animação da estrela.")
+                            SwitchSettingsCard(modifier = Modifier.fillMaxWidth(), position = CardPosition.Bottom, unit = AllSettings.cryoGlowEnabled, title = "Brilho", summary = "Brilho em volta dos cartões e botões.")
                         }
                         CryoSettingsEntryCard(R.drawable.ic_settings_filled, "Discord", "Mostra no seu perfil do Discord quando você está no Launcher ou jogando, com versão e loader.", {})
                     }
@@ -89,16 +87,4 @@ class R210LiquidTwo {
 
     @Test fun smokedOnWhite() { val b = page("two_white.png", white = true); for (y in floatArrayOf(100f, 225f, 300f, 390f)) assertTrue("$y: ${contrast(b, 640f, y)}", contrast(b, 640f, y) > 4f) }
     @Test fun smokedOnWallpaper() { page("two_wall.png", white = false) }
-    /** Sem OpenGL (como aqui), a abertura espera um pouco e troca a interface mesmo assim: ninguém fica preso numa tela preta. */
-    @Test fun openingNeverGetsStuck() {
-        AllSettings.cryoInterface2.save(false); AllSettings.cryoLiquidSkipCutscene.save(false); rule.mainClock.autoAdvance = false
-        val face = com.russoviller.cryogenic.ui.components.CryoInterface2
-        rule.setContent { MaterialTheme(colorScheme = darkColorScheme()) { com.russoviller.cryogenic.ui.components.Interface2Cutscene(Modifier.fillMaxSize()) } }
-        face.toggle(); assertTrue(face.playing); assertFalse(AllSettings.cryoInterface2.getValue())
-        repeat(100) { rule.mainClock.advanceTimeBy(50L); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
-        assertTrue(face.playing); assertFalse(face.covered); assertEquals(1f, face.time.floatValue, 0.1f); assertEquals(0f, face.audioScale.floatValue, 0.01f)
-        repeat(120) { rule.mainClock.advanceTimeBy(50L); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
-        repeat(20) { Thread.sleep(50); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
-        assertFalse(face.playing); assertTrue(AllSettings.cryoInterface2.getValue()); assertEquals(1f, face.audioScale.floatValue, 0.01f); face.endMorph(); AllSettings.cryoInterface2.save(false)
-    }
 }

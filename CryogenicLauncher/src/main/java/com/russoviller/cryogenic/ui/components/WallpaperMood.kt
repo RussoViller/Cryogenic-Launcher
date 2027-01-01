@@ -17,17 +17,24 @@
  * Additional terms under Section 7 of the License: see RVCLapk1.2.md, Section 3.
  */
 
-package com.russoviller.cryogenic.setting.enums
+package com.russoviller.cryogenic.ui.components
 
-import com.russoviller.cryogenic.R
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.runtime.mutableFloatStateOf
 
-/** Forma da onda que troca a interface ao ligar (sem cutscene) ou desligar o Liquid Glass. */
-enum class CryoLiquidWave(val textRes: Int) {
-    /** Onda orgânica que sai de onde foi ativado (botão ou toque). */
-    RANDOM(R.string.cryo_wave_random),
-    TOP_DOWN(R.string.cryo_wave_top_down),
-    BOTTOM_UP(R.string.cryo_wave_bottom_up),
-    LEFT_RIGHT(R.string.cryo_wave_left_right),
-    /** Três ondas nascem em pontos diferentes e se juntam. */
-    THREE_POINTS(R.string.cryo_wave_three_points)
+/** A sala da Hyoka mexe no wallpaper do Launcher enquanto está aberta. Lido só na hora de desenhar e de tocar. */
+object WallpaperMood {
+    /** quanto ele escurece (0..1) */
+    val dim = mutableFloatStateOf(0f)
+    /** quanto do som dele continua (multiplicador do volume) */
+    val duck = mutableFloatStateOf(1f)
+}
+
+/** A tela (Activity) em que este contexto está, se houver. */
+internal tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
