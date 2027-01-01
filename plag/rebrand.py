@@ -23,6 +23,13 @@ for f in glob.glob(M+'java/**/*.kt',recursive=True):
     n=''.join(l if re.search(r'^\s*(\*|//|/\*)|created by|DIR|[Ff]older|[Pp]ath|File\(|RussoViller',l) else l.replace('Cryogenic Launcher','Plag Launcher') for l in s.splitlines(True))
     if n!=s: write(f,n)
 
+# alinhar os nomes dos recursos de tema com as referências rebrandadas
+# O brand() altera o valor de postSplashScreenTheme para AppTheme.Plag;
+# as declarações e o Manifest precisam apontar para o mesmo recurso.
+for f in (R+'values/themes.xml', R+'values-night/themes.xml'):
+    sub(f, r'AppTheme\\.Cryogenic', 'AppTheme.Plag')
+sub(M+'AndroidManifest.xml', r'AppTheme\\.Cryogenic', 'AppTheme.Plag')
+
 # sem a aba Otimizacao
 D=J+'ui/screens/content/DownloadScreen.kt'
 sub(D,r'^.*CategoryItem\(backScreenViewModel\.downloadOptimizationScreen.*\n','')
