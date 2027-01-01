@@ -1776,10 +1776,10 @@ private fun quickShortcutCatalog(actions: CryoHomeActions, openDialog: (String) 
     QuickShortcut("dl_saves", R.drawable.ic_public, R.string.cryo_shortcut_dl_saves, actions.downloadSaves),
     QuickShortcut("favorites", R.drawable.ic_favorite_filled, R.string.cryo_shortcut_favorites, actions.openFavorites),
     QuickShortcut("launcher_mods", R.drawable.ic_extension_outlined, R.string.cryo_cmods_launcher_mods) { openDialog("launcher_mods") },
-    QuickShortcut("cryomods", R.drawable.ic_extension_outlined, R.string.cryo_cmods_title, actions.openCryoMods),
+    
     QuickShortcut("live", R.drawable.ic_cryo_stream, R.string.cryo_nav_live, actions.openTikTokLive),
     QuickShortcut("delchunk", R.drawable.ic_cryo_chunks, R.string.cryo_nav_chunks, actions.openChunkEraser),
-    QuickShortcut("chunkbase", R.drawable.ic_public, R.string.cryo_nav_chunkbase, actions.openChunkBase),
+    
     QuickShortcut("wallpapers", R.drawable.ic_image_outlined, R.string.cryo_shortcut_wallpapers) { openDialog("wallpapers") },
     QuickShortcut("theme", R.drawable.ic_format_paint_outlined, R.string.cryo_shortcut_theme) { openDialog("theme") },
     QuickShortcut("idle", R.drawable.ic_visibility_outlined, R.string.cryo_idle_title) { openDialog("idle") },
