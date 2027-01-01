@@ -171,7 +171,6 @@ fun MainScreen(
     }
     //Hyoka com a voz da nuvem: as falas da próxima entrada na sala ficam baixadas antes (só as que ainda não estão guardadas)
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(4_000); com.russoviller.cryogenic.assistant.AssistantBrain.lookAhead(appContext) }
     //fade preto da sala: anima aqui (a tela da sala some no meio da saída)
     val roomFade = remember { androidx.compose.animation.core.Animatable(0f) }
     val roomScope = rememberCoroutineScope()
@@ -485,12 +484,12 @@ fun MainScreen(
                                 onClick = { if (!inDownloadScreen) screenBackStackModel.navigateToDownload(screenBackStackModel.downloadGameScreen) }
                             ),
                             //no celular as contas ficam no cartão da tela inicial; no modo desktop a barra é a do Launcher de PC
-                            if (DesktopMode.active) CryoNavEntry(
+                            *listOfNotNull(if (DesktopMode.active) CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_person_outlined),
                                 label = stringResource(R.string.cryo_nav_accounts),
                                 selected = inAccountsScreen,
                                 onClick = { if (!inAccountsScreen) toAccountsScreen() }
-                            ) else chunkBaseEntry,
+                            ) else null).toTypedArray(),
                             CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_settings_filled),
                                 label = stringResource(R.string.cryo_nav_settings),
@@ -498,62 +497,9 @@ fun MainScreen(
                                 onClick = { if (!inSettingsScreen) toSettingsScreen() }
                             )
                         ),
-                        bottomEntries = listOf(
-                            CryoNavEntry(
-                                icon = painterResource(R.drawable.ic_public),
-                                label = stringResource(R.string.cryo_nav_webpage),
-                                selected = inWebPageScreen,
-                                onClick = {
-                                    if (!inWebPageScreen) {
-                                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.RvWebPage)
-                                    }
-                                }
-                            ),
-                            CryoNavEntry(
-                                icon = painterResource(R.drawable.ic_favorite_filled),
-                                label = stringResource(R.string.cryo_nav_donate),
-                                selected = inDonationScreen,
-                                onClick = {
-                                    if (!inDonationScreen) {
-                                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.Donation)
-                                    }
-                                }
-                            ),
-                            //CryoMods: funções adicionadas pelos Mods do Launcher (.cmod)
-                            CryoNavEntry(
-                                icon = painterResource(R.drawable.ic_extension_outlined),
-                                label = stringResource(R.string.cryo_cmods_title),
-                                selected = inCryoModsScreen,
-                                onClick = {
-                                    if (!inCryoModsScreen) {
-                                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.CryoMods)
-                                    }
-                                }
-                            )
-                        ),
-                        footer = BuildConfig.VERSION_NAME,
-                        moreEntries = sidebarModEntries.let { mods -> listOf(
-                            CryoNavEntry(
-                                icon = painterResource(R.drawable.ic_cryo_stream),
-                                label = stringResource(R.string.cryo_nav_live),
-                                selected = inLiveScreen,
-                                onClick = {
-                                    if (!inLiveScreen) {
-                                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.TikTokLive)
-                                    }
-                                }
-                            ),
-                            CryoNavEntry(
-                                icon = painterResource(R.drawable.ic_cryo_chunks),
-                                label = stringResource(R.string.cryo_nav_chunks),
-                                selected = inChunksScreen,
-                                onClick = {
-                                    if (!inChunksScreen) {
-                                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.ChunkEraser)
-                                    }
-                                }
-                            )
-                        ) + listOfNotNull(chunkBaseEntry.takeIf { DesktopMode.active }) + mods }
+                        bottomEntries = emptyList(),
+            footer = BuildConfig.VERSION_NAME,
+                        moreEntries = emptyList()
                     )
                     }
                 }
@@ -597,7 +543,7 @@ fun MainScreen(
                             if (mainScreenKey !is NormalNavKey.Multiplayer) screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.Multiplayer)
                         },
                         inMultiplayer = mainScreenKey is NormalNavKey.Multiplayer,
-                        companion = { CompanionTopButton(selected = inCompanionScreen, onClick = toCompanionScreen) }
+                        companion = {}
                     ) else if (!inCompanionScreen) PhoneTopBar(
                         screen = mainScreenKey,
                         atHome = inLauncherScreen,
@@ -605,7 +551,7 @@ fun MainScreen(
                         onScreenBack = { screenBackStackModel.mainScreen.backStack.removeFirstOrNull() },
                         onFiles = openFileManager,
                         onToggleIdle = toggleIdle,
-                        companion = { CompanionTopButton(selected = inCompanionScreen, onClick = toCompanionScreen) }
+                        companion = {}
                     )
 
                     Box(
