@@ -132,12 +132,17 @@ private class PageMount(ready: Boolean) {
         val paused = slots.createPausedPrecomposition(Unit, body); var done = false
         try {
             val frame = (1_000_000_000f / hz.coerceIn(30f, 240f)).toLong()
+            var last = 0L; var slice = maxOf(frame, 12_000_000L)
             //algo que a página lê pode mudar antes de ela entrar: aí falta refazer esse pedaço, e ela volta a ficar incompleta
             while (!paused.isComplete) {
                 while (!paused.isComplete) {
-                    withFrameNanos { }
-                    //com a outra página ainda saindo, sobra metade do quadro para ela; depois disso não tem nada andando na tela
-                    val until = System.nanoTime() + if (swapInProgress()) frame * 2 / 5 else maxOf(frame, 12_000_000L)
+                    val at = withFrameNanos { it }
+                    val gap = if (last == 0L) 0L else at - last
+                    last = at
+                    //com a outra página ainda saindo, sobra metade do quadro para ela. Depois disso não tem nada andando na tela: os pedaços
+                    //crescem, para num celular lento a página não demorar mais do que se fosse montada de uma vez
+                    val budget = if (swapInProgress()) maxOf(frame * 2 / 5, gap / 2) else maxOf(slice, gap).also { slice = it + it / 2 }
+                    val until = System.nanoTime() + budget
                     paused.resume { System.nanoTime() >= until }
                 }
                 withFrameNanos { }
