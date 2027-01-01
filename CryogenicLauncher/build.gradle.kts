@@ -177,10 +177,23 @@ androidComponents {
                     task.inputs.property("lwjglArch", projectArch)
                     val lwjglPacked = layout.buildDirectory.dir("cryopack/lwjgl-$projectAbi")
                     task.dependsOn("packLwjgl"); task.inputs.dir(lwjglPacked)
+                    //Android 15+: com o perfil dentro do próprio APK, o sistema já compila as telas na instalação. Sem ele, um APK instalado
+                    //fora da loja roda interpretado até o Android resolver otimizar sozinho, e cada tela trava na primeira vez
+                    val profiled = variant.buildType != "debug"
+                    val profileDir = layout.buildDirectory.dir("intermediates/dex_metadata_directory/${variant.name}/compile${variantName}ArtProfile")
+                    if (profiled) { task.dependsOn("compile${variantName}ArtProfile"); task.inputs.dir(profileDir) }
                     task.doLast {
                         val assetsDir = task.outputDir.get().asFile
                         val tag = "JREAssetsCleanup"
                         logger.lifecycle("[$tag] arch: $projectArch")
+                        //a pasta 0 tem o perfil do Android 12+ (formato 015), o que o instalador do sistema lê
+                        if (profiled) ZipFile(profileDir.get().file("0/.dm").asFile).use { dm ->
+                            val out = File(assetsDir, "art-profile/baseline.prof").apply { parentFile.mkdirs() }
+                            dm.getInputStream(dm.getEntry("primary.prof")).use { from -> out.outputStream().use { from.copyTo(it) } }
+                            val head = out.inputStream().use { it.readNBytes(8) }
+                            check(String(head, 0, 7, Charsets.ISO_8859_1) == "pro\u0000015") { "perfil inesperado: ${head.toList()}" }
+                            logger.lifecycle("[ArtProfile] ${out.length()} bytes")
+                        }
                         File(assetsDir, "runtimes/java").listFiles()?.forEach {
                             if (it.name.startsWith("bin-") && it.name != "bin-$projectArch.xz") logger.lifecycle("[$tag] delete: $it : ${it.delete()}")
                         }

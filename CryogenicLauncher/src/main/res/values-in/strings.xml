@@ -227,6 +227,11 @@
     <string name="download_install_clear_temp">Membersihkan file cache</string>
     <string name="download_install_input_version_name">Menunggu pengguna memasukkan nama versi</string>
     <string name="download_install_input_version_name_title">Masukkan nama versi sebelum menginstal</string>
+    <string name="cryo_pack_name_title">Nama versi</string>
+    <string name="cryo_pack_name_hint">Begini tampilannya di Versi.</string>
+    <string name="cryo_pack_name_taken">Kamu sudah punya “%1$s”. Yang ini diberi nama baru, yang lama tetap sama.</string>
+    <string name="cryo_pack_name_free">Nama ini tersedia</string>
+    <string name="cryo_pack_name_use">Pakai “%1$s”</string>
     <string name="download_install_warning_mobile_data">Anda sedang menggunakan data seluler. Melanjutkan unduhan akan mengonsumsi kuota data.</string>
     <string name="download_assets_filter_search_name">Nama Pencarian</string>
     <string name="download_assets_filter_search_platform">Platform Target</string>

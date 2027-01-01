@@ -19,6 +19,11 @@
 
 package com.russoviller.cryogenic.ui.preview
 
+import com.russoviller.cryogenic.live.LiveLock
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import org.junit.Assert.assertTrue
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -102,9 +107,17 @@ class R220Live {
     @Test fun topics() {
         LiveClient.applyTestState(LiveStatus.IDLE, 0L, false, true, emptyList())
         page(liquid = true, ready); shot("stream")
-        for ((n, name) in listOf("Qualidade" to "quality", "Áudio" to "audio", "Chat da live" to "chat", "Botão flutuante" to "bubble", "Bloquear tela" to "privacy")) {
-            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription(n)).let { all -> all[all.fetchSemanticsNodes().indices.last { i -> all.fetchSemanticsNodes()[i].config.contains(SemanticsActions.OnClick) || true }] }.performClick(); shot(name)
-        }
+        for ((n, name) in listOf("Qualidade" to "quality", "Áudio" to "audio", "Chat da live" to "chat", "Botão flutuante" to "bubble", "Bloquear tela" to "privacy")) { rule.onNodeWithContentDescription(n).performClick(); shot(name) }
+    }
+
+    /** as duas telas de bloqueio com imagem: nome inteiro, trocar e tirar longe um do outro, e tocar escolhe */
+    @Test fun lockScreens() {
+        LiveClient.applyTestState(LiveStatus.IDLE, 0L, false, true, emptyList())
+        val pic = File.createTempFile("tela", ".png").apply { outputStream().use { Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF7A1230.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it) } }.path
+        page(liquid = true, ready.copy(startImage = pic, pauseImage = pic, privacyEnabled = true)); settle(); rule.onNodeWithContentDescription("Bloquear tela").performClick(); shot("lock")
+        for (i in 0..1) { val change = rule.onAllNodesWithText("Alterar tela")[i].fetchSemanticsNode().boundsInRoot; val remove = rule.onAllNodesWithContentDescription("Remover tela")[i].fetchSemanticsNode().boundsInRoot; assertTrue(remove.left - change.right >= 19f) }
+        rule.onNodeWithText("Tela pausada").performClick(); settle(); assertEquals(LiveLock.PAUSE, LiveConfig.load(RuntimeEnvironment.getApplication()).lock)
+        rule.onAllNodesWithContentDescription("Remover tela")[0].performClick(); settle(); assertEquals("", LiveConfig.load(RuntimeEnvironment.getApplication()).startImage)
     }
 
     @Test fun empty() {

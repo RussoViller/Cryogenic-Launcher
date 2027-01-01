@@ -228,6 +228,11 @@
     <string name="download_install_clear_temp">Hreinsa skyndiminnisskrár</string>
     <string name="download_install_input_version_name">Bíður eftir heiti útgáfu</string>
     <string name="download_install_input_version_name_title">Sláðu inn heiti útgáfunnar sem á að setja upp</string>
+    <string name="cryo_pack_name_title">Heiti útgáfu</string>
+    <string name="cryo_pack_name_hint">Svona birtist hún undir Útgáfur.</string>
+    <string name="cryo_pack_name_taken">Þú átt „%1$s“ nú þegar. Þessi fær nýtt nafn og hin helst óbreytt.</string>
+    <string name="cryo_pack_name_free">Þetta nafn er laust</string>
+    <string name="cryo_pack_name_use">Nota „%1$s“</string>
     <string name="download_install_warning_mobile_data">Þú notar farsímagögn. Ef þú heldur niðurhali áfram notarðu gagnamagn.</string>
     <string name="download_assets_filter_search_name">Leita eftir nafni</string>
     <string name="download_assets_filter_search_platform">Vettvangur</string>

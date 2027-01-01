@@ -871,13 +871,13 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         return true
     }
     /** Abre a palma da mão com um botão para a pessoa tocar (só se ela já estiver de pé e à toa). */
-    fun startOffer(): Boolean {
+    fun startOffer(quick: Boolean = false): Boolean {
         if (phase != Phase.LIVE || errand.active || !prop.ready || !CompanionErrand.OFFER_CLIPS.all { anims.containsKey(it) }) return false
         yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f
-        errandClip = ""; errand.offer(yaw)
+        errandClip = ""; errand.offer(yaw, quick)
         return true
     }
-    /** Puxa do ar o menu das versões e passa a lista (só se ela já estiver de pé e à toa). */
+    /** Puxa do ar o menu dos packs de setas e passa a lista (só se ela já estiver de pé e à toa). */
     fun startMenu(ways: IntArray): Boolean {
         if (phase != Phase.LIVE || errand.active || !CompanionErrand.MENU_CLIPS.all { anims.containsKey(it) }) return false
         yaw = ((yaw + 180f) % 360f + 360f) % 360f - 180f

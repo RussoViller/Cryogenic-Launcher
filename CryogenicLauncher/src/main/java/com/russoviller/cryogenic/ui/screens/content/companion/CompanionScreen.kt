@@ -242,15 +242,17 @@ private class CompanionActor(private val context: android.content.Context, priva
     override fun begin(tone: com.russoviller.cryogenic.assistant.Tone) = r.startErrand(tone)
     override fun comeBack(withButton: Boolean) = r.errand.comeBack(withButton)
     override fun press() = r.errand.press()
-    override fun turnMenu(ways: IntArray) = r.errand.turnMenu(ways)
-    override fun openMenu(ways: IntArray): Boolean { r.propLabel(buttonLabel("", R.drawable.ic_play_arrow_filled, 124f), false); return r.startMenu(ways) }
-    override fun pick(bye: Boolean, kiss: Boolean) = r.errand.pick(bye, kiss)
     override fun settle() = r.errand.settle()
+    override fun openMenu(ways: IntArray): Boolean { r.propLabel(buttonLabel("", R.drawable.ic_play_arrow_filled, 124f), false); return r.startMenu(ways) }
+    override fun pick() = r.errand.pick()
     override fun finish() = r.errand.finish()
     override fun celebrate() = r.celebrate()
-    override fun label(text: String) = r.propLabel(buttonLabel(text), false)
-    override fun offer() = r.startOffer()
+    override fun label(text: String, next: Boolean) = r.propLabel(buttonLabel(text), next)
+    override fun offer(quick: Boolean) = r.startOffer(quick)
+    override fun tapOffer(kiss: Boolean) = r.errand.tapOffer(kiss)
+    override fun wave(kiss: Boolean) = r.errand.wave(kiss)
     override fun discordLabel() = r.propLabel(buttonLabel("DISCORD", R.drawable.ic_cryo_discord, 104f), false)
+    override fun playLabel(text: String, next: Boolean) = r.propLabel(buttonLabel(text, R.drawable.ic_play_arrow_filled, 124f), next)
 
     /** O texto do botão: só a tinta (o raio da aba Otimização e as letras); quem dá cor e brilho é o [CompanionButton]. */
     private fun buttonLabel(text: String, glyph: Int = R.drawable.ic_bolt, alone: Float = 88f): android.graphics.Bitmap {
@@ -405,7 +407,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
     BoxWithConstraints(modifier = modifier) {
         //com um menu dela aberto, ela chega para o lado e a mão cai em cima dele
         val beside = besideHerScreen(maxWidth, maxHeight, hers = AssistantBrain.packMenu.let { it == null || it.wanted != null }); val screenWidth = herScreenWidth(maxWidth)
-        val showing = AssistantBrain.versionMenu != null || AssistantBrain.packMenu != null
+        val showing = AssistantBrain.packMenu != null
         LaunchedEffect(renderer, beside) { renderer?.besideMenu = beside }
         LaunchedEffect(renderer, showing) { renderer?.menuShown = showing }
         //os menus em que ela mesma mexe ficam atrás dela: o 3D é transparente, e a mão passa por cima do vidro
@@ -413,7 +415,6 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
         Box(Modifier.fillMaxSize().onPlaced { room[0] = it })
         Box(Modifier.align(Alignment.CenterEnd).width(screenWidth).fillMaxHeight()) {
             PackMenuPanel(Modifier.fillMaxSize(), hers = true, finger) { room[0] }
-            VersionMenuPanel(Modifier.fillMaxSize(), finger) { room[0] }
         }
         if (!failed) {
             AndroidView(

@@ -55,14 +55,16 @@ class HyokaScenesTest {
         override fun begin(tone: Tone): Boolean { done += "begin $tone"; standing = false; later("away" to 300); return true }
         override fun comeBack(withButton: Boolean) { later("ready" to 300) }
         override fun press() { later("tap" to 200) }
-        override fun turnMenu(ways: IntArray): Boolean { done += "turn ${ways.toList()}"; menu(ways); return true }
         override fun openMenu(ways: IntArray): Boolean { done += "open ${ways.toList()}"; standing = false; menu(ways); return true }
-        override fun pick(bye: Boolean, kiss: Boolean) { done += if (bye) "pick bye" else "pick"; onCue?.invoke("aim"); later("pick" to 400); if (bye) later("bye" to 560) }
+        override fun pick() { done += "pick"; onCue?.invoke("aim"); later("pick" to 400) }
         override fun settle() { done += "settle" }
+        override fun tapOffer(kiss: Boolean) { done += "tap"; later("tap" to 200, "bye" to 400) }
+        override fun wave(kiss: Boolean) { done += "wave"; later("bye" to 0) }
+        override fun playLabel(text: String, next: Boolean) { done += "play $text" }
         override fun finish() { done += "finish"; standing = true }
         override fun celebrate() {}
-        override fun label(text: String) { done += "label $text" }
-        override fun offer(): Boolean { done += "offer"; standing = false; later("offer" to 300); return true }
+        override fun label(text: String, next: Boolean) { done += "label $text" }
+        override fun offer(quick: Boolean): Boolean { done += "offer"; standing = false; later("offer" to 300); return true }
         override fun discordLabel() { done += "discord" }
         override var onCue: ((String) -> Unit)? = null
     }

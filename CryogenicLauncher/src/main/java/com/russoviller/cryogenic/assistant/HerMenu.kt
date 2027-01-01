@@ -74,7 +74,6 @@ internal class MenuHand<M : HerMenu>(private val stage: StageActor?, private val
     private val found = CompletableDeferred<Unit>()
     private val shown = CompletableDeferred<Unit>()
     private var touched = CompletableDeferred<Unit>()
-    private val waving = CompletableDeferred<Unit>()
     private var acting = false
 
     fun cue(name: String) {
@@ -84,7 +83,6 @@ internal class MenuHand<M : HerMenu>(private val stage: StageActor?, private val
             "found" -> found.complete(Unit)
             "aim" -> menu.aims++
             "pick" -> { menu.taps++; touched.complete(Unit) }
-            "bye" -> waving.complete(Unit)
         }
     }
 
@@ -99,18 +97,15 @@ internal class MenuHand<M : HerMenu>(private val stage: StageActor?, private val
     suspend fun search() {
         if (acting) withTimeoutOrNull(3_500 + menu.stops.size * 1_350L) { found.await() }
         else { delay(900); while (menu.step < menu.stops.size) { cue("swipe"); delay((HerMenu.SWIPE * 1000).toLong()) } }
-        //uma passada que se perdeu não pode deixar a versão errada na frente do dedo
+        //uma passada que se perdeu não pode deixar o pack errado na frente do dedo
         menu.step = menu.stops.size
     }
 
-    /** Toca (na versão achada ou no botão Instalar); [bye] = já emenda na despedida. Volta quando o dedo encosta. */
-    suspend fun touch(bye: Boolean = false, kiss: Boolean = false) {
+    /** Toca no que achou. Volta quando o dedo encosta. */
+    suspend fun touch() {
         touched = CompletableDeferred()
         val here = touched
-        if (acting) { stage!!.pick(bye, kiss); withTimeoutOrNull(3_000) { here.await() } }
+        if (acting) { stage!!.pick(); withTimeoutOrNull(3_000) { here.await() } }
         if (!here.isCompleted) { if (!acting) { cue("aim"); delay((HerMenu.REACH * 1000).toLong()) }; cue("pick") }
     }
-
-    /** Espera ela começar o tchauzinho; false = ela não está em cena. */
-    suspend fun waving(): Boolean { if (acting) withTimeoutOrNull(3_000) { waving.await() }; return acting }
 }

@@ -228,6 +228,11 @@
     <string name="download_install_clear_temp">कैश फ़ाइलें साफ़ करें</string>
     <string name="download_install_input_version_name">वर्ज़न का नाम डालने का इंतज़ार</string>
     <string name="download_install_input_version_name_title">इंस्टॉल होने वाले वर्ज़न का नाम डालें</string>
+    <string name="cryo_pack_name_title">संस्करण का नाम</string>
+    <string name="cryo_pack_name_hint">यह Versions में इसी नाम से दिखेगा।</string>
+    <string name="cryo_pack_name_taken">आपके पास “%1$s” पहले से है। इसे नया नाम मिलेगा और पुराना वैसा ही रहेगा।</string>
+    <string name="cryo_pack_name_free">यह नाम उपलब्ध है</string>
+    <string name="cryo_pack_name_use">“%1$s” इस्तेमाल करें</string>
     <string name="download_install_warning_mobile_data">आप मोबाइल डेटा इस्तेमाल कर रहे हैं। डाउनलोड जारी रखने पर डेटा खर्च होगा।</string>
     <string name="download_assets_filter_search_name">नाम खोजें</string>
     <string name="download_assets_filter_search_platform">प्लेटफ़ॉर्म</string>

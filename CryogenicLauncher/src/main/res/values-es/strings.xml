@@ -227,6 +227,11 @@
     <string name="download_install_clear_temp">Limpiar archivos de caché</string>
     <string name="download_install_input_version_name">Esperando que se ingrese un nombre de la versión</string>
     <string name="download_install_input_version_name_title">Introduce el nombre de la versión preinstalada</string>
+    <string name="cryo_pack_name_title">Nombre de la versión</string>
+    <string name="cryo_pack_name_hint">Así aparecerá en Versiones.</string>
+    <string name="cryo_pack_name_taken">Ya tienes “%1$s”. Esta tendrá un nombre nuevo y la que ya tienes queda igual.</string>
+    <string name="cryo_pack_name_free">Este nombre está libre</string>
+    <string name="cryo_pack_name_use">Usar “%1$s”</string>
     <string name="download_install_warning_mobile_data">Estás usando datos móviles. Continuar la descarga consumirá datos.</string>
     <string name="download_assets_filter_search_name">Buscar nombre</string>
     <string name="download_assets_filter_search_platform">Plataforma de destino</string>

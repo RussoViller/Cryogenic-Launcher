@@ -164,6 +164,8 @@ internal class CompanionButton(private val context: Context) {
             if (l > 0) bmp = Bitmap.createScaledBitmap(bmp, bmp.width / 2, bmp.height / 2, true)
             ByteBuffer.allocateDirect(bmp.byteCount).order(ByteOrder.nativeOrder()).also { bmp.copyPixelsToBuffer(it); it.rewind() }
         }
+        //botão novo: o texto de depois do toque do botão anterior não vale mais
+        if (!later) nextLabel.set(null)
         (if (later) nextLabel else nowLabel).set(Label(ink.width, ink.height, levels))
     }
 
@@ -178,7 +180,7 @@ internal class CompanionButton(private val context: Context) {
     /** Os textos na GPU sempre antes de soltar os velhos: o material nunca aponta para uma textura destruída. */
     private fun labels(engine: Engine, look: MaterialInstance, wave: Boolean) {
         val trash = ArrayList<Texture?>()
-        nowLabel.getAndSet(null)?.let { l -> upload(engine, l)?.let { trash += current; trash += revealing; revealing = null; current = it } }
+        nowLabel.getAndSet(null)?.let { l -> upload(engine, l)?.let { trash += current; trash += revealing; trash += next; revealing = null; next = null; current = it } }
         nextLabel.getAndSet(null)?.let { l -> upload(engine, l)?.let { trash += next; next = it } }
         if (wave && !waveOn) {
             //outro clique antes da onda acabar: o texto que estava chegando já vale

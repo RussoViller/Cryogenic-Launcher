@@ -227,6 +227,11 @@
     <string name="download_install_clear_temp">Очистка файлов кэша</string>
     <string name="download_install_input_version_name">Ожидание ввода пользователем названия версии</string>
     <string name="download_install_input_version_name_title">Введите название преустановленной версии</string>
+    <string name="cryo_pack_name_title">Название версии</string>
+    <string name="cryo_pack_name_hint">Так она будет называться в разделе «Версии».</string>
+    <string name="cryo_pack_name_taken">У вас уже есть «%1$s». Эта получит новое имя, а старая останется как есть.</string>
+    <string name="cryo_pack_name_free">Это имя свободно</string>
+    <string name="cryo_pack_name_use">Взять «%1$s»</string>
     <string name="download_install_warning_mobile_data">Вы используете мобильный интернет. Продолжение скачивания может использовать ваш трафик.</string>
     <string name="download_assets_filter_search_name">Поиск по имени</string>
     <string name="download_assets_filter_search_platform">Целевая платформа</string>

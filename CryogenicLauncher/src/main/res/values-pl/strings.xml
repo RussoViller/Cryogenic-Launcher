@@ -228,6 +228,11 @@
     <string name="download_install_clear_temp">Wyczyść pliki tymczasowe</string>
     <string name="download_install_input_version_name">Oczekiwanie na nazwę wersji</string>
     <string name="download_install_input_version_name_title">Wpisz nazwę instalowanej wersji</string>
+    <string name="cryo_pack_name_title">Nazwa wersji</string>
+    <string name="cryo_pack_name_hint">Tak pojawi się w Wersjach.</string>
+    <string name="cryo_pack_name_taken">Masz już „%1$s”. Ta dostanie nową nazwę, a poprzednia zostanie bez zmian.</string>
+    <string name="cryo_pack_name_free">Ta nazwa jest wolna</string>
+    <string name="cryo_pack_name_use">Użyj „%1$s”</string>
     <string name="download_install_warning_mobile_data">Korzystasz z danych komórkowych. Dalsze pobieranie zużyje transfer.</string>
     <string name="download_assets_filter_search_name">Szukaj nazwy</string>
     <string name="download_assets_filter_search_platform">Platforma</string>

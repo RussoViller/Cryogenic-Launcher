@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,7 +67,6 @@ import com.russoviller.cryogenic.game.version.download.DownloadFailedException
 import com.russoviller.cryogenic.game.version.installed.VersionsManager
 import com.russoviller.cryogenic.ui.components.MarqueeText
 import com.russoviller.cryogenic.ui.components.SimpleAlertDialog
-import com.russoviller.cryogenic.ui.components.SimpleEditDialog
 import com.russoviller.cryogenic.ui.components.fadeEdge
 import com.russoviller.cryogenic.ui.components.verticalScrollWithBar
 import com.russoviller.cryogenic.ui.screens.NestedNavDisplay
@@ -78,7 +76,6 @@ import com.russoviller.cryogenic.ui.screens.TitledNavKey
 import com.russoviller.cryogenic.ui.screens.content.download.assets.download.DownloadAssetsScreen
 import com.russoviller.cryogenic.ui.screens.content.download.assets.search.SearchModPackScreen
 import com.russoviller.cryogenic.ui.screens.content.elements.TitleTaskFlowDialog
-import com.russoviller.cryogenic.ui.screens.content.elements.isFilenameInvalid
 import com.russoviller.cryogenic.ui.screens.navigateTo
 import com.russoviller.cryogenic.ui.screens.onBack
 import com.russoviller.cryogenic.ui.screens.rememberTransitionSpec
@@ -438,7 +435,7 @@ internal fun CompanionModpackInstall(version: PlatformVersion, icon: String?, on
     }
     LaunchedEffect(ended) { ended?.let { onResult(it, viewModel.installedName) } }
 
-    //nome da versão: o próprio nome do modpack; se já existir, a pessoa escolhe
+    //nome da versão: o próprio nome do modpack; se já existir, a pessoa confere o nome novo
     val waiting = viewModel.versionNameOperation
     if (waiting is VersionNameOperation.Waiting) {
         val name = waiting.info.name
@@ -447,7 +444,8 @@ internal fun CompanionModpackInstall(version: PlatformVersion, icon: String?, on
         else VersionNameOperation(
             operation = waiting,
             onConfirmVersionName = { viewModel.confirmVersionName(it) },
-            onCancel = { viewModel.cancel() }
+            onCancel = { viewModel.cancel() },
+            icon = icon
         )
     }
     ModpackConfirmUseMobileDataOperation(
@@ -564,7 +562,8 @@ private fun ModPackInstallOperation(
 private fun VersionNameOperation(
     operation: VersionNameOperation,
     onConfirmVersionName: (String) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    icon: String? = null
 ) {
     when (operation) {
         is VersionNameOperation.None -> {}
@@ -573,54 +572,11 @@ private fun VersionNameOperation(
             ModpackVersionNameDialog(
                 name = modpackInfo.name,
                 onConfirmVersionName = onConfirmVersionName,
-                onCancel = onCancel
+                onCancel = onCancel,
+                game = modpackInfo.gameVersion,
+                loader = modpackInfo.loaders.firstOrNull()?.first?.displayName,
+                icon = icon
             )
         }
     }
-}
-
-/**
- * 将要安装的整合包版本名称
- * @param name 预填写的整合包版本名称
- * @param onConfirmVersionName 用户输入并确认了版本名称
- * @param onCancel 用户取消了导入
- */
-@Composable
-fun ModpackVersionNameDialog(
-    name: String,
-    onConfirmVersionName: (String) -> Unit,
-    onCancel: () -> Unit,
-) {
-    var name by remember { mutableStateOf(name) }
-
-    val filenameInvalidMessage = key(name) {
-        isVersionNameInvalid(name)
-    }
-
-    val isVersionExists = remember(name) {
-        VersionsManager.isVersionExists(name, true)
-    }
-    val isError = name.isEmpty() || filenameInvalidMessage != null || isVersionExists
-
-    SimpleEditDialog(
-        title = stringResource(R.string.download_install_input_version_name_title),
-        value = name,
-        onValueChange = { name = it },
-        isError = isError,
-        supportingText = {
-            when {
-                name.isEmpty() -> Text(stringResource(R.string.generic_cannot_empty))
-                filenameInvalidMessage != null -> Text(filenameInvalidMessage)
-                isVersionExists -> Text(stringResource(R.string.versions_manage_install_exists))
-            }
-        },
-        singleLine = true,
-        onDismissRequest = {},
-        onCancel = onCancel,
-        onConfirm = {
-            if (!isError) {
-                onConfirmVersionName(name)
-            }
-        }
-    )
 }

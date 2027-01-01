@@ -122,8 +122,8 @@ fun DownloadScreen(
         currentKey = backScreenViewModel.mainScreen.currentKey,
         useClassEquality = true
     ) { isVisible: Boolean ->
-        //as categorias ficam do lado contrário ao da barra lateral
-        val padLeft = com.russoviller.cryogenic.setting.AllSettings.cryoSidebarRight.state
+        //as categorias ficam encostadas na barra lateral, do mesmo lado que ela
+        val padLeft = !com.russoviller.cryogenic.setting.AllSettings.cryoSidebarRight.state
         Row(modifier = Modifier.fillMaxSize()) {
             if (padLeft) CategoryPad(isVisible, key.backStack, backScreenViewModel, left = true)
 

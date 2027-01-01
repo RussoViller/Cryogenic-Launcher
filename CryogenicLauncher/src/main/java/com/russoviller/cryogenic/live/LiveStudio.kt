@@ -72,6 +72,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -106,7 +107,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -131,7 +131,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.russoviller.cryogenic.R
@@ -284,11 +286,14 @@ fun TikTokLiveLauncherContent(modifier: Modifier, @Suppress("UNUSED_PARAMETER") 
                 LiveStage(Modifier.fillMaxWidth().weight(1f), ui) { tab = LiveTab.STREAM }
                 LiveDesk(ui) { StreamFormatEditor.choose() }
             }
-            Row(Modifier.width((this@BoxWithConstraints.maxWidth * 0.43f).coerceAtMost(430.dp)).fillMaxHeight().cryoDock(28.dp)) {
-                Column(
-                    Modifier.fillMaxHeight().background(Color.Black.copy(alpha = 0.26f)).verticalScroll(rememberScrollState()).padding(horizontal = 9.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) { LiveTab.entries.forEach { t -> LiveOrb(t, ui, t == tab) { tab = t } } }
+            Row(Modifier.width((this@BoxWithConstraints.maxWidth * 0.50f).coerceAtMost(480.dp)).fillMaxHeight().cryoDock(28.dp)) {
+                //cada assunto com o nome dele, ocupando a altura toda: dá para acertar sem olhar
+                BoxWithConstraints(Modifier.width(126.dp).fillMaxHeight().background(Color.Black.copy(alpha = 0.26f))) {
+                    val count = LiveTab.entries.size; val tall = ((maxHeight - 16.dp - 5.dp * (count - 1)) / count).coerceIn(42.dp, 60.dp)
+                    Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 7.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        LiveTab.entries.forEach { t -> LiveTabButton(Modifier.fillMaxWidth().height(tall), t, ui, t == tab) { tab = t } }
+                    }
+                }
                 LiveTopic(Modifier.weight(1f).fillMaxHeight(), tab, ui, scroll = true)
             }
         }
@@ -309,8 +314,10 @@ private fun LiveColumn(modifier: Modifier, ui: LiveUi, tab: LiveTab, onTab: (Liv
         LiveStage(Modifier.fillMaxWidth().height(214.dp), ui) { onTab(LiveTab.STREAM) }
         LiveDesk(ui, onEditor)
         Column(Modifier.fillMaxWidth().cryoDock(26.dp)) {
-            Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.26f)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                LiveTab.entries.forEach { t -> LiveOrb(t, ui, t == tab) { onTab(t) } }
+            Column(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.26f)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LiveTab.entries.chunked(3).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) { row.forEach { t -> LiveTabButton(Modifier.weight(1f).height(44.dp), t, ui, t == tab) { onTab(t) } } }
+                }
             }
             LiveTopic(Modifier.fillMaxWidth(), tab, ui, scroll = false)
         }
@@ -504,35 +511,35 @@ private fun FullScreenDialog(onClose: () -> Unit, content: @Composable () -> Uni
 @Composable
 private fun LiveDesk(ui: LiveUi, onEditor: () -> Unit) {
     var choosing by remember { mutableStateOf(false) }
-    Row(
+    BoxWithConstraints(Modifier.fillMaxWidth()) { val each = if (maxWidth < 420.dp) 58.dp else 68.dp; Row(
         Modifier.fillMaxWidth().cryoDock(38.dp).padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         DeskButton(
             R.drawable.ic_cryo_mic, stringResource(if (ui.mic) R.string.cryo_live_on else R.string.cryo_live_off), stringResource(if (ui.mic) R.string.cryo_live_mic_on else R.string.cryo_live_mic_off).plain(),
-            on = ui.mic, slashed = !ui.mic, accent = if (ui.mic) Good else TikTokPink, enabled = ui.canMic
+            each, on = ui.mic, slashed = !ui.mic, accent = if (ui.mic) Good else TikTokPink, enabled = ui.canMic
         ) { ui.setMic(!ui.mic) }
         DeskButton(
             if (ui.locked) R.drawable.ic_visibility_off_outlined else R.drawable.ic_visibility_outlined, stringResource(if (ui.locked) ui.lock.title else R.string.cryo_live_section_privacy), stringResource(ui.lock.button(ui.locked)).plain(),
-            on = ui.locked, accent = TikTokPink, onLong = { choosing = true }
+            each, on = ui.locked, accent = TikTokPink, onLong = { choosing = true }
         ) { ui.setLock(!ui.locked) }
         GoLive(ui)
         DeskButton(
             R.drawable.ic_cryo_phone, if (ui.tall) "9:16" else "16:9", stringResource(if (ui.tall) R.string.cryo_live_orientation_portrait else R.string.cryo_live_orientation_landscape),
-            on = false, accent = CryoGlassColors.Ice, enabled = !ui.active, turned = !ui.tall
+            each, on = false, accent = CryoGlassColors.Ice, enabled = !ui.active, turned = !ui.tall
         ) { ui.update { it.copy(orientation = if (ui.tall) LiveOrientation.LANDSCAPE else LiveOrientation.PORTRAIT) } }
-        DeskButton(R.drawable.ic_cryo_layers, "Overlay", stringResource(R.string.cryo_stream_editor_open), on = false, accent = CryoGlassColors.Ice, onClick = onEditor)
-    }
+        DeskButton(R.drawable.ic_cryo_layers, "Overlay", stringResource(R.string.cryo_stream_editor_open), each, on = false, accent = CryoGlassColors.Ice, onClick = onEditor)
+    } }
     if (choosing) LiveLockMenu(ui) { choosing = false }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DeskButton(
-    @DrawableRes icon: Int, label: String, description: String, on: Boolean, accent: Color, enabled: Boolean = true, slashed: Boolean = false, turned: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit
+    @DrawableRes icon: Int, label: String, description: String, width: Dp, on: Boolean, accent: Color, enabled: Boolean = true, slashed: Boolean = false, turned: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit
 ) {
     Column(
-        Modifier.width(DESK).alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(20.dp)).semantics(mergeDescendants = true) { contentDescription = description }
+        Modifier.width(width).alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(10.dp)).semantics(mergeDescendants = true) { contentDescription = description }
             .combinedClickable(enabled = enabled, role = Role.Button, onLongClick = onLong, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
@@ -549,11 +556,12 @@ private fun DeskButton(
                 }, tint = Color.White
             )
         }
-        Text(label, Modifier.basicMarquee(), color = CryoGlassColors.Frost, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 12.sp, letterSpacing = 0.sp), maxLines = 1)
+        Text(
+            label, Modifier.fillMaxWidth().padding(horizontal = 3.dp).height(13.dp), color = CryoGlassColors.Frost, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(7.sp, 9.5.sp, 0.25.sp),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp)
+        )
     }
 }
-
-private val DESK = 68.dp
 
 /** O botão de gravar: anel com o miolo cheio; ao vivo o miolo vira o quadrado de parar e o anel pulsa. */
 @Composable
@@ -583,17 +591,23 @@ private fun RowScope.GoLive(ui: LiveUi) {
 
 // ======================================================================== as configurações
 
+/** Um assunto: o desenho, a luzinha dele e o nome inteiro; o botão todo responde ao toque. */
 @Composable
-private fun LiveOrb(tab: LiveTab, ui: LiveUi, selected: Boolean, onClick: () -> Unit) {
-    val on by animateFloatAsState(if (selected) 1f else 0f, tween(200), label = "orb")
-    val title = stringResource(tab.title)
-    Box(Modifier.size(44.dp).semantics { this.selected = selected }, contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.size(44.dp).graphicsLayer { val s = 0.9f + 0.1f * on; scaleX = s; scaleY = s }.clip(CircleShape).background(Color.White.copy(alpha = 0.07f)).then(if (selected) Modifier.cryoBackground(cryoGradient()) else Modifier)
-                .border(1.dp, Color.White.copy(alpha = if (selected) 0.7f else 0.16f), CircleShape).clickable(onClickLabel = title, role = Role.Tab, onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) { Icon(painterResource(tab.icon), title, Modifier.size(22.dp), tint = if (selected) CryoGlassColors.Deep else CryoGlassColors.Frost) }
-        tabLight(tab, ui)?.let { c -> Box(Modifier.align(Alignment.TopEnd).size(12.dp).clip(CircleShape).background(CryoGlassColors.Deep).padding(2.dp).clip(CircleShape).background(c)) }
+private fun LiveTabButton(modifier: Modifier, tab: LiveTab, ui: LiveUi, selected: Boolean, onClick: () -> Unit) {
+    val title = stringResource(tab.title); val shape = RoundedCornerShape(16.dp); val ink = if (selected) CryoGlassColors.Deep else Color.White
+    Row(
+        modifier.semantics(mergeDescendants = true) { this.selected = selected; contentDescription = title }.clip(shape).background(Color.White.copy(alpha = 0.06f)).then(if (selected) Modifier.cryoBackground(cryoGradient()) else Modifier)
+            .border(1.dp, Color.White.copy(alpha = if (selected) 0.7f else 0.14f), shape).clickable(role = Role.Tab, onClick = onClick).padding(start = 7.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            Icon(painterResource(tab.icon), null, Modifier.size(19.dp), tint = if (selected) CryoGlassColors.Deep else CryoGlassColors.Frost)
+            tabLight(tab, ui)?.let { c -> Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(CryoGlassColors.Deep).padding(1.5.dp).clip(CircleShape).background(c)) }
+        }
+        Text(
+            title, Modifier.weight(1f), color = ink, fontWeight = FontWeight.Black, maxLines = if (' ' in title) 2 else 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(8.5.sp, 12.sp, 0.5.sp),
+            style = MaterialTheme.typography.labelMedium.copy(shadow = if (selected) null else MaterialTheme.typography.labelMedium.shadow, lineHeight = 1.15.em, letterSpacing = 0.sp)
+        )
     }
 }
 
@@ -601,10 +615,8 @@ private fun LiveOrb(tab: LiveTab, ui: LiveUi, selected: Boolean, onClick: () -> 
 private fun LiveTopic(modifier: Modifier, tab: LiveTab, ui: LiveUi, scroll: Boolean) {
     AnimatedContent(tab, modifier, transitionSpec = { (fadeIn(tween(180)) + slideInHorizontally(tween(220)) { it / 8 }) togetherWith fadeOut(tween(90)) }, label = "topic") { t ->
         Column((if (scroll) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            Column {
-                Text(stringResource(t.title), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge.copy(lineHeight = 26.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(tabTag(t, ui), color = CryoGlassColors.Ice, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            //o nome já está aceso do lado: aqui em cima fica só como ele está agora
+            Text(tabTag(t, ui), color = CryoGlassColors.Ice, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             when (t) {
                 LiveTab.STREAM -> StreamTopic(ui)
                 LiveTab.QUALITY -> QualityTopic(ui)
@@ -675,7 +687,7 @@ private fun AudioTopic(ui: LiveUi) {
 @Composable
 private fun PrivacyTopic(ui: LiveUi) {
     Switcher(stringResource(R.string.cryo_live_privacy), ui.locked) { ui.setLock(it) }
-    LiveLockScreens(ui, edit = true) { ui.setLock(ui.locked, it) }
+    LiveLock.entries.forEach { screen -> LiveLockCard(ui, screen) { ui.setLock(ui.locked, screen) } }
     if (ui.pickFailed) Note(stringResource(R.string.cryo_stream_image_failed), R.drawable.ic_warning_filled, Color(0xFFFFAB91))
     Note(stringResource(R.string.cryo_live_lock_note), R.drawable.ic_image_outlined)
     Note(stringResource(R.string.cryo_live_lock_auto_note), R.drawable.ic_info_outlined)
@@ -740,14 +752,53 @@ private fun LiveLockMenu(ui: LiveUi, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(stringResource(R.string.cryo_live_lock_choose), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
-            LiveLockScreens(ui, edit = false) { ui.setLock(true, it); onClose() }
+            LiveLockScreens(ui) { ui.setLock(true, it); onClose() }
         }
     }
 }
 
-/** A tela inicial e a tela pausada, lado a lado. [edit] = com os botões de alterar e tirar a imagem. */
+/** Uma das telas de bloqueio, na largura toda: tocar nela escolhe; embaixo, trocar e tirar a imagem, longe um do outro. */
 @Composable
-private fun LiveLockScreens(ui: LiveUi, edit: Boolean, onPick: (LiveLock) -> Unit) {
+private fun LiveLockCard(ui: LiveUi, screen: LiveLock, onPick: () -> Unit) {
+    val used = ui.lock == screen; val path = ui.config.lockImage(screen); val shape = RoundedCornerShape(20.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = if (used) 0.10f else 0.04f))
+            .border(if (used) 2.dp else 1.dp, if (used) cryoGradient() else SolidColor(CryoGlassColors.Ice.copy(alpha = 0.3f)), shape).clickable(role = Role.RadioButton, onClick = onPick).semantics { selected = used }.padding(9.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            Box(Modifier.width(112.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
+                if (ui.saving == screen) CircularProgressIndicator(Modifier.size(30.dp), color = CryoGlassColors.Ice, strokeWidth = 3.dp)
+                else if (path.isEmpty()) Text(stringResource(R.string.cryo_live_lock_black), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
+                else LiveLockPicture(path, 30.dp)
+            }
+            Text(stringResource(screen.title), Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Box(
+                Modifier.size(28.dp).clip(CircleShape).then(if (used) Modifier.cryoBackground(cryoGradient()) else Modifier.border(2.dp, CryoGlassColors.Ice.copy(alpha = 0.55f), CircleShape)), contentAlignment = Alignment.Center
+            ) { if (used) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = CryoGlassColors.Deep) }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.weight(1f).height(42.dp).clip(CircleShape).background(CryoGlassColors.Ice.copy(alpha = 0.16f)).border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.6f), CircleShape).clickable(role = Role.Button) { ui.pickImage(screen) }.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+            ) {
+                Icon(painterResource(R.drawable.ic_image_outlined), null, Modifier.size(18.dp), tint = CryoGlassColors.Ice)
+                Text(
+                    stringResource(if (path.isEmpty()) R.string.cryo_live_privacy_pick else R.string.cryo_live_privacy_change), Modifier.weight(1f, fill = false), color = Color.White, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelLarge, maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 14.sp, 0.5.sp)
+                )
+            }
+            if (path.isNotEmpty()) Box(
+                Modifier.size(42.dp).clip(CircleShape).background(Color(0xFFE0314F).copy(alpha = 0.28f)).border(1.dp, Color(0xFFFF6B81), CircleShape).clickable(role = Role.Button) { ui.removeImage(screen) },
+                contentAlignment = Alignment.Center
+            ) { Icon(painterResource(R.drawable.ic_delete_filled), stringResource(R.string.cryo_live_privacy_remove), Modifier.size(20.dp), tint = Color(0xFFFFC2CB)) }
+        }
+    }
+}
+
+/** A tela inicial e a tela pausada, lado a lado, só para escolher. */
+@Composable
+private fun LiveLockScreens(ui: LiveUi, onPick: (LiveLock) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         for (screen in LiveLock.entries) {
             val used = ui.lock == screen; val path = ui.config.lockImage(screen); val shape = RoundedCornerShape(20.dp)
@@ -759,21 +810,12 @@ private fun LiveLockScreens(ui: LiveUi, edit: Boolean, onPick: (LiveLock) -> Uni
                 Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
                     if (ui.saving == screen) CircularProgressIndicator(Modifier.size(34.dp), color = CryoGlassColors.Ice, strokeWidth = 3.dp)
                     else if (path.isEmpty()) Text(stringResource(R.string.cryo_live_lock_black), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
-                    else LiveLockPicture(path)
-                    if (edit && path.isNotEmpty()) Box(
-                        Modifier.align(Alignment.TopEnd).padding(5.dp).size(32.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(Color(0xFFFF6B81), Color(0xFFE0314F)))).border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape).clickable { ui.removeImage(screen) },
-                        contentAlignment = Alignment.Center
-                    ) { Icon(painterResource(R.drawable.ic_delete_filled), stringResource(R.string.cryo_live_privacy_remove), Modifier.size(18.dp), tint = Color.White) }
+                    else LiveLockPicture(path, 42.dp)
                 }
                 Row(Modifier.fillMaxWidth().heightIn(min = 24.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(screen.title), Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (used) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = CryoGlassColors.Ice)
                 }
-                if (edit) Text(
-                    stringResource(if (path.isEmpty()) R.string.cryo_live_privacy_pick else R.string.cryo_live_privacy_change),
-                    Modifier.fillMaxWidth().clip(CircleShape).background(CryoGlassColors.Ice.copy(alpha = 0.16f)).border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.6f), CircleShape).clickable { ui.pickImage(screen) }.padding(horizontal = 8.dp, vertical = 9.dp),
-                    color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
             }
         }
     }
@@ -781,12 +823,12 @@ private fun LiveLockScreens(ui: LiveUi, edit: Boolean, onPick: (LiveLock) -> Uni
 
 /** A imagem inteira, como quem assiste vê; o GIF aparece se mexendo e o vídeo mostra um quadro dele. */
 @Composable
-private fun LiveLockPicture(path: String) {
+private fun LiveLockPicture(path: String, play: Dp) {
     if (LiveConfig.isVideo(path)) {
         val frame by produceState<ImageBitmap?>(null, path) { value = withContext(Dispatchers.IO) { LiveConfigStore.lockFrame(path, 640)?.asImageBitmap() } }
         frame?.let { Image(it, null, Modifier.fillMaxSize()) }
-        Box(Modifier.size(42.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_play_arrow_filled), null, Modifier.size(26.dp), tint = Color.White)
+        Box(Modifier.size(play).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_play_arrow_filled), null, Modifier.size(play * 0.62f), tint = Color.White)
         }
         return
     }

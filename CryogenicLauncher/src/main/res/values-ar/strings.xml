@@ -228,6 +228,11 @@
     <string name="download_install_clear_temp">مسح ملفات ذاكرة التخزين المؤقت</string>
     <string name="download_install_input_version_name">بانتظار إدخال اسم الإصدار</string>
     <string name="download_install_input_version_name_title">أدخل اسم الإصدار المراد تثبيته</string>
+    <string name="cryo_pack_name_title">اسم الإصدار</string>
+    <string name="cryo_pack_name_hint">هكذا سيظهر في الإصدارات.</string>
+    <string name="cryo_pack_name_taken">لديك «%1$s» بالفعل. ستحصل هذه على اسم جديد، وتبقى القديمة كما هي.</string>
+    <string name="cryo_pack_name_free">هذا الاسم متاح</string>
+    <string name="cryo_pack_name_use">استخدم «%1$s»</string>
     <string name="download_install_warning_mobile_data">أنت تستخدم بيانات الجوال. متابعة التنزيل ستستهلك البيانات.</string>
     <string name="download_assets_filter_search_name">البحث بالاسم</string>
     <string name="download_assets_filter_search_platform">المنصة المستهدفة</string>

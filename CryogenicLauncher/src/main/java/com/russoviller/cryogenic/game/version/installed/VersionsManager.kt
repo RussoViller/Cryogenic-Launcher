@@ -85,6 +85,9 @@ object VersionsManager {
         else folder.exists()
     }
 
+    /** [name], ou ele com um número no fim se já for de outra versão. */
+    fun freeName(name: String): String = if (!isVersionExists(name, true)) name else generateSequence(2) { it + 1 }.map { "$name ($it)" }.first { !isVersionExists(it, true) }
+
     /**
      * 刷新所有版本
      * @param tag 是由谁发起的刷新，输出到日志方便定位

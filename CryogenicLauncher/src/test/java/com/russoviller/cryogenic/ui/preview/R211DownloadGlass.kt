@@ -214,27 +214,30 @@ class R211DownloadGlass {
     }
     private val side = androidx.compose.runtime.mutableIntStateOf(900)
 
-    @Test fun versionsPlain() {
-        page(liquid = false) {
-            Row(Modifier.fillMaxSize()) {
-                com.russoviller.cryogenic.ui.components.CryoTabPad(tabs(), Modifier.padding(start = 10.dp, top = 6.dp, end = 2.dp, bottom = 10.dp))
-                VersionTimeline(VersionFilter(old = true), versions, {}, {}, Modifier.padding(start = 12.dp, top = 6.dp, bottom = 10.dp))
-                VersionCategoryGrid(Modifier.weight(1f).fillMaxHeight(), versions, {}, {})
-            }
+    /** a página inteira, com o lugar da barra lateral: categorias na esquerda, tipos de versão em cima e três cartões por fileira */
+    @Composable private fun VersionsPage(filter: VersionFilter, width: Int, onFilter: (VersionFilter) -> Unit) = Row(Modifier.width(width.dp).fillMaxHeight().padding(start = 180.dp, top = 52.dp)) {
+        com.russoviller.cryogenic.ui.components.CryoTabPad(tabs(), Modifier.padding(start = 10.dp, top = 6.dp, end = 2.dp, bottom = 10.dp))
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            VersionBar(filter, versions, onFilter, {}, Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp))
+            VersionCategoryGrid(Modifier.weight(1f).fillMaxWidth(), versions, {}, {})
         }
-        shot("versions_plain")
+    }
+    private fun threeInARow() { val tops = listOf("26", "1.21", "1.20").map { rule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }; assertTrue("$tops", tops.all { kotlin.math.abs(it.top - tops[0].top) < 2f } && tops[0].left < tops[1].left && tops[1].left < tops[2].left) }
+
+    @Test fun versionsPlain() {
+        page(liquid = false) { VersionsPage(VersionFilter(old = true), 900) {} }
+        shot("versions_plain"); threeInARow()
     }
 
+    /** um celular mais estreito (letras grandes) continua com três */
+    @Test fun versionsNarrow() { page { VersionsPage(VersionFilter(), 760) {} }; shot("versions_narrow"); threeInARow() }
+
     @Test fun versions() {
-        page {
-            Row(Modifier.fillMaxSize()) {
-                var filter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(VersionFilter(snapshot = true)) }
-                VersionTimeline(filter, versions, { filter = it }, {}, Modifier.padding(start = 12.dp, top = 6.dp, bottom = 10.dp))
-                VersionCategoryGrid(Modifier.weight(1f).fillMaxHeight(), versions, {}, {})
-                com.russoviller.cryogenic.ui.components.CryoTabPad(tabs(), Modifier.padding(start = 2.dp, top = 6.dp, end = 10.dp, bottom = 10.dp))
-            }
-        }
-        shot("versions"); rule.onNodeWithText("26").performClick(); settle(); shot("versions_dialog", dialog = true)
+        var filter by androidx.compose.runtime.mutableStateOf(VersionFilter(snapshot = true))
+        page { VersionsPage(filter, 900) { filter = it } }
+        shot("versions"); threeInARow()
+        rule.onNodeWithText("Snapshot", substring = true).performClick(); settle(600); org.junit.Assert.assertEquals(VersionFilter(snapshot = false), filter)
+        rule.onNodeWithText("26").performClick(); settle(); shot("versions_dialog", dialog = true)
     }
 
     @Test fun install() {

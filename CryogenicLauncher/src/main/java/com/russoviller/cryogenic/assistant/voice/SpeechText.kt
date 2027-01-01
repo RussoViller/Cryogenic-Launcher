@@ -76,8 +76,8 @@ internal object SpeechText {
         return pending.lastIndexOf(' ', far).takeIf { it > far / 3 }?.plus(1) ?: far
     }
 
-    /** Separa um texto em pedaços de até [max] letras, juntando as frases curtinhas ([join]) com a vizinha. */
-    fun pieces(text: String, max: Int, join: Boolean = true): List<String> {
+    /** Separa um texto em pedaços de até [max] letras, juntando as frases curtinhas ([join]) com a vizinha, ou quantas couberem ([fill]). */
+    fun pieces(text: String, max: Int, join: Boolean = true, fill: Boolean = false): List<String> {
         val out = ArrayList<String>()
         for (s in text.split(SPLIT)) {
             var rest = s.trim()
@@ -89,7 +89,7 @@ internal object SpeechText {
             }
             if (rest.isEmpty()) continue
             val last = out.lastOrNull()
-            if (join && last != null && (weight(last) < SHORT || weight(rest) < SHORT) && weight(last) + weight(rest) < max) out[out.size - 1] = if (last.last() in "。！？，；") last + rest else "$last $rest"
+            if (join && last != null && (fill || weight(last) < SHORT || weight(rest) < SHORT) && weight(last) + weight(rest) < max) out[out.size - 1] = if (last.last() in "。！？，；") last + rest else "$last $rest"
             else out += rest
         }
         return out

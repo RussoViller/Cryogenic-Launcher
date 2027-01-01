@@ -28,13 +28,31 @@ internal typealias Clip = Pair<FloatArray, Int>
 
 internal val Clip.seconds: Float get() = first.size / second.coerceAtLeast(1).toFloat()
 
+/** Como o som da nuvem costuma chegar: quantas vezes mais rápido que a fala, e a maior pausa no meio dele, em segundos. */
+internal class StreamPace {
+    @Volatile var speed = 2f; private set
+    @Volatile var gap = 0.30f; private set
+
+    /** piorou: acredita logo; melhorou: vai com calma */
+    @Synchronized fun learn(speed: Float, gap: Float) {
+        val s = speed.coerceIn(0.05f, 10f); val g = gap.coerceIn(0f, 4f)
+        this.speed += (if (s < this.speed) 0.6f else 0.25f) * (s - this.speed)
+        this.gap += (if (g > this.gap) 0.6f else 0.25f) * (g - this.gap)
+    }
+}
+
 /**
- * O som de um pedaço chegando da internet aos poucos: ela já pode falar o começo enquanto o resto ainda vem.
+ * O som de um pedaço chegando da internet aos poucos: ela já pode falar o começo enquanto o resto ainda vem, desde que o resto chegue a
+ * tempo. Começar cedo demais com o serviço lento fazia a voz sair picada, um pedacinho de cada vez.
  */
-internal class Flow(val rate: Int) {
+internal class Flow(val rate: Int, private val usual: StreamPace = StreamPace()) {
     private var data = FloatArray(rate * 3)
     @Volatile private var size = 0
-    private val began = System.currentTimeMillis()
+    private var began = 0L
+    private var arrivedAt = 0L
+    private var head = 0f
+    /** a maior pausa entre um pedacinho e o outro, em segundos */
+    @Volatile private var longest = 0f
     /** não vem mais som */
     @Volatile var done = false
     /** ela já começou a falar este pedaço */
@@ -46,24 +64,56 @@ internal class Flow(val rate: Int) {
     @Synchronized fun drop(): Boolean { if (!used) dropped = true; return !used }
     val seconds: Float get() = size / rate.toFloat()
 
+    /** vindo em levas, logo depois de uma ele parece rápido: o ritmo de verdade é o do fim da última pausa (0 = ainda não houve) */
+    @Volatile private var valley = 0f
+
     @Synchronized fun add(x: FloatArray, n: Int = x.size) {
+        val before = seconds; val now = System.currentTimeMillis()
         if (size + n > data.size) data = data.copyOf(max(data.size * 2, size + n))
         System.arraycopy(x, 0, data, size, n); size += n
+        if (began == 0L) { began = now; head = seconds } else {
+            val quiet = (now - arrivedAt) / 1000f; longest = max(longest, quiet)
+            if (quiet > STALL) valley = ((before - head) / ((now - began) / 1000f)).coerceAtLeast(0.05f)
+        }
+        arrivedAt = now
     }
     /** O que chegou a partir da amostra [from], no máximo [most]. */
     @Synchronized fun read(from: Int, most: Int): FloatArray { val n = (size - from).coerceIn(0, most); return if (n == 0) EMPTY else data.copyOfRange(from, from + n) }
     @Synchronized fun clip(): Clip = data.copyOf(size) to rate
 
-    /** Segundos até dar para começar a tocar sem faltar som no meio; [whole] = quanto este pedaço deve durar. */
-    fun wait(whole: Float, now: Long = System.currentTimeMillis()): Float {
+    /**
+     * Segundos até dar para tocar a partir de [from] (segundos já falados deste pedaço) sem faltar som no meio; [whole] = quanto o pedaço
+     * deve durar. Nos primeiros instantes ainda não se sabe em que ritmo ele vem: só começa logo se já chegou bastante.
+     */
+    fun wait(whole: Float, now: Long = System.currentTimeMillis(), from: Float = 0f): Float {
         if (done) return 0f
-        val have = seconds; val speed = have / ((now - began) / 1000f).coerceAtLeast(0.12f)
-        if (have < READY) return (READY - have) / speed.coerceIn(0.5f, 8f)
-        return if (speed >= 1.05f) 0f else max(0f, (whole - have) / speed.coerceAtLeast(0.2f) - whole)
+        val have = seconds - from; val t = (now - began) / 1000f
+        if (began == 0L || t <= 0f) return READY / usual.speed
+        if (have >= PLENTY) return 0f
+        //o costume do serviço vale até dar tempo de ver se nesta frase ele está igual
+        val early = t < SURE + usual.gap * 1.5f
+        val speed = ((seconds - head) / max(t, 0.05f)).let { if (early) minOf(it, usual.speed) else it }.let { if (valley > 0f) minOf(it, valley) else it }.coerceAtLeast(0.05f)
+        val quiet = (now - arrivedAt) / 1000f
+        val gap = max(max(usual.gap * (if (early) 1f else 0.5f), longest), quiet)
+        //mais devagar que a fala: espera juntar o que vai faltar no fim (a duração é um palpite, então com folga)
+        val need = max(READY, gap * 1.2f) + max(0f, (whole - from) * 1.15f * (1f - speed / 1.1f))
+        //o som parou de chegar: ninguém sabe por quanto tempo
+        val stalled = quiet > max(STALL, usual.gap)
+        return max(max(0f, need - have) / speed, max(if (t < SURE) SURE - t else 0f, if (stalled) STALL else 0f))
     }
+
+    /** Chegou inteiro: as próximas frases sabem em que ritmo o serviço está. */
+    fun teach(pace: StreamPace) { val t = (arrivedAt - began) / 1000f; if (t > 0.15f) pace.learn((seconds - head) / t, longest) else pace.learn(10f, longest) }
+
     companion object {
         /** com isto guardado ela já abre a boca */
         const val READY = 0.28f
+        /** com isto guardado não precisa esperar mais nada */
+        private const val PLENTY = 3.5f
+        /** em quanto tempo dá para saber o ritmo do som que está chegando */
+        private const val SURE = 0.35f
+        /** sem chegar nada por isto, o som parou */
+        private const val STALL = 0.25f
         private val EMPTY = FloatArray(0)
     }
 }
@@ -108,6 +158,8 @@ internal class SpeechTake {
     @Volatile var wantedAt = 0L
 
     fun add(text: String): Piece = Piece(text).also { list += it }
+    /** O resto de um pedaço que a nuvem deixou pela metade entra logo depois dele. */
+    fun after(piece: Piece, text: String): Piece = Piece(text).also { synchronized(list) { list.add(list.indexOf(piece) + 1, it) } }
     val complete: Boolean get() = closed && list.all { it.audio != null }
     fun clips(): List<Clip> = list.mapNotNull { it.audio }.filter { it.first.isNotEmpty() }
 

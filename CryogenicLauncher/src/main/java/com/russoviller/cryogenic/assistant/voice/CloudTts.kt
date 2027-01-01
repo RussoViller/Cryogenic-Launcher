@@ -79,8 +79,8 @@ object CloudTts {
         return t
     }
 
-    /** O serviço pediu calma (muitas frases ao mesmo tempo): dá para tentar de novo daqui a pouco. */
-    class Busy : IOException(Lang.say("limite da voz atingido", "voice limit reached", "语音请求已达上限"))
+    /** O serviço pediu calma. [waitMs] = por quanto tempo (0 = eram só muitas frases ao mesmo tempo: dá para tentar de novo já já). */
+    class Busy(val waitMs: Long = 0L) : IOException(Lang.say("limite da voz atingido", "voice limit reached", "语音请求已达上限"))
 
     /** O serviço recusou de vez (chave, créditos, pedido errado): não adianta tentar de novo. */
     class Refused(val code: Int, message: String) : IOException(message)
@@ -104,6 +104,9 @@ object CloudTts {
 
     /** Quando a conexão com o serviço foi usada pela última vez. */
     @Volatile private var usedAt = 0L
+
+    /** A conexão está parada há um tempo e pode ter caído sem avisar: só aí vale a pena pedir a mesma frase por dois caminhos. */
+    val doubtful: Boolean get() = System.currentTimeMillis() - usedAt > WARM_MS
 
     /**
      * Uma conexão parada por um tempo pode ter caído sem avisar ninguém (a rede do celular faz isso): o pedido sai, a resposta nunca
@@ -192,7 +195,8 @@ object CloudTts {
             if (code !in 200..299) {
                 clean = runCatching { c.errorStream?.use { it.readBytes() } }.isSuccess
                 when (code) {
-                    429 -> throw Busy()
+                    //"Retry-After: 60" é o limite do plano: pedir de novo antes disso só gasta mais do limite
+                    429 -> throw Busy(c.getHeaderField("Retry-After")?.trim()?.toLongOrNull()?.takeIf { it > 2 }?.let { it.coerceAtMost(600L) * 1_000L } ?: 0L)
                     401, 403 -> throw Refused(code, Lang.say("chave da voz recusada", "voice key refused", "语音密钥被拒绝"))
                     402 -> throw Refused(code, Lang.say("créditos da voz acabaram", "voice credits ran out", "语音额度用完了"))
                 }
@@ -224,9 +228,9 @@ object CloudTts {
         } finally { if (!clean) c.disconnect() }
     }
 
-    /** Pede uma frase e volta assim que o começo do som chega (ver [rawRate]). */
-    fun open(cfg: CloudVoiceConfig, text: String, lang: Lang, fresh: Boolean = false, onOpen: (HttpURLConnection) -> Unit = {}): Stream {
-        val c = send(cfg, text, lang, raw = true, fresh, 7_000, onOpen)
+    /** Pede uma frase e volta assim que o começo do som chega (ver [rawRate]); [stall] = quanto esperar sem chegar nada, em ms. */
+    fun open(cfg: CloudVoiceConfig, text: String, lang: Lang, fresh: Boolean = false, stall: Int = 7_000, onOpen: (HttpURLConnection) -> Unit = {}): Stream {
+        val c = send(cfg, text, lang, raw = true, fresh, stall, onOpen)
         var good = false
         try {
             //um texto no lugar do som: o serviço não entendeu o pedido

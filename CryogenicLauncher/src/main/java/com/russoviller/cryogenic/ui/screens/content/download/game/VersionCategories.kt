@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,6 +47,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,7 +61,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -74,6 +73,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.russoviller.cryogenic.ui.components.CryoDialog as Dialog
@@ -247,7 +247,7 @@ fun VersionCategoryGrid(
 
     LazyVerticalGrid(
         modifier = modifier,
-        columns = GridCells.Adaptive(150.dp),
+        columns = TileColumns,
         contentPadding = PaddingValues(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -267,6 +267,15 @@ fun VersionCategoryGrid(
             },
             openLink = openLink
         )
+    }
+}
+
+/** Três cartões por fileira no celular; mais que isso só numa tela bem larga. */
+private object TileColumns : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
+        val n = maxOf((availableSize + spacing) / (150.dp.roundToPx() + spacing), if (availableSize >= 330.dp.roundToPx()) 3 else 2)
+        val free = availableSize - spacing * (n - 1); val each = free / n; val rest = free % n
+        return List(n) { each + if (it < rest) 1 else 0 }
     }
 }
 
@@ -360,7 +369,10 @@ private fun VersionCategoryTile(category: VersionCategory, onClick: () -> Unit) 
             Text(
                 text = stringResource(R.string.cryo_dl_latest, category.versions.first().version.id),
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                //o número da versão fica no fim: sem lugar, a letra diminui em vez de ele sumir
+                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
                 color = CryoGlassColors.Frost.copy(alpha = 0.8f),
+                softWrap = false,
                 maxLines = 1
             )
         }

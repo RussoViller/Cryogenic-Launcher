@@ -32,7 +32,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -45,23 +44,26 @@ interface StageActor {
     fun begin(tone: Tone): Boolean
     fun comeBack(withButton: Boolean)
     fun press()
-    /** O botão que ela apertou vira o menu das versões; [ways] = as passadas na lista até achar (ver [HerMenu.ways]). */
-    fun turnMenu(ways: IntArray): Boolean
-    /** Puxa do ar o menu das versões, sem botão nenhum. */
-    fun openMenu(ways: IntArray): Boolean
-    /** Toca no que achou no menu; [bye] = já emenda no tchauzinho, [kiss] = com um beijinho antes. */
-    fun pick(bye: Boolean, kiss: Boolean)
-    /** Fecha a mão do menu e fica no lugar em que está. */
+    /** Já apertou: endireita o corpo e fica esperando do lado do botão. */
     fun settle()
+    /** Puxa do ar o menu dos packs de setas; [ways] = as passadas na lista até achar (ver [HerMenu.ways]). */
+    fun openMenu(ways: IntArray): Boolean
+    /** Toca no que achou no menu. */
+    fun pick()
     fun finish()
     fun celebrate()
-    /** O texto do botão que ela vai trazer. */
-    fun label(text: String)
-    /** Abre a palma da mão, com o botão surgindo dela, e espera a pessoa tocar nele ("touch"). */
-    fun offer(): Boolean
-    /** O botão da comunidade no Discord. */
+    /** O texto do botão que ela vai trazer; [next] = o que aparece quando ele for tocado. */
+    fun label(text: String, next: Boolean = false)
+    /** Abre a palma da mão, com o botão surgindo dela, e espera a pessoa tocar nele ("touch"); [quick] = sem demora. */
+    fun offer(quick: Boolean = false): Boolean
+    /** Ela mesma toca no botão da palma e já emenda no tchauzinho; [kiss] = com um beijinho antes. */
+    fun tapOffer(kiss: Boolean)
+    /** A pessoa tocou nele primeiro: só o tchauzinho. */
+    fun wave(kiss: Boolean)
+    /** O botão da comunidade no Discord, e o Jogar ([next] = o texto de depois do toque). */
     fun discordLabel()
-    /** Avisos da cena: "away", "ready", "tap", "rest", "offer", "touch", "end"; e os do menu: "menu", "swipe", "found", "aim", "pick", "bye". */
+    fun playLabel(text: String, next: Boolean)
+    /** Avisos da cena: "away", "ready", "tap", "rest", "offer", "touch", "bye", "end"; e os do menu: "menu", "swipe", "found", "aim", "pick". */
     var onCue: ((String) -> Unit)?
 }
 
@@ -94,17 +96,6 @@ object ZalithFinder {
         var url: String? = null
         withContext(Dispatchers.IO) { getProject<Unit>(PROJECT, Platform.CURSEFORGE, onSuccess = { url = it.platformIconUrl() }, onError = { _, _ -> }) }
         url
-    }
-
-    /** Tudo o que há no CurseForge, da versão mais nova do Minecraft para a mais antiga, com a [pack] achada. */
-    suspend fun menu(pack: Found): VersionMenu = menu(read(all()), pack)
-
-    internal fun menu(list: List<Entry>, pack: Found): VersionMenu {
-        fun game(e: Entry) = if (pack.game in e.games) pack.game else e.games.maxWithOrNull(::compare).orEmpty()
-        val sorted = list.sortedWith { a, b -> compare(game(b), game(a)) }
-        val rows = sorted.map { e -> VersionMenu.Row(e.version.platformId(), listOf("Zalith Optimized", game(e)).filter { it.isNotEmpty() }.joinToString(" "),
-            (listOf(e.loader, packVersion(e.version, game(e))) + e.extras.sorted().map { "+ $it" }).joinToString(" • "), null) }
-        return VersionMenu(VersionMenu.Kind.PACK, rows, sorted.indexOfFirst { it.version === pack.version }.coerceAtLeast(0))
     }
 
     /** Versões do Minecraft que têm o modpack (com o [loader], se pedido), da mais nova para a mais antiga. */
@@ -201,8 +192,7 @@ class InstallOrder(val version: PlatformVersion, val label: String, val icon: St
 
 /**
  * "Instala o Zalith Optimized pra mim": ela responde no clima do pedido ([Tone]), sai da tela, volta com o botão Otimização, põe do lado
- * e aperta. O botão vira um menu com todas as versões do modpack; ela passa a lista até achar a pedida, toca nela, toca em Instalar e aí
- * começa a instalação padrão. A cena anda no ritmo da voz.
+ * e aperta. O clique já começa a instalação padrão da versão pedida (ela procurou enquanto estava fora). A cena anda no ritmo da voz.
  */
 internal class ZalithErrand(
     private val lang: Lang,
@@ -214,8 +204,6 @@ internal class ZalithErrand(
     /** vai gerando a voz de uma linha que vem depois */
     private val prepare: (String) -> Unit,
     private val install: (InstallOrder) -> Unit,
-    /** mostra o menu das versões (null = fecha) */
-    private val show: (VersionMenu?) -> Unit,
     /** ela fez uma pergunta (essa versão não tem, quer outra?): a próxima mensagem é a resposta */
     private val ask: (AssistantIntent.Topic) -> Unit,
     /** a voz desta fala já está guardada no aparelho? */
@@ -240,13 +228,9 @@ internal class ZalithErrand(
         val back = pick(lang.of(backPt, backEn, backZh))
         val happy = pick(lang.of(donePt, doneEn, doneZh)); done = happy; home = pick(lang.of(homePt, homeEn, homeZh))
         prepare(back)
-        //achou: a voz de "é essa aqui" já vai sendo feita enquanto ela ainda está longe, e não só quando o menu abre
-        val spokenLines = scope.async { search.await().getOrNull()?.let { pack ->
-            val seen = lacking(pack) + pick(if (request.version == null) lang.of(showPt, showEn, showZh) else lang.of(seekPt, seekEn, seekZh)).replace("%", spoken(pack.label)); val go = pick(lang.of(goPt, goEn, goZh))
-            prepare(seen); prepare(go); seen to go
-        } }
-        var hand: MenuHand<VersionMenu>? = null
-        stage?.onCue = { cue(it).complete(Unit); hand?.cue(it) }
+        //achou: a voz do clique já vai sendo feita enquanto ela ainda está longe
+        val click = scope.async { search.await().getOrNull()?.let { pack -> (lacking(pack) to pick(lang.of(goPt, goEn, goZh))).also { (note, go) -> prepare(note + go) } } }
+        stage?.onCue = { cue(it).complete(Unit) }
         val acting = stage != null
         try {
             var walking = false
@@ -271,43 +255,41 @@ internal class ZalithErrand(
                 if (walking) { await("rest", 9_000); stage!!.finish() }
                 return
             }
-            val (seen, go) = spokenLines.await()!!
-            val menu = ZalithFinder.menu(pack)
-            scope.launch { menu.icon = icon.await() }
+            val (note, go) = click.await()!!; val dots = if (lang == Lang.ZH) "……" else "..."
+            val spoken = CompletableDeferred<Unit>()
             if (walking) {
                 stage!!.label(ZhScript.shown(lang.of("Otimização", "Optimization", "优化")))
                 stage.comeBack(true)
                 val line = scope.async { delay(700); say(back) }
                 await("ready", 12_000); line.await()
-                stage.press(); await("tap", 5_000)
-                delay(280)
+                //tocado, ele mesmo mostra que já está instalando
+                stage.label(ZhScript.shown(lang.of("Instalando…", "Installing…", "安装中…")), next = true)
+                //"um toque e... pronto": a voz sai um pouco antes, e o dedo encosta na hora das reticências
+                val before = (note + go).let { if (dots in it) 300L + 52L * SpeechText.weight(it.substringBefore(dots)) else 0L }
+                if (before <= PRESS_MS) { stage.press(); delay(PRESS_MS - before) }
+                val last = scope.async { speak(note + go) { spoken.complete(Unit) } }
+                if (before > PRESS_MS) { withTimeoutOrNull(4_500) { spoken.await() }; delay(before - PRESS_MS); stage.press() }
+                await("tap", 5_000)
+                stage.settle()
+                delay(AFTER_MS)
+                start(pack, icon)
+                last.await()
+            } else {
+                val last = scope.async { speak(note + go) { spoken.complete(Unit) } }
+                withTimeoutOrNull(4_500) { spoken.await() }; delay(AFTER_MS)
+                start(pack, icon)
+                last.await()
             }
-            //o botão vira o menu, e ela vai passando as versões enquanto fala
-            val finger = MenuHand(if (walking) stage else null, menu, show); hand = finger
-            finger.open { it.turnMenu(menu.ways) }
-            val line = scope.async { say(seen) }
-            finger.search(); line.await()
-            finger.touch()
-            menu.state = VersionMenu.State.PICKED
-            delay(650)
-            val spoken = CompletableDeferred<Unit>()
-            val last = scope.async { speak(go) { spoken.complete(Unit) } }
-            //"agora é só tocar em Instalar e...": o dedo encosta na hora das reticências
-            withTimeoutOrNull(4_500) { spoken.await() }
-            delay((300L + 52L * SpeechText.weight(go.substringBefore(if (lang == Lang.ZH) "……" else "...")) - (HerMenu.REACH * 1000).toLong()).coerceIn(80L, 2_600L))
-            finger.touch()
-            menu.state = VersionMenu.State.WORKING
-            last.await(); delay(450)
-            if (walking) stage!!.settle()
             //a comemoração do fim já fica com a voz pronta: o pulinho e a fala saem juntos
             prepare(home!!); prepare(happy)
-            install(InstallOrder(pack.version, pack.label, icon.await()))
         } catch (t: Throwable) {
-            show(null)
             stage?.finish()
             throw t
         }
     }
+
+    /** O ícone é só enfeite: se ele ainda não chegou, a instalação não espera. */
+    private suspend fun start(pack: ZalithFinder.Found, icon: kotlinx.coroutines.Deferred<String?>) = install(InstallOrder(pack.version, pack.label, withTimeoutOrNull(600) { icon.await() }))
 
     /** Procura o modpack; se a conexão falhar no meio, tenta mais uma vez antes de desistir. */
     private suspend fun lookUp(request: AssistantIntent.InstallZalith): kotlin.Result<ZalithFinder.Found> {
@@ -346,7 +328,6 @@ internal class ZalithErrand(
     /** ...e no clima de quem pediu */
     private fun pick(l: ToneLines): String = synchronized(used) { keep(l.pick(tone, used, ready = ready)) }
     private fun keep(line: String) = line.also { used.addLast(it); while (used.size > 30) used.removeFirst() }
-    private fun spoken(label: String) = label.replace(" - v", lang.of(", versão ", ", version ", "，整合包版本 ")).replace(" + ", lang.of(" com ", " with ", " 加 "))
 
     /** O pedido não existe no CurseForge: o que ela fala, já deixando a pergunta no ar (null = o erro foi outro). */
     private fun refusal(request: AssistantIntent.InstallZalith, e: Throwable?): String? = when (e) {
@@ -401,6 +382,9 @@ internal class ZalithErrand(
     }
 
     companion object {
+        /** do pedido de apertar até o dedo encostar, e do clique até a instalação aparecer */
+        private const val PRESS_MS = 1_120L
+        private const val AFTER_MS = 900L
         private val used = ArrayDeque<String>()
         /** As falas de cada momento: de cada grupo ela sempre tem algumas com a voz guardada. */
         fun groups(lang: Lang): List<List<String>> = lang.of(listOf(leavePt, backPt, donePt), listOf(leaveEn, backEn, doneEn), listOf(leaveZh, backZh, doneZh)).flatMap { listOf(it.any) + it.by.values } +
@@ -592,7 +576,7 @@ internal class ZalithErrand(
                 Tone.PUMPED to listOf(
                     "Cheguei com tudo! Olha ele aqui, bora instalar!"),
                 Tone.NEW to listOf(
-                    "Voltei, meu anjinho! Olha, esse é o botão da Otimização. É só apertar que aparece tudo.",
+                    "Voltei, meu anjinho! Olha, esse é o botão da Otimização. É só apertar que ele instala tudo.",
                     "Cheguei, meu bem! Fica olhando como eu faço, assim da próxima vez você já sabe."),
                 Tone.LAZY to listOf(
                     "Olha, não é pra ser assim, viu? Enfim, só porque eu sou boazinha, eu vou fazer isso pra você, tá bom, meu bem?",
@@ -618,7 +602,7 @@ internal class ZalithErrand(
                 Tone.PUMPED to listOf(
                     "Here I am! Look, I've got it, let's install it!"),
                 Tone.NEW to listOf(
-                    "I'm back, my little angel! Look, this is the Optimization button. One tap and everything shows up.",
+                    "I'm back, my little angel! Look, this is the Optimization button. One tap and it installs everything.",
                     "Here I am, sweetie! Watch how I do it, so next time you'll already know."),
                 Tone.LAZY to listOf(
                     "Look, it's not supposed to be like this, you know? Anyway, just because I'm nice, I'll do it for you, okay sweetie?",
@@ -710,13 +694,9 @@ internal class ZalithErrand(
                     "好啦，小懒虫！全都装好了。现在只差你点一下开始游戏……还是说，这个也要我来？")))
         val slowPt = listOf("Só um minutinho, tô procurando aqui!", "Calma aí, tá demorando um pouquinho pra achar!")
         val slowEn = listOf("Just a minute, I'm still looking for it!", "Hold on, it's taking a little while to find!")
-        //passando a lista: pediu a mais nova, ou uma versão certa
-        val showPt = listOf("Deixa eu ver a mais nova... achei! É a %.", "Hum, a mais recente é essa aqui: %.", "Olha só, já tem a %!")
-        val showEn = listOf("Let me see the newest one... found it! It's %.", "Hmm, the latest is this one: %.", "Look, there's already %!")
-        val seekPt = listOf("Cadê, cadê... achei! É essa aqui: %.", "Deixa eu procurar na lista... olha ela: %!", "Tem um monte! Deixa eu ver... aqui, a %!", "Hum, só mais um pouquinho... prontinho, %!")
-        val seekEn = listOf("Where is it, where is it... found it! Right here: %.", "Let me look through the list... there it is: %!", "There are so many! Let me see... here, %!", "Hmm, just a little more... there we go, %!")
-        val goPt = listOf("Agora é só tocar em Instalar e... pronto, tá instalando!", "E... clique! Pode deixar que agora ele instala sozinho.", "Instalar, e... prontinho! Agora é só esperar um pouquinho.")
-        val goEn = listOf("Now I just tap Install and... there, it's installing!", "And... click! Now it installs by itself.", "Install, and... done! Now just wait a little.")
+        //apertando o botão: o dedo encosta na hora das reticências
+        val goPt = listOf("Um toque e... pronto, tá instalando!", "E... clique! Pode deixar que agora ele instala sozinho.", "Prontinho, apertei! Agora é só esperar um pouquinho.")
+        val goEn = listOf("One tap and... there, it's installing!", "And... click! Now it installs by itself.", "There, I pressed it! Now just wait a little.")
         /** terminou a instalação e ela vai voltar pro meio: sai andando (ou girando, ou patinando) enquanto fala */
         val homePt = listOf("Terminou! Deixa eu voltar pro meu lugar aqui.", "Prontinho! Agora eu vou voltar pro meu cantinho.", "Acabou, acabou! Licença, que eu vou voltar pro meio.",
             "Tudo certo por aqui! Deixa eu me ajeitar no meu lugar.", "Missão cumprida! Abre espaço que eu tô voltando.", "Instalou tudinho! Agora, com licença, meu lugar é ali.", "Feito! Olha só o jeito que eu volto pro meu lugar.")
@@ -730,19 +710,10 @@ internal class ZalithErrand(
         val slowZh = listOf(
             "再等一小会儿，我还在找呢！",
             "别急别急，找起来有点花时间！")
-        val showZh = listOf(
-            "让我看看最新的……找到啦！是%。",
-            "唔，最新的就是这个：%。",
-            "你看，已经有%啦！")
-        val seekZh = listOf(
-            "在哪里，在哪里……找到啦！就是这个：%。",
-            "让我在列表里找找……你看，%！",
-            "有好多呀！让我看看……在这儿，%！",
-            "唔，再往下一点点……好啦，%！")
         val goZh = listOf(
-            "现在只要点一下安装……好啦，正在安装！",
+            "点一下……好啦，正在安装！",
             "然后……点一下！接下来它会自己装好的。",
-            "安装……搞定！现在稍微等一下就好。")
+            "好啦，按下去了！现在稍微等一下就好。")
         val failZh = listOf(
             "哎呀，安装的时候出了点小问题。看一下提示，然后再叫我一次，好不好？")
         val cancelZh = listOf(

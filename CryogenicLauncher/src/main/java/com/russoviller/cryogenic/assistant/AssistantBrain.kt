@@ -554,8 +554,6 @@ val spare = HyokaVoice.installed(app)
     // ------------------- "aplica as setas da Miku" -------------------
     /** O menu dos packs de setas, aberto do lado dela. */
     var packMenu by mutableStateOf<PackMenu?>(null); private set
-    /** o menu das versões que ela abriu na sala (instalando o modpack ou abrindo o jogo) */
-    var versionMenu by mutableStateOf<VersionMenu?>(null); private set
     /** quando ela perguntou qual pack: um nome solto, logo depois, é a resposta */
     private var packAskedAt = 0L
 
@@ -747,14 +745,13 @@ val spare = HyokaVoice.installed(app)
                 if (name != freshInstall) freshInstall = null
                 //para a IA a cena vira só o que aconteceu: repetindo as falas daqui ela prometia abrir e não abria nada
                 var lines = 0
-                val menu = VersionMenu(VersionMenu.Kind.MINE, games.map { (g, v) -> VersionMenu.Row(g.name, g.name, listOfNotNull(g.minecraft, g.loader).joinToString(" • "), v) }, games.indexOfFirst { it.first.name == name })
-                val scene = PlayErrand(lang, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else lang.of("Pronto, abri a versão $name.", "Done, I opened $name.", "好了，我打开了$name。"), started) }, { if (voiceOn) voice.prepareLine(it) }, mood, tone, { !voiceOn || !voice.hasVoice() || voice.isLineDone(it) }, ::voiceStored, { versionMenu = it }) {
+                val scene = PlayErrand(lang, { actor }, { line, started -> sayLine(line, if (lines++ > 0) "" else lang.of("Pronto, abri a versão $name.", "Done, I opened $name.", "好了，我打开了$name。"), started) }, { if (voiceOn) voice.prepareLine(it) }, mood, tone, { !voiceOn || !voice.hasVoice() || voice.isLineDone(it) }, ::voiceStored) {
                     opening = true
                     playOrder = version
                 }
                 playScene = scene; playName = name; opening = false
                 //depois de abrir, a janela do Launcher ainda pode ser cancelada: a cena só é esquecida na próxima ou ao sair da sala
-                try { scene.run(scope, name, menu) } finally { if (!opening && playScene === scene) playScene = null }
+                try { scene.run(scope, name) } finally { if (!opening && playScene === scene) playScene = null }
             }
         }
     }
@@ -774,7 +771,7 @@ val spare = HyokaVoice.installed(app)
                         "当然可以帮你安装$kind！不过要哪个 Minecraft 版本呢？" + (if (list.isEmpty()) "" else "有 $list。") + "也可以直接说：最新的。"))
                     return@launch
                 }
-                val e = ZalithErrand(lang, tone, { actor }, { line, started -> sayLine(line, onStart = started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { versionMenu = it }, { setTopic(it) }, ::voiceStored, { if (voiceOn) voice.rushLine(it) }).also { errand = it }
+                val e = ZalithErrand(lang, tone, { actor }, { line, started -> sayLine(line, onStart = started) }, { if (voiceOn) voice.prepareLine(it) }, { installOrder = it }, { setTopic(it) }, ::voiceStored, { if (voiceOn) voice.rushLine(it) }).also { errand = it }
                 e.run(this, order)
                 //"agora instala a 26.3 também": o modpack continua em assunto depois de instalar
                 if (zalithTopic() == null) setTopic(AssistantIntent.Topic(installing = true))
@@ -837,7 +834,7 @@ val spare = HyokaVoice.installed(app)
 
     /** A tela avisa como a instalação terminou. */
     fun installFinished(result: String, installed: String?) {
-        installOrder = null; versionMenu = null
+        installOrder = null
         val r = when (result) { "done" -> ZalithErrand.Result.DONE; "failed" -> ZalithErrand.Result.FAILED; else -> ZalithErrand.Result.CANCELLED }
         val name = installed?.takeIf { r == ZalithErrand.Result.DONE }
         if (name != null) { installedHere = name; freshInstall = name; installs += name; remember("instalou", name) }
@@ -877,7 +874,7 @@ val spare = HyokaVoice.installed(app)
         }
     }
 
-    fun stop() { replies++; handing?.cancel(); packMenu = null; versionMenu = null; providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
+    fun stop() { replies++; handing?.cancel(); packMenu = null; providers.forEach { it.cancel() }; job?.cancel(); if (::voice.isInitialized) voice.finishStream(); if (::voice.isInitialized) voice.stop(); speaking = false; busy = false; streaming = null }
 
     /** O botão de parar do chat. No meio da cena de abrir o jogo é desistir: ela guarda o botão e comenta. */
     fun stopByUser() {
@@ -1008,8 +1005,18 @@ val spare = HyokaVoice.installed(app)
         if (!prefs.getBoolean("voice", true)) return
         val lang = lang
         val texts = listOf(next("startled_next", HyokaLines.startled(lang)), next("seen_next", HyokaLines.seen(lang)), next("greet_next", HyokaLines.greetings(name, lang)) { it.weight }.text, HyokaLines.count(lang)) + touchMemory.upcoming(lang)
-        scope.launch { HyokaVoice.fetchAhead(app, cfg, lang, texts + withContext(Dispatchers.IO) { sceneStock(cfg, lang) }) { busy || speaking } }
+        //uma vez só por vez: abrir o Launcher, a apresentação e sair da sala chamam isto, e antes cada chamada pedia tudo de novo
+        aheadJob?.cancel()
+        aheadJob = scope.launch {
+            val free = { !busy && !speaking }
+            if (!HyokaVoice.fetchAhead(app, cfg, lang, texts, every = 1_500L) { !free() }) return@launch
+            //as das cenas vêm aos poucos: algumas por vez, bem espaçadas
+            HyokaVoice.fetchAhead(app, cfg, lang, withContext(Dispatchers.IO) { sceneStock(cfg, lang) }.shuffled().take(SCENE_BATCH), every = 15_000L) { !free() }
+        }
     }
+    private var aheadJob: kotlinx.coroutines.Job? = null
+    /** falas das cenas baixadas de cada vez */
+    private const val SCENE_BATCH = 6
 
     /**
      * De cada momento das cenas (sair para buscar, voltar com o botão, "tá pronto?"...) ela guarda algumas falas com a voz da nuvem:
@@ -1025,7 +1032,7 @@ val spare = HyokaVoice.installed(app)
     @Volatile var onReaction: ((String) -> Unit)? = null
 
     fun idleRemark() {
-        if (!initialized || !voiceOn || talkingSoon() || handing?.isActive == true || packMenu != null || versionMenu != null) return
+        if (!initialized || !voiceOn || talkingSoon() || handing?.isActive == true || packMenu != null) return
         val lines = HyokaLines.remarks(lang)
         val pool = lines.filter { it.text != lastRemark }
         var r = Random.nextInt(pool.sumOf { it.weight })

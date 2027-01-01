@@ -434,8 +434,9 @@ object PlayFinder {
 }
 
 /**
- * A cena de abrir o jogo: ela puxa do ar um menu com as versões da pessoa, passa a lista até achar a pedida, toca nela e já se despede;
- * poucos segundos depois o jogo começa a abrir. Se a pessoa tinha desistido e pediu de novo ([mood]), a primeira fala brinca com isso.
+ * A cena de abrir o jogo: ela junta o frio entre as mãos e puxa dele o botão Jogar, que pousa na palma; toca nele e já se despede, com o
+ * jogo abrindo logo em seguida. Se a pessoa tocar no botão antes dela, vale do mesmo jeito. Se a pessoa tinha desistido e pediu de novo
+ * ([mood]), a primeira fala brinca com isso.
  */
 internal class PlayErrand(
     private val lang: Lang,
@@ -450,51 +451,53 @@ internal class PlayErrand(
     private val voiced: (String) -> Boolean = { true },
     /** a voz desta fala já está guardada no aparelho? */
     private val stored: (String) -> Boolean = { true },
-    /** mostra o menu das versões (null = fecha) */
-    private val show: (VersionMenu?) -> Unit = {},
     private val launch: () -> Unit
 ) {
     /** O que veio antes: nada, a pessoa cancelou esta mesma versão (uma vez ou várias) ou cancelou outra e trocou. */
     enum class Mood { FIRST, BACK, BACK_AGAIN, SWITCHED }
 
 
-    /** já tocou na versão: a desistência a partir daqui tem outra graça */
+    /** já apertou o botão: a desistência a partir daqui tem outra graça */
     @Volatile private var pressed = false
 
-    /** [menu] = as versões da pessoa, com a pedida como alvo. */
-    suspend fun run(scope: CoroutineScope, name: String, menu: VersionMenu) {
+    suspend fun run(scope: CoroutineScope, name: String) {
         val stage = withTimeoutOrNull(14_000) { while (actor()?.standing != true) { if (actor() == null) return@withTimeoutOrNull null; delay(120) }; actor() }
-        val look = opening().replace("%", spoken(name)); val here = pick(lang.of(foundPt, foundEn, foundZh)); val bye = pick(lang.of(byePt, byeEn, byeZh))
-        prepare(look); prepare(here); prepare(bye)
-        val hand = MenuHand(stage, menu, show)
-        stage?.onCue = hand::cue
+        val look = opening().replace("%", spoken(name)); val bye = pick(lang.of(byePt, byeEn, byeZh)); val kiss = isKiss(bye)
+        prepare(look); prepare(bye)
+        val offered = CompletableDeferred<Unit>(); val tapped = CompletableDeferred<Unit>(); val touched = CompletableDeferred<Unit>(); val waving = CompletableDeferred<Unit>()
+        stage?.onCue = { when (it) { "offer" -> offered.complete(Unit); "tap" -> tapped.complete(Unit); "touch" -> touched.complete(Unit); "bye" -> waving.complete(Unit) } }
         try {
-            //o menu sai do ar junto com a voz, e ela já vai passando as versões
+            //a voz e o botão nascem juntos
             val begun = CompletableDeferred<Unit>()
             val talk = scope.async { speak(look) { begun.complete(Unit) } }
             withTimeoutOrNull(4_500) { begun.await() }
-            hand.open { it.openMenu(menu.ways) }
-            hand.search(); talk.await()
-            speak(here) {}
-            //ela se despede assim que o dedo encosta: só toca quando a voz do tchau já está pronta
-            withTimeoutOrNull(BYE_MS) { while (!voiced(bye)) delay(60) }
-            hand.touch(bye = true, kiss = isKiss(bye))
-            menu.state = VersionMenu.State.WORKING; pressed = true
-            val line = scope.async { speak(bye) {} }
-            //o tchauzinho aparece inteiro, mesmo com uma frase curtinha
-            if (hand.waving()) delay(if (isKiss(bye)) 4_900L else 3_400L)
-            line.await()
-            delay(350)
+            stage?.playLabel(ZhScript.shown(lang.of("JOGAR", "PLAY", "开始游戏")), next = false)
+            stage?.playLabel(ZhScript.shown(lang.of("Abrindo…", "Opening…", "启动中…")), next = true)
+            val acting = stage?.offer(quick = true) == true
+            if (acting) {
+                withTimeoutOrNull(6_000) { offered.await() }
+                //a pessoa não precisa esperar: tocou no botão, já foi
+                val turn = scope.async { talk.await(); withTimeoutOrNull(BYE_MS) { while (!voiced(bye)) delay(60) } }
+                kotlinx.coroutines.selects.select { turn.onAwait {}; touched.onAwait {} }
+                turn.cancel()
+                if (!touched.isCompleted) { stage.tapOffer(kiss); withTimeoutOrNull(5_000) { kotlinx.coroutines.selects.select { tapped.onAwait {}; touched.onAwait {} } } }
+                //dá para ver o clarão do toque antes de ela soltar o botão
+                if (touched.isCompleted) { delay(260); stage.wave(kiss) }
+            } else talk.await()
+            pressed = true
+            val line = scope.async { talk.await(); speak(bye) {} }
+            //o aceno começa e o jogo já vai abrindo por cima: ela termina de se despedir atrás da janela
+            if (acting) { withTimeoutOrNull(3_000) { waving.await() }; delay(if (kiss) 2_100L else 1_300L) } else delay(700)
             launch()
-            //o jogo está abrindo por cima: ela fecha o menu e volta pro lugar
-            delay(1_600)
+            if (acting) delay(if (kiss) 2_800L else 2_100L)
+            line.await()
+            delay(900)
         } finally {
-            show(null)
             stage?.finish()
         }
     }
 
-    /** O que ela fala abrindo o menu; se a pessoa tinha cancelado, ela brinca com isso. */
+    /** O que ela fala enquanto o botão nasce; se a pessoa tinha cancelado, ela brinca com isso. */
     private fun opening(): String = when (mood) {
         Mood.FIRST -> pick(lang.of(lookPt, lookEn, lookZh), tone)
         Mood.BACK -> pick(lang.of(backPt, backEn, backZh))
@@ -515,155 +518,133 @@ internal class PlayErrand(
         private const val BYE_MS = 3_000L
         /** As falas de cada momento (as que levam o nome da versão ficam de fora: a voz delas só existe na hora). */
         fun groups(lang: Lang): List<List<String>> = (lang.of(lookPt, lookEn, lookZh).let { listOf(it.any) + it.by.values } +
-            lang.of(listOf(foundPt, byePt, backPt, switchedPt, cancelSoonPt), listOf(foundEn, byeEn, backEn, switchedEn, cancelSoonEn), listOf(foundZh, byeZh, backZh, switchedZh, cancelSoonZh))).map { g -> g.filter { '%' !in it } }
+            lang.of(listOf(byePt, backPt, switchedPt, cancelSoonPt), listOf(byeEn, backEn, switchedEn, cancelSoonEn), listOf(byeZh, backZh, switchedZh, cancelSoonZh))).map { g -> g.filter { '%' !in it } }
         /** Todas as falas desta cena (ver [HyokaLines.fixed]). */
-        fun lines(lang: Lang): List<String> = lang.of(lookPt.all + foundPt + backPt + backAgainPt + switchedPt + byePt + cancelPt + cancelSoonPt + cancelLatePt,
-            lookEn.all + foundEn + backEn + backAgainEn + switchedEn + byeEn + cancelEn + cancelSoonEn + cancelLateEn,
-            lookZh.all + foundZh + backZh + backAgainZh + switchedZh + byeZh + cancelZh + cancelSoonZh + cancelLateZh)
+        fun lines(lang: Lang): List<String> = lang.of(lookPt.all + backPt + backAgainPt + switchedPt + byePt + cancelPt + cancelSoonPt + cancelLatePt,
+            lookEn.all + backEn + backAgainEn + switchedEn + byeEn + cancelEn + cancelSoonEn + cancelLateEn,
+            lookZh.all + backZh + backAgainZh + switchedZh + byeZh + cancelZh + cancelSoonZh + cancelLateZh)
         internal fun isKiss(line: String) = line.contains("beij", true) || line.contains("kiss", true) || "亲亲" in line || "么么" in line
         private val used = ArrayDeque<String>()
         private fun keep(line: String) = line.also { used.addLast(it); while (used.size > 24) used.removeFirst() }
         val lookPt = ToneLines(listOf(
-            "Deixa comigo! Vou abrir as suas versões aqui.",
-            "É pra já, meu bem! Deixa eu achar ela pra você.",
-            "Opa, hora de jogar! Vamos ver as suas versões.",
-            "Tcharam! Olha só, todas as suas versões. Deixa eu procurar...",
-            "Só um segundinho... ela tá aqui em algum lugar.",
-            "Hihi, essa parte eu adoro! Cadê, cadê...",
-            "Abre-te, menu! Agora deixa eu ver onde ela tá.",
-            "Eba, vamos jogar! Deixa eu passar a lista aqui.",
-            "Pode deixar que eu acho rapidinho!",
-            "Vem cá, listinha! Deixa eu ver qual delas é."),
+            "Deixa comigo! Já vou abrir pra você.",
+            "É pra já, meu bem! Um toquinho só e pronto.",
+            "Opa, hora de jogar! Olha o botão aqui.",
+            "Tcharam! O botão de Jogar, só pra você!",
+            "Só um segundinho... ele tá saindo do gelo!",
+            "Hihi, essa parte eu adoro! Olha só.",
+            "Eba, vamos jogar! Deixa que eu aperto.",
+            "Pode deixar que eu abro rapidinho!",
+            "Um botão fresquinho, saindo agora!"),
             mapOf(
                 Tone.SWEET to listOf(
-                    "Claro, meu amor! Com esse carinho todo, eu acho num instante.",
-                    "Awn, assim eu derreto! Deixa eu achar a sua versão, meu anjo.",
-                    "Por você eu procuro até no fim da lista, meu bem!",
-                    "Pedindo com jeitinho assim, é claro que eu abro! Deixa eu ver aqui."),
+                    "Claro, meu amor! Com esse carinho todo, eu abro num instante.",
+                    "Awn, assim eu derreto! Olha o seu botão aqui, meu anjo.",
+                    "Por você eu aperto quantas vezes quiser, meu bem!",
+                    "Pedindo com jeitinho assim, é claro que eu abro!"),
                 Tone.ASK to listOf(
-                    "Claro que eu posso! Olha só, vou abrir a lista das suas versões.",
-                    "Posso sim, meu bem! Deixa eu achar ela aqui.",
-                    "Com todo prazer, meu anjinho! Só um segundinho que eu procuro.",
-                    "Consigo sim! Fica olhando como eu faço."),
+                    "Claro que eu posso! Olha só como eu faço.",
+                    "Posso sim, meu bem! É só eu tocar aqui.",
+                    "Com todo prazer, meu anjinho! Eu adoro apertar esse botão.",
+                    "Consigo sim! Fica olhando."),
                 Tone.HURRY to listOf(
-                    "Já vai, já vai! Tô procurando!",
-                    "Calma, calma! Eu acho ela rapidinho, quer ver?",
-                    "Modo turbo ligado! Cadê, cadê, cadê...",
-                    "Eita, que vontade de jogar! Deixa eu achar logo."),
+                    "Já vai, já vai! Olha o botão aqui!",
+                    "Calma, calma! O gelo tem que juntar primeiro!",
+                    "Modo turbo ligado! Já tô abrindo!",
+                    "Eita, que vontade de jogar! Tá na mão."),
                 Tone.PUMPED to listOf(
-                    "Bora! O jogo tá te esperando! Deixa eu achar ele aqui.",
-                    "Partiu Minecraft! Só falta eu achar a sua versão!",
-                    "É hoje que você acha diamante! E eu acho a sua versão, olha só.",
+                    "Bora! O jogo tá te esperando!",
+                    "Partiu Minecraft! Segura firme!",
+                    "É hoje que você acha diamante!",
                     "Vamos nessa! Eu já tô torcendo por você!"),
                 Tone.NEW to listOf(
-                    "Claro, meu anjinho! Olha, essa é a lista das suas versões. Eu procuro pra você.",
-                    "Não se preocupa, meu bem, eu abro pra você! É só achar a versão e tocar nela.",
+                    "Claro, meu anjinho! Olha, esse é o botão de Jogar. É só tocar nele.",
+                    "Não se preocupa, meu bem, eu abro pra você!",
                     "Pode deixar comigo, meu docinho! Fica olhando que é bem facinho.",
-                    "Eu te ajudo, meu amorzinho! Deixa eu achar a sua versão aqui."),
+                    "Eu te ajudo, meu amorzinho! É só um toque e pronto."),
                 Tone.LAZY to listOf(
-                    "Nem pra escolher a versão, preguiçoso? Hihi, tá bom, eu procuro!",
-                    "Que preguicinha gostosa, hein? Deixa que eu acho ela pra você.",
-                    "Fica aí deitadinho, seu preguiçoso, que eu passo a lista por você.",
-                    "Preguiça de tocar numa versão? Sorte sua que eu tô aqui!")))
-        /** a lista parou na versão pedida */
-        val foundPt = listOf(
-            "Achei!",
-            "Olha ela aqui!",
-            "Aqui está ela!",
-            "Prontinho, é essa!",
-            "Te achei, danadinha!",
-            "Arrá, achei você!")
-        val foundEn = listOf(
-            "Found it!",
-            "Here it is!",
-            "There you are!",
-            "Yep, this one!",
-            "Got you, little one!",
-            "Aha, found you!")
-        val foundZh = listOf(
-            "找到啦！",
-            "你看，在这儿！",
-            "就是这个！",
-            "原来你在这里呀！",
-            "嘿嘿，抓到你啦！")
+                    "Nem o botão de jogar, preguiçoso? Hihi, tá bom, eu aperto!",
+                    "Que preguicinha gostosa, hein? Deixa que eu aperto pra você.",
+                    "Fica aí deitadinho, que eu trouxe o botão até você.",
+                    "Preguiça de apertar um botão? Sorte sua que eu tô aqui!")))
         val lookEn = ToneLines(listOf(
-            "Leave it to me! I'll open your versions right here.",
-            "Right away, sweetie! Let me find it for you.",
-            "Oh, time to play! Let's see your versions.",
-            "Ta-da! Look, all of your versions. Let me look for it...",
-            "Just a second... it's here somewhere.",
-            "Hehe, I love this part! Where is it, where is it...",
-            "Open up, menu! Now let me see where it is.",
-            "Yay, let's play! Let me go through the list.",
-            "Don't worry, I'll find it in no time!"),
+            "Leave it to me! I'll open it for you.",
+            "Right away, sweetie! Just one little tap.",
+            "Oh, time to play! Here's the button.",
+            "Ta-da! The Play button, just for you!",
+            "Just a second... it's coming out of the ice!",
+            "Hehe, I love this part! Just watch.",
+            "Yay, let's play! Let me press it.",
+            "Don't worry, I'll open it in no time!",
+            "One fresh button, coming right up!"),
             mapOf(
                 Tone.SWEET to listOf(
-                    "Of course, my love! When you're this sweet, I'll find it in a flash.",
-                    "Aww, you're melting me! Let me find your version, my angel.",
-                    "For you, I'd search to the very end of the list, sweetie!",
-                    "Asking so nicely, of course I'll open it! Let me see."),
+                    "Of course, my love! When you're this sweet, I'll open it in a flash.",
+                    "Aww, you're melting me! Here's your button, my angel.",
+                    "For you, I'd press it as many times as you like, sweetie!",
+                    "Asking so nicely, of course I'll open it!"),
                 Tone.ASK to listOf(
-                    "Of course I can! Look, I'll open the list of your versions.",
-                    "Sure, sweetie! Let me find it here.",
-                    "With pleasure, my little angel! Just a second while I look.",
-                    "Yes, I can! Watch how I do it."),
+                    "Of course I can! Just watch how I do it.",
+                    "Sure, sweetie! I just have to tap here.",
+                    "With pleasure, my little angel! I love pressing this button.",
+                    "Yes, I can! Keep your eyes on me."),
                 Tone.HURRY to listOf(
-                    "Coming, coming! I'm looking for it!",
-                    "Easy, easy! I'll find it really fast, wanna see?",
-                    "Turbo mode on! Where is it, where is it...",
-                    "Wow, you really want to play! Let me find it quickly."),
+                    "Coming, coming! Here's the button!",
+                    "Easy, easy! The ice has to gather first!",
+                    "Turbo mode on! I'm opening it!",
+                    "Wow, you really want to play! Here it is."),
                 Tone.PUMPED to listOf(
-                    "Let's go! The game is waiting for you! Let me find it.",
-                    "Off to Minecraft! I just have to find your version!",
-                    "Today you'll find diamonds! And I'll find your version, just watch.",
+                    "Let's go! The game is waiting for you!",
+                    "Off to Minecraft! Hold on tight!",
+                    "Today's the day you find diamonds!",
                     "Let's do this! I'm already cheering for you!"),
                 Tone.NEW to listOf(
-                    "Of course, my little angel! Look, this is the list of your versions. I'll look for it.",
-                    "Don't worry, sweetie, I'll open it for you! You just find the version and tap it.",
+                    "Of course, my little angel! Look, this is the Play button. You just tap it.",
+                    "Don't worry, sweetie, I'll open it for you!",
                     "Leave it to me, honey! Watch closely, it's really easy.",
-                    "I'll help you, my love! Let me find your version here."),
+                    "I'll help you, my love! Just one tap and that's it."),
                 Tone.LAZY to listOf(
-                    "Can't even pick the version, lazybones? Hehe, fine, I'll look for it!",
-                    "Feeling cozy and lazy, huh? Let me find it for you.",
-                    "Stay right there, lazybones, I'll go through the list for you.",
-                    "Too lazy to tap a version? Lucky you, I'm here!")))
+                    "Not even the Play button, lazybones? Hehe, fine, I'll press it!",
+                    "Feeling cozy and lazy, huh? Let me press it for you.",
+                    "Stay right there, I brought the button to you.",
+                    "Too lazy to press one button? Lucky you, I'm here!")))
         //a pessoa tinha cancelado e pediu a mesma versão de novo
         val backPt = listOf(
             "Humm, voltou atrás, é? Tá bom, vamos de novo!",
-            "Ué, não tinha desistido? Hihi, tá bom, eu procuro de novo!",
-            "Eu sabia que você ia voltar atrás! Deixa eu achar ela outra vez.",
+            "Ué, não tinha desistido? Hihi, tá bom, vamos de novo!",
+            "Eu sabia que você ia voltar atrás! Vamos lá.",
             "Ah, agora você quer, né? Tá bom, meu bem, lá vamos nós de novo!",
-            "Se arrependeu, foi? Hihi, ainda bem que eu guardei o lugar dela na lista!",
-            "Olha só quem mudou de ideia! Tá bom, abri o menu de novo pra você.",
+            "Se arrependeu, foi? Hihi, ainda bem que eu guardei o botão!",
+            "Olha só quem mudou de ideia! Tá bom, fiz outro botão pra você.",
             "Hum, bateu a vontade de jogar, é? Então vamos de novo, meu bem!",
             "De novo? Tá bom, mas só porque é você!",
             "Tá, mas dessa vez é pra valer, hein?")
         val backEn = listOf(
             "Hmm, changed your mind again, huh? Okay, let's go again!",
-            "Huh, didn't you give up? Hehe, okay, I'll look for it again!",
-            "I knew you'd come back! Let me find it once more.",
+            "Huh, didn't you give up? Hehe, okay, let's go again!",
+            "I knew you'd come back! Here we go.",
             "Oh, now you want it, huh? Okay sweetie, here we go again!",
-            "Regretted it? Hehe, good thing I remember where it is on the list!",
+            "Regretted it? Hehe, good thing I kept the button!",
             "Again? Fine, but only because it's you!",
             "Okay, but this time for real, alright?")
         //cancelou a mesma versão duas vezes ou mais
         val backAgainPt = listOf(
-            "Outra vez? Assim eu vou gastar o dedo nesse menu, hein! Tá bom, vamos lá.",
+            "Outra vez? Assim eu vou ficar sem gelo, hein! Tá bom, vamos lá.",
             "Vai e volta, vai e volta... Você tá brincando comigo, né? Tá bom, lá vou eu.",
             "Humm, de novo voltou atrás? Se desistir mais uma vez eu faço biquinho, hein! Vamos lá.",
-            "Você gosta mesmo é de me ver mexendo no menu, né? Hihi, pode falar!",
+            "Você gosta mesmo é de me ver fazendo o botão, né? Hihi, pode falar!",
             "Lá vamos nós, mais uma vez! Agora vai, né, meu bem?")
         val backAgainEn = listOf(
-            "Again? I'm going to wear my finger out on this menu! Okay, let's go.",
+            "Again? I'm going to run out of ice at this rate! Okay, let's go.",
             "Back and forth, back and forth... You're teasing me, aren't you? Okay, here I go.",
             "Changed your mind again? If you give up one more time I'll pout, okay? Let's go.",
-            "You just like watching me use the menu, don't you? Hehe, you can say it!")
+            "You just like watching me make the button, don't you? Hehe, you can say it!")
         //cancelou uma e agora quer outra
         val switchedPt = listOf(
             "Ah, então agora é a %? Tá bom, vamos nessa!",
             "Trocou de versão, é? Tudo bem, essa também é boa!",
             "Hum, tá difícil escolher hoje, hein? Hihi, vamos de % então!",
-            "Mudou de ideia? Sem problema, meu bem, deixa eu achar a %.")
+            "Mudou de ideia? Sem problema, meu bem, vamos de %!")
         val switchedEn = listOf(
             "Oh, so now it's %? Okay, let's do it!",
             "Switched versions, huh? That's fine, this one is great too!",
@@ -706,93 +687,93 @@ internal class PlayErrand(
             "Kiss, kiss and bye-bye, sweetie!",
             "Go get them, my love! I believe in you!",
             "Bye-bye, honey! Watch out for creepers!")
-        //desistiu de abrir o jogo: em qualquer hora, antes de ela tocar na versão e depois de tocar
+        //desistiu de abrir o jogo: em qualquer hora, antes de ela apertar o botão e depois de apertar
         val cancelPt = listOf(
-            "Ué, desistiu? Depois de eu procurar na lista toda? Tá bom, quando quiser é só pedir.",
+            "Ué, desistiu? Depois de todo o meu capricho? Tá bom, quando quiser é só pedir.",
             "Ué, não vai mais jogar? Tudo bem, então fica aqui comigo mais um pouquinho.",
             "Hum, mudou de ideia, é? Tá bom, meu bem, quando der vontade é só me chamar.",
             "Desistiu? Nem jogar você quer mais? Hihi, tá bom, quando quiser eu abro.",
             "Cancelou? Poxa, e eu caprichei tanto! Tudo bem, quando quiser é só pedir.",
             "Ué, voltou atrás? Foi saudade de mim, né? Pode falar! Quando quiser jogar é só pedir.")
         val cancelSoonPt = listOf(
-            "Ah, desistiu? E eu aqui, com o dedo quase na versão... Tá bom, fechei o menu.",
-            "Ué, logo agora que eu ia tocar nela? Tá bom, tá bom, é só pedir de novo.",
-            "Aff, me faz passar a lista inteira e depois desiste! Brincadeira, quando quiser eu abro de novo.",
-            "Tá bom, parei! Olha, achar versão dá trabalho, viu? Quando quiser é só pedir.")
+            "Ah, desistiu? E eu aqui, com o dedo quase no botão... Tá bom, guardei ele.",
+            "Ué, logo agora que eu ia apertar? Tá bom, tá bom, é só pedir de novo.",
+            "Aff, me faz juntar esse gelo todo e depois desiste! Brincadeira, quando quiser eu faço outro.",
+            "Tá bom, parei! Olha, fazer botão de gelo dá trabalho, viu? Quando quiser é só pedir.")
         val cancelLatePt = listOf(
             "Ué, desistiu? Eu já tinha até me despedido! Tá bom, quando quiser é só pedir.",
             "Ué, já voltou? Eu nem terminei de sentir saudade! Quando quiser jogar é só falar, tá?",
             "Desistiu na porta do jogo? Ai, ai... Tá bom, meu bem, quando quiser eu aperto de novo.",
             "Hum, me fez dar tchauzinho à toa, foi? Tudo bem, eu gosto quando você fica.")
         val cancelEn = listOf(
-            "Huh, you gave up? After I went through the whole list? Fine, just ask whenever you want.",
+            "Huh, you gave up? After all that effort? Fine, just ask whenever you want.",
             "Huh, not playing anymore? That's okay, stay here with me a little longer then.",
             "Hmm, changed your mind? Okay sweetie, just call me whenever you feel like it.",
             "Gave up? You don't even want to play now? Hehe, fine, I'll open it whenever you want.",
             "Cancelled? Aw, and I did my best! It's okay, just ask whenever you want.",
             "Huh, you came back? You missed me, didn't you? Just ask whenever you want to play.")
         val cancelSoonEn = listOf(
-            "Oh, you gave up? And my finger was almost on it... Fine, I closed the menu.",
+            "Oh, you gave up? And my finger was almost on it... Fine, I put the button away.",
             "Huh, right when I was about to tap it? Okay, okay, just ask again.",
-            "Hmph, you make me go through the whole list and then give up! Just kidding, I'll open it again whenever you want.")
+            "Hmph, you make me gather all this ice and then give up! Just kidding, I'll make another one whenever you want.")
         val cancelLateEn = listOf(
             "Huh, you gave up? I had already said goodbye! Fine, just ask whenever you want.",
             "Huh, back already? I didn't even have time to miss you! Just tell me when you want to play, okay?",
             "You made me wave goodbye for nothing? That's okay, I like it when you stay.")
         val lookZh = ToneLines(listOf(
-            "交给我吧！我在这里打开你的版本列表。",
-            "马上就来，亲爱的！我帮你找找看。",
-            "哦，要玩游戏啦！来看看你的版本。",
-            "锵锵！你看，你所有的版本都在这儿。让我找找……",
-            "稍等一下下……它就在这里的某个地方。",
-            "嘿嘿，我最喜欢这个环节啦！在哪里，在哪里……",
-            "菜单，打开吧！让我看看它在哪儿。",
-            "太好啦，要玩游戏咯！让我翻一翻列表。",
-            "放心，我很快就能找到！"),
+            "交给我吧！我马上帮你打开。",
+            "马上就来，亲爱的！轻轻一点就好。",
+            "哦，要玩游戏啦！按钮在这里哦。",
+            "锵锵！开始游戏的按钮，专门给你的！",
+            "稍等一下下……它正从冰里出来呢！",
+            "嘿嘿，我最喜欢这个环节啦！看着哦。",
+            "太好啦，要玩游戏咯！让我来按。",
+            "放心，我很快就帮你打开！",
+            "新鲜出炉的按钮，来啦！"),
             mapOf(
                 Tone.SWEET to listOf(
-                    "当然啦，亲爱的！你这么温柔，我一下子就能找到。",
-                    "哎呀，我的心都要化了！让我找找你的版本，我的小天使。",
-                    "只要是你，翻到列表最底下我也愿意，亲爱的！",
-                    "你这么有礼貌，我当然帮你打开啦！让我看看。"),
+                    "当然啦，亲爱的！你这么温柔，我一下子就帮你打开。",
+                    "哎呀，我的心都要化了！你的按钮在这里，我的小天使。",
+                    "只要是你，让我按多少次都可以，亲爱的！",
+                    "你这么有礼貌，我当然帮你打开啦！"),
                 Tone.ASK to listOf(
-                    "当然可以！你看，我来打开你的版本列表。",
-                    "可以呀，亲爱的！我在这里找找。",
-                    "非常乐意，我的小天使！等我找一下。",
-                    "没问题！看看我是怎么做的。"),
+                    "当然可以！看看我是怎么做的。",
+                    "可以呀，亲爱的！我在这里点一下就好。",
+                    "非常乐意，我的小天使！我最喜欢按这个按钮了。",
+                    "没问题！看好了哦。"),
                 Tone.HURRY to listOf(
-                    "来了来了！我正在找呢！",
-                    "别急别急！我很快就能找到，要不要看看？",
-                    "加速模式启动！在哪里，在哪里……",
-                    "哇，你真的很想玩呀！我赶快找一找。"),
+                    "来了来了！按钮在这里！",
+                    "别急别急！冰得先聚起来才行！",
+                    "加速模式启动！我正在打开！",
+                    "哇，你真的很想玩呀！给你拿来了。"),
                 Tone.PUMPED to listOf(
-                    "走起！游戏正等着你呢！让我找找看。",
-                    "出发去我的世界！就差找到你的版本啦！",
-                    "今天你一定能找到钻石！我呢，来找你的版本，看着哦。",
+                    "走起！游戏正等着你呢！",
+                    "出发去我的世界！抓稳啦！",
+                    "今天你一定能找到钻石！",
                     "我们开始吧！我已经在为你加油啦！"),
                 Tone.NEW to listOf(
-                    "当然啦，我的小天使！你看，这就是你的版本列表。我来帮你找。",
-                    "别担心，亲爱的，我帮你打开！找到版本，点一下就好。",
+                    "当然啦，我的小天使！你看，这就是开始游戏的按钮。点它就行。",
+                    "别担心，亲爱的，我帮你打开！",
                     "交给我吧，小甜心！看好了哦，很简单的。",
-                    "我来帮你，亲爱的！让我找找你的版本。"),
+                    "我来帮你，亲爱的！点一下就好了。"),
                 Tone.LAZY to listOf(
-                    "连选版本都懒得选呀，小懒虫？嘿嘿，好吧，我来找！",
-                    "懒洋洋的也很舒服，对吧？我来帮你找。",
-                    "你躺着就好，小懒虫，我来帮你翻列表。",
-                    "懒得点版本？还好有我在呀！")))
+                    "连开始按钮都懒得按呀，小懒虫？嘿嘿，好吧，我来按！",
+                    "懒洋洋的也很舒服，对吧？我来帮你按。",
+                    "你躺着就好，我把按钮给你拿过来了。",
+                    "懒得按一个按钮？还好有我在呀！")))
         val backZh = listOf(
             "哦？又改变主意啦？好吧，那我们再来一次！",
-            "咦，刚才不是不玩了吗？嘿嘿，好呀，我再找一次！",
-            "我就知道你会回来的！让我再把它找出来。",
+            "咦，刚才不是不玩了吗？嘿嘿，好呀，我们再来！",
+            "我就知道你会回来的！走吧。",
             "哼，现在又想玩了是吧？好啦好啦，亲爱的，我们再来！",
-            "后悔了吧？嘿嘿，还好我记得它在列表的哪里！",
+            "后悔了吧？嘿嘿，还好我把按钮留着呢！",
             "又来？好吧，谁让是你呢！",
             "好，不过这次可是认真的哦？")
         val backAgainZh = listOf(
             "又来啦？再这样下去我的手指都要磨坏啦！好吧，走吧。",
             "一会儿玩一会儿不玩……你是在逗我吧？好啦，我来了。",
             "又改主意了？要是再反悔，我可要嘟嘴了哦！走吧。",
-            "你就是喜欢看我翻菜单，对不对？嘿嘿！")
+            "你就是喜欢看我变按钮，对不对？嘿嘿！")
         val switchedZh = listOf(
             "哦，现在换成%啦？好，那就走吧！",
             "换版本了呀？没问题，这个也很好玩！",
@@ -816,16 +797,16 @@ internal class PlayErrand(
             "拜拜，亲爱的！小心苦力怕哦！",
             "放心去玩吧，这里交给我就好。待会儿见！")
         val cancelZh = listOf(
-            "咦，不玩了？我可是把整个列表都翻了一遍呢！好吧，想玩的时候再叫我。",
+            "咦，不玩了？我可是很认真地准备了呢！好吧，想玩的时候再叫我。",
             "咦，不玩啦？没关系，那就再陪我待一会儿吧。",
             "唔，改主意了？好的亲爱的，想玩的时候叫我就好。",
             "放弃啦？连玩都不想玩了？嘿嘿，好吧，想玩了我再帮你开。",
             "取消啦？唉，我可是很用心的呢！没事，想玩的时候说一声就好。",
             "咦，你又回来啦？是不是想我了？想玩的时候跟我说哦。")
         val cancelSoonZh = listOf(
-            "啊，不玩了？我的手指都快碰到它了……好吧，菜单我先关上。",
+            "啊，不玩了？我的手指都快碰到按钮了……好吧，我先收起来。",
             "咦，我正要点呢？好啦好啦，想玩再跟我说。",
-            "哼，让我翻了半天又说不要了！开玩笑的，想玩的时候我再帮你打开。")
+            "哼，让我攒了这么多冰又说不要了！开玩笑的，想玩的时候我再做一个。")
         val cancelLateZh = listOf(
             "咦，不玩了？我都跟你说过再见了！好吧，想玩的时候再叫我。",
             "咦，这么快就回来啦？我都还没来得及想你呢！想玩的时候说一声哦。",

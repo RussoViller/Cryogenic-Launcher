@@ -227,6 +227,11 @@
     <string name="download_install_clear_temp">Clear cache files</string>
     <string name="download_install_input_version_name">Waiting for user to enter version name</string>
     <string name="download_install_input_version_name_title">Enter the pre-installed version name</string>
+    <string name="cryo_pack_name_title">Version name</string>
+    <string name="cryo_pack_name_hint">This is how it will show up in Versions.</string>
+    <string name="cryo_pack_name_taken">You already have “%1$s”. This one gets a new name, and the one you have stays as it is.</string>
+    <string name="cryo_pack_name_free">This name is free</string>
+    <string name="cryo_pack_name_use">Use “%1$s”</string>
     <string name="download_install_warning_mobile_data">You are using mobile data. Continuing the download will consume data.</string>
     <string name="download_assets_filter_search_name">Search Name</string>
     <string name="download_assets_filter_search_platform">Target Platform</string>

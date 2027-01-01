@@ -227,6 +227,11 @@
     <string name="download_install_clear_temp">Xóa tệp tạm thời</string>
     <string name="download_install_input_version_name">Chờ nhập tên phiên bản</string>
     <string name="download_install_input_version_name_title">Nhập tên phiên bản cài</string>
+    <string name="cryo_pack_name_title">Tên phiên bản</string>
+    <string name="cryo_pack_name_hint">Tên này sẽ hiện trong mục Phiên bản.</string>
+    <string name="cryo_pack_name_taken">Bạn đã có “%1$s”. Bản này sẽ dùng tên mới, bản cũ vẫn giữ nguyên.</string>
+    <string name="cryo_pack_name_free">Tên này dùng được</string>
+    <string name="cryo_pack_name_use">Dùng “%1$s”</string>
     <string name="download_install_warning_mobile_data">Đang dùng mạng di động, tốn data đó.</string>
     <string name="download_assets_filter_search_name">Tìm kiếm tên</string>
     <string name="download_assets_filter_search_platform">Nền tảng tìm kiếm</string>

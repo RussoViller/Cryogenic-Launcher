@@ -138,10 +138,24 @@ class HyokaVoice(
         /** ...e se só existe a da nuvem: normalmente, e com ela fora do ar */
         private const val LATE_ALONE_MS = 5_000L
         private const val LATE_DOWN_MS = 1_200L
+        /**
+         * ...e numa resposta, com o texto já na tela: sem outra voz para trocar, chegar atrasada é melhor que ficar muda. O pedido também
+         * espera o começo do som com calma: cortar e pedir de novo só punha ela outra vez no fim da fila do serviço.
+         */
+        private const val LATE_REPLY_MS = 25_000L
+        private const val PATIENT_OPEN_MS = 20_000L
+        /** nesse caso a mesma frase vai por um segundo caminho só depois disto */
+        private const val SECOND_PATH_MS = 7_000L
         /** o som já está chegando: mais um pouquinho */
         private const val ALMOST_MS = 1_200L
         /** com o som da nuvem atrasado assim, o modelo do aparelho já vai abrindo */
         private const val SPARE_MS = 900L
+        /** sem a voz do aparelho para trocar: depois disto ela começa com o que já chegou, juntando de novo se faltar */
+        private const val STUBBORN_MS = 12_000L
+        /** faltou som no meio de uma frase: junta o bastante para ir até o fim, mas espera no máximo isto */
+        private const val REFILL_MS = 4_000L
+        /** quanto tempo sem chegar nada, com ela já falando, até desistir do resto daquele som */
+        private const val STUCK_MS = 2_800L
         /** silêncio que separa uma conversa da outra: só aí ela volta para a voz da nuvem */
         private const val PAUSE_MS = 20_000L
         /** depois de um "calma" do serviço, por quanto tempo vai um pedido de cada vez */
@@ -190,20 +204,30 @@ class HyokaVoice(
                 .distinct().map { Recording(keyOf(null, it, lang) + ".mp3", spelled(it, lang), sid(lang), tempo(it, lang) / pitch(lang), pitch(lang)) }
 
         /**
-         * Baixa as falas que ela vai usar na próxima visita, para nenhuma animação esperar a internet: uma de cada vez e só as que
-         * ainda não estão guardadas. [busy] = alguém está esperando uma fala agora.
+         * Baixa as falas que ela vai usar na próxima visita, para nenhuma animação esperar a internet: uma de cada vez, só as que
+         * ainda não estão guardadas e com um intervalo de [every] ms entre elas. Os planos têm um limite de pedidos por minuto, e dezenas
+         * de falas adiantadas de uma vez gastavam ele: depois, a resposta que a pessoa esperava era recusada. [busy] = alguém está
+         * esperando uma fala agora. Volta false se o serviço não está respondendo.
          */
-        suspend fun fetchAhead(context: Context, cfg: CloudVoiceConfig, lang: Lang, texts: List<String>, busy: () -> Boolean = { false }) = withContext(Dispatchers.IO) {
-            val cache = VoiceCache(cacheDir(context))
+        suspend fun fetchAhead(context: Context, cfg: CloudVoiceConfig, lang: Lang, texts: List<String>, every: Long = 0L, busy: () -> Boolean = { false }): Boolean = withContext(Dispatchers.IO) {
+            val cache = VoiceCache(cacheDir(context)); var asked = false; var full = 0
             for (p in texts.flatMap { SpeechText.pieces(cleanup(it), CLOUD_CHARS) }) {
                 val key = keyOf(cfg, p, lang)
-                if (cache.has(key)) continue
-                while (busy()) delay(250)
-                val from = System.currentTimeMillis()
-                try { val file = CloudTts.fetch(cfg, p, lang, stall = CloudTts.PATIENT_MS); cache.save(key, file); CloudHealth.worked(CloudTts.seconds(file), (System.currentTimeMillis() - from) / 1000f) }
-                catch (e: CancellationException) { throw e }
-                catch (t: Throwable) { CloudHealth.failed(t is CloudTts.Refused); Logger.warning(TAG, "Next visit's lines not ready", t); return@withContext }
+                while (!cache.has(key)) {
+                    if (asked) delay(every)
+                    while (busy()) delay(250)
+                    val from = System.currentTimeMillis(); asked = true
+                    try { val file = CloudTts.fetch(cfg, p, lang, stall = CloudTts.PATIENT_MS); cache.save(key, file); CloudHealth.worked(CloudTts.seconds(file), (System.currentTimeMillis() - from) / 1000f); break }
+                    catch (e: CancellationException) { throw e }
+                    catch (t: Throwable) {
+                        Logger.info(TAG, "Next visit's lines: ${t.message}")
+                        //o limite encheu: espera a hora que o serviço pediu e continua, sem marcar ele como fora do ar
+                        if (t is CloudTts.Busy && full++ < 2) { CloudHealth.pause(t.waitMs); delay(if (t.waitMs > 0L) t.waitMs else 30_000L); continue }
+                        CloudHealth.failed(t); return@withContext false
+                    }
+                }
             }
+            true
         }
 
         /** A voz desta fala já está no aparelho: sai na hora, sem depender da internet? */
@@ -324,6 +348,7 @@ class HyokaVoice(
     /** quanto a nuvem leva para uma frase inteira, e para o começo do som dela */
     private val cloudSpeed = SynthSpeed(0.7f, 0.15f)
     private val cloudFirst = SynthSpeed(0.55f, 0.03f)
+    private val cloudPace = StreamPace()
     private val deviceSpeed = SynthSpeed(0.15f, 0.45f)
     /** segundos de fala por letra */
     @Volatile private var perChar = 0.068f
@@ -737,15 +762,44 @@ class HyokaVoice(
         val lang = lang
         take.cloud = cfg != null
         try {
-            for (text in texts) for (p in SpeechText.pieces(text, if (cfg != null) CLOUD_CHARS else if (slow && !keep) SLOW_CHARS else DEVICE_CHARS, join)) {
+            while (true) {
+              val text = gather(take, texts, cfg != null && !keep) ?: break
+              //o que [gather] juntou vai num pedido só; a primeira frase continua sozinha
+              for (p in SpeechText.pieces(text, if (cfg != null) CLOUD_CHARS else if (slow && !keep) SLOW_CHARS else DEVICE_CHARS, join, fill = cfg != null && !keep && take.pieces.isNotEmpty())) {
                 val piece = take.add(if (keep) p else SpeechText.open(p))
                 val key = if (keep) keyOf(cfg, p, lang) else null
                 val saved = key?.let { (if (cfg == null) recorded(it) else null) ?: cache.read(it, CloudTts::decode) }
                 if (saved != null) piece.audio = saved
                 //começa aqui mesmo: assim as frases entram na fila na ordem certa
                 else launch(start = CoroutineStart.UNDISPATCHED) { fill(take, piece, cfg, lang, key) }
+              }
             }
         } finally { take.closed = true }
+    }
+
+    /**
+     * O próximo texto para falar (null = acabou). Na nuvem ([many]) a primeira frase vai sozinha, para ela começar logo; enquanto ainda tem
+     * fala na frente, as outras vão juntas: são menos pedidos para o serviço (os planos limitam), e a voz não muda de tom a cada frase.
+     */
+    private suspend fun gather(take: SpeechTake, texts: ReceiveChannel<String>, many: Boolean): String? {
+        var text = texts.receiveCatching().getOrNull() ?: return null
+        if (!many || take.pieces.isEmpty()) return text
+        while (SpeechText.weight(text) < CLOUD_CHARS * 3 / 4) {
+            val more = texts.tryReceive()
+            if (more.isClosed) break
+            val next = more.getOrNull()
+            if (next != null) text = if (text.last() in "。！？，；") text + next else "$text $next"
+            //já está na hora de pedir: o som tem que chegar antes de a fala de agora acabar
+            else if (ahead(take) <= cloudFirst.guess(SpeechText.weight(text) * perChar) + 1.2f) break
+            else delay(25)
+        }
+        return text
+    }
+
+    /** Segundos de fala que esta fala ainda tem pela frente, contando o que não chegou. */
+    private fun ahead(take: SpeechTake): Float {
+        var all = 0f; for (p in take.pieces) all += p.audio?.seconds ?: maxOf(p.flow?.seconds ?: 0f, SpeechText.weight(p.text) * perChar)
+        return (all - (if (current === take) playhead().coerceAtLeast(0f) else 0f)).coerceAtLeast(0f)
     }
 
     /** A fala que já veio gravada no app (null = não veio: gera). */
@@ -763,20 +817,34 @@ class HyokaVoice(
                     synchronized(cloudGate) { if (cloudBusy) { if (cloudSlots > 1 && cloudGate.tryAcquire()) cloudSlots-- } else if (cloudSlots < CLOUD_SLOTS) { cloudSlots++; cloudGate.release() } }
                 }
             if (trouble != null && !take.onDevice) {
-                val refused = trouble is CloudTts.Refused; val news = CloudHealth.failed(refused)
+                val refused = trouble is CloudTts.Refused; val news = CloudHealth.failed(trouble)
                 Logger.warning(TAG, "Cloud voice failed", trouble)
                 if (refused) take.cloudDown = true else if (key != null) keepTrying(cfg, piece.text, lang, key)
                 if (news) scope.launch(Dispatchers.Main) { onCloudError(trouble.message ?: trouble.javaClass.simpleName) }
             }
             if (piece.audio != null) return
-            //o som que chegou pela metade (e ela já estava falando) fica como está
-            piece.flow?.let { f -> if (!f.drop()) { f.done = true; piece.audio = f.clip(); return } }
+            //o som chegou pela metade e ela já estava falando: a voz do aparelho continua da palavra em que parou
+            piece.flow?.let { f -> if (!f.drop()) {
+                val rest = if (trouble != null && neuralAvailable) remains(piece.text, f.seconds) else ""
+                if (rest.isNotEmpty()) { take.onDevice = true; val more = take.after(piece, rest); f.done = true; piece.audio = f.clip(); fromDevice(take, more, lang, null, keep = false) }
+                else { f.done = true; piece.audio = f.clip() }
+                return
+            } }
             piece.flow = null
             //a voz do aparelho termina o que a nuvem não conseguiu
             if (!canSpare(piece, key, lang)) { piece.audio = FloatArray(0) to 24000; return }
             take.onDevice = true
         }
         fromDevice(take, piece, lang, key, keep = cfg == null)
+    }
+
+    /** O que falta de [text] depois de [said] segundos de fala, a partir de uma palavra inteira (vazio = quase nada). */
+    private fun remains(text: String, said: Float): String {
+        val all = SpeechText.weight(text); val done = said / perChar
+        if (all - done < 10f) return ""
+        var k = 0; while (k < text.length && SpeechText.weight(text.substring(0, k)) < done) k++
+        while (k < text.length && k > 0 && text[k - 1].isLetterOrDigit() && text[k].isLetterOrDigit() && !ZhScript.has(text)) k++
+        return text.substring(k).trim().trimStart(',', '.', '!', '?', ';', ':', '，', '。', '！', '？')
     }
 
     /** O aparelho consegue falar este pedaço: tem a voz instalada, ou é uma das falas que vêm gravadas no app. */
@@ -821,12 +889,12 @@ class HyokaVoice(
             val since = (if (first) take.wantedAt else if (take.pieces.getOrNull(take.waiting) === piece) take.waitingAt else 0L).let { if (it == 0L) 0L else maxOf(it, piece.born) }
             val waited = if (since == 0L || piece.playable && piece.flow?.used == true) 0L else System.currentTimeMillis() - since
             if (waited > SPARE_MS && !warmed && neuralAvailable) { warmed = true; scope.launch(synthDispatcher) { ensureKokoro() } }
-            val limit = if (spareReady) (if (first) LATE_START_MS else LATE_RESUME_MS) else if (CloudHealth.down) LATE_DOWN_MS else LATE_ALONE_MS
+            val limit = when { spareReady -> if (first) LATE_START_MS else LATE_RESUME_MS; key == null -> LATE_REPLY_MS; CloudHealth.down -> LATE_DOWN_MS; else -> LATE_ALONE_MS }
             val almost = piece.flow?.let { it.wait(SpeechText.weight(piece.text) * perChar) < ALMOST_MS / 1000f } == true
             //no meio de um pedaço que ela já está falando, o som parou de chegar
             val now = System.currentTimeMillis(); val f = piece.flow?.takeIf { it.used }
             if (f != null && f.seconds != heard) { heard = f.seconds; heardAt = now }
-            val stuck = f != null && heardAt != 0L && now - heardAt > LATE_RESUME_MS
+            val stuck = f != null && !f.done && heardAt != 0L && now - heardAt > STUCK_MS
             if (take.onDevice && f == null || stuck || waited > limit + (if (almost) ALMOST_MS else 0L) || waited == 0L && f == null && take.due != 0L && now > take.due && spareReady) { work.cancel(); throw java.io.IOException(tooSlow()) }
             delay(20)
         }
@@ -844,7 +912,7 @@ class HyokaVoice(
                     CloudHealth.worked(CloudTts.seconds(file), (System.currentTimeMillis() - from) / 1000f)
                 }
             } catch (e: CancellationException) { throw e }
-            catch (t: Throwable) { CloudHealth.failed(t is CloudTts.Refused); Logger.info(TAG, "Cloud voice: still not answering (${t.message})") }
+            catch (t: Throwable) { CloudHealth.failed(t); Logger.info(TAG, "Cloud voice: still not answering (${t.message})") }
             finally { patient -= key }
         }
     }
@@ -883,7 +951,7 @@ class HyokaVoice(
         while (true) {
             piece.since = System.currentTimeMillis()
             try {
-                if (CloudTts.rawRate(cfg) > 0 && (key == null || take in rushing)) stream(piece, cfg, lang, key, tries > 0)
+                if (CloudTts.rawRate(cfg) > 0 && (key == null || take in rushing)) stream(piece, cfg, lang, key, tries > 0, patient = key == null && !neuralAvailable)
                 else {
                     val file = download(cfg, piece.text, lang, tries > 0)
                     val clip = withContext(Dispatchers.Default) { CloudTts.decode(file) }
@@ -896,8 +964,9 @@ class HyokaVoice(
                 if (t is CancellationException) throw t
                 //este plano ou este modelo não manda som cru: daqui pra frente vai em MP3
                 if (t is CloudTts.Refused && t.code in 400..422 && t.code !in 401..403 && CloudTts.rawRate(cfg) > 0) { CloudTts.withoutRaw(cfg.provider); Logger.info(TAG, "Cloud voice: no raw sound (HTTP ${t.code}), using MP3"); continue }
-                if (t is CloudTts.Refused || tries >= (if (CloudHealth.down) 1 else AGAIN_MS.size)) throw t
                 if (t is CloudTts.Busy) busyAt = System.currentTimeMillis()
+                //recusou, ou disse quando volta: insistir só faz ela demorar mais
+                if (t is CloudTts.Refused || t is CloudTts.Busy && t.waitMs > 0L || tries >= (if (CloudHealth.down) 1 else AGAIN_MS.size)) throw t
                 Logger.info(TAG, "Cloud voice: trying again (${t.message})")
                 delay(AGAIN_MS[tries++] * (if (t is CloudTts.Busy) 2 else 1))
             }
@@ -905,17 +974,20 @@ class HyokaVoice(
     }
 
     /** Pede uma frase e vai entregando o som em [SpeechTake.Piece.flow] enquanto ele chega. */
-    private suspend fun stream(piece: SpeechTake.Piece, cfg: CloudVoiceConfig, lang: Lang, key: String?, retry: Boolean) {
-        val usual = cloudFirst.guess(SpeechText.weight(piece.text) * perChar); val opened = java.util.concurrent.CopyOnWriteArrayList<CloudTts.Stream>()
+    private suspend fun stream(piece: SpeechTake.Piece, cfg: CloudVoiceConfig, lang: Lang, key: String?, retry: Boolean, patient: Boolean) {
+        val usual = cloudFirst.guess(SpeechText.weight(piece.text) * perChar); val sure = paths() == 1; val opened = java.util.concurrent.CopyOnWriteArrayList<CloudTts.Stream>()
+        val most = if (patient) PATIENT_OPEN_MS else (usual * 5_000f).toLong().coerceIn(5_000L, 9_000L)
         val s = try {
-            withTimeoutOrNull((usual * 5_000f).toLong().coerceIn(5_000L, 9_000L)) {
+            withTimeoutOrNull(most) {
                 //demorou bem mais que o normal: pede também por outro caminho, e vale o que responder primeiro
-                firstOf((usual * 1_800f).toLong().coerceIn(1_100L, 3_500L), if (cloudBusy) 1 else 2) { n -> cuttable { open -> CloudTts.open(cfg, piece.text, lang, fresh = retry || n > 0, open).also { opened += it } } }
+                firstOf(if (sure && patient) SECOND_PATH_MS else (usual * 1_800f).toLong().coerceIn(1_100L, 3_500L), if (sure && (!patient || cloudBusy)) 1 else 2) { n ->
+                    cuttable { open -> CloudTts.open(cfg, piece.text, lang, fresh = retry || n > 0, stall = if (patient) PATIENT_OPEN_MS.toInt() else 7_000, open).also { opened += it } }
+                }
             } ?: throw java.io.IOException(tooSlow())
         } catch (t: Throwable) { opened.forEach { it.close(false) }; throw t }
         opened.forEach { if (it !== s) it.close(false) }
         cloudFirst.learn(SpeechText.weight(piece.text) * perChar, (System.currentTimeMillis() - piece.since) / 1000f)
-        val flow = Flow(s.rate); var whole = false; var odd = 0; var low = 0
+        val flow = Flow(s.rate, cloudPace); var whole = false; var odd = 0; var low = 0
         val x = FloatArray(4_096)
         fun give(b: ByteArray, n: Int) {
             var k = 0
@@ -935,6 +1007,7 @@ class HyokaVoice(
             Logger.warning(TAG, "Cloud voice cut in the middle", t)
         } finally { s.close(whole) }
         flow.done = true
+        flow.teach(cloudPace)
         val clip = flow.clip()
         learned(piece, clip, cloudSpeed, "cloud, streamed")
         if (whole && key != null) withContext(Dispatchers.IO) { cache.save(key, clip) }
@@ -944,9 +1017,11 @@ class HyokaVoice(
     private suspend fun download(cfg: CloudVoiceConfig, text: String, lang: Lang, retry: Boolean): ByteArray {
         val usual = cloudSpeed.guess(SpeechText.weight(text) * perChar)
         return withTimeoutOrNull((usual * 3_000f).toLong().coerceIn(7_000L, 15_000L)) {
-            firstOf((usual * 1_500f).toLong().coerceIn(1_800L, 5_000L), if (cloudBusy) 1 else 2) { n -> cuttable { open -> CloudTts.fetch(cfg, text, lang, retry || n > 0, onOpen = open) } }
+            firstOf((usual * 1_500f).toLong().coerceIn(1_800L, 5_000L), paths()) { n -> cuttable { open -> CloudTts.fetch(cfg, text, lang, retry || n > 0, onOpen = open) } }
         } ?: throw java.io.IOException(tooSlow())
     }
+    /** A mesma frase pedida por dois caminhos gasta o limite em dobro: só quando a conexão estava parada e pode ter caído. */
+    private fun paths() = if (cloudBusy || !CloudTts.doubtful) 1 else 2
     private fun tooSlow() = Lang.say("a voz na nuvem demorou demais", "the cloud voice took too long", "云端语音响应太慢")
 
     /** Um pedido que fica preso esperando a internet: se a fala for cortada, a conexão é cortada junto. */
@@ -1008,10 +1083,13 @@ class HyokaVoice(
                 }
                 if (samples.isNotEmpty()) { hear(samples, false); continue }
                 //ainda está chegando: fala o que já veio, em pedaços que a boca consegue acompanhar
-                var at = 0; val step = r / 5; flow!!
+                var at = 0; val step = r / 5; flow!!; var dry = 0L; val whole = SpeechText.weight(piece.text) * perChar
                 while (isActive) {
-                    val over = flow.done; val x = flow.read(at, step)
-                    if (x.size < step && !over) { delay(8); continue }
+                    val over = flow.done; val x = flow.read(at, step); val now = System.currentTimeMillis()
+                    //o som acabou antes de chegar mais: uma pausa só, em vez de sair picado a cada pedacinho que chega
+                    if (!over && dry != 0L && now - dry < REFILL_MS && flow.wait(whole, now, at / r.toFloat()) > 0f) { delay(8); continue }
+                    if (x.size < step && !over) { if (dry == 0L && written - out.playbackHeadPosition < rate / 10) { dry = now; Logger.info(TAG, "Voice ran out of sound in the middle") }; delay(8); continue }
+                    dry = 0L
                     if (x.isEmpty()) break
                     at += x.size; hear(x, true)
                 }
@@ -1037,9 +1115,12 @@ class HyokaVoice(
         val fast = onCloud(take); val hold = if (first) (if (fast) CLOUD_HOLD_START_MS else HOLD_START_MS) else if (fast) CLOUD_HOLD_RESUME_MS else HOLD_RESUME_MS
         while (currentCoroutineContext().isActive) {
             val all = take.pieces; val now = System.currentTimeMillis()
-            if (all.getOrNull(from)?.playable == true) {
-                if (since == 0L) since = now
-                if (now >= take.notBefore && (take.complete || now - since > hold || (wait(take, from, now) ?: 1f) <= 0f)) return true
+            val next = all.getOrNull(from)
+            if (next?.playable == true) {
+                //o som deste pedaço, no ritmo em que está chegando, vai até o fim sem faltar?
+                val steady = next.audio != null || (next.flow?.wait(SpeechText.weight(next.text) * perChar, now) ?: 0f) <= 0f
+                if (steady && since == 0L) since = now
+                if (now >= take.notBefore && (take.complete || steady && (now - since > hold || (wait(take, from, now) ?: 1f) <= 0f) || now - maxOf(began, next.born) > STUBBORN_MS)) return true
             } else if (take.closed && from >= take.pieces.size) return true
             else if (first && now - began > patience) return false
             delay(10)

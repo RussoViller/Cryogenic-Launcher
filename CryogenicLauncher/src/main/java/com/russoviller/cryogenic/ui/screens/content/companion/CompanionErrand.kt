@@ -35,19 +35,20 @@ import kotlin.math.sqrt
 /**
  * "Deixa que eu pego pra você": a cena em que a Hyoka sai andando da tela, volta trazendo um botão, põe ele do lado,
  * vira, inclina o corpo e clica. O clique tem três jeitos: com a perninha pra trás, na ponta dos pés e mirando com o braço
- * apoiado. O botão vira luz, ela volta dois passinhos e puxa dele o menu das versões, que se abre do lado dela.
+ * apoiado. Depois ela endireita o corpo e espera do lado do botão, com a luz correndo pela borda dele.
  *
- * Abrindo o jogo, o menu sai do ar, entre as duas mãos dela. Nos dois casos ela passa a lista com o dedo até achar a versão e
- * toca nela; abrindo o jogo, a mão já sai do toque para o tchauzinho (ou para um beijinho).
+ * O botão que nasce na palma dela (Jogar e o Discord): ela junta o frio entre as duas mãos (nasce um floco de gelo com uma luz no
+ * meio), puxa a luz pra cima e ela se abre no botão, que gira e pousa em cima da palma. Abrindo o jogo é tudo mais rápido: ela
+ * mesma toca nele com o indicador (ou a pessoa, se tocar antes), ele vira neve e a mão já sai dali para o tchauzinho (ou para um
+ * beijinho). No Discord quem toca é a pessoa, e depois ela fecha a mão.
  *
- * E o botão que quem toca é a pessoa (o Discord): ela junta o frio entre as duas mãos (nasce um floco de gelo com uma luz no
- * meio), puxa a luz pra cima e ela se abre no botão, que gira e pousa em cima da palma. Depois ela fecha a mão e ele vira neve.
+ * E o menu dos packs de setas, que sai do ar entre as duas mãos dela: ela passa a lista com o dedo até achar o pack e toca nele.
  *
  * Só decide onde ela está, pra onde olha, qual animação toca e onde fica o botão. Quem manda avançar é o assistente
  * (no ritmo da voz); quem desenha é o [CompanionRenderer]. Não depende do Android.
  */
 internal class CompanionErrand {
-    enum class Stage { OFF, ANSWER, EXIT, AWAY, ENTER, PLACE, READY, PRESS, HOVER, OPEN, SEARCH, LOOK, PICK, LOWER, REST, BACK, OFFER, HOLD, BYE, CLOSE }
+    enum class Stage { OFF, ANSWER, EXIT, AWAY, ENTER, PLACE, READY, PRESS, HOVER, SETTLE, OPEN, SEARCH, LOOK, PICK, LOWER, REST, BACK, OFFER, HOLD, TAP, BYE, CLOSE }
 
     var stage = Stage.OFF; private set
     val active: Boolean get() = stage != Stage.OFF
@@ -64,7 +65,11 @@ internal class CompanionErrand {
     private var stepTime = 0f
     private var clipAt = 0f
     /** em que segundo da animação ela está: andando, conta pela distância; nas outras, pelo relógio da cena */
-    val clipTime: Float get() = if (walking) stepTime else if (clip == "vm_find" || clip == "vm_back") (t - clipAt) * SWING / HerMenu.SWIPE else t - clipAt
+    val clipTime: Float get() = if (walking) stepTime else if (clip == "vm_find" || clip == "vm_back") (t - clipAt) * SWING / HerMenu.SWIPE else if (clip == "offer") (t - clipAt) * pace else t - clipAt
+    /** a pressa com que o botão nasce na palma: 1 = com calma */
+    private var pace = 1f
+    /** segundos da animação do botão nascendo */
+    private val offerTime: Float get() = (t - at) * pace
 
     /**
      * O caminho que o corpo faz durante uma animação (metros e graus, 60 por segundo). Cada pé da animação já foi colocado contando com
@@ -99,7 +104,7 @@ internal class CompanionErrand {
     var onEnd: (() -> Unit)? = null
     /** o botão surgiu na palma */
     var onOffer: (() -> Unit)? = null
-    /** no menu: "menu" (ele aparece), "swipe" (cada passada), "found" (achou), "aim" (vai tocar), "pick" (encostou), "bye" (despedida) */
+    /** no menu: "menu" (ele aparece), "swipe" (cada passada), "found" (achou), "aim" (vai tocar), "pick" (encostou); e "bye" (despedida) */
     var onMenu: ((String) -> Unit)? = null
 
     private var t = 0f
@@ -118,22 +123,22 @@ internal class CompanionErrand {
     private val suffix: String get() = SUFFIX[style.coerceIn(0, 2)]
     /** mirando com um olho fechado, ou piscando depois do beijinho */
     val aiming: Boolean get() = (stage == Stage.BYE && kiss && t - at in 1.14f..2.03f) || (style == 2 && stage == Stage.PRESS && t - at in 0.45f..1.32f)
-    /** carinha feliz: o pulinho de alegria, achou a versão, tocou nela, o tchauzinho */
+    /** carinha feliz: o pulinho de alegria, achou o pack, tocou nele, o botão pousou na mão, o tchauzinho */
     val glad: Boolean get() = when (stage) {
         Stage.ANSWER -> (clip == "jump" && t - at > 0.25f) || (clip == "heart" && t - at in 1.00f..2.70f)
         Stage.LOOK -> t - at < 1.10f && picks == 0
         Stage.PICK -> t - at > VPICK + 0.10f
         Stage.BYE -> clip != "vm_kiss" && t - at > (if (kiss) 2.70f else 0.55f)
-        Stage.OFFER -> t - at in 3.35f..4.15f
+        Stage.OFFER -> offerTime in 3.35f..4.15f
         else -> false
     }
 
     /** olhos fechados: mandando o beijinho, ou concentrada juntando o frio entre as mãos */
-    val eyesClosed: Boolean get() = (stage == Stage.BYE && kiss && t - at in 0.44f..1.07f) || (stage == Stage.OFFER && t - at in 1.12f..2.02f)
+    val eyesClosed: Boolean get() = (stage == Stage.BYE && kiss && t - at in 0.44f..1.07f) || (stage == Stage.OFFER && offerTime in 1.12f..2.02f)
     /** boquinha de surpresa quando o botão se abre (0..1) */
-    val gasp: Float get() = if (stage == Stage.OFFER) { val u = (t - at - BLOOM - 0.04f) / 0.62f; if (u in 0f..1f) sin(u * PI.toFloat()).let { it * it } else 0f } else 0f
+    val gasp: Float get() = if (stage == Stage.OFFER) { val u = (offerTime - BLOOM - 0.04f) / 0.62f; if (u in 0f..1f) sin(u * PI.toFloat()).let { it * it } else 0f } else 0f
     /** ela está com o botão na palma (ou fazendo ele surgir): a câmera chega mais perto */
-    val close: Boolean get() = stage == Stage.OFFER || stage == Stage.HOLD
+    val close: Boolean get() = stage == Stage.OFFER || stage == Stage.HOLD || stage == Stage.TAP
     private var kiss = false
     private var raised = 0f
     private var born = false
@@ -145,9 +150,9 @@ internal class CompanionErrand {
     private var pass = 0
     private var flicked = false
     private var picks = 0
-    private var parting = false
-    /** o que ela faz depois de baixar a mão: volta pro meio ou fica no lugar */
-    private var stay = false
+    /** pediram para ela tocar no botão da palma enquanto ele ainda estava nascendo; e já mandaram ela endireitar o corpo depois do clique */
+    private var tapSoon = false
+    private var upright = false
 
     private fun go(s: Stage) { stage = s; at = t; tapped = false }
     private fun play(name: String, f: Float, l: Boolean, from: Float = 0f, late: Float = 0f) {
@@ -199,18 +204,13 @@ internal class CompanionErrand {
     private var stop = "carry_stop"
     private var goal = 0f
     private var left = 0f
-    fun press() { if (stage == Stage.READY) { go(Stage.PRESS); play("press$suffix", 0.30f, false) } }
-    /** O botão apertado vira luz e, dela, o menu. */
-    fun turnMenu(ways: IntArray): Boolean {
-        if (stage != Stage.PRESS && stage != Stage.HOVER) return false
-        search(ways); button.vanish(); button.sparkle = true; go(Stage.OPEN); play("vm_turn$suffix", 0.30f, false); return true
-    }
+    fun press() { if (stage == Stage.READY) { upright = false; homing = false; go(Stage.PRESS); play("press$suffix", 0.30f, false) } }
     /** Junta uma luz entre as mãos e puxa dela o menu. */
     fun openMenu(yawNow: Float, ways: IntArray) {
         yaw = yawNow; yawVel = 0f; yawTo = 0f; x = 0f; z = 0f; stepTime = 0f; withButton = false; button.reset()
         search(ways); go(Stage.OPEN); play("vm_open", 0.40f, false)
     }
-    private fun search(list: IntArray) { ways = list; pass = 0; flicked = false; picks = 0; parting = false; kiss = false; homing = false; opened = false; charged = false; shut = false }
+    private fun search(list: IntArray) { ways = list; pass = 0; flicked = false; picks = 0; kiss = false; homing = false; opened = false; charged = false; shut = false }
     private var opened = false
     /** a mão esquerda está no menu: o dedo dela deixa um rastro de luz */
     val browsing: Boolean get() = stage in Stage.OPEN..Stage.PICK
@@ -221,35 +221,46 @@ internal class CompanionErrand {
     val menuWay: Int get() = ways.getOrElse(pass) { 0 }
     val menuNext: Int get() = ways.getOrElse(pass + 1) { 0 }
     val grabbed: Boolean get() = stage == Stage.SEARCH && flicked
-    /** já apertou o botão que trouxe: a luz corre pela borda dele até ele virar o menu */
-    val working: Boolean get() = (stage == Stage.PRESS && tapped) || stage == Stage.HOVER || (stage == Stage.OPEN && withButton)
-    /** Toca no que achou; [bye] = já emenda na despedida, [withKiss] = com um beijinho antes. */
-    fun pick(bye: Boolean, withKiss: Boolean) {
+    /** já apertou o botão que trouxe: a luz corre pela borda dele enquanto ele trabalha */
+    val working: Boolean get() = (stage == Stage.PRESS && tapped) || stage == Stage.HOVER || stage == Stage.SETTLE || (stage == Stage.REST && withButton)
+    /** Toca no que achou. */
+    fun pick() {
         if (stage != Stage.LOOK && stage != Stage.SEARCH && stage != Stage.PICK) return
-        parting = bye; kiss = bye && withKiss
         go(Stage.PICK); play("vm_tap", 0.20f, false); onMenu?.invoke("aim")
     }
-    /** Baixa a mão e fica onde está. */
-    fun settle() { if (stage in Stage.OPEN..Stage.PICK) lower(true) }
-    private fun lower(here: Boolean) { stay = here; button.vanish(); go(Stage.LOWER); play("vm_off", 0.25f, false) }
-    /** Junta o frio entre as mãos e puxa dele um botão, que fica na palma da mão esquerda. */
-    fun offer(yawNow: Float) {
+    /** Já apertou: endireita o corpo e fica esperando do lado do botão. */
+    fun settle() { if (stage == Stage.PRESS || stage == Stage.HOVER) upright = true }
+    private fun lower() { button.vanish(); go(Stage.LOWER); play("vm_off", 0.25f, false) }
+    /** Junta o frio entre as mãos e puxa dele um botão, que fica na palma da mão esquerda; [quick] = sem demora (o botão Jogar). */
+    fun offer(yawNow: Float, quick: Boolean = false) {
         yaw = yawNow; yawVel = 0f; yawTo = OFFER_YAW; x = 0f; z = 0f; stepTime = 0f
-        withButton = true; kiss = false; born = false; charged = false; bloomed = false; shut = false; button.reset()
-        go(Stage.OFFER); play("offer", 0.70f, false)
+        withButton = true; kiss = false; born = false; charged = false; bloomed = false; shut = false; tapSoon = false; button.reset()
+        pace = if (quick) HURRY else 1f; go(Stage.OFFER); play("offer", if (quick) 0.45f else 0.70f, false)
     }
+    /** Ela mesma toca no botão da palma e já emenda na despedida; [withKiss] = com um beijinho antes. */
+    fun tapOffer(withKiss: Boolean) {
+        if (stage != Stage.OFFER && stage != Stage.HOLD) return
+        kiss = withKiss
+        if (stage == Stage.OFFER) { tapSoon = true; return }
+        go(Stage.TAP); play("offer_tap", 0.25f, false)
+    }
+    /** A pessoa tocou nele antes: vai direto para a despedida. */
+    fun wave(withKiss: Boolean) {
+        if (stage != Stage.OFFER && stage != Stage.HOLD && stage != Stage.TAP) return
+        kiss = withKiss; part()
+    }
+    private fun part() { button.letGo(); button.vanish(); shut = true; go(Stage.BYE); play(if (kiss) "vm_kiss" else "vm_bye_in", if (kiss) 0.50f else 0.40f, false); onMenu?.invoke("bye") }
     /** os jeitos de voltar pro meio: passinhos, cruzando os pés, saltitando, girando ou patinando; nunca o mesmo duas vezes seguidas */
     private var way = -1
     /** Terminou (ou desistiu): volta pro lugar dela. */
     fun finish() {
         if (stage == Stage.OFF || stage == Stage.BACK) return
-        if (stage == Stage.CLOSE) return
-        if (stage == Stage.LOWER) { stay = false; return }
+        if (stage == Stage.CLOSE || stage == Stage.LOWER) return
         //no menu: fecha ele e baixa a mão; no tchauzinho, o braço desce do aceno
-        if (stage in Stage.OPEN..Stage.PICK) { lower(false); return }
-        if (stage == Stage.BYE) { stay = false; go(Stage.LOWER); play(if (clip == "vm_kiss") "vm_off" else "vm_bye_off", 0.30f, false); return }
+        if (stage in Stage.OPEN..Stage.PICK) { lower(); return }
+        if (stage == Stage.BYE) { go(Stage.LOWER); play(if (clip == "vm_kiss") "vm_off" else "vm_bye_off", 0.30f, false); return }
         //já está no lugar dela: fecha a mão em volta do botão, que vira neve
-        if (stage in Stage.OFFER..Stage.HOLD) {
+        if (stage in Stage.OFFER..Stage.TAP) {
             shut = false
             if (stage == Stage.OFFER && !bloomed) { button.vanish(); shut = true }
             go(Stage.CLOSE); play("offer_off", 0.65f, false); return
@@ -258,6 +269,9 @@ internal class CompanionErrand {
         //fora da tela: volta de mãos vazias, e ela já para no lugar
         if (stage == Stage.AWAY) { comeBack(false); homing = true; return }
         if (stage == Stage.EXIT) { homing = true; return }
+        //inclinada no botão: endireita o corpo primeiro
+        if (stage == Stage.PRESS || stage == Stage.HOVER) { homing = true; stand(); return }
+        if (stage == Stage.SETTLE) { homing = true; return }
         if (stage == Stage.ENTER) { homing = true; return }
         go(Stage.BACK)
         if (abs(x) < 0.05f) play("idle", 0.5f, true)
@@ -303,17 +317,22 @@ internal class CompanionErrand {
                 button.faceYaw = BUTTON_PRESS
                 //o clique vale quando o dedo encosta de verdade; o tempo é só garantia
                 if (!tapped && u > TAP1 - 0.25f) { button.armed = true; if (button.touched || u > TAP1 + 0.16f) tap() }
-                if (u > dur(clip) - 0.04f) { if (!tapped) tap(); go(Stage.HOVER); tapped = true; play("hover$suffix", 0.35f, true) }
+                //o clique vem primeiro; depois ela já pode endireitar o corpo, sem ficar apontando para o botão
+                if (upright && tapped && u > TAP1 + 0.42f) stand()
+                else if (u > dur(clip) - 0.04f) { if (!tapped) tap(); if (upright) stand() else { go(Stage.HOVER); tapped = true; play("hover$suffix", 0.35f, true) } }
             }
-            Stage.HOVER -> { button.faceYaw = BUTTON_HOVER }
+            Stage.HOVER -> { button.faceYaw = BUTTON_HOVER; if (upright) stand() }
+            Stage.SETTLE -> {
+                //dois passinhos para trás, até o lugar do lado do botão
+                button.faceYaw = BUTTON_REST
+                if (u > dur(clip) - 0.06f) { go(Stage.REST); play("idle", 0.30f, true); onRest?.invoke(); if (homing) finish() }
+            }
             Stage.OPEN -> {
                 yawTo = 0f
-                if (clip == "vm_open") {
-                    //uma luz se junta entre as mãos e estoura na hora em que o menu sai dela
-                    if (!charged && u > 0.14f) { charged = true; button.charge(cup = false) }
-                    if (charged && !shut && u > MENU_AT - 0.04f) { shut = true; button.scatter() }
-                }
-                if (!opened && u > (if (clip == "vm_open") MENU_AT else TURN_AT)) { opened = true; onMenu?.invoke("menu") }
+                //uma luz se junta entre as mãos e estoura na hora em que o menu sai dela
+                if (!charged && u > 0.14f) { charged = true; button.charge(cup = false) }
+                if (charged && !shut && u > MENU_AT - 0.04f) { shut = true; button.scatter() }
+                if (!opened && u > MENU_AT) { opened = true; onMenu?.invoke("menu") }
                 if (u > dur(clip) - 0.06f) { if (!opened) { opened = true; onMenu?.invoke("menu") }; next(0f) }
             }
             Stage.SEARCH -> {
@@ -325,32 +344,38 @@ internal class CompanionErrand {
             Stage.PICK -> {
                 yawTo = 0f
                 if (!tapped && u > VPICK) { tapped = true; picks++; onMenu?.invoke("pick") }
-                //a despedida pega a mão ainda voltando do toque: esperar o fim dele fazia ela parar e dar um pulo pro aceno
-                if (parting && u > VLEAVE) { go(Stage.BYE); play(if (kiss) "vm_kiss" else "vm_bye_in", if (kiss) 0.20f else 0.18f, false); onMenu?.invoke("bye") }
-                else if (u > dur(clip) - 0.05f) { go(Stage.LOOK); play("vm_look", 0.22f, true) }
+                if (u > dur(clip) - 0.05f) { go(Stage.LOOK); play("vm_look", 0.22f, true) }
             }
             Stage.LOWER -> {
                 yawTo = 0f
                 if (u > dur(clip) - 0.12f) {
-                    if (stay) { go(Stage.REST); play("idle", 0.45f, true); onRest?.invoke() }
-                    else if (abs(x) < 0.05f) { go(Stage.BACK); play("idle", 0.45f, true) }
+                    if (abs(x) < 0.05f) { go(Stage.BACK); play("idle", 0.45f, true) }
                     else { go(Stage.REST); play("idle", 0.30f, true); finish() }
                 }
             }
-            Stage.REST -> yawTo = 0f
+            Stage.REST -> { yawTo = 0f; if (withButton) button.faceYaw = BUTTON_REST }
             Stage.BACK -> {
                 //chegou: fica de frente, no lugar dela
                 if (clip != "idle" && clipTime > dur(clip) - 0.10f) { play("idle", 0.45f, true); x = 0f; z = 0f; yaw = turn(yaw); yawVel = 0f; at = t }
                 else if (clip == "idle") { yawTo = 0f; if (abs(yaw) < 1f && !button.visible) { x = 0f; z = 0f; stage = Stage.OFF; onEnd?.invoke() } }
             }
             Stage.OFFER -> {
-                yawTo = OFFER_YAW; button.faceYaw = -OFFER_YAW
-                if (!charged && u > CHARGE) { charged = true; button.charge() }
-                if (!bloomed && u > BLOOM) { bloomed = true; button.bloom() }
-                if (!born && u > BORN) { born = true; onOffer?.invoke() }
-                if (u > dur("offer") - 0.30f) { go(Stage.HOLD); play("offer_hold", 0.55f, true) }
+                yawTo = OFFER_YAW; button.faceYaw = -OFFER_YAW; val v = offerTime
+                if (!charged && v > CHARGE) { charged = true; button.charge(haste = pace) }
+                if (!bloomed && v > BLOOM) { bloomed = true; button.bloom() }
+                if (!born && v > BORN) { born = true; onOffer?.invoke() }
+                //ele já pousou: dá para tocar sem esperar a animação acabar
+                if (tapSoon && v > LANDED) { go(Stage.HOLD); tapSoon = false; tapOffer(kiss) }
+                else if (v > dur("offer") - 0.30f) { go(Stage.HOLD); play("offer_hold", 0.55f, true) }
             }
             Stage.HOLD -> { yawTo = OFFER_YAW; button.faceYaw = -OFFER_YAW }
+            Stage.TAP -> {
+                yawTo = OFFER_YAW; button.faceYaw = -OFFER_YAW
+                //o clique vale quando o dedo encosta de verdade; o tempo é só garantia
+                if (!tapped && u > TAPJ - 0.22f) { button.armed = true; if (button.touched || u > TAPJ + 0.10f) tap() }
+                //a despedida pega a mão ainda voltando do toque, enquanto ele se desfaz em neve
+                if (u > TAPJ + (if (kiss) 0.40f else 0.34f)) { if (!tapped) tap(); part() }
+            }
             Stage.BYE -> {
                 yawTo = 0f
                 if (clip == "vm_kiss" && u > KISS_LEAVE) { play("vm_kiss_in", 0.18f, false); raised = u }
@@ -377,9 +402,12 @@ internal class CompanionErrand {
         else { go(Stage.LOOK); play("vm_look", 0.22f, true); onMenu?.invoke("found") }
     }
 
+    /** tira a mão do botão e volta a ficar de pé do lado dele */
+    private fun stand() { upright = false; go(Stage.SETTLE); play("press_off$suffix", 0.30f, false) }
+
     private fun tap() {
         tapped = true
-        if (!button.touched) button.poke(TOUCH_X, 0f)
+        if (!button.touched) button.poke(if (stage == Stage.TAP) TOUCH_J else TOUCH_X, 0f)
         button.armed = false; button.touched = false
         onTap?.invoke()
     }
@@ -453,12 +481,16 @@ internal class CompanionErrand {
             wobY = 0f; wobYVel = 0f; wobP = 0f; wobPVel = 0f; faceYaw = BUTTON_REST; vel.fill(0f); yawVel = 0f; pitchVel = 0f; rollVel = 0f
             palm = false; size = 1f; born = -1f; age = 0f
             heat = 0f; seed = 1f; seedVel = 0f; open = 1f; openVel = 0f; flake = 0f; flakeTurn = 0f; flakeGlow = 0f; flakeSize = 1f
-            blown = false; sinceBloom = 0f; lift = 0f; liftVel = 0f; turn = 0f; turnVel = 0f
+            blown = false; sinceBloom = 0f; lift = 0f; liftVel = 0f; turn = 0f; turnVel = 0f; haste = 1f; free = false
         }
+        /** a pressa com que ele nasce (1 = com calma); e a mão já foi embora: ele se desfaz onde estava */
+        private var haste = 1f
+        private var free = false
+        fun letGo() { free = true }
         fun hold() { reset(); visible = true; held = true; fresh = true }
         fun release() { held = false; age = 0f }
         /** O frio começa a se juntar em cima da palma: um floco de gelo se desenha no ar e uma luz cresce no meio dele. */
-        fun charge(cup: Boolean = true) { val f = faceYaw; reset(); faceYaw = f; visible = true; palm = true; this.cup = cup; fresh = true; size = PLAY_SIZE; seed = 0f; open = 0f; heat = 1f; lift = CHARGE_LIFT }
+        fun charge(cup: Boolean = true, haste: Float = 1f) { val f = faceYaw; reset(); this.haste = haste; faceYaw = f; visible = true; palm = true; this.cup = cup; fresh = true; size = PLAY_SIZE; seed = 0f; open = 0f; heat = 1f; lift = CHARGE_LIFT }
         /** a luz descansa na palma (e ilumina ela) ou está solta entre as duas mãos */
         var cup = true; private set
         /** pede um estouro de flocos no lugar em que ele está (as partículas apagam o pedido) */
@@ -479,8 +511,9 @@ internal class CompanionErrand {
          * [left]/[right] = matrizes (mundo, coluna) dos ossos das mãos; [tip] = ponta do indicador direito (null = longe).
          * Escreve em [out] a matriz do botão.
          */
-        fun update(dt: Float, left: FloatArray, right: FloatArray, tip: FloatArray?, out: FloatArray): Boolean {
+        fun update(time: Float, left: FloatArray, right: FloatArray, tip: FloatArray?, out: FloatArray): Boolean {
             if (!visible) return false
+            val dt = if (palm && leave < 0f && sinceBloom < 2.2f) time * haste else time
             age += dt
             if (held) grip(dt, left, right) else if (palm) hover(dt, left) else drift(dt)
             if (born >= 0f) { born += dt; if (born > 0.9f) born = -1f }
@@ -524,7 +557,7 @@ internal class CompanionErrand {
 
         /** Em cima da palma: a luz cresce, se abre em botão e fica flutuando quase encostada na mão, seguindo ela como um ímã. */
         private fun hover(dt: Float, l: FloatArray) {
-            place(l, PALM, hand, true)
+            if (!free) place(l, PALM, hand, true)
             val h = min(dt, 1f / 60f); val n = max(1, (dt / h + 0.5f).toInt()); val d = dt / n
             if (blown) sinceBloom += dt
             val aside = abs(wrap(yaw + turn - bodyYaw - PALM_FACE)); val rest = PALM_LIFT + ASIDE_LIFT * smooth((aside - 6f) / 30f)
@@ -649,16 +682,18 @@ internal class CompanionErrand {
         private const val RELEASE = 0.86f
         private const val TAP1 = 1.12f
         private val SUFFIX = arrayOf("", "_b", "_c")
-        /** o menu das versões: quando ele sai das mãos dela (ou do botão), quando o dedo encosta e quando a mão sai do toque pra despedida */
+        /** o menu: quando ele sai das mãos dela e quando o dedo encosta */
         private const val MENU_AT = 0.92f
-        private const val TURN_AT = 0.94f
         /** uma passada nas animações de procurar: elas andam no passo do dedo */
         private const val SWING = 0.80f
         private const val VPICK = HerMenu.REACH
-        private const val VLEAVE = 0.56f
-        val MENU_CLIPS = listOf("vm_open", "vm_look", "vm_find", "vm_back", "vm_tap", "vm_bye_in", "vm_bye", "vm_kiss", "vm_kiss_in", "vm_off", "vm_bye_off")
-        /** o botão que nasce na palma dela */
-        val OFFER_CLIPS = listOf("offer", "offer_hold", "offer_off")
+        val MENU_CLIPS = listOf("vm_open", "vm_look", "vm_find", "vm_back", "vm_tap", "vm_off")
+        /** o botão que nasce na palma dela, o toque e a despedida */
+        val OFFER_CLIPS = listOf("offer", "offer_hold", "offer_off", "offer_tap", "vm_bye_in", "vm_bye", "vm_kiss", "vm_kiss_in", "vm_bye_off", "vm_off")
+        /** com pressa: quantas vezes mais rápido ele nasce, quando já pousou na palma e quando o indicador encosta nele */
+        private const val HURRY = 1.45f
+        private const val LANDED = 4.30f
+        private const val TAPJ = 0.66f
         /** quando a luz começa a se juntar entre as mãos, quando ela se abre em botão e quando já dá pra falar */
         private const val CHARGE = 0.85f
         private const val BLOOM = 2.45f
@@ -682,7 +717,7 @@ internal class CompanionErrand {
         private const val FLAKE_REST = 0.20f
         /** as animações de cada jeito de clicar */
         private val PLAIN_REPLIES = listOf("talk_c", "talk", "talk_b")
-        val CLIPS = listOf("talk", "talk_b", "talk_c", "talk_d", "heart", "jump", "walk", "carry", "place", "walk_out", "carry_stop", "walk_stop") + WAYS + SUFFIX.flatMap { listOf("press$it", "hover$it", "vm_turn$it") } + MENU_CLIPS
+        val CLIPS = listOf("talk", "talk_b", "talk_c", "talk_d", "heart", "jump", "walk", "carry", "place", "walk_out", "carry_stop", "walk_stop") + WAYS + SUFFIX.flatMap { listOf("press$it", "hover$it", "press_off$it") }
 
         /** medidas do botão (metros); as mesmas da malha e das animações */
         const val W = 0.450f
@@ -697,6 +732,7 @@ internal class CompanionErrand {
         private const val BUTTON_PRESS = -16f
         private const val BUTTON_HOVER = -15f
         private const val TOUCH_X = -0.070f
+        private const val TOUCH_J = -0.145f
         /** a pegada, no espaço do osso de cada mão: ponto do botão em cima da palma e direção da frente dele */
         private val GRIP_L = floatArrayOf(0.0813f, 0.0457f, 0.0628f)
         private val GRIP_R = floatArrayOf(-0.0779f, 0.0457f, 0.0670f)

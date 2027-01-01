@@ -54,7 +54,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -252,14 +251,14 @@ private fun SelectGameVersionContent(
 
     val allVersions by MinecraftVersions.allVersions.collectAsStateWithLifecycle()
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .animated(ctx)
     ) {
-        //sempre na tela: atualizar ou ficar sem internet só troca a lista ao lado
-        VersionTimeline(
-            modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 10.dp),
+        //sempre na tela: atualizar ou ficar sem internet só troca a lista embaixo
+        VersionBar(
+            modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp),
             filter = viewModel.versionFilter,
             versions = allVersions,
             onFilter = { viewModel.filterWith(it) },
@@ -269,7 +268,7 @@ private fun SelectGameVersionContent(
         PullToRefreshLayout(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxWidth(),
             isRefreshing = false,
             enabled = viewModel.versionState !is VersionState.Loading,
             onRefresh = { viewModel.refresh(true) }

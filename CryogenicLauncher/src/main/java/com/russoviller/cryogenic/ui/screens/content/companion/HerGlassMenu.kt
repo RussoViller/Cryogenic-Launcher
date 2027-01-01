@@ -31,6 +31,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -212,6 +216,10 @@ internal fun GlassTitle(text: String, count: Int?, modifier: Modifier = Modifier
         text = count.toString(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = CryoGlassColors.Deep
     )
 }
+
+/** o menu sai da mão dela e volta para ela */
+internal val herMenuIn = fadeIn(tween(220)) + scaleIn(spring(dampingRatio = 0.72f, stiffness = 260f), initialScale = 0.18f, transformOrigin = TransformOrigin(0f, 0.36f))
+internal val herMenuOut = fadeOut(tween(200)) + scaleOut(tween(260), targetScale = 0.60f, transformOrigin = TransformOrigin(0f, 0.36f))
 
 /**
  * Um menu em que é ela quem mexe: três linhas à vista, a do meio na altura do ombro dela. A lista anda empurrada pela ponta do dedo ([finger]);

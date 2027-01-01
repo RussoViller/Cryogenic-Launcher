@@ -39,17 +39,26 @@ internal object CloudHealth {
     /** Falhou ou atrasou há pouco: não vale esperar por ela. */
     val down: Boolean get() = System.currentTimeMillis() < until
 
-    /** Atrasou ou caiu; [refused] = a chave ou os créditos foram recusados. Volta true se até agora ela estava bem. */
-    @Synchronized fun failed(refused: Boolean = false): Boolean {
+    /**
+     * Atrasou ou caiu; [refused] = a chave ou os créditos foram recusados; [pause] = quanto o serviço pediu para esperar, em ms. Volta
+     * true se até agora ela estava bem.
+     */
+    @Synchronized fun failed(refused: Boolean = false, pause: Long = 0L): Boolean {
         val news = !down
         if (refused) rest = MOST_MS
-        until = System.currentTimeMillis() + rest
+        until = maxOf(until, System.currentTimeMillis() + maxOf(rest, pause))
         if (news) rest = min(rest * 2, MOST_MS)
         return news
     }
 
     /** Uma frase de [sound] segundos chegou em [took] segundos. */
     @Synchronized fun worked(sound: Float, took: Float) { if (took <= START + PER_SEC * sound) { until = 0L; rest = FIRST_MS } else failed() }
+
+    /** O que deu errado, do jeito que o serviço respondeu: limite com hora para voltar, recusa ou demora. */
+    fun failed(t: Throwable): Boolean = failed(t is CloudTts.Refused, (t as? CloudTts.Busy)?.waitMs ?: 0L)
+
+    /** O limite do plano encheu com as falas adiantadas: quem falar antes de [ms] já sai na voz do aparelho. */
+    @Synchronized fun pause(ms: Long) { until = maxOf(until, System.currentTimeMillis() + ms) }
 
     @Synchronized fun reset() { until = 0L; rest = FIRST_MS }
 }

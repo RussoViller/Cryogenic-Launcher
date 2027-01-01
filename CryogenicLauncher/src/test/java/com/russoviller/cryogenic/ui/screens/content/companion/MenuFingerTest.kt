@@ -46,7 +46,7 @@ class MenuFingerTest {
         override fun press(x: Float, y: Float, amount: Float) { pressed = amount }
         fun step(dt: Float) { if (t >= 0f) { t += dt; val u = min(1f, t / time); scroll = from + by * (1f - (1f - u).pow(3)); if (u >= 1f) t = -1f } }
     }
-    private val seconds = mapOf("vm_open" to 1.85f, "vm_find" to 0.8f, "vm_back" to 0.8f, "vm_tap" to 1f, "vm_look" to 4f, "vm_off" to 1.1f, "vm_bye_in" to 1.3f, "vm_bye" to 2f, "vm_bye_off" to 1.1f)
+    private val seconds = mapOf("vm_open" to 1.85f, "vm_find" to 0.8f, "vm_back" to 0.8f, "vm_tap" to 1f, "vm_look" to 4f, "vm_off" to 1.1f)
 
     @Test fun herFingerTakesTheListToTheRightRowAndTapsIt() {
         for (fps in listOf(30, 60, 120)) for (size in listOf(1, 2, 3, 4, 9, 14, 60)) for (target in listOf(0, 1, 2, size / 2, size - 1).filter { it < size }.toSet()) {
@@ -70,7 +70,7 @@ class MenuFingerTest {
                 if (f.touching) { still += dt; f.follow(f.at[0], f.at[1]); assertTrue("$what encostou fora do menu", f.at[1] - page.y in -2f..page.height + 2f && f.at[0] >= page.x) }
                 //quando o toque vale, a ponta do dedo está em cima da linha pedida
                 if (before && closed < 0f) { closed = t; assertEquals(what, target * page.stride - page.scroll + page.row / 2, f.at[1] - page.y, 8f); assertTrue(what, f.lift < 0.004f) }
-                if (found >= 0f && t - found > 0.8f && e.stage == CompanionErrand.Stage.LOOK && !tapped) e.pick(bye = false, withKiss = false)
+                if (found >= 0f && t - found > 0.8f && e.stage == CompanionErrand.Stage.LOOK && !tapped) e.pick()
                 if (closed >= 0f && t - closed > 1f) { f.page = null; e.finish() }
                 t += dt
             }
