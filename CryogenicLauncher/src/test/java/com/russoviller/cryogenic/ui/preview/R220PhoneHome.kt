@@ -130,8 +130,8 @@ class R220PhoneHome {
         rule.onNodeWithContentDescription("Voltar", useUnmergedTree = true).performClick(); assertEquals(emptyList<String>(), went.toList())
         rule.onNodeWithText("Arquivos").assertIsDisplayed().performClick(); rule.onNodeWithText("ChunkBase").assertIsDisplayed().performClick()
         assertEquals(listOf("arquivos", "ChunkBase"), went.toList()); went.clear()
-        //a segunda página da barra, pela seta e pelo ponto
-        rule.onNodeWithText("2", useUnmergedTree = true).assertDoesNotExist(); rule.onNodeWithContentDescription("2").performClick(); settle(900); save("pagina2"); rule.onNodeWithText("Live TikTok").assertIsDisplayed().performClick(); assertEquals(listOf("Live TikTok"), went.toList())
+        //a segunda página da barra, pelo número
+        rule.onNodeWithText("1", useUnmergedTree = true).assertIsDisplayed(); rule.onNodeWithText("2").performClick(); settle(900); save("pagina2"); rule.onNodeWithText("Live TikTok").assertIsDisplayed().performClick(); assertEquals(listOf("Live TikTok"), went.toList())
     }
 
     /** os cartões que saem da tela continuam montados: o vídeo do 16:9 não é refeito a cada rolagem (ele voltava preto) */

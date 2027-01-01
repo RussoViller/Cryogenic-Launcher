@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -246,7 +245,7 @@ class R170cChunkEraser {
         rule.waitForIdle()
         val tag = if (liquid) "liquid" else "neon"
         save(dir!!, "sidebar_${tag}_p0.png")
-        rule.onNodeWithContentDescription("2").performClick()
+        rule.onNodeWithText("2").performClick()
         rule.mainClock.advanceTimeBy(600L)
         rule.waitForIdle()
         save(dir, "sidebar_${tag}_p1.png")

@@ -54,6 +54,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -84,11 +85,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.border
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -371,41 +374,64 @@ private fun Seam() {
 }
 
 /**
- * As páginas da barra lateral numa cápsula só: uma luz comprida marca a página em que você está e as outras são pontos. Tocar num
- * ponto vai direto para a página; as setas, para a vizinha.
+ * As páginas da barra lateral, pelo número: a pastilha acesa (a mesma dos ícones) desliza até o número da página em que você está.
+ * Tocar num número vai direto para a página; as setas, para a vizinha.
  */
 @Composable
 private fun SidebarPager(count: Int, page: Int, onPage: (Int) -> Unit) {
-    val ice = CryoGlassColors.Ice; val deep = CryoGlassColors.Deep
+    val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora; val deep = CryoGlassColors.Deep; val frost = CryoGlassColors.Frost; val liquid = cryoLiquid
+    val shown = minOf(count, PAGER_SHOWN); val slot = if (shown < PAGER_SHOWN) 36.dp else 28.dp; val slotPx = with(LocalDensity.current) { slot.toPx() }
+    val at by animateFloatAsState(page.toFloat(), spring(dampingRatio = 0.74f, stiffness = 380f), label = "pagerAt")
+    //com muitas páginas a fila anda para a atual ficar entre as vizinhas
+    val from by animateFloatAsState((page - shown / 2).coerceIn(0, count - shown).toFloat(), tween(260, easing = FastOutSlowInEasing), label = "pagerFrom")
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(30.dp)
-            .then(if (cryoLiquid) Modifier.cryoGlassTile(15.dp) else Modifier.clip(CircleShape).background(deep.copy(alpha = 0.50f)).border(1.dp, ice.copy(alpha = 0.28f), CircleShape)),
+            .height(38.dp)
+            .then(if (liquid) Modifier.cryoGlassTile(PlateRadius) else Modifier.clip(PlateShape).background(deep.copy(alpha = 0.55f)).border(1.dp, ice.copy(alpha = 0.28f), PlateShape)),
         verticalAlignment = Alignment.CenterVertically
     ) {
         PagerArrow(left = true, enabled = page > 0) { onPage(page - 1) }
-        Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            //com muitas páginas aparecem as vizinhas da atual
-            val from = (page - PAGER_DOTS / 2).coerceIn(0, maxOf(0, count - PAGER_DOTS)); val to = minOf(count, from + PAGER_DOTS)
-            for (index in from until to) {
-                val on by animateFloatAsState(if (index == page) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 420f), label = "pageDot")
+        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            Box(Modifier.width(slot * shown).fillMaxHeight().clip(PlateShape), contentAlignment = Alignment.CenterStart) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .semantics { selected = index == page; contentDescription = "${index + 1}" }
-                        .clickable { onPage(index) }
-                        .padding(horizontal = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+                    Modifier
+                        .graphicsLayer { translationX = (at - from) * slotPx }
+                        .width(slot)
+                        .padding(horizontal = 1.dp)
+                        .height(28.dp)
+                        .cryoGlassGem(10.dp)
+                        .then(if (liquid) Modifier else Modifier.border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.75f), aurora.copy(alpha = 0.25f))), TileShape))
+                )
+                val first = from.toInt()
+                for (index in maxOf(0, first - 1)..minOf(count - 1, first + shown)) key(index) {
+                    val on by animateFloatAsState(if (index == page) 1f else 0f, tween(200), label = "pagerNumber")
                     Box(
-                        Modifier
-                            .width((8f + 22f * on).coerceAtLeast(4f).dp)
-                            .height(8.dp)
-                            .clip(CircleShape)
-                            .then(if (index == page) Modifier.cryoBackground(cryoGradient()) else Modifier.background(Color.White.copy(alpha = 0.42f)))
-                    )
+                        modifier = Modifier
+                            .graphicsLayer { translationX = (index - from) * slotPx }
+                            .width(slot)
+                            .fillMaxHeight()
+                            .clip(TileShape)
+                            .clickable { onPage(index) }
+                            .semantics { selected = index == page },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        //em dp: com a fonte do sistema aumentada o número não pode sair da pastilha
+                        val big = with(LocalDensity.current) { (if (index < 9) 20.dp else 16.dp).toSp() }
+                        Text(
+                            text = "${index + 1}",
+                            modifier = Modifier.graphicsLayer { val k = 0.86f + 0.14f * on; scaleX = k; scaleY = k },
+                            maxLines = 1,
+                            softWrap = false,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = big, lineHeight = big, letterSpacing = 0.sp, textAlign = TextAlign.Center,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+                            ),
+                            fontWeight = FontWeight.Black,
+                            color = lerp(lerp(Color.White, frost, 0.5f).copy(alpha = 0.78f), deep, on)
+                        )
+                    }
                 }
             }
         }
@@ -413,20 +439,20 @@ private fun SidebarPager(count: Int, page: Int, onPage: (Int) -> Unit) {
     }
 }
 
-/** quantas páginas aparecem na cápsula ao mesmo tempo */
-private const val PAGER_DOTS = 5
+/** quantos números aparecem ao mesmo tempo */
+private const val PAGER_SHOWN = 3
 
 @Composable
 private fun PagerArrow(left: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val alpha by animateFloatAsState(if (enabled) 1f else 0.28f, tween(180), label = "pagerArrow")
     Box(
-        modifier = Modifier.size(34.dp, 30.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onClick),
+        modifier = Modifier.width(30.dp).fillMaxHeight().clip(PlateShape).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             painter = painterResource(if (left) R.drawable.ic_keyboard_arrow_left else R.drawable.ic_keyboard_arrow_right),
             contentDescription = null,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(22.dp),
             tint = Color.White.copy(alpha = alpha)
         )
     }
