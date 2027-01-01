@@ -58,6 +58,9 @@ import java.io.File
 import java.nio.file.Path
 import java.nio.file.Paths
 import javax.inject.Inject
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /** 文件管理器初始化状态 */
 sealed interface FmInitState {
@@ -196,12 +199,19 @@ class FileManagerViewModel @Inject constructor(
     fun selectAll() = selectionCtr.selectAll()
     fun clearSelection() = selectionCtr.clearSelection()
 
+    /** O que o voltar do celular fecha antes de sair da pasta (folha de opções, doca, busca), ou null. */
+    var closeOnBack by mutableStateOf<(() -> Unit)?>(null)
+
+    /** Mostra um aviso curto na barra de cima. */
+    fun notice(text: String) = store.emitSnackbar(FmSnackbar(text, long = false))
+
     /**
      * 系统返回键处理
      * 多选模式下先退出多选，否则后退
      * @return 位于根目录时返回 false
      */
     fun consumeBack(): Boolean {
+        closeOnBack?.let { it(); return true }
         if (store.stateValue().multiSelect) {
             store.clearSelectionAndExitMulti()
             return true
@@ -231,6 +241,8 @@ class FileManagerViewModel @Inject constructor(
     fun cutEntry(entry: FmEntry) {
         store.setClipboard(FmClipboard(listOf(entry.path), true))
     }
+    /** Desiste de copiar ou mover o que estava esperando um lugar. */
+    fun clearClipboard() = store.setClipboard(null)
     fun requestPaste() = pasteCtr.requestPaste()
     fun resolvePasteConflict(resolution: ConflictResolution) = pasteCtr.resolvePasteConflict(resolution)
 

@@ -35,6 +35,10 @@ import com.russoviller.cryogenic.utils.logging.Logger
  * descarta a abertura quando quem pediu morre, a pessoa caía na tela inicial do aparelho. Agora o Launcher já fica guardado embaixo da
  * tela do jogo desde o começo (sem ocupar memória: o Android só cria a tela quando ela aparece). Fechou o jogo, ou o jogo caiu, o
  * próprio Android mostra o que está embaixo, e é o Launcher quem encerra o processo que sobrou.
+ *
+ * Nem todo Android espera: no modo desktop (Samsung DeX e parecidos) a tela guardada é criada na hora, com o jogo ainda abrindo por cima.
+ * Ela seguia em frente, abria o Launcher por cima do jogo e encerrava o processo dele: a pessoa apertava Jogar e voltava para o início.
+ * Agora quem está guardado olha [gameOnTop] e só continua quando a tela do jogo não está mais lá.
  */
 object GameReturn {
     private const val TAG = "GameReturn"
@@ -47,16 +51,25 @@ object GameReturn {
     /** Abre a tela do jogo com o Launcher guardado embaixo dela. */
     fun openGame(context: Context, game: Intent) = context.startActivities(arrayOf(launcherIntent(context), game))
 
+    private fun waitsForGame(activity: Activity) = activity.intent.getBooleanExtra(EXTRA_AFTER_GAME, false)
+
+    /** Esta tela é a guardada embaixo do jogo, e o jogo ainda está aberto (ou abrindo) por cima dela? */
+    fun gameOnTop(activity: Activity): Boolean = waitsForGame(activity) && gameScreenOpen(activity)
+
+    private fun gameScreenOpen(context: Context): Boolean = runCatching {
+        context.getSystemService(ActivityManager::class.java)?.appTasks.orEmpty().any { it.taskInfo?.topActivity?.className == VMActivity::class.java.name }
+    }.getOrDefault(false)
+
     /** O Launcher apareceu: se foi por causa do fim do jogo, encerra o processo que ele deixou. */
     fun onLauncherOpened(activity: Activity) {
-        if (!activity.intent.getBooleanExtra(EXTRA_AFTER_GAME, false)) return
+        if (!waitsForGame(activity)) return
         val context = activity.applicationContext
         Thread({
             Thread.sleep(SETTLE_MS)
             runCatching {
                 val manager = context.getSystemService(ActivityManager::class.java) ?: return@runCatching
                 //a tela do jogo ainda está na frente: ele não acabou
-                if (manager.appTasks.any { it.taskInfo?.topActivity?.className == VMActivity::class.java.name }) return@runCatching
+                if (gameScreenOpen(context)) return@runCatching
                 val left = manager.runningAppProcesses.orEmpty().filter { it.processName == "${context.packageName}:game" }
                 left.forEach { Process.killProcess(it.pid) }
                 Logger.info(TAG, "Back from the game, leftover processes ended: ${left.size}")

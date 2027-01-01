@@ -18,51 +18,28 @@
 
 package com.russoviller.cryogenic.filemanager.ui
 
-import android.content.res.Configuration
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import com.russoviller.cryogenic.ui.components.CryoDropdownMenu as DropdownMenu
-import com.russoviller.cryogenic.ui.components.CryoDropdownMenuItem as DropdownMenuItem
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import com.russoviller.cryogenic.ui.components.PullToRefreshLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -72,46 +49,43 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.filemanager.config.FmConfig
 import com.russoviller.cryogenic.filemanager.logic.ops.ConflictResolution
 import com.russoviller.cryogenic.filemanager.logic.trash.TrashItem
-import com.russoviller.cryogenic.filemanager.ui.components.AppBarSubTexts
-import com.russoviller.cryogenic.filemanager.ui.components.FmCardPosition
-import com.russoviller.cryogenic.filemanager.ui.components.FmIcons
-import com.russoviller.cryogenic.filemanager.ui.components.fmSwipeTrigger
-import com.russoviller.cryogenic.filemanager.ui.components.rememberFmCardShape
-import com.russoviller.cryogenic.filemanager.ui.components.rememberFmSwipeTriggerState
+import com.russoviller.cryogenic.filemanager.ui.components.FmAction
+import com.russoviller.cryogenic.filemanager.ui.components.FmDock
+import com.russoviller.cryogenic.filemanager.ui.components.FmDockContent
+import com.russoviller.cryogenic.filemanager.ui.components.FmEntryArt
+import com.russoviller.cryogenic.filemanager.ui.components.FmHeader
+import com.russoviller.cryogenic.filemanager.ui.components.FmKeepInView
+import com.russoviller.cryogenic.filemanager.ui.components.FmMark
+import com.russoviller.cryogenic.filemanager.ui.components.FmNotice
+import com.russoviller.cryogenic.filemanager.ui.components.FmPlate
+import com.russoviller.cryogenic.filemanager.ui.components.FmSheet
+import com.russoviller.cryogenic.filemanager.ui.components.FmSheetRow
+import com.russoviller.cryogenic.filemanager.ui.components.fmShortDate
 import com.russoviller.cryogenic.filemanager.ui.dialogs.FmConflictDialog
 import com.russoviller.cryogenic.filemanager.ui.dialogs.FmTrashPropertyDialog
-import com.russoviller.cryogenic.filemanager.ui.theme.FmAnimations
-import com.russoviller.cryogenic.filemanager.ui.theme.fmBackgroundColor
-import com.russoviller.cryogenic.filemanager.ui.theme.fmCardColor
-import com.russoviller.cryogenic.filemanager.ui.theme.fmOnBackgroundColor
-import com.russoviller.cryogenic.filemanager.ui.theme.fmOnCardColor
-import com.russoviller.cryogenic.filemanager.ui.theme.fmSecondaryTextColor
-import com.russoviller.cryogenic.filemanager.ui.theme.fmSelectionColor
-import com.russoviller.cryogenic.filemanager.ui.theme.fmTopbarColors
 import com.russoviller.cryogenic.filemanager.viewmodel.DialogIntent
 import com.russoviller.cryogenic.filemanager.viewmodel.FileManagerUiState
 import com.russoviller.cryogenic.filemanager.viewmodel.FileManagerViewModel
-import com.russoviller.cryogenic.filemanager.viewmodel.TrashItemView
 import com.russoviller.cryogenic.filemanager.viewmodel.TrashListView
-import com.russoviller.cryogenic.filemanager.viewmodel.TrashSortConfig
 import com.russoviller.cryogenic.filemanager.viewmodel.TrashViewState
+import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.SimpleAlertDialog
+import com.russoviller.cryogenic.ui.components.cryoSmokedGlass
 import com.russoviller.cryogenic.utils.file.formatFileSize
 import com.russoviller.cryogenic.utils.formatDate
-import kotlin.math.floor
 
 private sealed interface FmTrashOperation {
     data object None : FmTrashOperation
@@ -121,679 +95,121 @@ private sealed interface FmTrashOperation {
     data object RestoreAllConfirm : FmTrashOperation
     data object PurgeAllConfirm : FmTrashOperation
     data object ClearConfirm : FmTrashOperation
-    data object RangeSelectHelp : FmTrashOperation
 }
 
-/**
- * 回收站页面，展示回收站条目并提供恢复、清空等操作
- * @param vm 文件管理器视图模型
- * @param snackHost 全局 Snackbar 宿主
- * @param onBack 返回主页面回调
- * @param onExit 退出文件管理器回调
- * @param onToggleOrientation 横竖屏切换回调
- */
+/** A lixeira, com o mesmo desenho da página de arquivos: tocar num item mostra o que dá para fazer com ele. */
 @Composable
 fun FmTrashScreen(
     vm: FileManagerViewModel,
     snackHost: SnackbarHostState,
-    /** 返回手势透明度 */
     contentAlpha: Animatable<Float, AnimationVector1D>,
     onBack: () -> Unit,
-    onExit: () -> Unit,
-    onToggleOrientation: () -> Unit
-) {
-    val uiState by vm.state.collectAsStateWithLifecycle()
-    var trashOperation by remember { mutableStateOf<FmTrashOperation>(FmTrashOperation.None) }
-    val updateTrashOperation: (FmTrashOperation) -> Unit = { trashOperation = it }
-    val trash = uiState.trashView as? TrashViewState.Opened
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-    // 页面加载时加载回收站列表
-    LaunchedEffect(Unit) { vm.loadTrashList() }
-
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                colors = fmTopbarColors(),
-                title = {
-                    Column {
-                        Text(stringResource(R.string.fm_trash_title))
-                        val list = (trash?.trashListView ?: TrashListView())
-                        AppBarSubTexts(
-                            texts = listOf(
-                                stringResource(R.string.fm_trash_items, list.total),
-                                stringResource(R.string.fm_trash_size, formatFileSize(list.totalSize))
-                            )
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.fm_nav_back)
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onToggleOrientation) {
-                        Icon(
-                            painter = if (landscape) {
-                                painterResource(R.drawable.ic_fullscreen_exit)
-                            } else {
-                                painterResource(R.drawable.ic_mobile_rotate_filled)
-                            },
-                            contentDescription = null
-                        )
-                    }
-                    FmTrashMoreMenu(
-                        sortConfig = uiState.trashSortConfig,
-                        onRefresh = { vm.refreshTrashList() },
-                        onSortChange = { vm.setTrashSortConfig(it) },
-                        onExit = onExit
-                    )
-                }
-            )
-        },
-        bottomBar = {
-            if (trash != null && !landscape) {
-                FmTrashBottomBar(
-                    vm = vm,
-                    list = trash.trashListView,
-                    updateTrashOperation = updateTrashOperation
-                )
-            }
-        },
-        snackbarHost = { SnackbarHost(snackHost) },
-        containerColor = fmBackgroundColor(),
-        contentColor = fmOnBackgroundColor(),
-    ) { inner ->
-        if (landscape) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(inner)
-            ) {
-                if (trash != null) {
-                    FmTrashSideBar(
-                        vm = vm,
-                        list = trash.trashListView,
-                        updateTrashOperation = updateTrashOperation
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    ) {
-                        TrashContent(
-                            vm = vm,
-                            trash = trash,
-                            updateTrashOperation = updateTrashOperation,
-                            contentAlpha = contentAlpha
-                        )
-                    }
-                }
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(inner)
-            ) {
-                if (trash == null) {
-                    TrashStatusBox(stringResource(R.string.generic_loading))
-                } else {
-                    TrashContent(
-                        vm = vm,
-                        trash = trash,
-                        updateTrashOperation = updateTrashOperation,
-                        contentAlpha = contentAlpha
-                    )
-                }
-            }
-        }
-    }
-
-    TrashDialogs(
-        vm = vm,
-        uiState = uiState,
-        trashOperation = trashOperation,
-        updateTrashOperation = updateTrashOperation
-    )
-}
-
-@Composable
-private fun TrashContent(
-    vm: FileManagerViewModel,
-    trash: TrashViewState.Opened,
-    updateTrashOperation: (FmTrashOperation) -> Unit,
-    contentAlpha: Animatable<Float, AnimationVector1D>
-) {
-    val list = trash.trashListView
-
-    val contentState = if (list.loading) null else list.items
-
-    PullToRefreshLayout(
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer { alpha = contentAlpha.value },
-        isRefreshing = false,
-        enabled = !list.loading,
-        onRefresh = vm::refreshTrashList,
-    ) {
-        AnimatedContent(
-            targetState = contentState,
-            transitionSpec = {
-                fadeIn(tween(FmAnimations.FADE_IN_MS)) togetherWith
-                    fadeOut(tween(FmAnimations.FADE_OUT_MS))
-            },
-            label = "fm-trash-content"
-        ) { items ->
-            when {
-                items == null -> {
-                    TrashStatusBox(stringResource(R.string.generic_loading))
-                }
-                items.isEmpty() -> {
-                    TrashStatusBox(stringResource(R.string.fm_trash_empty))
-                }
-                else -> {
-                    val rawItemByUuid = remember(trash.rawItems) {
-                        trash.rawItems.associateBy { it.uuid }
-                    }
-                    val itemContent: @Composable (TrashItemView, FmCardPosition) -> Unit = { item, position ->
-                        FmTrashItem(
-                            item = item,
-                            position = position,
-                            multiSelect = list.multiSelect,
-                            selected = item.uuid in list.selection,
-                            onClick = {
-                                if (list.multiSelect) vm.toggleTrashSelection(item.uuid)
-                            },
-                            onSwipeTrigger = {
-                                rawItemByUuid[item.uuid]?.let { vm.trashRangeSelect(it) }
-                            },
-                            onDetail = {
-                                rawItemByUuid[item.uuid]?.let { updateTrashOperation(FmTrashOperation.ItemDetail(it)) }
-                            },
-                            onMultiRestoreWithConfirm = {
-                                updateTrashOperation(FmTrashOperation.RestoreAllConfirm)
-                            },
-                            onMultiPurgeWithConfirm = {
-                                updateTrashOperation(FmTrashOperation.PurgeAllConfirm)
-                            },
-                            onRestoreWithConfirm = {
-                                rawItemByUuid[item.uuid]?.let { updateTrashOperation(FmTrashOperation.RestoreConfirm(it)) }
-                            },
-                            onPurgeWithConfirm = {
-                                rawItemByUuid[item.uuid]?.let { updateTrashOperation(FmTrashOperation.PurgeConfirm(it)) }
-                            }
-                        )
-                    }
-
-                    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-                    if (isLandscape) {
-                        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                            val gap = 2.dp
-                            val minColumnSize = 280.dp
-                            // 与 GridCells.Adaptive 相同的列数公式，保证条目方位与实际网格一致
-                            val columns = floor(
-                                (maxWidth - 24.dp + gap).value / (minColumnSize + gap).value
-                            ).toInt().coerceAtLeast(1)
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(columns),
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(gap),
-                                verticalArrangement = Arrangement.spacedBy(gap)
-                            ) {
-                                itemsIndexed(items, key = { _, item -> item.uuid }) { index, item ->
-                                    itemContent(item, FmCardPosition.of(index, items.size, columns))
-                                }
-                            }
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            itemsIndexed(items, key = { _, item -> item.uuid }) { index, item ->
-                                itemContent(item, FmCardPosition.of(index, items.size))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TrashStatusBox(text: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = fmSecondaryTextColor()
-        )
-    }
-}
-
-@Composable
-private fun FmTrashItem(
-    item: TrashItemView,
-    multiSelect: Boolean,
-    selected: Boolean,
-    position: FmCardPosition,
-    onClick: () -> Unit,
-    onSwipeTrigger: () -> Unit,
-    onDetail: () -> Unit,
-    onRestoreWithConfirm: () -> Unit,
-    onPurgeWithConfirm: () -> Unit,
-    onMultiRestoreWithConfirm: () -> Unit,
-    onMultiPurgeWithConfirm: () -> Unit
-) {
-    var menuExpanded by remember { mutableStateOf(false) }
-    val shape = rememberFmCardShape(position)
-    val swipeState = rememberFmSwipeTriggerState()
-    val selectionColor = fmSelectionColor()
-    val unselectionColor = selectionColor.copy(alpha = 0f)
-    val bg by animateColorAsState(
-        if (selected) selectionColor else unselectionColor
-    )
-
-    Surface(
-        modifier = Modifier
-            .zIndex(if (swipeState.isDragging) 1f else 0f)
-            .fillMaxWidth()
-            .fmSwipeTrigger(
-                state = swipeState,
-                triggerable = true,
-                onTriggered = onSwipeTrigger
-            ),
-        shape = shape,
-        color = fmCardColor(),
-        shadowElevation = 6.dp * swipeState.dragFraction
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(bg)
-                .combinedClickable(
-                    onClick = {
-                        if (multiSelect) {
-                            onClick()
-                        } else {
-                            // 非多选模式点击弹条目菜单
-                            menuExpanded = true
-                        }
-                    },
-                    onLongClick = { menuExpanded = true }
-                )
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            FmIcons.IconFor(
-                name = item.name,
-                isDirectory = item.isFolder,
-            )
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!multiSelect) {
-                    TrashSingleMenu(
-                        expanded = menuExpanded,
-                        onDismiss = { menuExpanded = false },
-                        onDetail = onDetail,
-                        onRestoreWithConfirm = onRestoreWithConfirm,
-                        onPurgeWithConfirm = onPurgeWithConfirm
-                    )
-                }
-
-                Column {
-                    Text(
-                        text = if (item.corrupted) {
-                            "${item.name} (${stringResource(R.string.fm_trash_corrupted)})"
-                        } else {
-                            item.name
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = stringResource(R.string.fm_trash_deleted_at, formatDate(item.deletedAt)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = fmSecondaryTextColor()
-                    )
-                }
-
-                if (multiSelect) {
-                    TrashMultiMenu(
-                        expanded = menuExpanded,
-                        onDismiss = { menuExpanded = false },
-                        onRestoreWithConfirm = onMultiRestoreWithConfirm,
-                        onPurgeWithConfirm = onMultiPurgeWithConfirm
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TrashSingleMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    onDetail: () -> Unit,
-    onRestoreWithConfirm: () -> Unit,
-    onPurgeWithConfirm: () -> Unit
-) {
-    Box {
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = onDismiss
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.fm_property)) },
-                onClick = {
-                    onDismiss()
-                    onDetail()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.fm_trash_restore)) },
-                onClick = {
-                    onDismiss()
-                    onRestoreWithConfirm()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.fm_trash_purge)) },
-                onClick = {
-                    onDismiss()
-                    onPurgeWithConfirm()
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun TrashMultiMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    onRestoreWithConfirm: () -> Unit,
-    onPurgeWithConfirm: () -> Unit
-) {
-    Box {
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = onDismiss
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.fm_trash_restore)) },
-                onClick = {
-                    onDismiss()
-                    onRestoreWithConfirm()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.fm_trash_purge)) },
-                onClick = {
-                    onDismiss()
-                    onPurgeWithConfirm()
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun FmTrashMoreMenu(
-    sortConfig: TrashSortConfig,
-    onRefresh: () -> Unit,
-    onSortChange: (TrashSortConfig) -> Unit,
     onExit: () -> Unit
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
-    var sortExpanded by remember { mutableStateOf(false) }
+    val uiState by vm.state.collectAsStateWithLifecycle()
+    var operation by remember { mutableStateOf<FmTrashOperation>(FmTrashOperation.None) }
+    var sheet by remember { mutableStateOf(false) }
+    val context = LocalContext.current; val grid = rememberLazyGridState()
+    var focusId by remember { mutableStateOf<String?>(null) }
+    val trash = uiState.trashView as? TrashViewState.Opened
+    val list = trash?.trashListView ?: TrashListView()
+    val raw = remember(trash?.rawItems) { trash?.rawItems.orEmpty().associateBy { it.uuid } }
+    val picked = if (list.multiSelect) list.selection else setOfNotNull(focusId)
+    LaunchedEffect(Unit) { vm.loadTrashList() }
+    FmKeepInView(grid, picked.singleOrNull(), 92.dp)
+    FmCloseOnBack(vm, when { sheet -> ({ sheet = false }); list.multiSelect -> ({ vm.clearTrashSelection() }); focusId != null -> ({ focusId = null }); else -> null })
 
-    IconButton(onClick = { menuExpanded = true }) {
-        Icon(
-            painter = painterResource(R.drawable.ic_more_vert),
-            contentDescription = stringResource(R.string.generic_more)
-        )
-    }
-
-    DropdownMenu(
-        expanded = menuExpanded,
-        onDismissRequest = {
-            menuExpanded = false
-            sortExpanded = false
-        }
-    ) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.generic_refresh)) },
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_refresh),
-                    contentDescription = null
+    BoxWithConstraints(Modifier.fillMaxSize().fmPageInsets()) {
+        val wide = maxWidth >= WIDE_FROM
+        Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FmHeader(
+                backIcon = R.drawable.ic_arrow_back, backLabel = stringResource(R.string.fm_nav_back), onBack = onBack, wide = wide,
+                actions = listOf(
+                    FmAction(R.drawable.ic_sort, stringResource(R.string.cryo_fm_sort)) { sheet = true },
+                    FmAction(R.drawable.ic_refresh, stringResource(R.string.cryo_fm_refresh)) { vm.refreshTrashList() },
+                    FmAction(R.drawable.ic_close, stringResource(R.string.fm_exit), danger = true) { onExit() }
                 )
-            },
-            onClick = {
-                menuExpanded = false
-                onRefresh()
-            }
-        )
-
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.sort_by)) },
-            trailingIcon = {
-                val rotation by animateFloatAsState(
-                    if (sortExpanded) 180f else 0f
-                )
-                Icon(
-                    modifier = Modifier.rotate(rotation),
-                    painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
-                    contentDescription = null
-                )
-            },
-            onClick = { sortExpanded = true }
-        )
-
-        DropdownMenu(
-            expanded = sortExpanded,
-            onDismissRequest = { sortExpanded = false }
-        ) {
-            FmTrashSortMenuItem(
-                labelRes = R.string.fm_sort_name,
-                candidate = sortConfig.copy(field = FmConfig.TrashSortField.NAME),
-                current = sortConfig,
-                onSortChange = onSortChange
-            )
-            FmTrashSortMenuItem(
-                labelRes = R.string.fm_trash_sort_deleted,
-                candidate = sortConfig.copy(field = FmConfig.TrashSortField.DELETED),
-                current = sortConfig,
-                onSortChange = onSortChange
-            )
-            TrashSortToggle(
-                text = stringResource(R.string.fm_sort_ascending),
-                checked = sortConfig.ascending
             ) {
-                onSortChange(sortConfig.copy(ascending = !sortConfig.ascending))
+                FmNotice(snackHost, Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(start = 6.dp)) {
+                        Text(stringResource(R.string.fm_trash), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1)
+                        Text(
+                            stringResource(R.string.fm_trash_items, list.total) + "  ·  " + stringResource(R.string.fm_trash_size, formatFileSize(list.totalSize)),
+                            style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
-            TrashSortToggle(
-                text = stringResource(R.string.fm_sort_folder_first),
-                checked = sortConfig.folderFirst
-            ) {
-                onSortChange(sortConfig.copy(folderFirst = !sortConfig.folderFirst))
+            Box(Modifier.fillMaxWidth().weight(1f).cryoSmokedGlass(24.dp, depth = 0.9f, glow = false).graphicsLayer { alpha = contentAlpha.value }) {
+                when {
+                    trash == null || list.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = CryoGlassColors.Ice)
+                    list.items.isEmpty() -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(painterResource(R.drawable.ic_delete_outlined), null, Modifier.size(46.dp), tint = CryoGlassColors.Ice.copy(alpha = 0.7f))
+                        Text(stringResource(R.string.fm_trash_empty), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                    else -> LazyVerticalGrid(
+                        columns = GridCells.Adaptive(COLUMN_FROM), modifier = Modifier.fillMaxSize(), state = grid, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 8.dp, bottom = if (picked.isNotEmpty()) fmDockRoom(wide) else 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FmSheetRow(R.drawable.ic_restore_from_trash_filled, stringResource(R.string.fm_trash_restore_all_title), Modifier.weight(1f)) { operation = FmTrashOperation.RestoreAllConfirm }
+                                FmSheetRow(R.drawable.ic_delete_forever_filled, stringResource(R.string.fm_trash_clear), Modifier.weight(1f)) { operation = FmTrashOperation.ClearConfirm }
+                            }
+                        }
+                        items(list.items, key = { it.uuid }) { item ->
+                            FmPlate(
+                                title = if (item.corrupted) "${item.name} (${stringResource(R.string.fm_trash_corrupted)})" else item.name, details = stringResource(R.string.fm_trash_deleted_at, fmShortDate(context, item.deletedAt, withTime = true)),
+                                selected = item.uuid in picked, selecting = list.multiSelect, swipe = { focusId = null; raw[item.uuid]?.let(vm::trashRangeSelect) },
+                                onClick = { if (list.multiSelect) vm.toggleTrashSelection(item.uuid) else focusId = item.uuid.takeIf { it != focusId } },
+                                onHold = { focusId = null; vm.toggleTrashSelection(item.uuid) }, onMore = { focusId = item.uuid.takeIf { it != focusId } },
+                                art = { FmEntryArt(null, item.name, item.isFolder) }
+                            )
+                        }
+                    }
+                }
             }
         }
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.fm_exit)) },
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_exit_to_app),
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                menuExpanded = false
-                onExit()
-            }
-        )
-    }
-}
-
-@Composable
-private fun FmTrashSortMenuItem(
-    labelRes: Int,
-    candidate: TrashSortConfig,
-    current: TrashSortConfig,
-    onSortChange: (TrashSortConfig) -> Unit
-) {
-    DropdownMenuItem(
-        text = { Text(stringResource(labelRes)) },
-        trailingIcon = {
-            if (candidate.field == current.field) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
-                    contentDescription = null
-                )
-            }
-        },
-        onClick = { onSortChange(candidate) }
-    )
-}
-
-@Composable
-private fun TrashSortToggle(
-    text: String,
-    checked: Boolean,
-    onToggle: () -> Unit
-) {
-    DropdownMenuItem(
-        text = { Text(text) },
-        trailingIcon = {
-            Checkbox(
-                checked = checked,
-                onCheckedChange = { onToggle() }
-            )
-        },
-        onClick = onToggle
-    )
-}
-
-private data class TrashBarAction(
-    @field:DrawableRes
-    val iconRes: Int,
-    @field:StringRes
-    val labelRes: Int,
-    val enabled: Boolean = true,
-    val onClick: () -> Unit
-)
-
-private fun trashBarActions(
-    list: TrashListView,
-    vm: FileManagerViewModel,
-    updateTrashOperation: (FmTrashOperation) -> Unit
-): List<TrashBarAction> = if (list.multiSelect) {
-    listOf(
-        TrashBarAction(R.drawable.ic_select_all, R.string.fm_select_all) { vm.selectAllTrash() },
-        TrashBarAction(R.drawable.ic_deselect, R.string.fm_clear_selection) { vm.clearTrashSelection() },
-        TrashBarAction(R.drawable.ic_swipe, R.string.fm_range_select_help) {
-            updateTrashOperation(FmTrashOperation.RangeSelectHelp)
-        }
-    )
-} else {
-    // 回收站为空时禁用
-    val enabled = list.items.isNotEmpty()
-    listOf(
-        TrashBarAction(
-            iconRes = R.drawable.ic_restore_from_trash_filled,
-            labelRes = R.string.fm_trash_restore,
-            enabled = enabled
-        ) {
-            updateTrashOperation(FmTrashOperation.RestoreAllConfirm)
-        },
-        TrashBarAction(
-            iconRes = R.drawable.ic_delete_forever_filled,
-            labelRes = R.string.fm_trash_clear,
-            enabled = enabled
-        ) {
-            updateTrashOperation(FmTrashOperation.ClearConfirm)
-        }
-    )
-}
-
-@Composable
-private fun FmTrashSideBar(
-    vm: FileManagerViewModel,
-    list: TrashListView,
-    updateTrashOperation: (FmTrashOperation) -> Unit
-) {
-    val listScroll = rememberScrollState()
-    Column(
-        Modifier
-            .fillMaxHeight()
-            .padding(vertical = 8.dp)
-            .verticalScroll(listScroll),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        trashBarActions(list, vm, updateTrashOperation).forEach { action ->
-            NavigationRailItem(
-                selected = false,
-                enabled = action.enabled,
-                onClick = action.onClick,
-                icon = {
-                    Icon(
-                        painter = painterResource(action.iconRes),
-                        contentDescription = null
+        Box(Modifier.fillMaxSize().padding(8.dp)) {
+            val one = picked.singleOrNull()?.let { raw[it] }
+            val close = { if (list.multiSelect) vm.clearTrashSelection() else focusId = null }
+            FmDock(
+                when {
+                    one != null -> FmDockContent(
+                        key = one.uuid, title = one.meta.name, text = listOf(formatFileSize(one.size), fmShortDate(context, one.deletedAt, withTime = true)).joinToString("  ·  "), onClose = close, closeLabel = stringResource(R.string.generic_close),
+                        art = { FmEntryArt(null, one.meta.name, one.isFolder) },
+                        actions = listOfNotNull(
+                            FmAction(R.drawable.ic_restore_from_trash_filled, stringResource(R.string.fm_trash_restore)) { close(); operation = FmTrashOperation.RestoreConfirm(one) },
+                            FmAction(R.drawable.ic_info_filled, stringResource(R.string.fm_property)) { close(); operation = FmTrashOperation.ItemDetail(one) },
+                            FmAction(R.drawable.ic_select_all, stringResource(R.string.cryo_fm_select_more)) { focusId = null; vm.toggleTrashSelection(one.uuid) }.takeIf { !list.multiSelect },
+                            FmAction(R.drawable.ic_delete_forever_filled, stringResource(R.string.fm_trash_purge), danger = true) { close(); operation = FmTrashOperation.PurgeConfirm(one) }
+                        )
                     )
+                    picked.isNotEmpty() -> FmDockContent(
+                        key = "many", title = stringResource(R.string.fm_count_selected, picked.size), text = formatFileSize(picked.sumOf { raw[it]?.size ?: 0L }), onClose = close, closeLabel = stringResource(R.string.fm_clear_selection),
+                        art = { FmMark(true, 40.dp) },
+                        actions = listOf(
+                            FmAction(R.drawable.ic_select_all, stringResource(R.string.fm_select_all)) { vm.selectAllTrash() },
+                            FmAction(R.drawable.ic_restore_from_trash_filled, stringResource(R.string.fm_trash_restore)) { operation = FmTrashOperation.RestoreAllConfirm },
+                            FmAction(R.drawable.ic_delete_forever_filled, stringResource(R.string.fm_trash_purge), danger = true) { operation = FmTrashOperation.PurgeAllConfirm }
+                        )
+                    )
+                    else -> null
                 },
-                label = {
-                    Text(
-                        text = stringResource(action.labelRes),
-                        maxLines = 1
-                    )
-                }
+                wide
             )
         }
-    }
-}
-
-@Composable
-private fun FmTrashBottomBar(
-    vm: FileManagerViewModel,
-    list: TrashListView,
-    updateTrashOperation: (FmTrashOperation) -> Unit
-) {
-    Surface(
-        color = fmCardColor(),
-        contentColor = fmOnCardColor(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(all = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            trashBarActions(list, vm, updateTrashOperation).forEach { action ->
-                IconButton(onClick = action.onClick, enabled = action.enabled) {
-                    Icon(
-                        painter = painterResource(action.iconRes),
-                        contentDescription = stringResource(action.labelRes)
-                    )
-                }
+        FmSheet(sheet, stringResource(R.string.cryo_fm_sort), { sheet = false }) {
+            val config = uiState.trashSortConfig
+            listOf(Triple(FmConfig.TrashSortField.NAME, R.drawable.ic_text_snippet_filled, R.string.fm_sort_name), Triple(FmConfig.TrashSortField.DELETED, R.drawable.ic_schedule_outlined, R.string.fm_trash_sort_deleted)).forEach { (field, icon, label) ->
+                FmSheetRow(icon, stringResource(label), active = config.field == field, trailing = { FmMark(config.field == field) }) { vm.setTrashSortConfig(config.copy(field = field)) }
             }
+            FmSheetRow(R.drawable.ic_arrow_upward, stringResource(R.string.fm_sort_ascending), trailing = { FmMark(config.ascending) }) { vm.setTrashSortConfig(config.copy(ascending = !config.ascending)) }
+            FmSheetRow(R.drawable.ic_folder_filled, stringResource(R.string.fm_sort_folder_first), trailing = { FmMark(config.folderFirst) }) { vm.setTrashSortConfig(config.copy(folderFirst = !config.folderFirst)) }
         }
     }
+
+    TrashDialogs(vm = vm, uiState = uiState, trashOperation = operation, updateTrashOperation = { operation = it })
 }
 
 @Composable
@@ -917,12 +333,6 @@ private fun TrashDialogs(
                 updateTrashOperation(FmTrashOperation.None)
                 vm.trashClear()
             },
-            onDismiss = { updateTrashOperation(FmTrashOperation.None) }
-        )
-
-        FmTrashOperation.RangeSelectHelp -> SimpleAlertDialog(
-            title = stringResource(R.string.fm_range_select_help),
-            text = stringResource(R.string.fm_range_select_help_text),
             onDismiss = { updateTrashOperation(FmTrashOperation.None) }
         )
     }

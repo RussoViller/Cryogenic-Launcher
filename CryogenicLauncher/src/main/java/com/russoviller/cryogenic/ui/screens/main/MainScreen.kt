@@ -18,124 +18,95 @@
 
 package com.russoviller.cryogenic.ui.screens.main
 
-import com.russoviller.cryogenic.ui.components.cryoShockwave
-import androidx.compose.ui.draw.drawWithContent
-import com.russoviller.cryogenic.ui.components.cryoBackground
-
-import com.russoviller.cryogenic.ui.components.CryoGlassColors
-import com.russoviller.cryogenic.ui.components.cryoGradient
-import androidx.compose.foundation.shape.CircleShape
-import com.russoviller.cryogenic.ui.components.cryoGlassShape
-import com.russoviller.cryogenic.ui.components.cryoGlass
-import com.russoviller.cryogenic.ui.components.CryoWallpaper
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
-import com.russoviller.cryogenic.BuildConfig
-import com.russoviller.cryogenic.ui.screens.content.FirstLoginMenu
-import com.russoviller.cryogenic.game.account.AccountsManager
-import com.russoviller.cryogenic.ui.screens.content.elements.PlayerFace
-import com.russoviller.cryogenic.ui.theme.cryoShardShape
-import com.russoviller.cryogenic.ui.components.CryoAnimatedTitle
-import com.russoviller.cryogenic.ui.components.CryoNavEntry
-import com.russoviller.cryogenic.ui.components.CryoSidebar
-import com.russoviller.cryogenic.ui.components.cryoFrostEdge
-import com.russoviller.cryogenic.ui.components.CryoBackdrop
+import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.constraintlayout.compose.ConstraintLayout
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation3.runtime.entryProvider
-import com.russoviller.cryogenic.BuildKeys
-import android.os.SystemClock
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.zIndex
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.DisposableEffect
-import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation3.runtime.entryProvider
+import com.russoviller.cryogenic.BuildConfig
+import com.russoviller.cryogenic.R
+import com.russoviller.cryogenic.coroutine.TaskSystem
 import com.russoviller.cryogenic.discord.CryoDiscordPresence
 import com.russoviller.cryogenic.discord.DiscordMoment
-import com.russoviller.cryogenic.ui.components.CryoIdleMode
-import com.russoviller.cryogenic.ui.components.cryoGlow
-import kotlinx.coroutines.delay
-import com.russoviller.cryogenic.R
-import com.russoviller.cryogenic.coroutine.Task
-import com.russoviller.cryogenic.coroutine.TaskSystem
 import com.russoviller.cryogenic.game.version.installed.Version
 import com.russoviller.cryogenic.game.version.installed.VersionsManager
 import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.ui.androidText
-import com.russoviller.cryogenic.ui.components.BackgroundCard
-import com.russoviller.cryogenic.ui.components.CardTitleLayout
-import com.russoviller.cryogenic.ui.components.TextRailItem
+import com.russoviller.cryogenic.ui.base.DesktopMode
+import com.russoviller.cryogenic.ui.components.CryoGlassColors
+import com.russoviller.cryogenic.ui.components.CryoIdleMode
+import com.russoviller.cryogenic.ui.components.CryoNavEntry
+import com.russoviller.cryogenic.ui.components.CryoSidebar
+import com.russoviller.cryogenic.ui.components.CryoWallpaper
+import com.russoviller.cryogenic.ui.components.cryoBackground
+import com.russoviller.cryogenic.ui.components.cryoGlass
+import com.russoviller.cryogenic.ui.components.cryoGlassShape
+import com.russoviller.cryogenic.ui.components.cryoGlow
+import com.russoviller.cryogenic.ui.components.cryoGradient
+import com.russoviller.cryogenic.ui.components.cryoShockwave
 import com.russoviller.cryogenic.ui.guide.sendStartGuideOnce
 import com.russoviller.cryogenic.ui.screens.NavStateHost
 import com.russoviller.cryogenic.ui.screens.NestedNavDisplay
@@ -145,6 +116,7 @@ import com.russoviller.cryogenic.ui.screens.TitledNavKey
 import com.russoviller.cryogenic.ui.screens.content.AccountManageScreen
 import com.russoviller.cryogenic.ui.screens.content.DownloadScreen
 import com.russoviller.cryogenic.ui.screens.content.FileSelectorScreen
+import com.russoviller.cryogenic.ui.screens.content.FirstLoginMenu
 import com.russoviller.cryogenic.ui.screens.content.LauncherScreen
 import com.russoviller.cryogenic.ui.screens.content.LicenseScreen
 import com.russoviller.cryogenic.ui.screens.content.LogViewScreen
@@ -159,11 +131,7 @@ import com.russoviller.cryogenic.ui.screens.navigateTo
 import com.russoviller.cryogenic.ui.screens.onBack
 import com.russoviller.cryogenic.ui.screens.rememberTransitionSpec
 import com.russoviller.cryogenic.ui.theme.backgroundColor
-import com.russoviller.cryogenic.ui.theme.cardColor
 import com.russoviller.cryogenic.ui.theme.onBackgroundColor
-import com.russoviller.cryogenic.ui.theme.onCardColor
-import com.russoviller.cryogenic.utils.animation.getAnimateTween
-import com.russoviller.cryogenic.utils.file.formatFileSize
 import com.russoviller.cryogenic.viewmodel.ErrorViewModel
 import com.russoviller.cryogenic.viewmodel.EventViewModel
 import com.russoviller.cryogenic.viewmodel.LocalBackgroundViewModel
@@ -172,6 +140,8 @@ import com.russoviller.cryogenic.viewmodel.ModpackImportViewModel
 import com.russoviller.cryogenic.viewmodel.ScreenBackStackViewModel
 import com.russoviller.cryogenic.viewmodel.sendKeepScreen
 import com.russoviller.cryogenic.viewmodel.sendToast
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun MainScreen(
@@ -647,7 +617,19 @@ fun MainScreen(
                             }
                         }
                     )
-                    if (!inCompanionScreen) TopBar(
+                    if (!inCompanionScreen && DesktopMode.active) DesktopTopBar(
+                        screen = mainScreenKey as? TitledNavKey,
+                        atHome = inLauncherScreen,
+                        idle = idle,
+                        onScreenBack = { screenBackStackModel.mainScreen.backStack.removeFirstOrNull() },
+                        onToggleIdle = toggleIdle,
+                        onFiles = openFileManager,
+                        onMultiplayer = {
+                            if (mainScreenKey !is NormalNavKey.Multiplayer) screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.Multiplayer)
+                        },
+                        inMultiplayer = mainScreenKey is NormalNavKey.Multiplayer,
+                        companion = { CompanionTopButton(selected = inCompanionScreen, onClick = toCompanionScreen) }
+                    ) else if (!inCompanionScreen) TopBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),

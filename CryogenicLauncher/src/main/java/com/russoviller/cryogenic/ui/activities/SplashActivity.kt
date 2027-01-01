@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.components.Components
@@ -39,6 +40,7 @@ import com.russoviller.cryogenic.components.jre.Jre
 import com.russoviller.cryogenic.components.jre.UnpackJnaTask
 import com.russoviller.cryogenic.components.jre.UnpackJreTask
 import com.russoviller.cryogenic.context.readAssetFile
+import com.russoviller.cryogenic.game.launch.GameReturn
 import com.russoviller.cryogenic.legal.AvailableAgreement
 import com.russoviller.cryogenic.path.GLOBAL_JSON
 import com.russoviller.cryogenic.setting.AllSettings
@@ -55,6 +57,7 @@ import com.russoviller.cryogenic.utils.logging.Logger
 import com.russoviller.cryogenic.viewmodel.SplashBackStackViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -127,7 +130,24 @@ class SplashActivity : BaseAppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        com.russoviller.cryogenic.game.launch.GameReturn.onLauncherOpened(this)
+        if (GameReturn.gameOnTop(this)) waitForGame() else begin()
+    }
+
+    /** Guardada embaixo do jogo: só segue para o Launcher quando a tela do jogo sai da frente. */
+    private fun waitForGame() {
+        Logger.info(TAG, "Kept under the game screen, waiting for it to close")
+        lifecycleScope.launch {
+            lifecycle.withResumed { }
+            while (GameReturn.gameOnTop(this@SplashActivity)) {
+                delay(400L)
+                lifecycle.withResumed { }
+            }
+            begin()
+        }
+    }
+
+    private fun begin() {
+        GameReturn.onLauncherOpened(this)
 
         initUnpackItems()
 
@@ -313,7 +333,7 @@ class SplashActivity : BaseAppCompatActivity() {
                     if (getValue().isEmpty()) save(Jre.JRE_8.jreName)
                 }
                 //um instante para ver tudo cheio antes de abrir o Launcher
-                kotlinx.coroutines.delay(700L)
+                delay(700L)
                 finishSplash()
             } else {
                 showUnpackFailed(failures.toList())

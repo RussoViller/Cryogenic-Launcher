@@ -83,6 +83,8 @@ fun SoraEditor(
     floatingActionButton: (@Composable () -> Unit)? = null,
     containerColor: Color = Color.Transparent,
     contentColor: Color = onBackgroundColor(),
+    /** as margens do sistema; zero quando quem chama já cuida delas */
+    contentWindowInsets: androidx.compose.foundation.layout.WindowInsets = androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
     content: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     Scaffold(
@@ -109,6 +111,7 @@ fun SoraEditor(
             }
         },
         floatingActionButtonPosition = floatingActionButtonPosition,
+        contentWindowInsets = contentWindowInsets,
     ) { paddingValues ->
         var view by remember {
             mutableStateOf<CodeEditor?>(null)

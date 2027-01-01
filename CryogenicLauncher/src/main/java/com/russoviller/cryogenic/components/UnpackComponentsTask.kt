@@ -30,11 +30,12 @@ class UnpackComponentsTask(context: Context, val component: Components) : Unpack
     assetsDirName = component.assetsDir,
     fileDirName = component.component
 ) {
+    /** A pasta só é esvaziada por quem está extraindo (ver [SharedExtraction]): a outra tarefa do pacote pode estar gravando nela. */
     override suspend fun copyFiles(dir: File) {
         val source = component.pack ?: return super.copyFiles(dir)
         shared.take(
             group = group(component),
-            others = { siblings().filter { UnpackComponentsTask(context, it).checkState() != InstallableItem.State.FINISHED }.map(::group).toSet() },
+            others = { siblings().filter { UnpackComponentsTask(context, it).isMissing() }.map(::group).toSet() },
             stillThere = { dir.list().orEmpty().isNotEmpty() },
             onProgress = ::updateProgress
         ) { groups, report ->

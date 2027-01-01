@@ -87,6 +87,29 @@ class CryoPackTest {
         if (System.getProperty("cryo.jreDir") == null) work.deleteRecursively()
     }
 
+    /** Os dois LWJGL mudaram de versão (ou é a primeira abertura): uma instalação não pode apagar a pasta em que a outra está gravando. */
+    @Test
+    fun replacesBothLwjglAtOnce() {
+        val both = listOf(Components.LWJGL333, Components.LWJGL341); var files = -1; val rounds = Integer.getInteger("cryo.rounds", 12)
+        repeat(rounds) { n ->
+            both.forEach { c ->
+                val dir = File(PathManager.DIR_COMPONENTS, c.component); dir.deleteRecursively()
+                repeat(40) { i -> File(dir, "old/$i/a$i.so").apply { parentFile!!.mkdirs() }.writeText("velho") }; File(dir, "version").writeText("outra")
+            }
+            val tasks = both.map { UnpackComponentsTask(context, it) }
+            //sem passar pela verificação (que já esvazia a pasta) em metade das vezes
+            if (n % 2 == 0) assertTrue(tasks.all { it.checkState() == InstallableItem.State.PENDING })
+            assertTrue(tasks.all { it.isMissing() })
+            val errors = runBlocking { (if (n % 4 < 2) tasks else tasks.reversed()).map { async(Dispatchers.IO) { runCatching { it.run() }.exceptionOrNull() } }.awaitAll() }.filterNotNull()
+            assertTrue("volta $n: $errors", errors.isEmpty())
+            assertTrue(tasks.none { it.isMissing() }); assertTrue(tasks.all { it.checkState() == InstallableItem.State.FINISHED }); assertTrue(tasks.all { it.checkState() == InstallableItem.State.FINISHED })
+            val now = both.sumOf { c -> File(PathManager.DIR_COMPONENTS, c.component).walk().count { it.isFile } }
+            assertTrue(both.none { File(PathManager.DIR_COMPONENTS, "${it.component}/old").exists() })
+            if (files < 0) files = now; assertEquals(files, now)
+        }
+        println("PACK trocou os dois LWJGL $rounds vezes ($files arquivos)"); work.deleteRecursively()
+    }
+
     @Test
     fun refusesDamagedData() {
         val good = context.assets.open("app_runtime/lwjgl/jars.xz").use { it.readBytes() }; val out = File(work, "damaged")

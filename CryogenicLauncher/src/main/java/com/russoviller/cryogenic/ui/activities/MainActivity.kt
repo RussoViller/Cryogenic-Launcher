@@ -308,7 +308,8 @@ class MainActivity : BaseAppCompatActivity() {
                             context = this@MainActivity,
                             rootPath = event.rootPath,
                             currentPath = event.currentPath,
-                            logsDir = PathManager.DIR_LAUNCHER_LOGS.absolutePath
+                            logsDir = PathManager.DIR_LAUNCHER_LOGS.absolutePath,
+                            gamePath = runCatching { com.russoviller.cryogenic.game.version.installed.VersionsManager.currentVersion.value?.getGameDir()?.absolutePath }.getOrNull()
                         )
                     }
                     else -> {

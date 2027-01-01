@@ -18,11 +18,8 @@
 
 package com.russoviller.cryogenic.filemanager.ui
 
-import com.russoviller.cryogenic.ui.components.CryoTonalButton
-import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -30,9 +27,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,29 +42,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Checkbox
-import com.russoviller.cryogenic.ui.components.CryoDropdownMenu as DropdownMenu
-import com.russoviller.cryogenic.ui.components.CryoDropdownMenuItem as DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -77,11 +68,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,15 +81,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.filemanager.config.FmConfig
-import com.russoviller.cryogenic.filemanager.ui.components.AppBarSubTexts
+import com.russoviller.cryogenic.filemanager.ui.components.FmAction
 import com.russoviller.cryogenic.filemanager.ui.components.FmDialogSurface
 import com.russoviller.cryogenic.filemanager.ui.components.FmEditDialog
+import com.russoviller.cryogenic.filemanager.ui.components.FmGem
+import com.russoviller.cryogenic.filemanager.ui.components.FmHeader
+import com.russoviller.cryogenic.filemanager.ui.components.FmMark
+import com.russoviller.cryogenic.filemanager.ui.components.FmNotice
+import com.russoviller.cryogenic.filemanager.ui.components.FmSheet
+import com.russoviller.cryogenic.filemanager.ui.components.FmSheetRow
 import com.russoviller.cryogenic.filemanager.ui.theme.fmBackgroundColor
-import com.russoviller.cryogenic.filemanager.ui.theme.fmCardColor
 import com.russoviller.cryogenic.filemanager.ui.theme.fmOnBackgroundColor
-import com.russoviller.cryogenic.filemanager.ui.theme.fmOnCardColor
 import com.russoviller.cryogenic.filemanager.ui.theme.fmSecondaryTextColor
-import com.russoviller.cryogenic.filemanager.ui.theme.fmTopbarColors
 import com.russoviller.cryogenic.filemanager.viewmodel.FileManagerViewModel
 import com.russoviller.cryogenic.setting.enums.isLauncherInDarkTheme
 import com.russoviller.cryogenic.ui.code_editor.EditorState
@@ -105,18 +100,22 @@ import com.russoviller.cryogenic.ui.code_editor.SoraEditor
 import com.russoviller.cryogenic.ui.code_editor.TextMateRegistry
 import com.russoviller.cryogenic.ui.code_editor.scheme.SchemeIDEADark
 import com.russoviller.cryogenic.ui.code_editor.scheme.SchemeIDEALight
+import com.russoviller.cryogenic.ui.components.CryoGlassColors
+import com.russoviller.cryogenic.ui.components.CryoTonalButton
 import com.russoviller.cryogenic.ui.components.PositionButton
 import com.russoviller.cryogenic.ui.components.PositionFilledTonalButton
 import com.russoviller.cryogenic.ui.components.SmallOutlinedEditField
+import com.russoviller.cryogenic.ui.components.cryoGlassTile
+import com.russoviller.cryogenic.ui.components.cryoSmokedGlass
 import io.github.rosemoe.sora.event.PublishSearchResultEvent
 import io.github.rosemoe.sora.lang.Language
 import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.EditorSearcher
 import io.github.rosemoe.sora.widget.component.EditorAutoCompletion
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
-import kotlinx.coroutines.launch
 import java.nio.file.Path
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** 不可见字符显示组合：行首 / 行内 / 行尾空白 + 行尾符 */
 private const val NON_PRINTABLE_FLAGS =
@@ -135,7 +134,6 @@ private const val TEXT_SIZE_STEP = 1.15f
  * @param vm 文件管理器视图模型
  * @param snackHost 全局 Snackbar 宿主
  * @param onBack 返回主页面回调
- * @param onExit 退出文件管理器回调
  * @param onToggleOrientation 横竖屏切换回调
  */
 @Composable
@@ -145,12 +143,10 @@ fun FmEditorScreen(
     snackHost: SnackbarHostState,
     contentAlpha: Animatable<Float, AnimationVector1D>,
     onBack: () -> Unit,
-    onExit: () -> Unit,
     onToggleOrientation: () -> Unit
 ) {
     val editorUi by vm.editorUi.collectAsStateWithLifecycle()
     val isDark = isLauncherInDarkTheme()
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val context = LocalContext.current
 
     LaunchedEffect(path) {
@@ -170,8 +166,6 @@ fun FmEditorScreen(
     var editor by remember { mutableStateOf<CodeEditor?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
     var gotoDialog by remember { mutableStateOf(false) }
-
-    var fabMenuExpanded by remember { mutableStateOf(false) }
 
     var wordwrap by remember { mutableStateOf(FmConfig.editorWordwrap()) }
 
@@ -273,123 +267,38 @@ fun FmEditorScreen(
         }
     }
 
-    val editorTopBar: @Composable () -> Unit = {
-        TopAppBar(
-            colors = fmTopbarColors(),
-            title = {
-                Column {
-                    Text(
-                        text = path.fileName?.toString() ?: "",
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    AppBarSubTexts(
-                        texts = listOfNotNull(
-                            if (effectiveReadOnly) stringResource(R.string.fm_editor_read_only) else null
-                        )
-                    )
+    val ready = editor != null
+    val canSave = !effectiveReadOnly && editorUi.state is EditorState.Success
+    val header: @Composable (Boolean) -> Unit = { wide ->
+        FmHeader(
+            backIcon = R.drawable.ic_arrow_back, backLabel = stringResource(R.string.fm_nav_back), onBack = requestExit, wide = wide,
+            actions = listOfNotNull(
+                FmAction(R.drawable.ic_undo, stringResource(R.string.fm_editor_undo), enabled = ready && !effectiveReadOnly) { editor?.undo() },
+                FmAction(R.drawable.ic_redo, stringResource(R.string.fm_editor_redo), enabled = ready && !effectiveReadOnly) { editor?.redo() },
+                FmAction(R.drawable.ic_search, stringResource(R.string.generic_search), enabled = ready, active = searchVisible) { if (searchVisible) closeSearch() else searchVisible = true },
+                FmAction(R.drawable.ic_more_horiz, stringResource(R.string.generic_more)) { menuExpanded = true },
+                FmAction(R.drawable.ic_save_filled, stringResource(R.string.generic_save), main = true) { vm.editorSave() }.takeIf { canSave }
+            )
+        ) {
+            FmNotice(snackHost, Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(start = 6.dp)) {
+                    Text((if (editorUi.dirty) "● " else "") + (path.fileName?.toString() ?: ""), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                    if (effectiveReadOnly) Text(stringResource(R.string.fm_editor_read_only), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.8f), maxLines = 1)
                 }
-            },
-            navigationIcon = {
-                IconButton(onClick = requestExit) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.fm_nav_back)
-                    )
-                }
-            },
-            actions = {
-                IconButton(
-                    onClick = onToggleOrientation
-                ) {
-                    Icon(
-                        painter = if (isLandscape) {
-                            painterResource(R.drawable.ic_fullscreen_exit)
-                        } else {
-                            painterResource(R.drawable.ic_mobile_rotate_filled)
-                        },
-                        contentDescription = null
-                    )
-                }
-
-                EditorMoreMenu(
-                    editor = editor,
-                    writable = writable,
-                    wordwrap = wordwrap,
-                    userReadOnly = userReadOnly,
-                    completionEnabled = completionEnabled,
-                    lineNumberEnabled = lineNumberEnabled,
-                    highlightLine = highlightLine,
-                    nonPrintableVisible = nonPrintableVisible,
-                    fontSizePx = fontSizePx,
-                    expanded = menuExpanded,
-                    onExpandedChange = { menuExpanded = it },
-                    onToggleWordwrap = {
-                        wordwrap = !wordwrap
-                        FmConfig.setEditorWordwrap(wordwrap)
-                        editor?.isWordwrap = wordwrap
-                    },
-                    onToggleReadOnly = { userReadOnly = !userReadOnly },
-                    onToggleCompletion = {
-                        completionEnabled = !completionEnabled
-                        FmConfig.setEditorCompletionEnabled(completionEnabled)
-                        editor?.getComponent(EditorAutoCompletion::class.java)
-                            ?.setEnabled(completionEnabled)
-                    },
-                    onToggleLineNumber = {
-                        lineNumberEnabled = !lineNumberEnabled
-                        FmConfig.setEditorLineNumber(lineNumberEnabled)
-                        editor?.setLineNumberEnabled(lineNumberEnabled)
-                    },
-                    onToggleHighlightLine = {
-                        highlightLine = !highlightLine
-                        FmConfig.setEditorHighlightLine(highlightLine)
-                        editor?.setHighlightCurrentLine(highlightLine)
-                    },
-                    onToggleNonPrintable = {
-                        nonPrintableVisible = !nonPrintableVisible
-                        FmConfig.setEditorNonPrintable(nonPrintableVisible)
-                        editor?.setNonPrintablePaintingFlags(
-                            if (nonPrintableVisible) NON_PRINTABLE_FLAGS else 0
-                        )
-                    },
-                    onSearch = { searchVisible = true },
-                    onGotoLine = { gotoDialog = true },
-                    onFontDecrease = {
-                        val next = (fontSizePx / TEXT_SIZE_STEP).coerceAtLeast(MIN_TEXT_SIZE_PX)
-                        fontSizePx = next
-                        FmConfig.setEditorFontSize(next)
-                        editor?.setTextSizePx(next)
-                    },
-                    onFontIncrease = {
-                        val next = (fontSizePx * TEXT_SIZE_STEP).coerceAtMost(MAX_TEXT_SIZE_PX)
-                        fontSizePx = next
-                        FmConfig.setEditorFontSize(next)
-                        editor?.setTextSizePx(next)
-                    }
-                )
             }
-        )
+        }
     }
 
+    FmCloseOnBack(vm, when { menuExpanded -> ({ menuExpanded = false }); searchVisible -> ({ closeSearch() }); else -> null })
+
     val error = editorUi.error
-    if (error != null) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = contentAlpha.value }
-        ) {
-            editorTopBar()
-            EditorErrorContent(error, onBack)
-        }
-    } else {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = contentAlpha.value }
-        ) {
-            SoraEditor(
+    BoxWithConstraints(Modifier.fillMaxSize().fmPageInsets().graphicsLayer { alpha = contentAlpha.value }) {
+        val wide = maxWidth >= 640.dp
+        Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            header(wide)
+            Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp))) {
+            if (error != null) EditorErrorContent(error, onBack)
+            else SoraEditor(
                 modifier = Modifier.fillMaxSize(),
                 state = editorUi.state,
                 isReadOnly = effectiveReadOnly,
@@ -421,75 +330,9 @@ fun FmEditorScreen(
                 },
                 containerColor = fmBackgroundColor(),
                 contentColor = fmOnBackgroundColor(),
-                topBar = editorTopBar,
-                snackbarHost = {
-                    SnackbarHost(snackHost)
-                },
-                floatingActionButton = {
-                    FloatingActionButtonMenu(
-                        expanded = fabMenuExpanded,
-                        button = {
-                            ToggleFloatingActionButton(
-                                checked = fabMenuExpanded,
-                                onCheckedChange = { fabMenuExpanded = it },
-                                content = {
-                                    Crossfade(
-                                        fabMenuExpanded
-                                    ) { isExpanded ->
-                                        Icon(
-                                            painter = painterResource(
-                                                if (isExpanded) {
-                                                    R.drawable.ic_close
-                                                } else {
-                                                    R.drawable.ic_more_horiz
-                                                }
-                                            ),
-                                            contentDescription = null,
-                                            tint = if (isExpanded) {
-                                                MaterialTheme.colorScheme.onPrimary
-                                            } else {
-                                                MaterialTheme.colorScheme.primary
-                                            }
-                                        )
-                                    }
-                                }
-                            )
-                        }
-                    ) {
-                        FloatingActionButtonMenuItem(
-                            onClick = { editor?.undo() },
-                            text = { Text(stringResource(R.string.fm_editor_undo)) },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_undo),
-                                    contentDescription = null
-                                )
-                            }
-                        )
-                        FloatingActionButtonMenuItem(
-                            onClick = { editor?.redo() },
-                            text = { Text(stringResource(R.string.fm_editor_redo)) },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_redo),
-                                    contentDescription = null
-                                )
-                            }
-                        )
-                        if (!effectiveReadOnly && editorUi.state is EditorState.Success) {
-                            FloatingActionButtonMenuItem(
-                                onClick = { vm.editorSave() },
-                                text = { Text(stringResource(R.string.generic_save)) },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_save_filled),
-                                        contentDescription = null
-                                    )
-                                }
-                            )
-                        }
-                    }
-                },
+                contentWindowInsets = WindowInsets(0),
+                //as funções do botão flutuante (desfazer, refazer e salvar) ficam à vista na barra de cima
+                floatingActionButton = { },
                 content = if (!searchVisible) null else {
                     {
                         EditorSearchBar(
@@ -544,6 +387,23 @@ fun FmEditorScreen(
                     }
                 }
             )
+            }
+        }
+        FmSheet(menuExpanded, stringResource(R.string.generic_more), { menuExpanded = false }) {
+            FmSheetRow(R.drawable.ic_keyboard_double_arrow_up, stringResource(R.string.fm_editor_goto_line), enabled = ready) { menuExpanded = false; gotoDialog = true }
+            EditorSwitch(R.drawable.ic_format_align_left, R.string.fm_editor_wordwrap, wordwrap, ready) { wordwrap = !wordwrap; FmConfig.setEditorWordwrap(wordwrap); editor?.isWordwrap = wordwrap }
+            EditorSwitch(R.drawable.ic_block_outlined, R.string.fm_editor_read_only_mode, userReadOnly, ready && writable) { userReadOnly = !userReadOnly }
+            EditorSwitch(R.drawable.ic_code, R.string.fm_editor_completion, completionEnabled, ready) { completionEnabled = !completionEnabled; FmConfig.setEditorCompletionEnabled(completionEnabled); editor?.getComponent(EditorAutoCompletion::class.java)?.setEnabled(completionEnabled) }
+            EditorSwitch(R.drawable.ic_text_format, R.string.fm_editor_line_number, lineNumberEnabled, ready) { lineNumberEnabled = !lineNumberEnabled; FmConfig.setEditorLineNumber(lineNumberEnabled); editor?.setLineNumberEnabled(lineNumberEnabled) }
+            EditorSwitch(R.drawable.ic_center_focus_strong_outlined, R.string.fm_editor_highlight_line, highlightLine, ready) { highlightLine = !highlightLine; FmConfig.setEditorHighlightLine(highlightLine); editor?.setHighlightCurrentLine(highlightLine) }
+            EditorSwitch(R.drawable.ic_text_snippet_filled, R.string.fm_editor_non_printable, nonPrintableVisible, ready) { nonPrintableVisible = !nonPrintableVisible; FmConfig.setEditorNonPrintable(nonPrintableVisible); editor?.setNonPrintablePaintingFlags(if (nonPrintableVisible) NON_PRINTABLE_FLAGS else 0) }
+            fun resize(to: Float) { fontSizePx = to.coerceIn(MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX); FmConfig.setEditorFontSize(fontSizePx); editor?.setTextSizePx(fontSizePx) }
+            Row(Modifier.fillMaxWidth().height(48.dp).cryoGlassTile(16.dp).padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${fontSizePx.roundToInt()} px", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                FmGem(R.drawable.ic_remove, "−", size = 36.dp, enabled = ready && fontSizePx > MIN_TEXT_SIZE_PX) { resize(fontSizePx / TEXT_SIZE_STEP) }
+                FmGem(R.drawable.ic_add, "+", size = 36.dp, enabled = ready && fontSizePx < MAX_TEXT_SIZE_PX) { resize(fontSizePx * TEXT_SIZE_STEP) }
+            }
+            FmSheetRow(R.drawable.ic_mobile_rotate_filled, stringResource(R.string.cryo_fm_rotate)) { menuExpanded = false; onToggleOrientation() }
         }
     }
 
@@ -661,17 +521,12 @@ private fun EditorSearchBar(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.width(300.dp),
-        shape = MaterialTheme.shapes.large,
-        shadowElevation = 4.dp,
-        color = fmCardColor(),
-        contentColor = fmOnCardColor()
-    ) {
+    CompositionLocalProvider(LocalContentColor provides Color.White) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(all = 8.dp)
+            modifier = modifier
+                .width(300.dp)
+                .cryoSmokedGlass(20.dp, depth = 1.9f)
+                .padding(all = 10.dp)
                 .animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -903,160 +758,9 @@ private fun SmallActionButton(
     }
 }
 
-/**
- * 编辑器更多菜单
- */
 @Composable
-private fun EditorMoreMenu(
-    editor: CodeEditor?,
-    writable: Boolean,
-    wordwrap: Boolean,
-    userReadOnly: Boolean,
-    completionEnabled: Boolean,
-    lineNumberEnabled: Boolean,
-    highlightLine: Boolean,
-    nonPrintableVisible: Boolean,
-    fontSizePx: Float,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onToggleWordwrap: () -> Unit,
-    onToggleReadOnly: () -> Unit,
-    onToggleCompletion: () -> Unit,
-    onToggleLineNumber: () -> Unit,
-    onToggleHighlightLine: () -> Unit,
-    onToggleNonPrintable: () -> Unit,
-    onSearch: () -> Unit,
-    onGotoLine: () -> Unit,
-    onFontDecrease: () -> Unit,
-    onFontIncrease: () -> Unit
-) {
-    @Composable
-    fun MenuItem(
-        @StringRes labelRes: Int,
-        @DrawableRes iconRes: Int?,
-        modifier: Modifier = Modifier,
-        enabled: Boolean = true,
-        dismissOnClick: Boolean = true,
-        onClick: () -> Unit
-    ) {
-        DropdownMenuItem(
-            modifier = modifier,
-            enabled = enabled,
-            text = { Text(stringResource(labelRes)) },
-            leadingIcon = iconRes?.let {
-                {
-                    Icon(
-                        painter = painterResource(it),
-                        contentDescription = null
-                    )
-                }
-            },
-            onClick = {
-                if (dismissOnClick) onExpandedChange(false)
-                onClick()
-            }
-        )
-    }
-
-    @Composable
-    fun SwitchItem(
-        @StringRes labelRes: Int,
-        @DrawableRes iconRes: Int,
-        checked: Boolean,
-        enabled: Boolean = true,
-        dismissOnClick: Boolean = false,
-        onToggle: () -> Unit
-    ) {
-        DropdownMenuItem(
-            enabled = enabled,
-            text = { Text(stringResource(labelRes)) },
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null
-                )
-            },
-            trailingIcon = {
-                Checkbox(
-                    checked = checked,
-                    onCheckedChange = null,
-                    enabled = enabled
-                )
-            },
-            onClick = {
-                if (dismissOnClick) onExpandedChange(false)
-                onToggle()
-            }
-        )
-    }
-
-    Box {
-        IconButton(
-            onClick = { onExpandedChange(true) }
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_more_vert),
-                contentDescription = stringResource(R.string.generic_more)
-            )
-        }
-
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { onExpandedChange(false) }
-        ) {
-            MenuItem(R.string.generic_search, R.drawable.ic_search, enabled = editor != null, onClick = onSearch)
-            MenuItem(R.string.fm_editor_goto_line, R.drawable.ic_keyboard_double_arrow_up, enabled = editor != null, onClick = onGotoLine)
-
-            HorizontalDivider()
-
-            SwitchItem(R.string.fm_editor_wordwrap, R.drawable.ic_format_align_left, wordwrap, enabled = editor != null, onToggle = onToggleWordwrap)
-            SwitchItem(
-                R.string.fm_editor_read_only_mode, R.drawable.ic_block_outlined,
-                userReadOnly, enabled = editor != null && writable, onToggle = onToggleReadOnly
-            )
-            SwitchItem(R.string.fm_editor_completion, R.drawable.ic_code, completionEnabled, enabled = editor != null, onToggle = onToggleCompletion)
-            SwitchItem(R.string.fm_editor_line_number, R.drawable.ic_text_format, lineNumberEnabled, enabled = editor != null, onToggle = onToggleLineNumber)
-            SwitchItem(R.string.fm_editor_highlight_line, R.drawable.ic_center_focus_strong_outlined, highlightLine, enabled = editor != null, onToggle = onToggleHighlightLine)
-            SwitchItem(R.string.fm_editor_non_printable, R.drawable.ic_text_snippet_filled, nonPrintableVisible, enabled = editor != null, onToggle = onToggleNonPrintable)
-
-            HorizontalDivider()
-
-            // 字号
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    modifier = Modifier.size(24.dp),
-                    painter = painterResource(R.drawable.ic_text_format),
-                    contentDescription = null
-                )
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = "${fontSizePx.roundToInt()} px",
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                IconButton(
-                    onClick = onFontDecrease,
-                    enabled = editor != null && fontSizePx > MIN_TEXT_SIZE_PX,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Text("−", style = MaterialTheme.typography.titleMedium)
-                }
-                IconButton(
-                    onClick = onFontIncrease,
-                    enabled = editor != null && fontSizePx < MAX_TEXT_SIZE_PX,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Text("+", style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-    }
-}
+private fun EditorSwitch(@DrawableRes icon: Int, @StringRes label: Int, on: Boolean, enabled: Boolean, onToggle: () -> Unit) =
+    FmSheetRow(icon, stringResource(label), active = on, enabled = enabled, trailing = { FmMark(on) }, onClick = onToggle)
 
 /**
  * 转到指定行对话框

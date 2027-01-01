@@ -49,7 +49,6 @@ import com.russoviller.cryogenic.utils.device.Architecture.is64BitsDevice
 import com.russoviller.cryogenic.utils.logging.Logger
 import com.russoviller.cryogenic.utils.network.getSystemDnsServerAddresses
 import com.russoviller.cryogenic.utils.string.getMessageOrToString
-import com.russoviller.cryogenic.utils.string.splitPreservingQuotes
 import com.oracle.dalvik.VMLauncher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -263,7 +262,9 @@ abstract class Launcher(
         screenSize: IntSize,
         useLocalLanguage: Boolean
     ): List<String> {
-        val userArguments = userArgumentsString.splitPreservingQuotes().toMutableList()
+        val typed = UserJavaArgs.parse(userArgumentsString)
+        if (typed.ignored.isNotEmpty()) LoggerBridge.appendInfo("Ignored custom Java arguments (not valid here): ${typed.ignored.joinToString(" ")}")
+        val userArguments = typed.args.toMutableList()
         val resolvFile = ensureDNSConfig()
 
         val overridableArguments = mutableMapOf<String, String>().apply {

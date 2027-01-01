@@ -197,6 +197,8 @@ class CryoPack(private val context: Context, private val dir: String) {
 class SharedExtraction {
     private val lock = Mutex()
     private val ready = HashSet<String>()
+    /** já extraídos por este processo: cada um agora é só da tarefa dele, que pode estar terminando de instalar */
+    private val extracted = HashSet<String>()
     private var round = 0
     private var failure: IOException? = null
     private val listeners = java.util.concurrent.ConcurrentHashMap<String, (Float) -> Unit>()
@@ -214,10 +216,10 @@ class SharedExtraction {
                 if (ready.remove(group) && stillThere()) { onProgress(1f); return }
                 //a extração que ele estava esperando deu errado: é o mesmo erro para todos (quem quiser tenta de novo)
                 failure?.let { if (round != asked) throw IOException(it.message, it) }
-                val all = others() + group
+                val all = others() - extracted + group
                 try {
                     run(all) { g, p -> listeners[g]?.invoke(p) }
-                    failure = null; ready += all - group
+                    failure = null; ready += all - group; extracted += all
                 } catch (e: IOException) { failure = e; throw e } finally { round++ }
             }
         } finally { listeners.remove(group) }

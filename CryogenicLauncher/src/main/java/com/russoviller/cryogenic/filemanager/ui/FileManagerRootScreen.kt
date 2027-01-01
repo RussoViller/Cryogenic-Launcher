@@ -101,6 +101,8 @@ sealed interface FmNavKey : NavKey {
 fun FileManagerRootScreen(
     initResult: FileManagerInitResult,
     vm: FileManagerViewModel?,
+    /** a pasta da versão escolhida no Launcher, para os atalhos */
+    chosenGame: java.io.File? = null,
     onExit: () -> Unit = {},
     onToggleOrientation: () -> Unit = {}
 ) {
@@ -152,7 +154,7 @@ fun FileManagerRootScreen(
 
                     val isTrashOpen = backStack.size > 1
                     val atRoot = uiState.rawList?.let { it.currentDir == it.rootDir } ?: false
-                    val backHandledInApp = isTrashOpen || uiState.multiSelect || !atRoot
+                    val backHandledInApp = isTrashOpen || uiState.multiSelect || !atRoot || vm.closeOnBack != null
 
                     val gestureAlpha = remember { Animatable(1f) }
                     var gestureActive by remember { mutableStateOf(false) }
@@ -175,6 +177,7 @@ fun FileManagerRootScreen(
                                                 vm = vm,
                                                 snackHost = snackHost,
                                                 contentAlpha = gestureAlpha,
+                                                chosenGame = chosenGame,
                                                 onOpenTrash = { backStack.openTrash() },
                                                 onOpenEditor = { backStack.openEditor(it) },
                                                 onExit = onExit,
@@ -191,8 +194,7 @@ fun FileManagerRootScreen(
                                                 vm.closeTrash()
                                                 backStack.closeTrash()
                                             },
-                                            onExit = onExit,
-                                            onToggleOrientation = onToggleOrientation
+                                            onExit = onExit
                                         )
                                     }
                                     entry<FmNavKey.Editor> { editorKey ->
@@ -202,7 +204,6 @@ fun FileManagerRootScreen(
                                             snackHost = snackHost,
                                             contentAlpha = gestureAlpha,
                                             onBack = { backStack.closeEditor() },
-                                            onExit = onExit,
                                             onToggleOrientation = onToggleOrientation
                                         )
                                     }
@@ -233,7 +234,9 @@ fun FileManagerRootScreen(
                                 gestureAlpha.snapTo(1f - event.progress)
                             }
 
-                            if (backStack.size > 1) {
+                            if (vm.closeOnBack != null) {
+                                vm.consumeBack()
+                            } else if (backStack.size > 1) {
                                 when (backStack.lastOrNull()) {
                                     is FmNavKey.Trash -> {
                                         vm.closeTrash()

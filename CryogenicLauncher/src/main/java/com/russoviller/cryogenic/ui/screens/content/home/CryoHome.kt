@@ -123,6 +123,7 @@ import com.russoviller.cryogenic.game.version.installed.Version
 import com.russoviller.cryogenic.game.version.installed.VersionsManager
 import com.russoviller.cryogenic.game.versioninfo.MinecraftVersions
 import com.russoviller.cryogenic.ui.components.AnimatedDirection
+import com.russoviller.cryogenic.ui.base.DesktopMode
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.SideSwap
 import com.russoviller.cryogenic.ui.components.animated
@@ -248,6 +249,11 @@ private fun CryoHomeContent(
     val ctx2 = rememberAnimatedContext(isVisible = isVisible, delayMillis = 70)
     val ctx3 = rememberAnimatedContext(isVisible = isVisible, delayMillis = 140)
 
+    val desktop = DesktopMode.active
+    if (CryoIdleMode.active && desktop) {
+        DesktopIdleHome(account, version, versions, isRefreshing, news?.release, actions, modifier)
+        return
+    }
     if (CryoIdleMode.active) {
         CryoIdleHome(
             modifier = modifier,
@@ -261,6 +267,10 @@ private fun CryoHomeContent(
         return
     }
 
+    if (desktop) {
+        DesktopHome(account, version, versions, isRefreshing, news?.release, actions, modifier, Modifier.animated(ctx1, from = AnimatedDirection.Top), Modifier.animated(ctx2, from = AnimatedDirection.Bottom), Modifier.animated(ctx3, from = AnimatedDirection.Bottom))
+        return
+    }
     //menu dos wallpapers salvos aberto: a página volta para o cartão que foi segurado ficar alinhado com ele
     val page = rememberLazyListState()
     val savedMenu = SavedWallpapersMenu.open
@@ -342,30 +352,7 @@ private fun CryoHomeContent(
                                 )
                             }
                         )
-                        //as janelas das Configurações, direto na tela inicial
-                        var homeDialog by remember { mutableStateOf<String?>(null) }
-                        ShortcutDialogs(homeDialog, actions) { homeDialog = null }
-                        val featureCard: @Composable (HomeFeature, Modifier) -> Unit = { feature, m ->
-                            FeatureCard(
-                                modifier = m,
-                                iconRes = feature.iconRes,
-                                title = stringResource(feature.titleRes),
-                                text = stringResource(feature.textRes),
-                                action = stringResource(R.string.cryo_home_open),
-                                art = { CardImage(feature.imageRes, it) },
-                                onClick = { homeDialog = feature.dialog }
-                            )
-                        }
-                        //estes dois também trocam de lado
-                        com.russoviller.cryogenic.ui.components.SwappablePair(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            swapped = AllSettings.cryoHomeSwapStudio.state,
-                            onSwap = { AllSettings.cryoHomeSwapStudio.save(it) },
-                            first = { m -> featureCard(HomeFeature.WALLPAPERS, m) },
-                            second = { m -> featureCard(HomeFeature.THEMES, m) }
-                        )
+                        HomeFeatures(actions, Modifier.fillMaxWidth().weight(1f))
                     }
                 }
             )
@@ -383,6 +370,31 @@ private fun CryoHomeContent(
             )
         }
     }
+}
+
+/** O wallpaper principal e o Estúdio de temas: as janelas das Configurações, direto na tela inicial. Segurar e arrastar troca os dois de lado. */
+@Composable
+internal fun HomeFeatures(actions: CryoHomeActions, modifier: Modifier = Modifier) {
+    var homeDialog by remember { mutableStateOf<String?>(null) }
+    ShortcutDialogs(homeDialog, actions) { homeDialog = null }
+    val featureCard: @Composable (HomeFeature, Modifier) -> Unit = { feature, m ->
+        FeatureCard(
+            modifier = m,
+            iconRes = feature.iconRes,
+            title = stringResource(feature.titleRes),
+            text = stringResource(feature.textRes),
+            action = stringResource(R.string.cryo_home_open),
+            art = { CardImage(feature.imageRes, it) },
+            onClick = { homeDialog = feature.dialog }
+        )
+    }
+    com.russoviller.cryogenic.ui.components.SwappablePair(
+        modifier = modifier,
+        swapped = AllSettings.cryoHomeSwapStudio.state,
+        onSwap = { AllSettings.cryoHomeSwapStudio.save(it) },
+        first = { m -> featureCard(HomeFeature.WALLPAPERS, m) },
+        second = { m -> featureCard(HomeFeature.THEMES, m) }
+    )
 }
 
 /** Quanto da primeira linha é do wallpaper 16:9; o resto é do cartão da versão. */
@@ -539,7 +551,7 @@ private fun CryoIdleHome(
 }
 
 @Composable
-private fun PortraitWallpaperCard(modifier: Modifier = Modifier) {
+internal fun PortraitWallpaperCard(modifier: Modifier = Modifier) {
     androidx.compose.runtime.LaunchedEffect(Unit) { PortraitWallpaperStore.ensureLoaded() }
     var showDialog by remember { mutableStateOf(false) }
     if (showDialog) {
@@ -715,7 +727,7 @@ private fun GlowButton(
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp, if (DesktopMode.active) Alignment.CenterHorizontally else Alignment.Start)
     ) {
         Icon(
             modifier = Modifier.size(22.dp),
@@ -789,7 +801,7 @@ private fun WallpaperButton(iconRes: Int, label: String, onClick: () -> Unit, mo
 }
 
 @Composable
-private fun HeroCard(
+internal fun HeroCard(
     account: Account?,
     version: Version?,
     versions: List<Version>,
@@ -826,28 +838,30 @@ private fun HeroCard(
             enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)),
             exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180))
         ) {
+        val desktop = DesktopMode.active
         Box(Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier
+            modifier = (if (desktop) Modifier.align(Alignment.CenterStart).padding(start = 26.dp, end = 14.dp) else Modifier
                 .fillMaxSize()
-                .padding(start = 22.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+                .padding(start = 22.dp, end = 12.dp, top = 10.dp, bottom = 12.dp)),
+            verticalArrangement = Arrangement.spacedBy(if (desktop) 5.dp else 3.dp)
         ) {
-            //ao lado do botão da galeria, na altura dele; à direita fica o do Modo Descanso
-            Box(Modifier.height(36.dp).padding(start = 34.dp, end = 40.dp), contentAlignment = Alignment.CenterStart) {
-                WallpaperText(stringResource(R.string.cryo_home_welcome) + ",", MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = Color.White), maxLines = 1)
+            //no celular, ao lado do botão da galeria, na altura dele; à direita fica o do Modo Descanso
+            Box(if (desktop) Modifier else Modifier.height(36.dp).padding(start = 34.dp, end = 40.dp), contentAlignment = Alignment.CenterStart) {
+                val style = if (desktop) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium
+                WallpaperText(stringResource(R.string.cryo_home_welcome) + ",", style.copy(fontWeight = FontWeight.Bold, color = Color.White), maxLines = 1)
             }
             WallpaperText(
                 "Minecraft Java",
                 TextStyle(
                     brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice, CryoGlassColors.IceSoft)),
-                    fontSize = 32.sp,
+                    fontSize = if (desktop) 40.sp else 32.sp,
                     fontWeight = FontWeight.Black,
-                    lineHeight = 34.sp
+                    lineHeight = if (desktop) 42.sp else 34.sp
                 ),
                 maxLines = 1
             )
-            WallpaperText(stringResource(R.string.cryo_home_tagline), MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, color = Color.White))
+            WallpaperText(stringResource(R.string.cryo_home_tagline), (if (desktop) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium).copy(fontWeight = FontWeight.SemiBold, color = Color.White))
             if (version != null) {
                 val info = remember(version) { version.getVersionInfo() }
                 Row(
@@ -858,7 +872,7 @@ private fun HeroCard(
                     info?.primaryLoader?.let { Badge(it.loader.displayName) }
                 }
             }
-            Spacer(Modifier.weight(1f))
+            if (desktop) Spacer(Modifier.height(12.dp)) else Spacer(Modifier.weight(1f))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -869,9 +883,9 @@ private fun HeroCard(
                     text = stringResource(R.string.cryo_home_reload),
                     iconRes = R.drawable.ic_refresh,
                     onClick = reload,
-                    height = 42.dp
+                    height = if (desktop) 48.dp else 42.dp
                 )
-                WallpaperButton(R.drawable.ic_cryo_swap, swapLabel, onClick = swapSides, size = 42.dp)
+                WallpaperButton(R.drawable.ic_cryo_swap, swapLabel, onClick = swapSides, size = if (desktop) 48.dp else 42.dp)
             }
         }
         }
@@ -928,7 +942,7 @@ private fun rememberWallpaperReload(): () -> Unit {
 }
 
 @Composable
-private fun MinecraftVersionCard(
+internal fun MinecraftVersionCard(
     version: Version?,
     latestRelease: String?,
     actions: CryoHomeActions,
@@ -939,7 +953,8 @@ private fun MinecraftVersionCard(
             iconRes = R.drawable.ic_videogame_asset_outlined,
             title = stringResource(R.string.cryo_home_mc_version),
             //Multiplayer (Terracotta): mudou da barra de cima para cá
-            trailing = { MultiplayerCardButton(onClick = actions.openMultiplayer) }
+            //(no modo desktop ele continua na barra de cima, como no PC)
+            trailing = if (DesktopMode.active) null else ({ MultiplayerCardButton(onClick = actions.openMultiplayer) })
         )
         Spacer(Modifier.weight(1f))
         //segurar a versão (0,25 s) abre a troca rápida entre as versões instaladas
@@ -1032,12 +1047,12 @@ private fun MinecraftVersionCard(
                 text = if (version != null) stringResource(R.string.cryo_home_play) else stringResource(R.string.cryo_install),
                 iconRes = if (version != null) R.drawable.ic_play_arrow_filled else R.drawable.ic_download_2_filled,
                 onClick = { if (version != null) actions.launch(version) else actions.downloadGame() },
-                height = 40.dp
+                height = if (DesktopMode.active) 44.dp else 40.dp
             )
             RoundIconButton(
                 iconRes = R.drawable.ic_settings_filled,
                 onClick = { version?.let(actions.openVersionSettings) ?: actions.openVersions() },
-                size = 40.dp
+                size = if (DesktopMode.active) 44.dp else 40.dp
             )
         }
     }
@@ -1049,7 +1064,7 @@ private fun Badge(text: String) {
 }
 
 @Composable
-private fun VersionsListCard(
+internal fun VersionsListCard(
     versions: List<Version>,
     current: Version?,
     actions: CryoHomeActions,
@@ -1060,6 +1075,8 @@ private fun VersionsListCard(
         CardHeader(
             iconRes = R.drawable.ic_package_2_outlined,
             title = stringResource(R.string.cryo_home_versions),
+            action = if (DesktopMode.active) stringResource(R.string.cryo_home_see_all) else null,
+            onAction = actions.openVersions,
             trailing = {
                 //Lista ⇄ cartões quadrados
                 Box(
@@ -1100,7 +1117,7 @@ private fun VersionsListCard(
                     .fillMaxWidth()
                     .weight(1f)
                     .nestedScroll(ContainScrollConnection),
-                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+                columns = if (DesktopMode.active) androidx.compose.foundation.lazy.grid.GridCells.Adaptive(128.dp) else androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -1129,7 +1146,7 @@ private fun VersionsListCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(46.dp)
+                            .height(if (DesktopMode.active) 52.dp else 46.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color.White.copy(alpha = if (selected) 0.10f else 0.0f))
                             .clickable { VersionsManager.saveVersion(item) }
@@ -1137,7 +1154,7 @@ private fun VersionsListCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        VersionIconImage(modifier = Modifier.size(28.dp), version = item)
+                        VersionIconImage(modifier = Modifier.size(if (DesktopMode.active) 36.dp else 28.dp), version = item)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = item.getVersionName(),
@@ -1157,7 +1174,7 @@ private fun VersionsListCard(
                                 maxLines = 1
                             )
                         }
-                        RoundIconButton(R.drawable.ic_play_arrow_filled, onClick = { actions.launch(item) }, size = 32.dp)
+                        RoundIconButton(R.drawable.ic_play_arrow_filled, onClick = { actions.launch(item) }, size = if (DesktopMode.active) 36.dp else 32.dp)
                     }
                 }
             }
@@ -1259,7 +1276,7 @@ private fun HomeVersionTile(
 }
 
 @Composable
-private fun AccountCard(
+internal fun AccountCard(
     account: Account?,
     onManage: () -> Unit,
     onSkins: () -> Unit,
@@ -1394,7 +1411,7 @@ private fun OutlineButton(
  * Primeira função: Predefinições (salvar e trocar tema + 3 wallpapers de uma vez).
  */
 @Composable
-private fun ExtrasCard(modifier: Modifier = Modifier) {
+internal fun ExtrasCard(modifier: Modifier = Modifier) {
     var showPresets by remember { mutableStateOf(false) }
     var showConfigs by remember { mutableStateOf(false) }
     var showLogs by remember { mutableStateOf(false) }
@@ -1610,7 +1627,7 @@ private fun FeatureCard(
 }
 
 @Composable
-private fun QuickSettingsCard(actions: CryoHomeActions, modifier: Modifier = Modifier) {
+internal fun QuickSettingsCard(actions: CryoHomeActions, modifier: Modifier = Modifier) {
     var editing by remember { mutableStateOf(false) }
     val selectedIds = rememberQuickShortcutIds()
     //atalhos que abrem janelas (não telas)

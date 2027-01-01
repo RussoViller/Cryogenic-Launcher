@@ -18,15 +18,40 @@
 
 package com.russoviller.cryogenic.ui.base
 
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.annotation.CallSuper
 import androidx.appcompat.app.AppCompatActivity
 import com.russoviller.cryogenic.context.GlobalContext
 
 abstract class AbstractAppCompatActivity : AppCompatActivity() {
+    private val desktop by lazy(LazyThreadSafetyMode.NONE) { DesktopMode.Window(this) }
+
+    /** Cresce no modo desktop, como o Launcher de PC. As telas do jogo ficam de fora: os botões são medidos por elas. */
+    protected open val growsOnDesktop: Boolean get() = true
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        if (growsOnDesktop) desktop.attach(newBase)
+    }
+
     @CallSuper
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (growsOnDesktop) desktop.created()
         super.onCreate(savedInstanceState)
         GlobalContext = this
+    }
+
+    @CallSuper
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (growsOnDesktop) desktop.configurationChanged()
+    }
+
+    @CallSuper
+    override fun onDestroy() {
+        desktop.destroyed()
+        super.onDestroy()
     }
 }

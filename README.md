@@ -50,7 +50,8 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Floating tasks:** downloads and installs run in a small menu that you can drag and minimize anywhere on the screen.
 - **Modpack export:** pick the files and folders of your modpack in a clear list, with the number of files selected.
 - **Gamepad support**
-- **File manager**
+- **File manager:** shortcuts to the mods, packs, worlds and screenshots of the version you are playing, every action with its name, trash and text editor
+- **Desktop mode:** on Samsung DeX and other desktop modes, the Launcher uses the same design as the PC version
 - **CryoMods:** mods for the launcher itself.
 - **Save Settings:** export and import your whole launcher setup.
 - **Launcher Logs:** view, share, download or clear the launcher logs and crash logs.

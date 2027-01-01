@@ -19,6 +19,7 @@
 package com.russoviller.cryogenic.filemanager.ui
 
 import android.app.ActivityManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -42,8 +43,10 @@ import com.russoviller.cryogenic.filemanager.FileManagerLauncher
 import com.russoviller.cryogenic.filemanager.os.FmLog
 import com.russoviller.cryogenic.filemanager.viewmodel.FileManagerViewModel
 import com.russoviller.cryogenic.setting.loadAllSettings
+import com.russoviller.cryogenic.ui.base.DesktopMode
 import com.russoviller.cryogenic.ui.theme.CryogenicLauncherTheme
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
 import java.nio.file.Paths
 
 /**
@@ -67,6 +70,7 @@ class FileManagerActivity : ComponentActivity() {
     private var rootPathStr: String? = null
     /** Intent 中的可选初始当前目录（仅字符串） */
     private var currentPathStr: String? = null
+    private var chosenGame by mutableStateOf<File?>(null)
 
     // Compose 可观察，重唤起重建 VM 后自动重组
     private var _vm by mutableStateOf<FileManagerViewModel?>(null)
@@ -81,7 +85,15 @@ class FileManagerActivity : ComponentActivity() {
             set(DEFAULT_ARGS_KEY, bundle)
         }
 
+    private val desktop by lazy(LazyThreadSafetyMode.NONE) { DesktopMode.Window(this) }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        desktop.attach(newBase)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        desktop.created()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         loadAllSettings(this, true)
@@ -92,6 +104,7 @@ class FileManagerActivity : ComponentActivity() {
                 FileManagerRootScreen(
                     initResult = initResult,
                     vm = _vm,
+                    chosenGame = chosenGame,
                     onExit = { finish() },
                     onToggleOrientation = { toggleOrientation() }
                 )
@@ -135,6 +148,7 @@ class FileManagerActivity : ComponentActivity() {
         }
         rootPathStr = root
         currentPathStr = intent.getStringExtra(FileManagerLauncher.EXTRA_CURRENT_PATH)
+        chosenGame = intent.getStringExtra(FileManagerLauncher.EXTRA_GAME_PATH)?.let(::File)
         return FileManagerInitResult.Ok
     }
 
@@ -158,11 +172,13 @@ class FileManagerActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        desktop.configurationChanged()
         applySystemUiByOrientation()
     }
 
     override fun onDestroy() {
         FmLog.close()
+        desktop.destroyed()
         super.onDestroy()
     }
 

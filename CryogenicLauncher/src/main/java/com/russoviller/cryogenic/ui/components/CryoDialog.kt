@@ -20,13 +20,21 @@
 package com.russoviller.cryogenic.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMaxOfOrDefault
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 /**
  * A janela de todos os menus e diálogos do Launcher.
@@ -41,7 +49,10 @@ fun CryoDialog(
     onDismissRequest: () -> Unit,
     properties: DialogProperties = DialogProperties(),
     content: @Composable () -> Unit
-) = Dialog(onDismissRequest = onDismissRequest, properties = properties) { SteadyHeight(content) }
+) = Dialog(onDismissRequest = onDismissRequest, properties = properties) {
+    KeepBarsHidden()
+    SteadyHeight(content)
+}
 
 private class WindowRoom {
     /** a maior altura que a janela já ofereceu */
@@ -68,6 +79,24 @@ private fun SteadyHeight(content: @Composable () -> Unit) {
         if (height == room.tallest) room.menu = tall
         layout(placeables.fastMaxOfOrDefault(constraints.minWidth) { it.width }, tall) {
             placeables.forEach { it.place(0, 0) }
+        }
+    }
+}
+
+/**
+ * Dentro de um diálogo: se a página por baixo está sem as barras do sistema, a janela dele também fica. Sem isso a barra de navegação
+ * voltava por cima de tudo a cada diálogo aberto.
+ */
+@Composable
+fun KeepBarsHidden() {
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window ?: return
+    val page = LocalContext.current.findActivity()?.window?.decorView ?: return
+    SideEffect {
+        if (ViewCompat.getRootWindowInsets(page)?.isVisible(WindowInsetsCompat.Type.navigationBars()) == true) return@SideEffect
+        WindowCompat.getInsetsController(window, window.decorView).run {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
         }
     }
 }

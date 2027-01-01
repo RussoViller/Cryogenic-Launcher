@@ -27,7 +27,6 @@ import org.apache.commons.io.FileUtils
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
-import java.io.InputStream
 
 private const val TAG = "UnpackSingleTask"
 
@@ -39,14 +38,14 @@ abstract class UnpackSingleTask(
 ) : AbstractUnpackTask() {
     private lateinit var am: AssetManager
     private lateinit var versionFile: File
-    private lateinit var input: InputStream
+    private lateinit var release: String
     private var isCheckFailed: Boolean = false
 
     init {
         runCatching {
             am = context.assets
             versionFile = File("$rootDir/$fileDirName/version")
-            input = am.open("$assetsDirName/version")
+            release = am.open("$assetsDirName/version").use { it.readString() }
         }.onFailure { e ->
             Logger.warning(TAG, "Failed to init asset version. assetsPath=$assetsDirName/version", e)
             isCheckFailed = true
@@ -64,10 +63,7 @@ abstract class UnpackSingleTask(
             InstallableItem.State.NOT_STARTED
         } else {
             runCatching {
-                val fis = FileInputStream(versionFile)
-                val release1 = input.readString()
-                val release2 = fis.readString()
-                if (release1 != release2) {
+                if (release != FileInputStream(versionFile).use { it.readString() }) {
                     requestEmptyParentDir(versionFile)
                     InstallableItem.State.PENDING
                 } else {
@@ -83,10 +79,11 @@ abstract class UnpackSingleTask(
         }
     }
 
+    /** Falta instalar? Só olha, sem mexer na pasta: outra instalação pode estar gravando nela agora. */
+    fun isMissing(): Boolean = !isCheckFailed && release != runCatching { FileInputStream(versionFile).use { it.readString() } }.getOrNull()
+
     override suspend fun run() {
         val dir = File(rootDir, fileDirName)
-        FileUtils.deleteDirectory(dir)
-
         copyFiles(dir)
 
         context.copyAssetFile(
@@ -98,8 +95,11 @@ abstract class UnpackSingleTask(
         Logger.info(TAG, "$fileDirName: unpacked $fileCount files")
     }
 
-    /** Coloca os arquivos em [dir] (a marca de versão é gravada depois, só quando tudo deu certo). */
-    protected open suspend fun copyFiles(dir: File) = copyAssetDirectory(assetsDirName, dir)
+    /** Esvazia [dir] e coloca os arquivos nela (a marca de versão é gravada depois, só quando tudo deu certo). */
+    protected open suspend fun copyFiles(dir: File) {
+        FileUtils.deleteDirectory(dir)
+        copyAssetDirectory(assetsDirName, dir)
+    }
 
     /**
      * 递归复制 assets 目录下的所有文件。

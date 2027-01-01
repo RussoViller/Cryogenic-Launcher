@@ -38,6 +38,8 @@ object FileManagerLauncher {
      * 日志根目录
      */
     const val EXTRA_LOGS_DIR = "fm.extra.LOGS_DIR"
+    /** A pasta do jogo da versão escolhida no Launcher: os atalhos (mods, texturas, mundos...) começam nela. */
+    const val EXTRA_GAME_PATH = "fm.extra.GAME_PATH"
 
     /**
      * 启动文件管理器
@@ -49,7 +51,8 @@ object FileManagerLauncher {
         context: Context,
         rootPath: String,
         currentPath: String? = null,
-        logsDir: String? = null
+        logsDir: String? = null,
+        gamePath: String? = null
     ) {
         require(rootPath.isNotBlank()) { "rootPath must not be blank" }
 
@@ -59,6 +62,7 @@ object FileManagerLauncher {
             putExtra(EXTRA_ROOT_PATH, rootPath)
             currentPath?.let { putExtra(EXTRA_CURRENT_PATH, it) }
             logsDir?.let { putExtra(EXTRA_LOGS_DIR, it) }
+            gamePath?.let { putExtra(EXTRA_GAME_PATH, it) }
         }
         context.startActivity(intent)
     }

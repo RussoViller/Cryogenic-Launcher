@@ -54,6 +54,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -94,6 +95,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.russoviller.cryogenic.R
+import com.russoviller.cryogenic.ui.base.DesktopMode
 import com.russoviller.cryogenic.ui.screens.game.BootText
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -123,8 +125,22 @@ private val PlateShape = RoundedCornerShape(PlateRadius)
 private val TileShape = RoundedCornerShape(10.dp)
 private val PanelRadius = 22.dp
 
+/** No modo desktop a barra é a do Launcher de PC: a do celular, só que maior. */
+private const val DESKTOP_SCALE = 1.24f
+
 @Composable
 fun CryoSidebar(
+    entries: List<CryoNavEntry>, bottomEntries: List<CryoNavEntry>, footer: String,
+    modifier: Modifier = Modifier, moreEntries: List<CryoNavEntry> = emptyList(), onRight: Boolean = false
+) {
+    val body = @Composable { SidebarBody(entries, bottomEntries, footer, modifier, moreEntries, onRight) }
+    if (!DesktopMode.active) return body()
+    val base = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(base.density * DESKTOP_SCALE, base.fontScale), content = body)
+}
+
+@Composable
+private fun SidebarBody(
     entries: List<CryoNavEntry>,
     bottomEntries: List<CryoNavEntry>,
     footer: String,
@@ -139,7 +155,7 @@ fun CryoSidebar(
 ) {
     Column(
         modifier = modifier
-            .width(172.dp)
+            .width(if (DesktopMode.active) 190.dp else 172.dp)
             .fillMaxHeight()
             .padding(start = if (onRight) 0.dp else 10.dp, end = if (onRight) 10.dp else 0.dp, top = 6.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)

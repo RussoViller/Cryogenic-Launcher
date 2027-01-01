@@ -54,6 +54,8 @@ private const val BUNDLE_CONTROL = "BUNDLE_CONTROL"
 class ControlEditorActivity : BaseAppCompatActivity() {
     override fun isIgnoreNotch(): Boolean = AllSettings.gameFullScreen.getValue()
 
+    override val growsOnDesktop: Boolean get() = false
+
     override fun getTaskDescriptionTitle(): String = getString(R.string.control_manage_info_edit)
 
     /** 编辑器 */

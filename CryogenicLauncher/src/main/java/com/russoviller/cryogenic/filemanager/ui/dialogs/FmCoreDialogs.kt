@@ -18,17 +18,21 @@
 
 package com.russoviller.cryogenic.filemanager.ui.dialogs
 
-import com.russoviller.cryogenic.ui.components.CryoTonalButton
-import com.russoviller.cryogenic.ui.components.CryoButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,138 +44,51 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import com.russoviller.cryogenic.R
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.russoviller.cryogenic.filemanager.ui.components.FmDialogHeader
-import com.russoviller.cryogenic.ui.components.CryoDanger
-import com.russoviller.cryogenic.ui.components.CryoGlassColors
-import com.russoviller.cryogenic.ui.components.MarqueeText
+import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.filemanager.logic.entry.FmEntry
-import com.russoviller.cryogenic.filemanager.ui.components.ExposedDropdown
+import com.russoviller.cryogenic.filemanager.ui.components.FmDialogButtons
+import com.russoviller.cryogenic.filemanager.ui.components.FmDialogHeader
 import com.russoviller.cryogenic.filemanager.ui.components.FmDialogSurface
 import com.russoviller.cryogenic.filemanager.ui.components.FmEditDialog
-import com.russoviller.cryogenic.filemanager.ui.components.PropertyRow
 import com.russoviller.cryogenic.filemanager.ui.components.fmFilenameInvalid
-import com.russoviller.cryogenic.filemanager.ui.theme.fmErrorColor
 import com.russoviller.cryogenic.filemanager.viewmodel.DirScanUiState
+import com.russoviller.cryogenic.ui.components.CryoButton
+import com.russoviller.cryogenic.ui.components.CryoDanger
+import com.russoviller.cryogenic.ui.components.CryoGlassColors
+import com.russoviller.cryogenic.ui.components.CryoTonalButton
+import com.russoviller.cryogenic.ui.components.MarqueeText
 import com.russoviller.cryogenic.ui.components.OwnOutlinedTextField
-import com.russoviller.cryogenic.ui.components.SimpleAlertDialog
 import com.russoviller.cryogenic.utils.file.formatFileSize
 
-private enum class CreateType {
-    File,
-    Folder
-}
-
+/** Dá o nome da pasta ou do arquivo novo; qual dos dois já foi escolhido antes de abrir. */
 @Composable
-private fun CreateType.stringResource(): String {
-    return when (this) {
-        CreateType.File -> stringResource(R.string.fm_new_file)
-        CreateType.Folder -> stringResource(R.string.resource_pack_manage_type_folder)
-    }
-}
-
-/**
- * 新建文件或文件夹对话框。
- * @param onConfirmFile 以输入的名称创建文件
- * @param onConfirmFolder 以输入的名称创建文件夹
- */
-@Composable
-fun FmCreateDialog(
-    onDismiss: () -> Unit,
-    onConfirmFile: (String) -> Unit,
-    onConfirmFolder: (String) -> Unit
-) {
+fun FmCreateDialog(folder: Boolean, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf(CreateType.File) }
-
-    // 实时校验文件名合法性，错误就地标注在输入框下方
-    val filenameError = key(name) { fmFilenameInvalid(name) }
-    val isError = name.isEmpty() || filenameError != null
-
+    val wrong = key(name) { fmFilenameInvalid(name) }
     FmDialogSurface(onDismissRequest = onDismiss) {
-        Text(
-            text = stringResource(R.string.control_editor_layers_create),
-            style = MaterialTheme.typography.titleMedium
+        FmDialogHeader(
+            title = stringResource(if (folder) R.string.cryo_fm_new_folder else R.string.cryo_fm_new_file), iconRes = if (folder) R.drawable.ic_create_new_folder_filled else R.drawable.ic_draft_filled,
+            kicker = stringResource(R.string.cryo_fm_dialog_kicker)
         )
-
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OwnOutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                singleLine = true,
-                label = { Text(stringResource(R.string.fm_new_name)) },
-                isError = isError,
-                supportingText = {
-                    when {
-                        name.isEmpty() -> Text(stringResource(R.string.generic_cannot_empty))
-                        filenameError != null -> Text(filenameError)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large
-            )
-
-            ExposedDropdown(
-                modifier = Modifier.fillMaxWidth(),
-                selectedText = type.stringResource(),
-                label = stringResource(R.string.fm_property_type),
-                options = CreateType.entries,
-                optionLabel = { type ->
-                    type.stringResource()
-                },
-                onSelect = { type0 ->
-                    type = type0
-                },
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-        ) {
-            CryoTonalButton(
-                onClick = onDismiss
-            ) {
-                Text(stringResource(R.string.generic_cancel))
-            }
-
-            CryoButton(
-                enabled = !isError,
-                onClick = {
-                    when (type) {
-                        CreateType.File -> onConfirmFile(name)
-                        CreateType.Folder -> onConfirmFolder(name)
-                    }
-                }
-            ) {
-                Text(stringResource(R.string.generic_confirm))
-            }
-        }
+        OwnOutlinedTextField(
+            value = name, onValueChange = { name = it }, singleLine = true, label = { Text(stringResource(R.string.fm_new_name)) }, isError = name.isNotEmpty() && wrong != null,
+            supportingText = { if (name.isNotEmpty() && wrong != null) Text(wrong) }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large
+        )
+        FmDialogButtons(confirmEnabled = name.isNotEmpty() && wrong == null, onConfirm = { onConfirm(name) }, onDismiss = onDismiss)
     }
 }
 

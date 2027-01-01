@@ -391,6 +391,8 @@ class VMViewModel : ViewModel() {
 class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
     override fun isIgnoreNotch(): Boolean = AllSettings.gameFullScreen.getValue()
 
+    override val growsOnDesktop: Boolean get() = false
+
     private val errorViewModel: ErrorViewModel by viewModels()
 
     private val eventViewModel: EventViewModel by viewModels()
