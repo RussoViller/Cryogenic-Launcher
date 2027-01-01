@@ -249,9 +249,10 @@ private class GlassPaneNode(private var look: GlassLook, private var shape: Shap
         pending = position
         //fundo que se mexe (vídeo, GIF): cada passo do vidro refaz a lente numa camada. Durante a troca de página ela só acompanha
         //passos grandes, e acerta a posição exata quando a página termina de entrar
-        if (source == Source.LIVE && origin.isSpecified && SwapClock.isSwapping()) {
-            val step = LENS_STEP_DP * requireDensity().density
-            if (lensFrozenDuringSwap() || (abs(position.x - origin.x) < step && abs(position.y - origin.y) < step)) {
+        //os outros leem de uma imagem pronta: o passo é pequeno, só para não refazer o desenho por menos de um ponto
+        if (source != Source.NONE && origin.isSpecified && SwapClock.isSwapping()) {
+            val step = (if (source == Source.LIVE) LENS_STEP_DP else IMAGE_STEP_DP) * requireDensity().density
+            if ((source == Source.LIVE && lensFrozenDuringSwap()) || (abs(position.x - origin.x) < step && abs(position.y - origin.y) < step)) {
                 settle()
                 return
             }
@@ -296,6 +297,7 @@ private class GlassPaneNode(private var look: GlassLook, private var shape: Shap
 
 /** Passo mínimo (dp) para a lente acompanhar um vidro em movimento durante a troca de página, com o fundo se mexendo. */
 private const val LENS_STEP_DP = 12f
+private const val IMAGE_STEP_DP = 1.5f
 
 /** Estilos que escalam ou giram os itens mexem a posição em todo quadro: a lente fica parada na entrada e acerta no fim. */
 private fun lensFrozenDuringSwap(): Boolean = runCatching {

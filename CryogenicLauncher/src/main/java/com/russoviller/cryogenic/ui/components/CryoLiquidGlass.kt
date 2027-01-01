@@ -123,7 +123,7 @@ object CryoBackdrop {
         private set
 
     /** Fontes gravando ao mesmo tempo (ex.: launcher atrás + editor de HUD em tela cheia): a mais nova manda. */
-    private class Source(val owner: Owner, var layer: GraphicsLayer, var origin: Offset, var still: BitmapShader? = null, var stream: BitmapShader? = null)
+    private class Source(val owner: Owner, var layer: GraphicsLayer, var origin: Offset, var size: IntSize, var still: BitmapShader? = null, var stream: BitmapShader? = null)
     private val sources = ArrayList<Source>()
 
     internal interface Owner {
@@ -134,10 +134,15 @@ object CryoBackdrop {
     /** Os vidros leem (ou vão ler) do fundo de [owner]? */
     internal fun leads(owner: Owner): Boolean = sources.none { it.owner === owner } || sources.last().owner === owner
 
-    /** O fundo foi desenhado de novo: a imagem parada dele não vale mais. [stream] = a de agora, se ele se mexe sem parar. */
+    /**
+     * O fundo foi desenhado de novo. [stream] = a imagem de agora, se ele se mexe sem parar. Senão os vidros ficam com a parada de antes até a
+     * nova ficar pronta (um instante): largar ela fazia cada vidro refazer o desfoque e a lente numa camada só dele, e a tela travava.
+     */
     internal fun publish(owner: Owner, layer: GraphicsLayer, origin: Offset, stream: BitmapShader? = null) {
-        val entry = sources.firstOrNull { it.owner === owner }?.also { it.layer = layer; it.origin = origin; it.still = null; it.stream = stream }
-            ?: Source(owner, layer, origin, stream = stream).also { sources.add(it) }
+        val entry = sources.firstOrNull { it.owner === owner }?.also {
+            if (stream != null || layer.size != it.size) it.still = null
+            it.layer = layer; it.origin = origin; it.size = layer.size; it.stream = stream
+        } ?: Source(owner, layer, origin, layer.size, stream = stream).also { sources.add(it) }
         //só a fonte mais nova aparece nos vidros; as de baixo só ficam guardadas
         if (sources.last() === entry) apply(entry)
     }
@@ -276,7 +281,9 @@ private class BackdropSourceNode(var moving: Boolean) : Modifier.Node(), DrawMod
             blurred.record(small) { scale(CryoBackdrop.STREAM_SCALE, Offset.Zero) { drawLayer(content) } }
             val image = own.latest()
             if (image != null) failures = 0
-            if (now - mirroredAt >= STEP_MS && CryoBackdrop.watched) {
+            //trocando de tela, o que está atrás dos vidros espera no mesmo quadro: refazer todos eles a cada passo do vídeo disputava o
+            //quadro com a animação, e em meio segundo não dá para notar
+            if (now - mirroredAt >= STEP_MS && CryoBackdrop.watched && (image == null || !SwapClock.isSwapping())) {
                 own.ask(this, layoutDirection, blurred)
                 mirroredAt = now
             }

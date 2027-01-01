@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -370,11 +371,13 @@ fun MainScreen(
                     }
                 )
             }
+            //os cliques leem a tela de agora na hora do toque: trocar de tela só refaz os dois botões que mudaram
+            val go = remember(screenBackStackModel) { SidebarClicks(screenBackStackModel) }
             val chunkBaseEntry = CryoNavEntry(
                 icon = painterResource(R.drawable.ic_cmenu_map),
                 label = stringResource(R.string.cryo_nav_chunkbase),
                 selected = inChunkBaseScreen,
-                onClick = { if (!inChunkBaseScreen) screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.ChunkBase) }
+                onClick = go.chunkBase
             )
             val sidebarBlock: @Composable () -> Unit = {
                 AnimatedVisibility(
@@ -470,32 +473,32 @@ fun MainScreen(
                                 icon = painterResource(R.drawable.ic_home_filled),
                                 label = stringResource(R.string.cryo_nav_home),
                                 selected = inLauncherScreen,
-                                onClick = { if (!inLauncherScreen) toMainScreen() }
+                                onClick = go.home
                             ),
                             CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_videogame_asset_outlined),
                                 label = stringResource(R.string.cryo_nav_versions),
                                 selected = inVersionsScreen,
-                                onClick = { if (!inVersionsScreen) toVersionsScreen() }
+                                onClick = go.versions
                             ),
                             CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_download_2_filled),
                                 label = stringResource(R.string.cryo_nav_download),
                                 selected = inDownloadScreen,
-                                onClick = { if (!inDownloadScreen) screenBackStackModel.navigateToDownload(screenBackStackModel.downloadGameScreen) }
+                                onClick = go.download
                             ),
                             //no celular as contas ficam no cartão da tela inicial; no modo desktop a barra é a do Launcher de PC
                             if (DesktopMode.active) CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_person_outlined),
                                 label = stringResource(R.string.cryo_nav_accounts),
                                 selected = inAccountsScreen,
-                                onClick = { if (!inAccountsScreen) toAccountsScreen() }
+                                onClick = go.accounts
                             ) else chunkBaseEntry,
                             CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_settings_filled),
                                 label = stringResource(R.string.cryo_nav_settings),
                                 selected = inSettingsScreen,
-                                onClick = { if (!inSettingsScreen) toSettingsScreen() }
+                                onClick = go.settings
                             )
                         ),
                         bottomEntries = listOf(
@@ -503,32 +506,20 @@ fun MainScreen(
                                 icon = painterResource(R.drawable.ic_public),
                                 label = stringResource(R.string.cryo_nav_webpage),
                                 selected = inWebPageScreen,
-                                onClick = {
-                                    if (!inWebPageScreen) {
-                                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.RvWebPage)
-                                    }
-                                }
+                                onClick = go.webPage
                             ),
                             CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_favorite_filled),
                                 label = stringResource(R.string.cryo_nav_donate),
                                 selected = inDonationScreen,
-                                onClick = {
-                                    if (!inDonationScreen) {
-                                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.Donation)
-                                    }
-                                }
+                                onClick = go.donation
                             ),
                             //CryoMods: funções adicionadas pelos Mods do Launcher (.cmod)
                             CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_extension_outlined),
                                 label = stringResource(R.string.cryo_cmods_title),
                                 selected = inCryoModsScreen,
-                                onClick = {
-                                    if (!inCryoModsScreen) {
-                                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.CryoMods)
-                                    }
-                                }
+                                onClick = go.cryoMods
                             )
                         ),
                         footer = BuildConfig.VERSION_NAME,
@@ -537,21 +528,13 @@ fun MainScreen(
                                 icon = painterResource(R.drawable.ic_cryo_stream),
                                 label = stringResource(R.string.cryo_nav_live),
                                 selected = inLiveScreen,
-                                onClick = {
-                                    if (!inLiveScreen) {
-                                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.TikTokLive)
-                                    }
-                                }
+                                onClick = go.live
                             ),
                             CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_cryo_chunks),
                                 label = stringResource(R.string.cryo_nav_chunks),
                                 selected = inChunksScreen,
-                                onClick = {
-                                    if (!inChunksScreen) {
-                                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.ChunkEraser)
-                                    }
-                                }
+                                onClick = go.chunks
                             )
                         ) + listOfNotNull(chunkBaseEntry.takeIf { DesktopMode.active }) + mods }
                     )
@@ -663,6 +646,27 @@ fun MainScreen(
     }
 }
 
+/** Os cliques da barra lateral. São sempre os mesmos objetos: a barra sabe que um botão não mudou e não refaz ele. */
+@Stable
+private class SidebarClicks(private val model: ScreenBackStackViewModel) {
+    private val nav get() = model.mainScreen
+    private fun to(key: TitledNavKey) = nav.navigateTo(key, useClassEquality = true)
+
+    val home: () -> Unit = { if (nav.currentKey.let { it != null && it !is NormalNavKey.LauncherMain }) nav.clearWith(NormalNavKey.LauncherMain) }
+    val versions: () -> Unit = {
+        if (nav.currentKey.let { it !is NormalNavKey.VersionsManager && it !is NestedNavKey.VersionSettings }) nav.removeAndNavigateTo(remove = NestedNavKey.VersionSettings::class, screenKey = NormalNavKey.VersionsManager)
+    }
+    val download: () -> Unit = { if (nav.currentKey !is NestedNavKey.Download) model.navigateToDownload(model.downloadGameScreen) }
+    val accounts: () -> Unit = { to(NormalNavKey.AccountManager(FirstLoginMenu.NONE)) }
+    val settings: () -> Unit = { if (nav.currentKey !is NestedNavKey.Settings) nav.removeAndNavigateTo(removes = model.clearBeforeNavKeys, screenKey = model.settingsScreen) }
+    val chunkBase: () -> Unit = { to(NormalNavKey.ChunkBase) }
+    val chunks: () -> Unit = { to(NormalNavKey.ChunkEraser) }
+    val live: () -> Unit = { to(NormalNavKey.TikTokLive) }
+    val webPage: () -> Unit = { to(NormalNavKey.RvWebPage) }
+    val donation: () -> Unit = { to(NormalNavKey.Donation) }
+    val cryoMods: () -> Unit = { to(NormalNavKey.CryoMods) }
+}
+
 @Composable
 private fun NavigationUI(
     modifier: Modifier = Modifier,
@@ -697,206 +701,211 @@ private fun NavigationUI(
             )
         }
 
-        NestedNavDisplay(
-            ownerKey = screenBackStackModel.mainScreen,
-            backStack = backStack,
-            modifier = modifier,
-            onBack = {
-                onBack(backStack)
-            },
-            transitionSpec = rememberTransitionSpec(),
-            popTransitionSpec = rememberTransitionSpec(),
-            entryProvider = entryProvider {
-                entry<NormalNavKey.LauncherMain> {
-                    LauncherScreen(
-                        backStackViewModel = screenBackStackModel,
-                        navigateToVersions = navigateToVersions,
-                        onLaunchGame = { version ->
-                            eventViewModel.sendEvent(
-                                EventViewModel.Event.Launch.Game(version)
-                            )
-                        },
-                        onQuickPlayServer = { version, address ->
-                            val target = (version ?: VersionsManager.currentVersion.value)?.takeIf { it.isValid() }
-                            if (target != null) {
-                                eventViewModel.sendEvent(
-                                    EventViewModel.Event.Launch.PlayServer(target, address)
+        Box(modifier) {
+            //a tela inicial continua montada por baixo das outras: voltar para ela é só mostrar de novo, sem remontar os cartões e os vídeos
+            LauncherScreen(
+                backStackViewModel = screenBackStackModel,
+                navigateToVersions = navigateToVersions,
+                onLaunchGame = { version ->
+                    eventViewModel.sendEvent(
+                        EventViewModel.Event.Launch.Game(version)
+                    )
+                },
+                onQuickPlayServer = { version, address ->
+                    val target = (version ?: VersionsManager.currentVersion.value)?.takeIf { it.isValid() }
+                    if (target != null) {
+                        eventViewModel.sendEvent(
+                            EventViewModel.Event.Launch.PlayServer(target, address)
+                        )
+                    } else {
+                        eventViewModel.sendToast(androidText(R.string.game_launch_no_version))
+                        screenBackStackModel.mainScreen.navigateTo(NormalNavKey.VersionsManager)
+                    }
+                },
+                onOpenLink = {
+                    eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it))
+                },
+                startGuideOnce = { keys ->
+                    eventViewModel.sendStartGuideOnce(keys)
+                },
+                openFileManager = {
+                    eventViewModel.sendEvent(
+                        EventViewModel.Event.OpenFileManager(
+                            rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
+                        )
+                    )
+                }
+            )
+            NestedNavDisplay(
+                ownerKey = screenBackStackModel.mainScreen,
+                backStack = backStack,
+                modifier = Modifier.fillMaxSize(),
+                onBack = {
+                    onBack(backStack)
+                },
+                transitionSpec = rememberTransitionSpec(),
+                popTransitionSpec = rememberTransitionSpec(),
+                entryProvider = entryProvider {
+                    entry<NormalNavKey.LauncherMain> {
+                        //ela fica montada logo abaixo desta troca de telas
+                        Box(Modifier.fillMaxSize())
+                    }
+                    entry<NestedNavKey.Settings> { key ->
+                        SettingsScreen(
+                            key = key,
+                            backStackViewModel = screenBackStackModel,
+                            openLicenseScreen = { raw ->
+                                backStack.navigateTo(NormalNavKey.License(raw))
+                            },
+                            eventViewModel = eventViewModel,
+                            submitError = submitError
+                        )
+                    }
+                    entry<NormalNavKey.License> { key ->
+                        LicenseScreen(
+                            key = key,
+                            backStackViewModel = screenBackStackModel
+                        )
+                    }
+                    entry<NormalNavKey.AccountManager> { key ->
+                        AccountManageScreen(
+                            key = key,
+                            backStackViewModel = screenBackStackModel,
+                            backToMainScreen = toMainScreen,
+                            openLink = { url ->
+                                eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
+                            },
+                            eventViewModel = eventViewModel,
+                            submitError = submitError
+                        )
+                    }
+                    entry<NormalNavKey.WebScreen> { key ->
+                        WebViewScreen(
+                            key = key,
+                            backStackViewModel = screenBackStackModel,
+                            eventViewModel = eventViewModel
+                        )
+                    }
+                    entry<NormalNavKey.ChunkEraser> { key ->
+                        com.russoviller.cryogenic.ui.screens.content.chunks.ChunkEraserScreen(
+                            key = key,
+                            currentKey = screenBackStackModel.mainScreen.currentKey
+                        )
+                    }
+                    entry<NormalNavKey.CryoMods> { key ->
+                        com.russoviller.cryogenic.cmod.CryoModsScreen(
+                            key = key,
+                            currentKey = screenBackStackModel.mainScreen.currentKey,
+                            openLauncherMods = {
+                                screenBackStackModel.settingsScreen.clearWith(NormalNavKey.Settings.LauncherExtras)
+                                screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                    removes = screenBackStackModel.clearBeforeNavKeys,
+                                    screenKey = screenBackStackModel.settingsScreen
                                 )
-                            } else {
-                                eventViewModel.sendToast(androidText(R.string.game_launch_no_version))
-                                screenBackStackModel.mainScreen.navigateTo(NormalNavKey.VersionsManager)
                             }
-                        },
-                        onOpenLink = {
-                            eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it))
-                        },
-                        startGuideOnce = { keys ->
-                            eventViewModel.sendStartGuideOnce(keys)
-                        },
-                        openFileManager = {
-                            eventViewModel.sendEvent(
-                                EventViewModel.Event.OpenFileManager(
-                                    rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
-                                )
-                            )
+                        )
+                    }
+                    entry<NormalNavKey.Assistant> {
+                        com.russoviller.cryogenic.ui.screens.content.companion.CompanionScreen(
+                            onPlay = { version -> eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(version)) }
+                        )
+                    }
+                    entry<NormalNavKey.Multiplayer> {
+                        com.russoviller.cryogenic.ui.screens.content.MultiplayerScreen(
+                            backScreenViewModel = screenBackStackModel,
+                            eventViewModel = eventViewModel
+                        )
+                    }
+                    entry<NormalNavKey.TikTokLive> { key ->
+                        com.russoviller.cryogenic.live.TikTokLiveScreen(
+                            key = key,
+                            currentKey = screenBackStackModel.mainScreen.currentKey
+                        )
+                    }
+                    entry<NormalNavKey.ChunkBase> { key ->
+                        com.russoviller.cryogenic.ui.screens.content.chunks.ChunkBaseScreen(
+                            key = key,
+                            currentKey = screenBackStackModel.mainScreen.currentKey
+                        )
+                    }
+                    entry<NormalNavKey.Donation> { key ->
+                        com.russoviller.cryogenic.ui.screens.content.web.DonationScreen(
+                            key = key,
+                            currentKey = screenBackStackModel.mainScreen.currentKey
+                        )
+                    }
+                    entry<NormalNavKey.RvWebPage> { key ->
+                        com.russoviller.cryogenic.ui.screens.content.web.RvWebPageScreen(
+                            key = key,
+                            currentKey = screenBackStackModel.mainScreen.currentKey
+                        )
+                    }
+                    entry<NormalNavKey.VersionsManager> {
+                        VersionsManageScreen(
+                            backScreenViewModel = screenBackStackModel,
+                            navigateToVersions = navigateToVersions,
+                            navigateToExport = navigateToExport,
+                            eventViewModel = eventViewModel,
+                            modpackImportViewModel = modpackImportViewModel,
+                            submitError = submitError
+                        )
+                    }
+                    entry<NormalNavKey.FileSelector> { key ->
+                        FileSelectorScreen(
+                            key = key,
+                            backScreenViewModel = screenBackStackModel
+                        ) {
+                            backStack.removeLastOrNull()
                         }
-                    )
-                }
-                entry<NestedNavKey.Settings> { key ->
-                    SettingsScreen(
-                        key = key,
-                        backStackViewModel = screenBackStackModel,
-                        openLicenseScreen = { raw ->
-                            backStack.navigateTo(NormalNavKey.License(raw))
-                        },
-                        eventViewModel = eventViewModel,
-                        submitError = submitError
-                    )
-                }
-                entry<NormalNavKey.License> { key ->
-                    LicenseScreen(
-                        key = key,
-                        backStackViewModel = screenBackStackModel
-                    )
-                }
-                entry<NormalNavKey.AccountManager> { key ->
-                    AccountManageScreen(
-                        key = key,
-                        backStackViewModel = screenBackStackModel,
-                        backToMainScreen = toMainScreen,
-                        openLink = { url ->
-                            eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
-                        },
-                        eventViewModel = eventViewModel,
-                        submitError = submitError
-                    )
-                }
-                entry<NormalNavKey.WebScreen> { key ->
-                    WebViewScreen(
-                        key = key,
-                        backStackViewModel = screenBackStackModel,
-                        eventViewModel = eventViewModel
-                    )
-                }
-                entry<NormalNavKey.ChunkEraser> { key ->
-                    com.russoviller.cryogenic.ui.screens.content.chunks.ChunkEraserScreen(
-                        key = key,
-                        currentKey = screenBackStackModel.mainScreen.currentKey
-                    )
-                }
-                entry<NormalNavKey.CryoMods> { key ->
-                    com.russoviller.cryogenic.cmod.CryoModsScreen(
-                        key = key,
-                        currentKey = screenBackStackModel.mainScreen.currentKey,
-                        openLauncherMods = {
-                            screenBackStackModel.settingsScreen.clearWith(NormalNavKey.Settings.LauncherExtras)
-                            screenBackStackModel.mainScreen.removeAndNavigateTo(
-                                removes = screenBackStackModel.clearBeforeNavKeys,
-                                screenKey = screenBackStackModel.settingsScreen
-                            )
-                        }
-                    )
-                }
-                entry<NormalNavKey.Assistant> {
-                    com.russoviller.cryogenic.ui.screens.content.companion.CompanionScreen(
-                        onPlay = { version -> eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(version)) }
-                    )
-                }
-                entry<NormalNavKey.Multiplayer> {
-                    com.russoviller.cryogenic.ui.screens.content.MultiplayerScreen(
-                        backScreenViewModel = screenBackStackModel,
-                        eventViewModel = eventViewModel
-                    )
-                }
-                entry<NormalNavKey.TikTokLive> { key ->
-                    com.russoviller.cryogenic.live.TikTokLiveScreen(
-                        key = key,
-                        currentKey = screenBackStackModel.mainScreen.currentKey
-                    )
-                }
-                entry<NormalNavKey.ChunkBase> { key ->
-                    com.russoviller.cryogenic.ui.screens.content.chunks.ChunkBaseScreen(
-                        key = key,
-                        currentKey = screenBackStackModel.mainScreen.currentKey
-                    )
-                }
-                entry<NormalNavKey.Donation> { key ->
-                    com.russoviller.cryogenic.ui.screens.content.web.DonationScreen(
-                        key = key,
-                        currentKey = screenBackStackModel.mainScreen.currentKey
-                    )
-                }
-                entry<NormalNavKey.RvWebPage> { key ->
-                    com.russoviller.cryogenic.ui.screens.content.web.RvWebPageScreen(
-                        key = key,
-                        currentKey = screenBackStackModel.mainScreen.currentKey
-                    )
-                }
-                entry<NormalNavKey.VersionsManager> {
-                    VersionsManageScreen(
-                        backScreenViewModel = screenBackStackModel,
-                        navigateToVersions = navigateToVersions,
-                        navigateToExport = navigateToExport,
-                        eventViewModel = eventViewModel,
-                        modpackImportViewModel = modpackImportViewModel,
-                        submitError = submitError
-                    )
-                }
-                entry<NormalNavKey.FileSelector> { key ->
-                    FileSelectorScreen(
-                        key = key,
-                        backScreenViewModel = screenBackStackModel
-                    ) {
-                        backStack.removeLastOrNull()
+                    }
+                    entry<NestedNavKey.VersionSettings> { key ->
+                        VersionSettingsScreen(
+                            key = key,
+                            modifyViewModel = modifyVersionViewModel,
+                            backScreenViewModel = screenBackStackModel,
+                            backToMainScreen = toMainScreen,
+                            onExportModpack = {
+                                navigateToExport(key.version)
+                            },
+                            eventViewModel = eventViewModel,
+                            submitError = submitError
+                        )
+                    }
+                    entry<NestedNavKey.VersionExport> { key ->
+                        VersionExportScreen(
+                            key = key,
+                            backScreenViewModel = screenBackStackModel,
+                            eventViewModel = eventViewModel,
+                            backToMainScreen = toMainScreen
+                        )
+                    }
+                    entry<NestedNavKey.Download> { key ->
+                        DownloadScreen(
+                            key = key,
+                            backScreenViewModel = screenBackStackModel,
+                            eventViewModel = eventViewModel,
+                            modpackImportViewModel = modpackImportViewModel,
+                            submitError = submitError
+                        )
+                    }
+                    entry<NestedNavKey.AssetInfo> { key ->
+                        AssetInfoScreen(
+                            key = key,
+                            mainScreenKey = screenBackStackModel.mainScreen.currentKey,
+                            assetInfoScreenKey = key.currentKey,
+                            eventViewModel = eventViewModel,
+                            submitError = submitError,
+                        )
+                    }
+                    entry<NormalNavKey.LogView> { key ->
+                        LogViewScreen(
+                            key = key,
+                            backStackViewModel = screenBackStackModel,
+                        )
                     }
                 }
-                entry<NestedNavKey.VersionSettings> { key ->
-                    VersionSettingsScreen(
-                        key = key,
-                        modifyViewModel = modifyVersionViewModel,
-                        backScreenViewModel = screenBackStackModel,
-                        backToMainScreen = toMainScreen,
-                        onExportModpack = {
-                            navigateToExport(key.version)
-                        },
-                        eventViewModel = eventViewModel,
-                        submitError = submitError
-                    )
-                }
-                entry<NestedNavKey.VersionExport> { key ->
-                    VersionExportScreen(
-                        key = key,
-                        backScreenViewModel = screenBackStackModel,
-                        eventViewModel = eventViewModel,
-                        backToMainScreen = toMainScreen
-                    )
-                }
-                entry<NestedNavKey.Download> { key ->
-                    DownloadScreen(
-                        key = key,
-                        backScreenViewModel = screenBackStackModel,
-                        eventViewModel = eventViewModel,
-                        modpackImportViewModel = modpackImportViewModel,
-                        submitError = submitError
-                    )
-                }
-                entry<NestedNavKey.AssetInfo> { key ->
-                    AssetInfoScreen(
-                        key = key,
-                        mainScreenKey = screenBackStackModel.mainScreen.currentKey,
-                        assetInfoScreenKey = key.currentKey,
-                        eventViewModel = eventViewModel,
-                        submitError = submitError,
-                    )
-                }
-                entry<NormalNavKey.LogView> { key ->
-                    LogViewScreen(
-                        key = key,
-                        backStackViewModel = screenBackStackModel,
-                    )
-                }
-            }
-        )
+            )
+        }
     } else {
         Box(modifier)
     }

@@ -23,15 +23,23 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.SubcomposeLayoutState
+import androidx.compose.ui.layout.SubcomposeSlotReusePolicy
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Constraints
 import com.russoviller.cryogenic.ui.screens.TitledNavKey
 import com.russoviller.cryogenic.utils.animation.SwapClock
 import com.russoviller.cryogenic.utils.animation.SwapTimeline
@@ -44,25 +52,21 @@ import kotlin.time.Duration.Companion.milliseconds
  * @param screenKey 当前屏幕的Key
  * @param currentKey 当前屏幕正在展示的Key
  * @param useClassEquality 是否使用类相等判断
+ * @param keep a página continua montada depois de sair: escondida, sem desenhar e com os vídeos parados ([LocalPageShown]). Voltar é só mostrar
  */
 @Composable
 fun BaseScreen(
     screenKey: TitledNavKey,
     currentKey: TitledNavKey?,
     useClassEquality: Boolean = false,
+    keep: Boolean = false,
     content: @Composable (isVisible: Boolean) -> Unit,
 ) {
     val targetVisible = remember(currentKey, screenKey, useClassEquality) {
         isTagVisible(screenKey, currentKey, useClassEquality)
     }
 
-    val (visible, ready) = rememberVisibleState(targetVisible)
-
-    BaseScreen(
-        content = content,
-        visible = visible,
-        contentReady = ready
-    )
+    PageStage(targetVisible, keep, content)
 }
 
 /**
@@ -80,13 +84,7 @@ fun BaseScreen(
         }
     }
 
-    val (visible, ready) = rememberVisibleState(targetVisible)
-
-    BaseScreen(
-        content = content,
-        visible = visible,
-        contentReady = ready
-    )
+    PageStage(targetVisible, false, content)
 }
 
 /**
@@ -108,28 +106,63 @@ fun BaseScreen(
         v1 && v2
     }
 
-    val (visible, ready) = rememberVisibleState(targetVisible)
-
-    BaseScreen(
-        content = content,
-        visible = visible,
-        contentReady = ready
-    )
+    PageStage(targetVisible, false, content)
 }
 
-/**
- * Página que entra no meio de uma troca: o conteúdo dela só é montado quando a página anterior
- * terminou de sair. Antes, a página nova inteira era montada no mesmo quadro do toque, o que
- * travava a tela (a saída da página anterior não aparecia e ela sumia de uma vez).
- */
+/** A página em que isto está aparece na tela? Uma página guardada continua montada, mas o que ela toca ou anima sozinha tem que parar. */
+val LocalPageShown = compositionLocalOf { true }
+
+/** Uma página entrando no meio de uma troca: a anterior ainda está saindo. */
 private fun swapInProgress(): Boolean = SwapClock.enterAtMillis > System.nanoTime() / 1_000_000
 
+/**
+ * Onde a página é montada. Montar uma tela inteira num quadro só travava a troca: a página anterior congelava no meio da saída. Aqui ela é
+ * montada em pedaços, uma fatia por quadro, enquanto a outra sai; depois é medida, e só então aparece e começa a animação de entrada.
+ */
+private class PageMount(ready: Boolean) {
+    val slots = SubcomposeLayoutState(SubcomposeSlotReusePolicy(0))
+    /** já pode entrar no layout (sem troca em andamento, monta direto, como qualquer tela) */
+    var mounted by mutableStateOf(ready)
+    /** aparece na tela; falso = não é posicionada, então não desenha nem recebe toques */
+    var shown by mutableStateOf(ready)
+    /** o espaço que ela vai ocupar */
+    var room: Constraints? = null
+
+    suspend fun mount(hz: Float, body: @Composable () -> Unit) {
+        val paused = slots.createPausedPrecomposition(Unit, body); var done = false
+        try {
+            val frame = (1_000_000_000f / hz.coerceIn(30f, 240f)).toLong()
+            //algo que a página lê pode mudar antes de ela entrar: aí falta refazer esse pedaço, e ela volta a ficar incompleta
+            while (!paused.isComplete) {
+                while (!paused.isComplete) {
+                    withFrameNanos { }
+                    //com a outra página ainda saindo, sobra metade do quadro para ela; depois disso não tem nada andando na tela
+                    val until = System.nanoTime() + if (swapInProgress()) frame * 2 / 5 else maxOf(frame, 12_000_000L)
+                    paused.resume { System.nanoTime() >= until }
+                }
+                withFrameNanos { }
+            }
+            val page = paused.apply(); done = true
+            withFrameNanos { }
+            room?.let { for (i in 0 until page.placeablesCount) page.premeasure(i, it) }
+            mounted = true
+        } finally { if (!done) paused.cancel() }
+    }
+}
+
 @Composable
-private fun rememberVisibleState(targetVisible: Boolean): Pair<Boolean, Boolean> {
-    val visibleState = remember { mutableStateOf(false) }
-    val readyState = remember { mutableStateOf(!swapInProgress()) }
+private fun PageStage(targetVisible: Boolean, keep: Boolean, content: @Composable (isVisible: Boolean) -> Unit) {
+    //dentro de uma página que ainda está sendo montada, esta espera a vez dela: cada uma com os próprios pedaços
+    val inside = LocalPageShown.current
+    //só a primeira tela do Launcher (ou com as animações desligadas) é montada de uma vez. Contar pelo relógio da troca não servia: num
+    //celular lento a página só é criada depois que ele já venceu, e era justo lá que ela travava. A guardada espera ser aberta
+    val page = remember { PageMount((SwapClock.untouched || SwapTimeline.isSwapClosed()) && inside && (targetVisible || !keep)) }
+    val visible = remember { mutableStateOf(false) }
+    val view = LocalView.current
     //最近一次真实退场的开始时刻，-1 表示当前不在退场流程中
     var exitStartAt by remember { mutableLongStateOf(-1L) }
+    val current = rememberUpdatedState(content)
+    val body: @Composable () -> Unit = remember { { CompositionLocalProvider(LocalPageShown provides (LocalPageShown.current && page.shown)) { current.value(visible.value) } } }
 
     //仅在 composition 完成后，才允许更新可见状态
     LaunchedEffect(targetVisible) {
@@ -139,42 +172,40 @@ private fun rememberVisibleState(targetVisible: Boolean): Pair<Boolean, Boolean>
                     System.nanoTime() / 1_000_000 - exitStartAt <
                     SwapTimeline.swapTime(SwapTimeline.EXIT_WINDOW)
             exitStartAt = -1L
+            if (!page.mounted) page.mount(view.display?.refreshRate ?: 60f, body)
             if (!reversingExit) awaitEnterStart()
-            if (!readyState.value) {
-                //Monta o conteúdo ainda escondido e espera esse quadro passar: a animação de
-                //entrada começa depois do trabalho pesado, sem pular quadros
-                readyState.value = true
+            if (!page.shown) {
+                //aparece ainda escondida e espera esse quadro passar: a animação de entrada começa depois do trabalho pesado, sem pular quadros
+                page.shown = true
                 withFrameNanos { }
                 withFrameNanos { }
             }
-        } else if (visibleState.value) {
+        } else if (visible.value) {
             //记录真实退场的开始时刻
             exitStartAt = System.nanoTime() / 1_000_000
         }
-        visibleState.value = targetVisible
+        visible.value = targetVisible
+        if (!targetVisible && keep && page.shown) {
+            delay((SwapTimeline.swapTime(SwapTimeline.EXIT_WINDOW + SwapTimeline.GAP)).milliseconds)
+            page.shown = false
+        }
     }
-    return visibleState.value to readyState.value
-}
 
-private suspend fun awaitEnterStart() {
-    val waitMillis = SwapClock.enterAtMillis - System.nanoTime() / 1_000_000
-    if (waitMillis > 0) delay(waitMillis.milliseconds)
-}
-
-@Composable
-private fun BaseScreen(
-    content: @Composable (isVisible: Boolean) -> Unit,
-    visible: Boolean,
-    contentReady: Boolean = true
-) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
     ) {
-        if (contentReady) content(visible)
+        SubcomposeLayout(page.slots, Modifier.fillMaxSize()) { room ->
+            val free = room.copy(minWidth = 0, minHeight = 0); page.room = free
+            val parts = if (page.mounted) subcompose(Unit, body) else emptyList()
+            val placed = if (page.shown) parts.map { it.measure(free) } else emptyList()
+            val wide = if (room.hasBoundedWidth) room.maxWidth else placed.maxOfOrNull { it.width } ?: room.minWidth
+            val tall = if (room.hasBoundedHeight) room.maxHeight else placed.maxOfOrNull { it.height } ?: room.minHeight
+            layout(wide, tall) { placed.forEach { it.place(0, 0) } }
+        }
 
-        if (!visible) {
+        if (!visible.value && !(keep && !page.shown)) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -187,6 +218,11 @@ private fun BaseScreen(
             )
         }
     }
+}
+
+private suspend fun awaitEnterStart() {
+    val waitMillis = SwapClock.enterAtMillis - System.nanoTime() / 1_000_000
+    if (waitMillis > 0) delay(waitMillis.milliseconds)
 }
 
 private fun isTagVisible(key: Class<out TitledNavKey>, current: TitledNavKey?): Boolean {

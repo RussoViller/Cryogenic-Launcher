@@ -725,7 +725,7 @@ fun BackgroundImage(
     val isAnimated = isAnimatedState.value
 
     val frameTick = remember { mutableIntStateOf(0) }
-    if (isAnimated) {
+    if (isAnimated && com.russoviller.cryogenic.ui.base.LocalPageShown.current) {
         val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
         //recomeça o relógio dos quadros a cada recarga do wallpaper
         LaunchedEffect(lifecycleOwner, refreshTrigger) {

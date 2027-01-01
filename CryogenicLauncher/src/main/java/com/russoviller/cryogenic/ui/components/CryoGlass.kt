@@ -934,8 +934,10 @@ private fun Modifier.plainPane(fill: Brush, border: Brush, highlight: Brush, str
 
 @Composable
 fun rememberCryoClock(periodMillis: Int, enabled: Boolean = true, ambient: Boolean = false): State<Float> {
-    return produceState(0f, periodMillis, enabled, ambient) {
-        if (!enabled) return@produceState
+    //numa página guardada, fora da tela, ele para: senão pediria quadros à toa
+    val running = enabled && com.russoviller.cryogenic.ui.base.LocalPageShown.current
+    return produceState(0f, periodMillis, running, ambient) {
+        if (!running) return@produceState
         var start = -1L
         while (true) {
             if (ambient && CryoTheme.resting) {

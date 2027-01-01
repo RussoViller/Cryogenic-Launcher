@@ -57,6 +57,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import com.russoviller.cryogenic.ui.base.LocalPageShown
 import com.russoviller.cryogenic.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -196,8 +197,12 @@ private fun VideoLayer(
         }
     }
 
-    LaunchedEffect(autoPlay) {
-        player.playWhenReady = autoPlay
+    //numa página guardada, fora da tela: o vídeo para no quadro em que está e continua dele na volta. Se ela demorar, ele solta o
+    //decodificador, e a imagem parada cobre até ele recomeçar
+    val onPage = LocalPageShown.current
+    val playing = autoPlay && onPage
+    LaunchedEffect(playing) {
+        player.playWhenReady = playing
     }
 
     LaunchedEffect(loop) {
@@ -226,7 +231,8 @@ private fun VideoLayer(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val syncState = remember { VideoSync.State() }
-    val currentAutoPlayState = androidx.compose.runtime.rememberUpdatedState(autoPlay)
+    val shownPage = androidx.compose.runtime.rememberUpdatedState(onPage)
+    val currentAutoPlayState = androidx.compose.runtime.rememberUpdatedState(playing)
 
     //Se o decodificador der erro (ex.: o sistema tomou o decodificador de vídeo enquanto o jogo
     //estava aberto), o ExoPlayer fica parado em IDLE e o wallpaper congelava até reabrir o Launcher.
@@ -311,6 +317,16 @@ private fun VideoLayer(
         VideoPosters.attach(leaving, backdrop = syncFile != null)
         onDispose { VideoPosters.detach(leaving) }
     }
+    LaunchedEffect(onPage) {
+        if (onPage) {
+            if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0 && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                player.prepare(); player.playWhenReady = currentAutoPlayState.value
+            }
+        } else {
+            delay(AWAY_MS)
+            snap(false); player.stop(); cover.drop()
+        }
+    }
     LaunchedEffect(cover.turn, posterKey) {
         cover.settle()
         if (!cover.down && VideoPosters[posterKey] == null) { delay(1_500); snap(true) }
@@ -325,7 +341,7 @@ private fun VideoLayer(
                         VideoSync.read(syncFile, videoUri, syncState.lastWrite)?.let { player.seekTo(it) }
                     }
                     //Volta do segundo plano: recria o decodificador e continua de onde parou
-                    if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
+                    if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0 && shownPage.value) {
                         player.prepare()
                     }
                     player.playWhenReady = currentAutoPlayState.value
@@ -387,6 +403,9 @@ private fun VideoLayer(
         }
     }
 }
+
+/** quanto tempo fora da tela até o vídeo soltar o decodificador */
+private const val AWAY_MS = 20_000L
 
 /** A imagem parada por cima do vídeo: cai quando ele solta o decodificador e sai quando o primeiro quadro aparece. */
 private class VideoCover {

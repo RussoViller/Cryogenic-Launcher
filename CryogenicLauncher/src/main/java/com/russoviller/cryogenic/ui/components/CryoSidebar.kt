@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -51,6 +52,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -108,7 +110,8 @@ import kotlinx.coroutines.launch
  * desliza até o botão escolhido. Nada aqui se mexe sozinho (fora a logo): a barra está em todas as telas e não pode custar quadros.
  */
 
-class CryoNavEntry(
+@Immutable
+data class CryoNavEntry(
     val icon: Painter,
     val label: String,
     val selected: Boolean,
@@ -185,10 +188,13 @@ private fun SidebarBody(
             enter.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
             lastPage = page
         }
-        val pageLayer = Modifier.graphicsLayer {
-            val t = enter.value
-            alpha = t
-            translationX = (1f - t) * 22.dp.toPx() * direction
+        //lembrado: os botões que não mudaram não são refeitos a cada troca de tela
+        val pageLayer = remember(enter, direction) {
+            Modifier.graphicsLayer {
+                val t = enter.value
+                alpha = t
+                translationX = (1f - t) * 22.dp.toPx() * direction
+            }
         }
         //sem item selecionado nesta página, a placa some (não aponta para um botão de outra página)
         val showSlab = pageEntries.any { it.selected } || bottomEntries.any { it.selected }
@@ -340,24 +346,24 @@ private fun NavPlate(entry: CryoNavEntry, slab: IceSlab, layer: Modifier = Modif
                 },
             contentAlignment = Alignment.Center
         ) {
-            if (entry.tintIcon) Icon(entry.icon, null, Modifier.size(18.dp), tint = lerp(if (gem) deep else Color.White, ice, on))
+            //a cor anda só no desenho: trocar de tela não refaz o botão a cada quadro
+            if (entry.tintIcon) Icon(entry.icon, { lerp(if (gem) deep else Color.White, ice, on) }, null, Modifier.size(18.dp))
             else Image(entry.icon, null, Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
         }
         val style = MaterialTheme.typography.labelLarge
-        Text(
+        BasicText(
             text = entry.label,
             modifier = Modifier.weight(1f).graphicsLayer { translationX = 2.dp.toPx() * on },
-            maxLines = 1,
+            style = style.copy(fontWeight = if (entry.selected) FontWeight.Black else FontWeight.Bold, shadow = if (entry.selected) null else style.shadow),
             overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            color = { lerp(lerp(Color.White, frost, 0.5f), deep, on) },
             //nome comprido (os dos CryoMods são de quem fez o mod): diminui antes de cortar
-            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
-            style = if (entry.selected) style.copy(shadow = null) else style,
-            fontWeight = if (entry.selected) FontWeight.Black else FontWeight.Bold,
-            color = lerp(lerp(Color.White, frost, 0.5f), deep, on)
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp)
         )
         Box(Modifier.width(14.dp), contentAlignment = Alignment.CenterEnd) {
-            if (on < 0.99f && !liquid) Box(Modifier.size(4.dp, 14.dp).graphicsLayer { alpha = 1f - on }.clip(CircleShape).background(Brush.verticalGradient(listOf(ice.copy(alpha = 0.75f), aurora.copy(alpha = 0.30f)))))
-            if (on > 0.01f) Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(14.dp).graphicsLayer { alpha = on; rotationZ = -120f * (1f - on); scaleX = on; scaleY = on }, tint = deep.copy(alpha = 0.85f))
+            if (!liquid) Box(Modifier.size(4.dp, 14.dp).graphicsLayer { alpha = 1f - on }.clip(CircleShape).background(Brush.verticalGradient(listOf(ice.copy(alpha = 0.75f), aurora.copy(alpha = 0.30f)))))
+            Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(14.dp).graphicsLayer { alpha = on; rotationZ = -120f * (1f - on); scaleX = on; scaleY = on }, tint = deep.copy(alpha = 0.85f))
         }
     }
 }

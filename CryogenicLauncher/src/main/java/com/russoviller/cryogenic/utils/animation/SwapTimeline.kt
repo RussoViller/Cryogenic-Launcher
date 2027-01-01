@@ -119,6 +119,9 @@ object SwapClock {
     var enterAtMillis: Long = 0
         private set
 
+    /** Nenhuma troca de página desde que o Launcher abriu. */
+    val untouched: Boolean get() = enterAtMillis == 0L
+
     /** Momento (ms) em que a página nova termina de entrar (última peça assentada). */
     fun settleAtMillis(): Long = enterAtMillis +
             SwapTimeline.swapTime(SwapTimeline.ENTER_ITEM + SwapTimeline.ENTER_STAGGER_CAP)

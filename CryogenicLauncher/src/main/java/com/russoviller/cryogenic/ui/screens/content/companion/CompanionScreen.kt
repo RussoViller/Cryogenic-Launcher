@@ -19,8 +19,11 @@
 
 package com.russoviller.cryogenic.ui.screens.content.companion
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import android.view.TextureView
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -179,6 +182,10 @@ fun CompanionScreen(
     if (CompanionRoomFade.hideRoom.value) return
 
     var showSettings by remember { mutableStateOf(false) }
+    //a loja abre por cima da sala inteira; o vestiário fica no lugar do chat, com ela à vista
+    var shop by remember { mutableStateOf(false) }
+    var closet by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { com.russoviller.cryogenic.assistant.closet.HyokaCloset.load(context) }
     //sair da sala: pelo preto (o botão de voltar e o voltar do Android fazem igual)
     val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     var leaving by remember { mutableStateOf(false) }
@@ -190,14 +197,25 @@ fun CompanionScreen(
     }
     androidx.activity.compose.BackHandler(enabled = !leaving) { leave() }
     //a sala é só dela: a Hyoka na esquerda e o chat ocupando a direita
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Stage(modifier = Modifier.weight(0.49f).fillMaxHeight(), onBack = leave)
-        ChatPanel(modifier = Modifier.weight(0.51f).fillMaxHeight(), onSettings = { showSettings = true })
+    Box(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Stage(modifier = Modifier.weight(0.49f).fillMaxHeight(), onBack = leave, covered = shop)
+            AnimatedContent(
+                targetState = closet, modifier = Modifier.weight(0.51f).fillMaxHeight(), label = "closet",
+                transitionSpec = { (fadeIn(tween(220)) + scaleIn(tween(260), 0.96f)) togetherWith fadeOut(tween(140)) }
+            ) { open ->
+                if (open) WardrobePanel(Modifier.fillMaxSize(), onClose = { closet = false }, onShop = { shop = true })
+                else ChatPanel(modifier = Modifier.fillMaxSize(), onSettings = { showSettings = true }, onShop = { shop = true }, onCloset = { closet = true })
+            }
+        }
+        androidx.compose.animation.AnimatedVisibility(visible = shop, enter = fadeIn(tween(260)) + scaleIn(tween(320), 0.94f), exit = fadeOut(tween(200)) + scaleOut(tween(220), 0.96f)) {
+            HyokaShop(onBack = { shop = false }, onCloset = { closet = true; shop = false })
+        }
     }
 
     AssistantBrain.downloadOffer?.let { offer -> DownloadDialog(offer) }
@@ -342,8 +360,9 @@ private fun screenRecorded(): Boolean {
 
 /** Palco 3D. Arrastar para os lados gira a Hyoka. */
 @Composable
-private fun Stage(modifier: Modifier, onBack: () -> Unit) {
+private fun Stage(modifier: Modifier, onBack: () -> Unit, covered: Boolean = false) {
     val context = LocalContext.current
+    val hidden by androidx.compose.runtime.rememberUpdatedState(covered)
     var renderer by remember { mutableStateOf<CompanionRenderer?>(null) }
     var failed by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
@@ -383,7 +402,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
             if (++second % 30 == 0) AssistantBrain.keepVoiceWarm()
             if (AssistantBrain.speaking) lastSpeech = System.currentTimeMillis()
             val last = AssistantBrain.lastActivity.let { if (it == 0L) 0L else maxOf(it, lastSpeech) }
-            if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.listening || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip || AssistantBrain.installOrder != null) continue
+            if (last == 0L || AssistantBrain.busy || AssistantBrain.speaking || AssistantBrain.listening || AssistantBrain.downloadOffer != null || AssistantBrain.voiceTip || AssistantBrain.installOrder != null || hidden) continue
             if (System.currentTimeMillis() - last < gap) continue
             AssistantBrain.idleRemark()
             AssistantBrain.lastActivity = System.currentTimeMillis()
@@ -396,12 +415,17 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
             when (e) {
                 androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> renderer?.pause()
-                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> renderer?.start()
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> if (!hidden) renderer?.start()
                 else -> {}
             }
         }
         lifecycle.addObserver(obs)
         onDispose { lifecycle.removeObserver(obs) }
+    }
+    //a loja cobre a sala toda: depois que ela termina de abrir, o 3D para de desenhar por baixo
+    LaunchedEffect(renderer, covered) {
+        if (covered) { kotlinx.coroutines.delay(350); renderer?.pause() }
+        else if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) renderer?.start()
     }
 
     BoxWithConstraints(modifier = modifier) {
@@ -536,7 +560,7 @@ private fun SpeakingBars() {
 }
 
 @Composable
-internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
+internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit, onShop: () -> Unit = {}, onCloset: () -> Unit = {}) {
     var input by remember { mutableStateOf("") }
     val hearing = HyokaEar.listening
     val talk = rememberTalk(input) { input = it }
@@ -556,12 +580,9 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit) {
     ) {
         //cabeçalho
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).cryoBackground(cryoGradient()),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(22.dp), tint = CryoGlassColors.Deep)
-            }
+            //a loja e o vestiário dela
+            GemButton(R.drawable.ic_cryo_cart, stringResource(R.string.cryo_shop_title), onShop)
+            GemButton(R.drawable.ic_cryo_shirt, stringResource(R.string.cryo_closet_title), onCloset)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = AssistantBrain.name,
@@ -735,6 +756,16 @@ private fun MicButton(modifier: Modifier, hearing: Boolean, enabled: Boolean, on
         contentAlignment = Alignment.Center
     ) {
         Icon(painterResource(R.drawable.ic_cryo_mic), stringResource(if (hearing) R.string.cryo_ear_stop else R.string.cryo_ear_speak), Modifier.size(18.dp), tint = lerp(ice, CryoGlassColors.Deep, on))
+    }
+}
+
+@Composable
+private fun GemButton(icon: Int, says: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.size(40.dp).clip(CircleShape).cryoBackground(cryoGradient()).border(1.2.dp, Color.White.copy(alpha = 0.55f), CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(painterResource(icon), says, Modifier.size(22.dp), tint = CryoGlassColors.Deep)
     }
 }
 

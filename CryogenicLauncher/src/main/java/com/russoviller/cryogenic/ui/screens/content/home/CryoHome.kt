@@ -244,9 +244,6 @@ private fun CryoHomeContent(
         }.getOrNull()
     }
 
-    //saindo para outra tela: na volta os wallpapers continuam do quadro em que estavam
-    LaunchedEffect(isVisible) { if (!isVisible) com.russoviller.cryogenic.ui.components.VideoPosters.snapAll() }
-
     val ctx1 = rememberAnimatedContext(isVisible = isVisible)
     val ctx2 = rememberAnimatedContext(isVisible = isVisible, delayMillis = 70)
     val ctx3 = rememberAnimatedContext(isVisible = isVisible, delayMillis = 140)

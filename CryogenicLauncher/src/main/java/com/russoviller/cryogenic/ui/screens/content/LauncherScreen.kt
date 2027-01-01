@@ -140,7 +140,8 @@ fun LauncherScreen(
 ) {
     BaseScreen(
         screenKey = NormalNavKey.LauncherMain,
-        currentKey = backStackViewModel.mainScreen.currentKey
+        currentKey = backStackViewModel.mainScreen.currentKey,
+        keep = true
     ) { isVisible ->
         val openSettingsTab: (NormalNavKey.Settings) -> Unit = { tab ->
             backStackViewModel.settingsScreen.clearWith(tab)
