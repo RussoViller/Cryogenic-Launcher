@@ -2175,7 +2175,9 @@
     <string name="cryo_closet_wear">Indossa</string>
     <string name="cryo_closet_take_off">Togli</string>
     <string name="cryo_closet_locked">Sbloccalo con un codice nel negozio</string>
-    <string name="cryo_closet_soon">È tua! Arriva con il prossimo aggiornamento</string>
+    <string name="cryo_closet_getting">Download in corso… %1$d%%</string>
+    <string name="cryo_closet_get">Scarica</string>
+    <string name="cryo_closet_retry">Download non riuscito. Tocca per riprovare</string>
     <string name="cryo_closet_empty">Ancora niente qui</string>
     <string name="cryo_closet_empty_hint">I nuovi accessori appariranno qui.</string>
     <string name="cryo_discord_state_skin">Cambia skin</string>

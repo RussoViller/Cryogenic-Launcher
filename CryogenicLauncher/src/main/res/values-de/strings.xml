@@ -2174,7 +2174,9 @@
     <string name="cryo_closet_wear">Anziehen</string>
     <string name="cryo_closet_take_off">Ausziehen</string>
     <string name="cryo_closet_locked">Mit einem Code im Laden freischalten</string>
-    <string name="cryo_closet_soon">Gehört dir! Kommt mit dem nächsten Update</string>
+    <string name="cryo_closet_getting">Wird geladen… %1$d%%</string>
+    <string name="cryo_closet_get">Laden</string>
+    <string name="cryo_closet_retry">Download fehlgeschlagen. Zum Wiederholen tippen</string>
     <string name="cryo_closet_empty">Noch nichts hier</string>
     <string name="cryo_closet_empty_hint">Neue Accessoires erscheinen hier.</string>
     <string name="cryo_discord_state_skin">Wechselt den Skin</string>

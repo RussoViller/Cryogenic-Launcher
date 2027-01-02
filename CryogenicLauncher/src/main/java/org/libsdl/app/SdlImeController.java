@@ -23,6 +23,7 @@ import static android.text.InputType.TYPE_TEXT_VARIATION_NORMAL;
 
 import android.content.Context;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -34,8 +35,13 @@ import com.russoviller.cryogenic.game.sdl.SdlBridge;
 import com.russoviller.cryogenic.ui.control.input.TouchCharInput;
 import com.russoviller.cryogenic.ui.control.input.TypedText;
 
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
 /**
- * SDL 侧软键盘的显式控制器
+ * O teclado do jogo no caminho do SDL: um campo invisível ({@link SDLDummyEdit}) em cima da tela do jogo, que recebe o que é digitado.
+ * Quem decide quando ele abre e fecha é o {@link ImeSession}; aqui fica só a parte do Android. Tudo roda na thread da tela, na ordem em
+ * que os pedidos chegaram: o jogo pede de outra thread, e um "abre" que passava na frente de um "fecha" deixava o teclado fechado.
  */
 final class SdlImeController {
     enum Source { GAME, LAUNCHER, BACK }
@@ -44,42 +50,44 @@ final class SdlImeController {
     private static final int HEIGHT_PADDING = 15;
 
     private static SDLDummyEdit mEdit;
-    private static boolean mTextInputActive;
-    private static boolean mKeyboardShown;
-    // 游戏侧通道关闭时由启动器显式唤起输入法代开的 native 文本输入通道
-    // 参考 Fold Craft Launcher（https://github.com/FCL-Team/FoldCraftLauncher/blob/cacd666292d9646ceb622c39b82123d8671e5b41/FCL/src/main/java/org/libsdl/app/SdlImeController.java）
-    private static boolean mForcedByLauncher;
-    /*
-     * O jogador fechou o teclado enquanto o jogo ainda estava com um campo de texto ativo.
-     * No 26.3+ (SDL) o jogo volta a pedir o teclado (novo foco no campo, toque na tela, retomada
-     * da janela), e o teclado reabria logo depois de fechado. Enquanto isso estiver ligado, só o
-     * botão de teclado do Launcher (ou um campo de texto aberto depois de um tempo) mostra de novo.
-     */
-    private static boolean mUserDismissed;
-    private static long mGameHideAt;
-    /** Pedido de mostrar que chega até este tempo depois do jogo fechar o campo ainda é a mesma interação. */
-    private static final long SAME_INTERACTION_MS = 1500;
-    /** Nós mesmos estamos escondendo o teclado (não foi o jogador). */
-    private static boolean mHidingByUs;
 
     private SdlImeController() {
     }
 
+    private static final ImeSession session = new ImeSession(new ImeSession.Port() {
+        @Override public void attach(ImeSession.Spot spot) { attachEdit(spot); }
+        @Override public void raise() { raiseKeyboard(); }
+        @Override public void close() { closeKeyboard(); }
+        @Override public boolean visible() { return keyboardOnScreen(); }
+        @Override public boolean focused() { ViewGroup layout = SDLActivity.mLayout; return layout != null && layout.hasWindowFocus(); }
+        @Override public boolean launcherIsTyping() { return SdlImeController.launcherIsTyping(); }
+        @Override public boolean channel(boolean open) { return SdlBridge.setNativeTextInputActive(open); }
+        @Override public boolean autoShow() { return SdlBridge.getSdlImeAutoShowEnabled(); }
+        @Override public boolean attached() { return mEdit != null; }
+        @Override public void told(boolean shown) {
+            Log.i(TAG, "IME: " + (shown ? "shown" : "hidden"));
+            if (shown) SDLActivity.onNativeScreenKeyboardShown(); else SDLActivity.onNativeScreenKeyboardHidden();
+        }
+        @Override public void later(long ms, Runnable task) { SDLActivity.commandHandler.postDelayed(task, ms); }
+        @Override public long now() { return SystemClock.uptimeMillis(); }
+    });
+
     static boolean isTextInputActive() {
-        return mTextInputActive;
+        return session.isActive();
     }
 
     /** 文本输入通道是否可接收输入（含启动器代开的通道） */
     static boolean isInputAccepted() {
-        return mTextInputActive || mForcedByLauncher;
+        return session.isAccepted();
     }
 
     static boolean isEditAvailable() {
         return mEdit != null;
     }
 
-    static boolean isKeyboardShown() {
-        return mKeyboardShown;
+    /** O teclado do jogo está na tela, ou abrindo. */
+    static boolean isKeyboardOpen() {
+        return session.isOpen();
     }
 
     private static InputMethodManager imm() {
@@ -108,21 +116,7 @@ final class SdlImeController {
     }
 
     static void reset() {
-        post(SdlImeController::doReset);
-    }
-
-    private static void doReset() {
-        if (mEdit != null) {
-            ViewParent parent = mEdit.getParent();
-            if (parent instanceof ViewGroup) {
-                ((ViewGroup) parent).removeView(mEdit);
-            }
-            mEdit = null;
-        }
-        mTextInputActive = false;
-        mKeyboardShown = false;
-        mForcedByLauncher = false;
-        mUserDismissed = false;
+        post(() -> { removeEdit(); session.reset(); });
     }
 
     static void requestShow(Source source) {
@@ -131,87 +125,24 @@ final class SdlImeController {
 
     static boolean requestShow(Source source, int inputType, int x, int y, int w, int h) {
         Log.i(TAG, "IME: show requested by " + source);
-        if (source == Source.GAME) {
-            /*
-             * O teclado só abre sozinho quando o jogo ABRE um campo de texto (sessão nova).
-             * Com a sessão já aberta, um novo pedido do jogo é o SDL "restaurando" o teclado
-             * (Android_RestoreScreenKeyboard, chamado quando a superfície do jogo muda de tamanho —
-             * o que acontece justamente quando o teclado fecha). Era isso que reabria o teclado
-             * logo depois de o jogador fechar. Para abrir de novo: tocar em outro campo/tela do
-             * jogo (nova sessão) ou o botão de teclado do Launcher.
-             */
-            boolean newSession = !mTextInputActive;
-            boolean sameInteraction = !newSession
-                    || System.currentTimeMillis() - mGameHideAt < SAME_INTERACTION_MS;
-            mTextInputActive = true;
-            if (!newSession) {
-                Log.i(TAG, "IME: show by game ignored, text input session already open");
-                return true;
-            }
-            if (mUserDismissed && sameInteraction) {
-                //o jogador fechou o teclado: o campo continua recebendo texto, mas o teclado não volta sozinho
-                Log.i(TAG, "IME: show by game ignored, keyboard was dismissed by the player");
-                return true;
-            }
-            mUserDismissed = false;
-        } else if (source == Source.LAUNCHER) {
-            mUserDismissed = false;
-        }
-        return post(() -> doShow(source, inputType, x, y, w, h));
+        ImeSession.Spot spot = new ImeSession.Spot(inputType, x, y, w, h);
+        return post(() -> { if (source == Source.GAME) session.gameShow(spot); else session.launcherShow(spot); });
     }
 
     static void requestHide(Source source) {
         Log.i(TAG, "IME: hide requested by " + source);
-        if (source == Source.GAME) {
-            mTextInputActive = false;
-            mGameHideAt = System.currentTimeMillis();
-        } else if (source == Source.BACK && mTextInputActive) {
-            mUserDismissed = true;
-        }
-        post(() -> doHide(source));
+        post(() -> { if (source == Source.GAME) session.gameHide(); else session.playerHide(); });
     }
 
-    /**
-     * 系统 insets 汇报的 IME 可见性
-     * @param visible IME 可见性
-     */
-    static void notifyVisibilityChanged(boolean visible) {
+    /** A barra de texto do Launcher saiu da tela: o teclado só fecha se era ela que precisava dele. */
+    static void release() {
+        post(session::release);
+    }
+
+    /** O Android avisou que o teclado apareceu ou sumiu. Os avisos chegam de várias Views e nem sempre na ordem: vale o que está na tela. */
+    static void notifyVisibilityChanged() {
         if (!SdlBridge.getSdlEnabled()) return;
-        if (launcherIsTyping()) {
-            //não é o teclado do jogo: só anota se o do jogo deu lugar a ele
-            if (!visible && mKeyboardShown) {
-                mKeyboardShown = false;
-                SDLActivity.onNativeScreenKeyboardHidden();
-            }
-            return;
-        }
-        if (visible && isUnwantedImeVisible()) {
-            // IME 在通道关闭后自行弹出时强制按回
-            Log.w(TAG, "IME: unwanted visibility while text input channel is closed, forcing hide");
-            SDLActivity.commandHandler.post(SdlImeController::forceHideIme);
-            return;
-        }
-        if (visible && mUserDismissed && !mForcedByLauncher) {
-            //o teclado voltou sozinho depois que o jogador fechou: fecha de novo
-            Log.w(TAG, "IME: reappeared after the player dismissed it, forcing hide");
-            SDLActivity.commandHandler.post(SdlImeController::forceHideIme);
-            return;
-        }
-        if (!visible && mKeyboardShown && !mHidingByUs && mTextInputActive) {
-            //fechado pelo botão do próprio teclado: tira o editor de foco para o teclado não reabrir
-            mUserDismissed = true;
-            SDLActivity.commandHandler.post(SdlImeController::forceHideIme);
-        }
-        if (mKeyboardShown == visible) {
-            return;
-        }
-        mKeyboardShown = visible;
-        Log.i(TAG, "IME: visibility changed to " + (visible ? "shown" : "hidden"));
-        if (visible) {
-            SDLActivity.onNativeScreenKeyboardShown();
-        } else {
-            SDLActivity.onNativeScreenKeyboardHidden();
-        }
+        post(session::visibility);
     }
 
     private static boolean post(Runnable task) {
@@ -222,75 +153,44 @@ final class SdlImeController {
         return SDLActivity.commandHandler.post(task);
     }
 
-    private static void doShow(Source source, int inputType, int x, int y, int w, int h) {
+    private static boolean keyboardOnScreen() {
+        ViewGroup layout = SDLActivity.mLayout;
+        WindowInsetsCompat insets = layout == null ? null : ViewCompat.getRootWindowInsets(layout);
+        return insets != null && insets.isVisible(WindowInsetsCompat.Type.ime());
+    }
+
+    private static void attachEdit(ImeSession.Spot spot) {
         if (SDLActivity.mLayout == null) {
-            Log.w(TAG, "IME: no layout available, show by " + source + " ignored");
+            Log.w(TAG, "IME: no layout available");
             return;
         }
-
-        if (source == Source.GAME && launcherIsTyping()) {
-            //quem está digitando num campo do Launcher continua nele
-            Log.i(TAG, "IME: show by game ignored, a launcher field has the keyboard");
-            return;
-        }
-
-        if (source == Source.GAME) {
-            TouchCharInput.disableActiveInput();
-        } else if (!mTextInputActive && !mForcedByLauncher) {
-            // 游戏侧文本输入通道关闭（如模组自绘输入界面会主动关闭通道）时，
-            // 启动器显式唤起输入法需代为激活 native 通道，否则输入文本无法送达游戏
-            if (!SdlBridge.setNativeTextInputActive(true)) {
-                Log.w(TAG, "IME: show by " + source + " rejected, native text input unavailable");
-                return;
-            }
-            mForcedByLauncher = true;
-            Log.i(TAG, "IME: native text input force-activated by " + source);
-        }
-
-        // 自动弹出被关闭时延迟落编辑视图，但焦点落在隐藏编辑器上会让后续实体键盘输入触发软键盘
-        boolean autoShow = source != Source.GAME || SdlBridge.getSdlImeAutoShowEnabled();
-        if (!autoShow && mEdit == null) {
-            Log.i(TAG, "IME: auto show suppressed by launcher setting, editor deferred");
-            return;
-        }
-
+        TouchCharInput.disableActiveInput();
+        boolean there = mEdit != null;
         if (mEdit == null) {
             mEdit = new SDLDummyEdit(SDLActivity.getContext());
-            SDLActivity.mLayout.addView(mEdit, makeParams(x, y, w, h));
-        } else if (x >= 0 && w > 0) {
+            SDLActivity.mLayout.addView(mEdit, makeParams(spot.x, spot.y, spot.w, spot.h));
+        } else if (spot.x >= 0 && spot.w > 0) {
             // 仅显式提供区域时更新位置，避免启动器请求覆盖游戏设置的输入框
-            mEdit.setLayoutParams(makeParams(x, y, w, h));
+            mEdit.setLayoutParams(makeParams(spot.x, spot.y, spot.w, spot.h));
         }
-        mEdit.setInputType(inputType);
+        mEdit.setInputType(spot.inputType);
         mEdit.setFocusable(true);
         mEdit.setFocusableInTouchMode(true);
-
         mEdit.setVisibility(View.VISIBLE);
-        if (!mEdit.hasFocus()) {
-            mEdit.requestFocus();
-        } else if (source == Source.GAME) {
+        if (!mEdit.hasFocus()) mEdit.requestFocus();
+        if (there) {
             //outro campo do jogo com o mesmo editor: a palavra do campo anterior não vale aqui
             SDLInputConnection.forgetLastTyped();
             forgetTyped();
         }
         SdlBridge.requestComposeFocus();
+    }
 
-        if (mKeyboardShown) {
-            Log.i(TAG, "IME: already visible, show by " + source + " ignored");
-            return;
-        }
-        if (!autoShow) {
-            Log.i(TAG, "IME: auto show suppressed by launcher setting");
-            return;
-        }
-
-        InputMethodManager imm = (InputMethodManager) SDLActivity.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+    private static void raiseKeyboard() {
+        InputMethodManager imm = mEdit == null ? null : imm();
+        if (imm == null) return;
+        if (!mEdit.hasFocus()) mEdit.requestFocus();
         imm.showSoftInput(mEdit, 0);
-        if (imm.isAcceptingText()) {
-            mKeyboardShown = true;
-            Log.i(TAG, "IME: shown by " + source);
-            SDLActivity.onNativeScreenKeyboardShown();
-        }
     }
 
     private static FrameLayout.LayoutParams makeParams(int x, int y, int w, int h) {
@@ -309,87 +209,25 @@ final class SdlImeController {
         return params;
     }
 
-    private static void doHide(Source source) {
-        if (mForcedByLauncher && source != Source.GAME) {
-            // 还原启动器代开的 native 通道（游戏自行关闭时已无需重复操作）
-            SdlBridge.setNativeTextInputActive(false);
-        }
-        mForcedByLauncher = false;
-
-        if (mEdit == null) {
-            Log.i(TAG, "IME: no text edit available, hide ignored");
-            SdlBridge.requestComposeFocus();
-            return;
-        }
-        forceHideIme();
-        if (mKeyboardShown) {
-            mKeyboardShown = false;
-            Log.i(TAG, "IME: hidden");
-            SDLActivity.onNativeScreenKeyboardHidden();
-        }
-
-        if (!isInputAccepted()) {
-            // 部分 IME 会在隐藏后延迟回弹，通道关闭时追加一次压制
-            SDLActivity.commandHandler.postDelayed(SdlImeController::recheckHidden, 300);
-        }
+    private static void removeEdit() {
+        if (mEdit == null) return;
+        ViewParent parent = mEdit.getParent();
+        if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(mEdit);
+        mEdit = null;
     }
 
-    private static void forceHideIme() {
-        mHidingByUs = true;
-        try {
-            doForceHideIme();
-        } finally {
-            //a mudança de visibilidade do teclado chega depois, pelos insets
-            SDLActivity.commandHandler.postDelayed(() -> mHidingByUs = false, 500);
-        }
-    }
-
-    private static void doForceHideIme() {
+    private static void closeKeyboard() {
         if (launcherIsTyping()) {
             //o teclado aberto é de um campo do Launcher: sai só o editor do jogo, sem fechar nem tirar o foco dele
-            if (mEdit != null) {
-                ViewParent parent = mEdit.getParent();
-                if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(mEdit);
-                mEdit = null;
-            }
+            removeEdit();
             return;
         }
-        if (mEdit != null) {
-            InputMethodManager imm = (InputMethodManager) SDLActivity.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (mEdit.getWindowToken() != null) {
-                imm.hideSoftInputFromWindow(mEdit.getWindowToken(), 0);
-            }
-            ViewParent parent = mEdit.getParent();
-            if (parent instanceof ViewGroup) {
-                ((ViewGroup) parent).removeView(mEdit);
-            }
-            mEdit = null;
-            Log.i(TAG, "IME: text edit removed from view tree");
-        }
+        InputMethodManager imm = imm();
+        if (imm != null && mEdit != null && mEdit.getWindowToken() != null) imm.hideSoftInputFromWindow(mEdit.getWindowToken(), 0);
+        removeEdit();
         ViewGroup layout = SDLActivity.mLayout;
-        if (layout != null && layout.getWindowToken() != null) {
-            //窗口级兜底：顽固 IME 无视移除强行回弹时按回
-            InputMethodManager imm = (InputMethodManager) SDLActivity.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-            imm.hideSoftInputFromWindow(layout.getWindowToken(), 0);
-        }
+        //窗口级兜底：顽固 IME 无视移除强行回弹时按回
+        if (imm != null && layout != null && layout.getWindowToken() != null) imm.hideSoftInputFromWindow(layout.getWindowToken(), 0);
         SdlBridge.requestComposeFocus();
-    }
-
-    private static boolean isUnwantedImeVisible() {
-        if (!SdlBridge.getSdlEnabled() || isInputAccepted()) {
-            return false;
-        }
-        return mEdit != null && mEdit.hasFocus();
-    }
-
-    private static void recheckHidden() {
-        if (mTextInputActive || mKeyboardShown) {
-            return;
-        }
-        if (!isUnwantedImeVisible()) {
-            return;
-        }
-        Log.i(TAG, "IME: re-hide to suppress stubborn IME");
-        forceHideIme();
     }
 }

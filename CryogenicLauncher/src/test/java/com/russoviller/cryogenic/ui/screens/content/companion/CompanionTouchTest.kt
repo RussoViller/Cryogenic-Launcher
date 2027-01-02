@@ -74,7 +74,7 @@ class CompanionTouchTest {
         //as falas soltas que têm uma animação só delas
         for (l in Lang.entries) for (n in HyokaLines.remarks(l).mapNotNull { it.anim }) assertTrue("$n sem animação", n in length)
         assertTrue("secret" in CompanionTouch.SCENES)
-        assertEquals("cabelo e pés por trás: quatro reações cada, para os dois lados", 16, CompanionTouch.BEHIND.size)
+        assertEquals("cabelo e pés por trás: quatro reações cada, para os dois lados", 16, CompanionTouch.BEHIND.keys.count { it.startsWith("hair_") || it.startsWith("heel_") })
         for (n in CompanionTouch.BEHIND.keys) { var last = 0f; for (i in 0..700) { val v = CompanionTouch.BEHIND.getValue(n).looking(i / 100f); assertTrue(abs(v - last) < 0.05f); last = v } }
     }
 

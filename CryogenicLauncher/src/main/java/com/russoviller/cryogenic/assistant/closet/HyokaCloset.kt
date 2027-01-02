@@ -44,25 +44,25 @@ enum class WearSlot(@param:StringRes val title: Int, @param:DrawableRes val icon
     LEGS(R.string.cryo_closet_legs, R.drawable.ic_cryo_sock)
 }
 
-/**
- * Tudo que a Hyoka pode usar. [model] = o arquivo 3D dela no APK; null = a peça já está na coleção, mas o modelo ainda não veio.
- */
-enum class HyokaItem(val id: String, val slot: WearSlot, @param:StringRes val title: Int, @param:DrawableRes val picture: Int?, val model: String?, val free: Boolean = false) {
-    ORIGINAL("original", WearSlot.SKIN, R.string.cryo_closet_original, R.drawable.img_hyoka_skin_original, "companion/hyoka.glb", free = true),
-    SUMMER("summer_2027", WearSlot.SKIN, R.string.cryo_closet_summer, R.drawable.img_hyoka_skin_summer, null),
-    BEACH_HAT("beach_hat_2027", WearSlot.HEAD, R.string.cryo_closet_beach_hat, R.drawable.img_hyoka_beach_hat, null);
+/** Tudo que a Hyoka pode usar. As que não são [free] vêm de um evento, no pacote dele ([HyokaPacks]). [look] = o jeito dela com esta skin. */
+enum class HyokaItem(val id: String, val slot: WearSlot, @param:StringRes val title: Int, @param:DrawableRes val picture: Int?, val look: HyokaLook? = null, val free: Boolean = false) {
+    ORIGINAL("original", WearSlot.SKIN, R.string.cryo_closet_original, R.drawable.img_hyoka_skin_original, HyokaLook.ORIGINAL, free = true),
+    SUMMER("summer_2027", WearSlot.SKIN, R.string.cryo_closet_summer, R.drawable.img_hyoka_skin_summer, HyokaLook.SUMMER),
+    BEACH_HAT("beach_hat_2027", WearSlot.HEAD, R.string.cryo_closet_beach_hat, R.drawable.img_hyoka_beach_hat);
 
-    /** já dá para usar */
-    val ready: Boolean get() = model != null
+    /** o evento que dá esta peça (null = ela sempre foi da Hyoka) */
+    val from: HyokaCode? get() = HyokaCode.entries.firstOrNull { this in it.gives }
+    /** já está neste celular, e dá para usar */
+    val ready: Boolean get() = free || from?.let { HyokaPacks.state(it) == HyokaPacks.State.Here } == true
 }
 
 /**
  * Um código da loja: o que ele dá e até quando pode ser resgatado, pela hora certa ([TrueTime]). O prazo de verdade é o do GitHub
- * ([HyokaEvents]); [until] é o que vale enquanto ele não responde. [proof] = a impressão digital da chave do evento.
+ * ([HyokaEvents]); [until] é o que vale enquanto ele não responde. [proof] = a impressão digital da chave do evento; [pack] = o arquivo com o que ele dá.
  */
-enum class HyokaCode(val id: String, val text: String, val gives: List<HyokaItem>, val until: Long, val proof: String) {
+enum class HyokaCode(val id: String, val text: String, val gives: List<HyokaItem>, val until: Long, val proof: String, val pack: String) {
     /** dois dias depois do fim do verão (20 de março de 2027): até o fim do dia 22, no horário de Brasília */
-    SUMMER_2027("summer_2027", "HYOKASUMMERVIBES2027", listOf(HyokaItem.SUMMER, HyokaItem.BEACH_HAT), 1_805_770_800_000L, "18b5bab62b405b7d52b0c3e33b46ff96c5c71e08b1d273ab5a2b5488836a50f9");
+    SUMMER_2027("summer_2027", "HYOKASUMMERVIBES2027", listOf(HyokaItem.SUMMER, HyokaItem.BEACH_HAT), 1_805_770_800_000L, "18b5bab62b405b7d52b0c3e33b46ff96c5c71e08b1d273ab5a2b5488836a50f9", "summer_2027_v1.pack");
 
     companion object {
         /** O que a pessoa escreveu, sem ligar para maiúsculas, espaços e traços. */
@@ -104,12 +104,32 @@ object HyokaCloset {
         val valid = p.getString(KEYS, null).orEmpty().lines().mapNotNull { open(it) }.toMap()
         val wearing = WearSlot.entries.mapNotNull { slot -> HyokaItem.entries.firstOrNull { it.slot == slot && it.id == p.getString("wear_${slot.name}", null) }?.let { slot to it } }.toMap()
         keys.clear(); keys.putAll(valid)
-        redeemed = valid.keys.toSet(); worn = wearing
+        for (code in HyokaCode.entries) HyokaPacks.look(context, code)
+        redeemed = valid.keys.toSet(); worn = wearing; loaded = true
+        //resgatou e o pacote não está aqui (sem internet naquela hora, ou uma versão nova dele): baixa agora
+        for (code in valid.keys) get(context, code)
+    }
+
+    /** já leu o que estava guardado */
+    var loaded by mutableStateOf(false)
+        private set
+
+    /** Baixa o que o evento deu, se ainda não está neste celular. */
+    fun get(context: Context, code: HyokaCode) { keys[code]?.let { HyokaPacks.fetch(context, code, it) } }
+
+    /** O jeito dela agora, e se ela está de chapéu. */
+    val look: HyokaLook get() = wearing(WearSlot.SKIN)?.look ?: HyokaLook.ORIGINAL
+    val hat: Boolean get() = wearing(WearSlot.HEAD) == HyokaItem.BEACH_HAT
+
+    /** O pacote aberto de que ela precisa para o que está usando agora (null = não precisa de nenhum, ou ele não abriu). */
+    suspend fun openPack(context: Context): HyokaPack? {
+        val code = listOfNotNull(wearing(WearSlot.SKIN), wearing(WearSlot.HEAD)).firstNotNullOfOrNull { it.from } ?: return null
+        return HyokaPacks.open(context.applicationContext, code, keys[code] ?: return null)
     }
 
     fun has(item: HyokaItem): Boolean = item.free || redeemed.any { item in it.gives }
 
-    /** O que ela está usando em [slot] (uma peça que não é da pessoa, ou que ainda não tem modelo, não conta). */
+    /** O que ela está usando em [slot] (uma peça que não é da pessoa, ou que ainda não foi baixada, não conta). */
     fun wearing(slot: WearSlot): HyokaItem? = worn[slot]?.takeIf { it.ready && has(it) } ?: HyokaItem.ORIGINAL.takeIf { slot == WearSlot.SKIN }
 
     fun wear(item: HyokaItem) {
@@ -146,6 +166,7 @@ object HyokaCloset {
         if (!kept) return Redeemed.FAILED to code
         keys[code] = key
         redeemed = redeemed + code
+        get(context, code)
         return Redeemed.WON to code
     }
 

@@ -33,13 +33,16 @@ internal class CompanionTouch(
     private val joy: ClosedFloatingPointRange<Float>? = null,
     private val wink: ClosedFloatingPointRange<Float>? = null,
     private val look: ClosedFloatingPointRange<Float>? = null,
-    private val sly: List<ClosedFloatingPointRange<Float>> = emptyList()
+    private val sly: List<ClosedFloatingPointRange<Float>> = emptyList(),
+    private val down: ClosedFloatingPointRange<Float>? = null
 ) {
     fun eyesShut(t: Float) = shut.any { t in it }
     fun mad(t: Float) = mad.any { t in it }
     fun wide(t: Float) = wide != null && t in wide
     /** olhar desconfiado: as pálpebras descem um pouco */
     fun sly(t: Float) = sly.any { t in it }
+    /** olhando para alguma coisa mais embaixo */
+    fun down(t: Float) = down != null && t in down
     fun joy(t: Float) = joy != null && t in joy
     fun winking(t: Float) = wink != null && t in wink
     /** quanto do rosto já está virado para a pessoa, de 0 a 1 */
@@ -73,7 +76,12 @@ internal class CompanionTouch(
             "heel_step" to CompanionTouch(0.20f, shut = listOf(0.04f..0.30f), wide = 0.30f..1.20f, mad = listOf(1.20f..5.30f), mark = 2.40f..4.90f, look = 0.52f..5.50f),
             "heel_mouse" to CompanionTouch(0.14f, wide = 0.05f..2.55f, shut = listOf(2.70f..3.60f), sly = listOf(4.40f..5.75f), look = 3.72f..6.10f),
             "heel_kick" to CompanionTouch(0.44f, sly = listOf(0.50f..2.30f), wink = 3.72f..4.40f, look = 0.28f..4.80f),
-            "heel_snow" to CompanionTouch(0.40f, joy = 4.36f..5.35f, look = 0.30f..5.60f)
+            "heel_snow" to CompanionTouch(0.40f, joy = 4.36f..5.35f, look = 0.30f..5.60f),
+            //só na de verão: "um siri?!" e a água gelada
+            "sun_heel_crab" to CompanionTouch(0.16f, wide = 0.05f..1.30f, sly = listOf(1.35f..2.90f), shut = listOf(3.45f..4.25f), look = 0.55f..4.95f),
+            "sun_heel_cold" to CompanionTouch(0.16f, wide = 0.05f..0.72f, shut = listOf(0.78f..2.55f), mad = listOf(2.70f..4.40f), mark = 2.90f..4.20f, look = 0.60f..4.60f),
+            //com as duas mãos no chapéu, para ele não voar
+            "hat_hold" to CompanionTouch(0.28f, wide = 0.05f..0.85f, mad = listOf(0.95f..4.10f), mark = 1.30f..3.60f, look = 0.50f..4.45f)
         ).flatMap { (n, s) -> listOf(sided(n, 1) to s, sided(n, -1) to s) }.toMap()
 
         /** nome da animação no hyoka.glb */
@@ -86,7 +94,23 @@ internal class CompanionTouch(
             //"Pergunta algo logo seu besta!": a fala é do AssistantBrain
             "angry" to CompanionTouch(-1f, shut = listOf(0.12f..0.40f, 2.30f..3.02f), mad = listOf(0.40f..3.95f), mark = 0.45f..3.40f),
             //"tem uns Launchers aí...": espia dos dois lados, cochicha com a mão do lado da boca e confere de novo; a fala também é dele
-            "secret" to CompanionTouch(-1f, sly = listOf(0.12f..0.92f, 2.34f..2.92f, 3.66f..4.16f, 4.95f..6.75f))
+            "secret" to CompanionTouch(-1f, sly = listOf(0.12f..0.92f, 2.34f..2.92f, 3.66f..4.16f, 4.95f..6.75f)),
+            //no chapéu, pela frente: puxa a aba e espia por baixo dela, ou cumprimenta com uma reverência
+            "hat_shy" to CompanionTouch(0.40f, shut = listOf(0.72f..2.55f), joy = 3.20f..4.05f),
+            "hat_tip" to CompanionTouch(0.42f, wink = 0.55f..1.15f, shut = listOf(1.35f..2.20f), joy = 2.60f..3.70f),
+            // ---------- só na de verão ----------
+            //cosquinha na barriga
+            "sun_belly_laugh" to CompanionTouch(0.18f, joy = 0.22f..2.45f, shut = listOf(2.50f..3.10f)),
+            "sun_belly_nono" to CompanionTouch(0.30f, wide = 0.04f..0.80f, sly = listOf(1.05f..2.45f), wink = 2.50f..3.15f),
+            //areia quente; areia grudada no pé
+            "sun_foot_hot" to CompanionTouch(0.10f, wide = 0.05f..1.10f, shut = listOf(1.15f..2.20f, 2.50f..3.25f), joy = 3.35f..4.20f),
+            "sun_foot_shake_l" to CompanionTouch(0.45f, down = 0.45f..0.75f, mad = listOf(0.78f..4.00f), mark = 0.95f..2.60f, shut = listOf(2.80f..3.45f)),
+            "sun_foot_shake_r" to CompanionTouch(0.45f, down = 0.45f..0.75f, mad = listOf(0.78f..4.00f), mark = 0.95f..2.60f, shut = listOf(2.80f..3.45f)),
+            //parada na praia: o horizonte, o calor, o desenho na areia e a preguiça; a fala, quando tem, é do AssistantBrain
+            "sun_look" to CompanionTouch(-1f, sly = listOf(0.95f..3.45f)),
+            "sun_fan" to CompanionTouch(-1f, sly = listOf(0.80f..1.60f, 2.30f..3.20f), shut = listOf(1.62f..2.28f, 3.55f..4.30f)),
+            "sun_sand" to CompanionTouch(-1f, down = 0.85f..3.25f, joy = 3.80f..4.80f),
+            "sun_stretch" to CompanionTouch(-1f, shut = listOf(1.05f..3.35f), joy = 3.55f..4.40f)
         )
     }
 }

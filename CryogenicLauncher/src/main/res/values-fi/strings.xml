@@ -2175,7 +2175,9 @@
     <string name="cryo_closet_wear">Pue</string>
     <string name="cryo_closet_take_off">Riisu</string>
     <string name="cryo_closet_locked">Avaa se koodilla kaupassa</string>
-    <string name="cryo_closet_soon">Sinun! Tulee seuraavassa päivityksessä</string>
+    <string name="cryo_closet_getting">Ladataan… %1$d%%</string>
+    <string name="cryo_closet_get">Lataa</string>
+    <string name="cryo_closet_retry">Lataus epäonnistui. Yritä uudelleen napauttamalla</string>
     <string name="cryo_closet_empty">Täällä ei ole vielä mitään</string>
     <string name="cryo_closet_empty_hint">Uudet asusteet ilmestyvät tänne.</string>
     <string name="cryo_discord_state_skin">Vaihtaa skiniä</string>

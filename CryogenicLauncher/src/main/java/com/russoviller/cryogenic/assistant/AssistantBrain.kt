@@ -30,6 +30,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.russoviller.cryogenic.assistant.closet.HyokaCloset
+import com.russoviller.cryogenic.assistant.closet.HyokaLook
 import com.russoviller.cryogenic.assistant.providers.CloudProvider
 import com.russoviller.cryogenic.assistant.providers.OllamaProvider
 import com.russoviller.cryogenic.assistant.providers.OnDeviceProvider
@@ -985,18 +987,36 @@ val spare = HyokaVoice.installed(app)
     private fun <T> pick(list: List<T>, from: List<Int>, weight: (T) -> Int): Int {
         var r = Random.nextInt(from.sumOf { weight(list[it]) }); return from.first { r -= weight(list[it]); r < 0 }
     }
+    /** A skin que ela está usando na sala, e se está de chapéu: cada uma tem a entrada, os toques e as falas dela. */
+    private var look = HyokaLook.ORIGINAL
+    private var hat = false
+    /** trocou de skin com a pessoa na sala: ela se apresenta de novo, mesmo no meio da conversa */
+    private var newLook = false
+    /** [inside] = a pessoa já estava na sala */
+    fun dressed(look: HyokaLook, hat: Boolean, inside: Boolean) {
+        val other = look != this.look
+        this.look = look; this.hat = hat; touchMemory.dressed(look, hat)
+        if (!inside) return
+        if (other) { greetingNow = null; startledNow = null; seenText = null; lastRemark = null; newLook = look == HyokaLook.SUMMER; if (newLook && initialized && voiceOn) prepareEntrance() }
+        if (initialized && voiceOn) { prepareTouches(); lookAhead(app) }
+        touch()
+    }
+    /** as falas sorteadas de cada skin são guardadas separadas */
+    private fun key(what: String, look: HyokaLook) = if (look == HyokaLook.ORIGINAL) what else "${what}_${look.name.lowercase()}"
+
     private var greetingNow: HyokaLines.Greeting? = null
-    private fun greeting(): HyokaLines.Greeting = greetingNow ?: draw("greet_next", HyokaLines.greetings(name, lang)) { it.weight }.also { greetingNow = it }
+    private fun greeting(): HyokaLines.Greeting = greetingNow ?: draw(key("greet_next", look), HyokaLines.greetings(name, lang, look)) { it.weight }.also { greetingNow = it }
     /** a animação da apresentação de agora (null = o aceno com as mãos no peito e o dedinho) */
     val helloScene: String? get() = if (initialized) greeting().scene else null
     /** em que segundo da voz cai cada gesto dela, e quanto ela dura (null = vai se apresentar calada, ou a fala ainda não está pronta) */
     fun helloBeats(): Pair<FloatArray, Float>? = if (!initialized || !voiceOn) null else greeting().let { g -> voice.timingOf(g.text)?.let { it.at(g.text, g.marks) to it.total } }
-    private var startledText: String? = null
-    private fun startledLine(): String = startledText ?: draw("startled_next", HyokaLines.startled(lang)).also { startledText = it }
+    private var startledNow: HyokaLines.Startle? = null
+    private fun startle(): HyokaLines.Startle = startledNow ?: draw(key("startled_next", look), HyokaLines.startles(lang, look)).also { startledNow = it }
+    private fun startledLine(): String = startle().text
     /** a animação do susto de agora */
-    val startleScene: String get() = if (!initialized) "stand_up" else startledLine().let { line -> HyokaLines.startles(lang).firstOrNull { it.text == line }?.scene ?: "stand_up" }
+    val startleScene: String get() = if (!initialized) "" else startle().scene
     private var seenText: String? = null
-    private fun seenLine(): String = seenText ?: draw("seen_next", HyokaLines.seen(lang)).also { seenText = it }
+    private fun seenLine(): String = startle().then ?: seenText ?: draw("seen_next", HyokaLines.seen(lang)).also { seenText = it }
 
     /**
      * As falas da próxima entrada na sala, com a voz da nuvem: baixadas antes (uma vez só, ficam guardadas), para ela nunca acenar
@@ -1008,12 +1028,17 @@ val spare = HyokaVoice.installed(app)
         val cfg = cloudVoiceConfig() ?: return
         if (!prefs.getBoolean("voice", true)) return
         val lang = lang; aheadLang = lang
-        //as da entrada, todas as reações aos toques e o que ela diz parada: num idioma novo nada disso está guardado ainda
-        val texts = (listOf(next("startled_next", HyokaLines.startled(lang)), next("seen_next", HyokaLines.seen(lang)), next("greet_next", HyokaLines.greetings(name, lang)) { it.weight }.text, HyokaLines.count(lang)) +
-            touchMemory.upcoming(lang) + HyokaLines.Spot.entries.flatMap { spot -> HyokaLines.touches(spot, lang).map { it.text } } + HyokaLines.remarks(lang).map { it.text }).distinct()
         //uma vez só por vez: abrir o Launcher, a apresentação e sair da sala chamam isto, e antes cada chamada pedia tudo de novo
         aheadJob?.cancel()
         aheadJob = scope.launch {
+            //fora da sala vale o que está no guarda-roupa: é com essa skin que ela vai entrar
+            if (!HyokaCloset.loaded) runCatching { HyokaCloset.load(app) }
+            val look = if (inRoom) this@AssistantBrain.look else HyokaCloset.look; val hat = if (inRoom) this@AssistantBrain.hat else HyokaCloset.hat
+            touchMemory.dressed(look, hat)
+            //as da entrada, todas as reações aos toques e o que ela diz parada: num idioma novo nada disso está guardado ainda
+            val scare = next(key("startled_next", look), HyokaLines.startles(lang, look))
+            val texts = (listOfNotNull(scare.text, scare.then ?: next("seen_next", HyokaLines.seen(lang)), next(key("greet_next", look), HyokaLines.greetings(name, lang, look)) { it.weight }.text, HyokaLines.count(lang).takeIf { look == HyokaLook.ORIGINAL }) +
+                touchMemory.upcoming(lang) + HyokaLines.spots(look, hat).flatMap { spot -> HyokaLines.touches(spot, lang, look).map { it.text } } + HyokaLines.remarks(lang, look).map { it.text }).distinct()
             val free = { !busy && !speaking }
             if (!HyokaVoice.fetchAhead(app, cfg, lang, texts, every = 1_500L) { !free() }) return@launch
             //as das cenas vêm aos poucos, bem espaçadas
@@ -1039,7 +1064,7 @@ val spare = HyokaVoice.installed(app)
 
     fun idleRemark() {
         if (!initialized || !voiceOn || talkingSoon() || handing?.isActive == true || packMenu != null) return
-        val lines = HyokaLines.remarks(lang)
+        val lines = HyokaLines.remarks(lang, look)
         val pool = lines.filter { it.text != lastRemark }
         var r = Random.nextInt(pool.sumOf { it.weight })
         val pick = pool.first { r -= it.weight; r < 0 }
@@ -1053,15 +1078,22 @@ val spare = HyokaVoice.installed(app)
                 //demorou demais, ou a pessoa falou com ela enquanto isso
                 if (!voice.isPrepared(pick.text) || busy || speaking || listening || !voiceOn) return@launch
             }
-            when (pick.anim) {
+            //cada gesto tem a hora certa de a fala entrar
+            onReaction?.invoke(pick.anim ?: "look_around")
+            delay(when (pick.anim) {
                 //olha pra trás (o plano de fundo), volta pra frente e só então fala
-                "look_back" -> { onReaction?.invoke("look_back"); delay(2900) }
+                "look_back" -> 2900
                 //bravinha: a pose, o símbolo de raiva e a fala saem juntos
-                "angry" -> { onReaction?.invoke("angry"); delay(280) }
+                "angry" -> 280
                 //segredo: espia para os dois lados e se inclina antes de cochichar
-                "secret" -> { onReaction?.invoke("secret"); delay(960) }
-                else -> { onReaction?.invoke("look_around"); delay(900) }
-            }
+                "secret" -> 960
+                //na praia: a mão já está na testa; já está se abanando; o desenho na areia ficou pronto; o bocejo
+                "sun_look" -> 1000
+                "sun_fan" -> 750
+                "sun_sand" -> 3150
+                "sun_stretch" -> 1250
+                else -> 900
+            })
             if (!busy && !speaking && !listening && voiceOn) voice.speakPrepared(pick.text)
         }
     }
@@ -1154,10 +1186,13 @@ val spare = HyokaVoice.installed(app)
         if (initialized) scope.launch { runCatching { noticeFreshInstall() } }
         if (!initialized || !voiceOn) return
         //na ordem em que ela vai falar
+        prepareEntrance()
+        prepareTouches()
+        if (look == HyokaLook.ORIGINAL) prepareCount()
+    }
+    private fun prepareEntrance() {
         voice.prepareLine(startledLine(), STARTLED_MS); voice.prepareLine(seenLine(), STARTLED_MS)
         voice.prepare(greeting().text, HELLO_MS)
-        prepareTouches()
-        prepareCount()
     }
 
     /** a voz da entrada tem que estar pronta até aqui (o susto, e depois a apresentação): a da nuvem que atrasar é trocada pela do aparelho */
@@ -1168,12 +1203,12 @@ val spare = HyokaVoice.installed(app)
     enum class Hello { WAIT, NOW, SKIP }
     fun hello(): Hello = when {
         !initialized -> Hello.NOW
-        busy || listening || messages.isNotEmpty() -> Hello.SKIP
+        busy || listening || (messages.isNotEmpty() && !newLook) -> Hello.SKIP
         !voiceOn || !voice.hasVoice() || voice.isPrepared(greeting().text) -> Hello.NOW
         else -> Hello.WAIT
     }
     /** Ela ficou sem se apresentar (a voz demorou demais ou a pessoa falou antes): a sala segue como se tivesse acenado. */
-    fun helloMissed() { if (lastActivity == 0L) lastActivity = System.currentTimeMillis(); getReady() }
+    fun helloMissed() { newLook = false; if (lastActivity == 0L) lastActivity = System.currentTimeMillis(); getReady() }
 
     /** A pessoa começou a escrever: se a IA ainda não está pronta, já vai ficando. */
     fun typing(text: String) {
@@ -1197,6 +1232,7 @@ val spare = HyokaVoice.installed(app)
     fun touch() { if (lastActivity != 0L) lastActivity = System.currentTimeMillis() }
 
     fun greet() {
+        newLook = false
         lastActivity = System.currentTimeMillis()
         val hello = greeting().text; val own = greeting().scene != null
         scope.launch {
@@ -1303,7 +1339,7 @@ val spare = HyokaVoice.installed(app)
         com.russoviller.cryogenic.assistant.voice.HyokaEar.stop(); listening = false
         stop()
         //próxima visita: outra apresentação
-        greetingNow = null; startledText = null; seenText = null; typedAt = 0L
+        greetingNow = null; startledNow = null; seenText = null; newLook = false; typedAt = 0L
         inRoom = false; preparing?.cancel(); preparing = null
         topic = null; installOrder = null; errand = null; actor = null; playOrder = null
         playScene = null; playName = null; opening = false

@@ -41,6 +41,7 @@ import com.google.android.filament.gltfio.Gltfio
 import com.google.android.filament.gltfio.ResourceLoader
 import com.google.android.filament.gltfio.UbershaderProvider
 import com.russoviller.cryogenic.assistant.HyokaLines
+import com.russoviller.cryogenic.assistant.closet.HyokaLook
 import com.russoviller.cryogenic.utils.logging.Logger
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -67,11 +68,12 @@ import kotlin.random.Random
  * As animações vêm do próprio GLB (hyoka.glb): sit_idle, stand_up (com o susto), idle, wave,
  * look_around, jump, reações ao toque (cabeça, cabelo e pés) e talk. Rosto: texturas trocadas na hora (olhos abertos/fechados,
  * boca fechada/meio/aberta e o rostinho feliz).
+ *
+ * Com a skin de verão a entrada é outra: a cortina de praia se abre ([CompanionCurtain]), ela ainda está se arrumando, leva um susto e faz
+ * de conta que não foi nada. Trocar de skin com ela na sala também é atrás da cortina. O que muda de uma skin para a outra está em
+ * [CompanionWays], e os arquivos, em [CompanionOutfit].
  */
-/** Movimentos aleatórios de quando ela está parada. */
-private val IDLE_EXTRAS = listOf("look_around", "idle_b", "idle_hand_l", "idle_hand_r", "count", "look_up")
-
-class CompanionRenderer(private val context: Context) : Choreographer.FrameCallback {
+class CompanionRenderer(private val context: Context, outfit: CompanionOutfit = CompanionOutfit(HyokaLook.ORIGINAL, false, null)) : Choreographer.FrameCallback {
     //tem que ser a primeira coisa da classe: os campos abaixo são criados antes do bloco init, e qualquer objeto do
     //Filament entre eles precisa da biblioteca nativa já aberta (sem isso o 3D inteiro não inicia)
     init { Filament.init(); Gltfio.init() }
@@ -152,7 +154,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     /** de costas, para que lado ela virou o rosto (1 = a esquerda dela) */
     private var overSide = 1
     private var touchSayAt = -1f
-    private var lastJump = "jump_b"
+    private var lastJump = ""
     /** contando nos dedos: fala "1, 2, 3" */
     @Volatile var onCount: (() -> Unit)? = null
     /** quando a voz fala cada número de "1, 2, e 3!" (segundos no áudio) */
@@ -188,10 +190,13 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     // ---------------- animações ----------------
     private val anims = HashMap<String, Int>()
-    private enum class Phase { SIT, STAND, WAVE, LIVE }
+    /** SIT = ainda não viu a pessoa (no sofá, ou atrás da cortina se arrumando); DRESS = trocando de roupa atrás da cortina */
+    private enum class Phase { SIT, STAND, WAVE, LIVE, DRESS }
     private var phase = Phase.SIT
     private var phaseStart = 0f
     private var cur = -1
+    /** o nome da animação que está tocando */
+    private var curName = ""
     private var curStart = 0f
     private var curLoop = false
     /** molas, inércia, troca de animação e física do cabelo/roupa */
@@ -213,7 +218,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private var mouth = 0f
     private val voiceMouth = FloatArray(2)
     /** rosto animado em quadros contínuos (pálpebras e boca); se o aparelho não aceitar, fica o de malhas trocadas */
-    private val face = CompanionFace(context)
+    private var face = faceOf(outfit)
     private var faceLive = false
     private var faceTried = false
     private var winkFrom = -1f
@@ -231,24 +236,61 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     private var headEntity = 0
 
+    // ---------------- roupa ----------------
+    private var worn = outfit
+    private var ways = CompanionWays.of(outfit.look)
+    /** o que a pessoa escolheu no vestiário, e ela ainda não vestiu */
+    private val wanted = java.util.concurrent.atomic.AtomicReference<CompanionOutfit?>(null)
+    private var change: Change? = null
+    private var curtain: CompanionCurtain? = null
+    private var curtainAsset: FilamentAsset? = null
+    private var hat: FilamentAsset? = null
+    /** o chapéu na cabeça dela (no espaço do osso), e quando ele apareceu (-1 = já estava) */
+    private val hatOn = FloatArray(16)
+    private val hatNow = FloatArray(16)
+    private var hatAt = -1f
+    /** a cortina começou a se abrir (-1 = ainda fechada) */
+    private var openedAt = -1f
+    /** Ela está trocando de skin, atrás da cortina: a fala de quem já conversou com ela não atrapalha a apresentação nova. */
+    @Volatile var onDressed: ((HyokaLook) -> Unit)? = null
+
+    /** Veste outra skin (atrás da cortina) ou põe e tira o chapéu, assim que ela puder. */
+    fun wear(outfit: CompanionOutfit) { wanted.set(outfit) }
+
+    /** A skin nova, lida fora da thread da tela enquanto a cortina fecha. */
+    private class Change(val to: CompanionOutfit) {
+        @Volatile var model: ByteBuffer? = null
+        @Volatile var failed = false
+        /** já vestida, atrás da cortina */
+        var done = false
+        var doneAt = 0f
+    }
+
+    private fun faceOf(o: CompanionOutfit): CompanionFace = o.pack.let { pack ->
+        if (pack != null && o.look != HyokaLook.ORIGINAL) CompanionFace { pack.open(CompanionOutfit.FACE + it) } else CompanionFace { context.assets.open("companion/face/$it") }
+    }
+
     companion object {
         /** metros que cabem na altura da tela, na distância em que ela fica */
         private const val VIEW_HEIGHT = 1.97f
         /** do ombro até a ponta do dedo dela, com o braço à vontade (metros) */
         private const val REACH = 0.45f
-        /** tocar no corpo dela: um pulo de cada vez */
-        private val JUMPS = listOf("jump", "jump_b")
         /** cada lugar com reação própria */
-        private val TOUCHED = mapOf(CompanionHit.HEAD to HyokaLines.Spot.HEAD, CompanionHit.HEAD_BACK to HyokaLines.Spot.HAIR, CompanionHit.LEFT_FOOT to HyokaLines.Spot.LEFT_FOOT, CompanionHit.RIGHT_FOOT to HyokaLines.Spot.RIGHT_FOOT, CompanionHit.LEFT_HEEL to HyokaLines.Spot.HEEL, CompanionHit.RIGHT_HEEL to HyokaLines.Spot.HEEL)
+        private val TOUCHED = mapOf(CompanionHit.HEAD to HyokaLines.Spot.HEAD, CompanionHit.HEAD_BACK to HyokaLines.Spot.HAIR, CompanionHit.LEFT_FOOT to HyokaLines.Spot.LEFT_FOOT, CompanionHit.RIGHT_FOOT to HyokaLines.Spot.RIGHT_FOOT, CompanionHit.LEFT_HEEL to HyokaLines.Spot.HEEL, CompanionHit.RIGHT_HEEL to HyokaLines.Spot.HEEL, CompanionHit.BELLY to HyokaLines.Spot.BELLY)
         /** quanto tempo ela fica distraída depois que a sala termina de clarear, e quanto mais ela espera a voz do susto */
         private const val DISTRACTED = 0.7f
         private const val STARTLED_WAIT = 0.6f
         /** já de pé, quanto ela espera a voz da apresentação para acenar junto com ela */
         private const val HELLO_WAIT = 10f
-        /** na animação de levantar: quando ela solta o "Eita!", quando fala o "Calmaê!" e onde o levantar de verdade começa */
-        private const val HUH_AT = 0.06f
-        private const val SEEN_AT = 1.60f
+        /** na animação de levantar: onde o levantar de verdade começa */
         private const val RISE_AT = 1.89f
+        /** atrás da cortina: de que ponto do "sun_mirror" ela parte quando a cortina começa a abrir (ajeitando o cabelo), e quanto ela ainda se arruma à vista */
+        private const val MIRROR_FROM = 5.05f
+        private const val MIRROR_TIME = 2.55f
+        /** quanto antes do fim do susto a cortina sobe e sai do caminho */
+        private const val LIFT = 2.15f
+        /** trocando de roupa: quanto a cortina espera a voz nova */
+        private const val FITTING_WAIT = 2.5f
         /** Onde ela fica em pé (na frente do sofá), em metros. */
         private const val STAND_Z = 0.34f
         /** sacudida de cabeça depois do pulinho de levantar: olhos fechados nesse pedaço */
@@ -256,6 +298,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         private const val SHAKE_TO = 3.04f
         /** Depois do pouso o tecido da roupa já não encosta mais na poltrona. */
         private const val OFF_SOFA = 1.95f
+        /** com a sala à vista, quanto a cortina ainda fica fechada */
+        private const val CURTAIN_SHUT = 0.55f
+        /** o meio da copa do chapéu, no espaço dela parada */
+        private const val HAT_Y = 1.508f
+        private const val HAT_Z = -0.046f
         private val FACE_KEYS = listOf("e0m0", "e0m1", "e0m2", "e1m0", "e1m1", "e1m2", "happy")
     }
 
@@ -297,7 +344,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
 
     fun attach(textureView: TextureView) {
         uiHelper.attachTo(textureView)
-        if (character == null) { face.prepare(); snow.prepare(); load() }
+        if (character == null) { face.prepare(); if (ways.sofa) snow.prepare(); load() }
         start()
     }
 
@@ -308,47 +355,98 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         }
     }.onFailure { Logger.warning(tag, "Missing asset $path", it) }.getOrNull()
 
-    private fun loadGlb(path: String): FilamentAsset? {
-        val buf = readAsset(path) ?: return null
-        val asset = assetLoader.createAsset(buf) ?: return null
+    private fun loadGlb(buf: ByteBuffer?, show: Boolean = true): FilamentAsset? {
+        val asset = assetLoader.createAsset(buf ?: return null) ?: return null
         resourceLoader.loadResources(asset)
         asset.releaseSourceData()
-        scene.addEntities(asset.entities)
+        if (show) scene.addEntities(asset.entities)
         return asset
     }
+    private fun modelOf(o: CompanionOutfit): ByteBuffer? = (if (o.look == HyokaLook.ORIGINAL) null else o.pack?.buffer(CompanionOutfit.MODEL)) ?: readAsset("companion/hyoka.glb")
 
     private fun load() {
-        character = loadGlb("companion/hyoka.glb")
+        character = loadGlb(modelOf(worn))
         errand.paths = runCatching { CompanionErrand.Path.read(context.assets.open("companion/hyoka_paths.txt").bufferedReader().use { it.readText() }) }.onFailure { Logger.warning(tag, "Paths not loaded", it) }.getOrDefault(emptyMap())
-        sofa = loadGlb("companion/sofa.glb")
-        sofa?.let { scene.removeEntities(it.entities) }
-        snow.load(engine, sofa)
+        if (ways.sofa) {
+            sofa = loadGlb(readAsset("companion/sofa.glb"), show = false)
+            unculled(sofa)
+            snow.load(engine, sofa)
+        } else {
+            //sem poltrona: é como se ela já tivesse ido embora há muito tempo
+            standAt = -100f
+            curtain(worn)?.go(CompanionCurtain.Move.CLOSED, 0f)
+        }
         //o botão da cena de instalar: carregado mas fora da cena até ela trazer
         prop.load(engine)
-        val ch = character ?: return
-        ch.instance.animator.let { a ->
-            for (i in 0 until a.animationCount) anims[a.getAnimationName(i)] = i
-            Logger.info(tag, "Animations: ${anims.keys}")
-        }
+        dress(character ?: return, worn)
+        camera.lookAt(0.0, 0.98, 4.2, 0.0, 0.80, 0.25, 0.0, 1.0, 0.0)
+    }
+
+    /**
+     * O tamanho que o motor calcula para a malha com ossos não acompanha a pose: sem isso o corpo podia sumir perto da borda da tela
+     * (quando ela sai andando).
+     */
+    private fun unculled(asset: FilamentAsset?) {
+        runCatching {
+            val rm = engine.renderableManager
+            asset?.entities?.forEach { e -> if (rm.hasComponent(e)) rm.setCulling(rm.getInstance(e), false) }
+        }.onFailure { Logger.warning(tag, "culling setup failed", it) }
+    }
+
+    /** Liga tudo ao modelo que acabou de entrar: animações, rosto, toques, física e o chapéu. */
+    private fun dress(ch: FilamentAsset, o: CompanionOutfit) {
+        anims.clear()
+        ch.instance.animator.let { a -> for (i in 0 until a.animationCount) anims[a.getAnimationName(i)] = i }
+        //as cenas do botão pedem o pulo dela pelo nome de sempre
+        if ("jump" !in anims) anims[ways.jumps.first()]?.let { anims["jump"] = it }
+        Logger.info(tag, "${o.look}: animations ${anims.keys}")
         //rosto: uma malha por expressão; começa com olhos abertos e boca fechada
+        faceEntities.clear()
         FACE_KEYS.forEach { k -> ch.getFirstEntityByName("Face_$k").takeIf { it != 0 }?.let { faceEntities[k] = it } }
         faceEntities.forEach { (k, e) -> if (k != "e0m0") scene.remove(e) }
-        faceKey = "e0m0"
-        Logger.info(tag, "Face expressions: ${faceEntities.keys}")
+        faceKey = "e0m0"; faceTried = false; faceLive = false
+        hitBones.clear()
         for (n in CompanionHit.BONES + listOf("Spine02", "RightIndex2", "LeftIndex2", "LeftUpLeg", "RightUpLeg")) {
             ch.getFirstEntityByName(n).takeIf { it != 0 }?.let { hitBones[n] = it }
         }
-        //o tamanho que o motor calcula para a malha com ossos não acompanha a pose: sem isso o corpo podia sumir
-        //perto da borda da tela (quando ela sai andando)
-        runCatching {
-            val rm = engine.renderableManager
-            (ch.entities + (sofa?.entities ?: IntArray(0))).forEach { e -> if (rm.hasComponent(e)) rm.setCulling(rm.getInstance(e), false) }
-        }.onFailure { Logger.warning(tag, "culling setup failed", it) }
+        unculled(ch)
         val skinJoints = runCatching { if (ch.instance.skinCount > 0) ch.instance.getJointsAt(0) else IntArray(0) }.getOrDefault(IntArray(0))
         headEntity = ch.getFirstEntityByName("Head")
-        motion = runCatching { buildMotion(ch, skinJoints) }.onFailure { Logger.warning(tag, "motion setup failed", it) }.getOrNull()
-        camera.lookAt(0.0, 0.98, 4.2, 0.0, 0.80, 0.25, 0.0, 1.0, 0.0)
+        //o chapéu foi modelado em cima dela na pose de descanso, que é a de agora: nenhuma animação tocou ainda
+        if (headEntity != 0) engine.transformManager.let { tm ->
+            val h = FloatArray(16).also { tm.getWorldTransform(tm.getInstance(headEntity), it) }
+            if (!android.opengl.Matrix.invertM(hatOn, 0, h, 0)) android.opengl.Matrix.setIdentityM(hatOn, 0)
+        }
+        motion = runCatching { buildMotion(ch, skinJoints, o) }.onFailure { Logger.warning(tag, "motion setup failed", it) }.getOrNull()
+        putHat(o, -1f)
     }
+
+    /** O chapéu na cabeça dela ([at] = aparece agora, com um pulinho; -1 = já estava), ou fora. */
+    private fun putHat(o: CompanionOutfit, at: Float) {
+        val tm = engine.transformManager
+        if (!o.hat || headEntity == 0) {
+            hat?.let { scene.removeEntities(it.entities); assetLoader.destroyAsset(it) }; hat = null
+            return
+        }
+        val h = hat ?: loadGlb(o.pack?.buffer(CompanionOutfit.HAT))?.also { hat = it; unculled(it) } ?: return
+        tm.setParent(tm.getInstance(h.root), tm.getInstance(headEntity))
+        hatAt = at; fitHat(if (at < 0f) 1f else 0.01f)
+    }
+    private fun fitHat(size: Float) {
+        val h = hat ?: return; val tm = engine.transformManager
+        //cresce a partir do meio da copa
+        android.opengl.Matrix.translateM(hatNow, 0, hatOn, 0, 0f, HAT_Y * (1f - size), HAT_Z * (1f - size)); android.opengl.Matrix.scaleM(hatNow, 0, size, size, size)
+        tm.setTransform(tm.getInstance(h.root), hatNow)
+    }
+    private fun updateHat(t: Float) {
+        if (hatAt < 0f || hat == null) return
+        val u = (t - hatAt) / 0.42f
+        //passa um pouquinho do tamanho e assenta
+        fitHat(if (u >= 1f) 1f else max(0.01f, 1f - (1f - u) * (1f - u) * cos(u * 5.2f)))
+        if (u >= 1f) hatAt = -1f
+    }
+
+    private fun curtain(o: CompanionOutfit): CompanionCurtain? = curtain ?: loadGlb(o.pack?.buffer(CompanionOutfit.CURTAIN), show = false)?.let { curtainAsset = it; unculled(it); CompanionCurtain(it).also { c -> curtain = c } }
 
     /** rotação 3x3 (coluna principal, sem escala) de uma matriz 4x4 */
     private fun rot3(w: FloatArray): FloatArray {
@@ -361,7 +459,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     }
 
     /** Junta os ossos da pele e as pontas das cadeias (nomes terminados em _e), do pai para o filho. */
-    private fun buildMotion(ch: FilamentAsset, skinJoints: IntArray): CompanionMotion? {
+    private fun buildMotion(ch: FilamentAsset, skinJoints: IntArray, o: CompanionOutfit): CompanionMotion? {
         if (skinJoints.isEmpty()) return null
         val tm = engine.transformManager
         val all = LinkedHashSet<Int>(); skinJoints.forEach { all += it }
@@ -376,7 +474,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val rest = Array(bones.size) { i -> FloatArray(16).also { tm.getTransform(tm.getInstance(bones[i]), it) } }
         val base = FloatArray(16).also { tm.getWorldTransform(tm.getInstance(bonesParent), it) }
         return CompanionMotion(Array(bones.size) { ch.getName(bones[it]) ?: "" }, IntArray(bones.size) { at[parentOf(bones[it])] ?: -1 }, rest, base,
-            readAsset("companion/hyoka_body.bin")?.let { b -> runCatching { CompanionShape.read(b) }.onFailure { Logger.warning(tag, "Body shape not loaded", it) }.getOrNull() })
+            ((if (o.look == HyokaLook.ORIGINAL) null else o.pack?.buffer(CompanionOutfit.BODY)) ?: readAsset("companion/hyoka_body.bin"))?.let { b -> runCatching { CompanionShape.read(b) }.onFailure { Logger.warning(tag, "Body shape not loaded", it) }.getOrNull() },
+            (if (o.look == HyokaLook.ORIGINAL) null else o.pack?.text(CompanionOutfit.FIGURE))?.let { CompanionFigure.read(it) } ?: CompanionFigure.MAIN)
     }
 
     private val bm = FloatArray(16)
@@ -391,8 +490,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         motionScene.yawStep = yawStep
         motionScene.look = touchNow?.looking(at)?.takeIf { it > 0f }?.let { it * CompanionTouch.extra(yaw, overSide) } ?: 0f
         motionScene.onSofa = onSofa
-        motionScene.seated = phase == Phase.SIT
-        motionScene.life = if (phase == Phase.SIT) 0.55f else 1f
+        motionScene.seated = phase == Phase.SIT && ways.sofa
+        motionScene.life = if (motionScene.seated) 0.55f else 1f
         pointing(dt, mo)
         mo.update(dt, baseM, motionScene)
         tm.openLocalTransformTransaction()
@@ -482,7 +581,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             renderer.render(view)
             renderer.endFrame()
             //ela já está desenhada: a sala pode clarear (o primeiro quadro ainda leva um tiquinho pra chegar na tela)
-            if (drawn < 4 && ((face.ready && snow.ready) || t > 1.2f) && ++drawn == 4) CompanionRoomFade.roomDrawn = true
+            if (drawn < 4 && ((face.ready && (!ways.sofa || snow.ready)) || t > 1.2f) && ++drawn == 4) CompanionRoomFade.roomDrawn = true
         }
     }
 
@@ -504,7 +603,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private fun hitTest(x: Float, y: Float): Int {
         val view = DoubleArray(16).also { camera.getViewMatrix(it) }
         val proj = DoubleArray(16).also { camera.getProjectionMatrix(it) }
-        return CompanionHit(::boneWorld, { toScreen(it, view, proj) }, DoubleArray(3).also { camera.getPosition(it) }).test(x, y)
+        return CompanionHit(::boneWorld, { toScreen(it, view, proj) }, DoubleArray(3).also { camera.getPosition(it) }, belly = worn.look == HyokaLook.SUMMER, hat = hat != null).test(x, y)
     }
 
     private fun dur(i: Int): Float = character?.instance?.animator?.getAnimationDuration(i) ?: 0f
@@ -514,7 +613,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val i = anims[name] ?: return
         if (i == cur) return
         if (cur >= 0 && fade > 0f) motion?.transition(fade.coerceIn(0.16f, if (errand.active) 0.75f else 0.55f))
-        cur = i; curStart = now; curLoop = loop; helloNow = null; touchNow = CompanionTouch.SCENES[name]
+        cur = i; curName = name; curStart = now; curLoop = loop; helloNow = null; touchNow = CompanionTouch.SCENES[name]
     }
 
     private fun animTime(i: Int, local: Float, loop: Boolean): Float {
@@ -537,8 +636,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
     private fun update(t: Float, dt: Float) {
         pointRequest.getAndSet(null)?.let { d -> pointAt = t + d }
         heartRequest.getAndSet(null)?.let { d -> heartAt = t + d }
-        val now = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
-        val busyBody = now in JUMPS || now in CompanionTouch.SCENES
+        val busyBody = curName in ways.jumps || curName in CompanionTouch.SCENES
         //mãos no peito: sai do alto do aceno (que já deu pelo menos um tchauzinho) direto pro gesto
         if (heartAt in 0f..t && (phase != Phase.WAVE || t - phaseStart > 1.25f)) {
             heartAt = -1f
@@ -553,12 +651,12 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 setPhase(Phase.LIVE, t); play("point", t, 0.4f, false); nextLook = t + 8f; winkFrom = t + 0.62f; winkUntil = t + 1.10f
             }
         }
-        val ch = character ?: return
+        if (character == null) return
         val tm = engine.transformManager
 
         // ---------- roteiro ----------
         when (phase) {
-            Phase.SIT -> {
+            Phase.SIT -> if (!ways.sofa) behindCurtain(t) else {
                 //prestando atenção em alguma coisa, com a perna balançando; um tempinho depois do preto sumir ela percebe a pessoa
                 play("sit_idle", t, 0f, true)
                 //(se a sala abriu sem o preto da entrada, conta do começo da cena)
@@ -571,12 +669,15 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             }
             Phase.STAND -> {
                 val u = t - phaseStart
-                if (!startledSaid && u >= HUH_AT) { startledSaid = true; tell(onStartled) }
-                if (!seenSaid && u >= SEEN_AT) { seenSaid = true; tell(onSeen) }
+                if (!startledSaid && u >= startle.huhAt) { startledSaid = true; tell(onStartled) }
+                if (!seenSaid && u >= startle.seenAt) { seenSaid = true; tell(onSeen) }
+                //ela já saiu do provador: a cortina sobe antes de ela se apresentar
+                if (!ways.sofa && u > dur(cur) - LIFT && curtain?.move.let { it == CompanionCurtain.Move.OPEN || it == CompanionCurtain.Move.OPENED }) curtain?.go(CompanionCurtain.Move.UP, t)
                 //um pulinho termina de levantar; no pouso a poltrona congela e vira neve (CompanionSnow)
                 //o aceno começa antes do fim do levantar e os dois se misturam: sem parada no meio
                 //(e só com a voz pronta: acenar calada e falar depois não é se apresentar)
-                if (curDone(t, 0.38f)) {
+                //(com a cortina ela ainda pode estar terminando a frase: a apresentação não corta ela)
+                if (curDone(t, 0.38f) && (ways.sofa || !talking || u > dur(cur) + 2.5f)) {
                     if (waveNow()) wave(t) else { setPhase(Phase.LIVE, t); play("idle", t, 0.5f, true); helloUntil = t + HELLO_WAIT; nextLook = helloUntil + 3f }
                 }
             }
@@ -584,6 +685,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 //um movimento só: sobe, dois tchauzinhos e desce (a fala continua com a animação de falar)
                 if (curDone(t, 0.25f)) { setPhase(Phase.LIVE, t); play(afterGesture(t), t, 0.5f, true); nextLook = t + 3f + Random.nextFloat() * 2.5f }
             }
+            Phase.DRESS -> dressing(t)
             Phase.LIVE -> if (errand.active) {
                 pointAt = -1f; heartAt = -1f; reaction = null; reactRequest.set(null); lookRequest.set(false); poked.set(false)
                 //o botão da palma também responde ao dedo da pessoa
@@ -592,16 +694,18 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 if (errand.clip != errandClip) {
                     errandClip = errand.clip
                     //voltou pra tela do outro lado: o cabelo e a roupa recomeçam parados, sem chicotear
-                    if (errand.fade <= 0f) { motion?.reset(); cur = -1 }
+                    if (errand.fade <= 0f) { motion?.reset(); cur = -1; curName = "" }
                     play(errandClip, t, errand.fade, errand.loop)
                 }
                 if (!errand.active) { errandClip = ""; play(afterGesture(t), t, 0.6f, true); nextLook = t + 3f }
+            } else if (wanted.get() != null && curName !in ways.jumps) {
+                changeClothes(t)
             } else if (helloUntil >= 0f && !greeted && !talking && cur == anims["idle"] && waveNow()) {
                 //a voz da apresentação ficou pronta: agora sim
                 helloUntil = -1f; wave(t)
             } else {
                 if (helloUntil >= 0f && (t > helloUntil || hello() == 2)) { helloUntil = -1f; greeted = true; nextLook = t + 3f; tell(onHelloMissed) }
-                val curName = anims.entries.firstOrNull { it.value == cur }?.key ?: ""
+                val resting = curName in ways.idles
                 if (celebrateSoon) { celebrateSoon = false; poked.set(true) }
                 val wantLook = lookRequest.getAndSet(false)
                 reactRequest.getAndSet(null)?.let { if (anims.containsKey(it)) reaction = it }
@@ -610,23 +714,25 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                 if (hit == CompanionHit.BODY) poked.set(true)
                 when {
                     //reação de uma fala (bravinha, olhar o plano de fundo...)
-                    reaction != null && curName !in JUMPS && curName !in CompanionTouch.SCENES -> {
+                    reaction != null && curName !in ways.jumps && (resting || curName !in CompanionTouch.SCENES) -> {
                         val rn = reaction!!; reaction = null
                         play(rn, t, 0.45f, false); nextLook = t + 9f; markAnger(t)
                     }
-                    curName in CompanionTouch.SCENES || curName == "look_back" -> { poked.set(false); if (curDone(t, 0.5f)) play(afterGesture(t), t, 0.8f, true) }
+                    (curName in CompanionTouch.SCENES && !resting) || curName == "look_back" -> { poked.set(false); if (curDone(t, 0.5f)) play(afterGesture(t), t, 0.8f, true) }
                     //tocou na cabeça ou num pé: cada toque tem a reação dele
-                    hit in TOUCHED && curName !in JUMPS && touched(hit, t) -> Unit
-                    poked.getAndSet(false) && curName !in JUMPS -> {
+                    hit in TOUCHED && curName !in ways.jumps && touched(hit, t) -> Unit
+                    poked.getAndSet(false) && curName !in ways.jumps -> {
                         //mistura longa: o pulo começa com um instantinho parado, então vem macio de qualquer movimento (falando, olhando...)
-                        lastJump = JUMPS.filter { it != lastJump && anims.containsKey(it) }.randomOrNull() ?: "jump"
+                        lastJump = ways.jumps.filter { it != lastJump && anims.containsKey(it) }.randomOrNull() ?: "jump"
                         play(lastJump, t, 0.5f, false); happyFrom = t + 0.2f; happyUntil = t + dur(anims[lastJump] ?: 0) - 0.2f
                     }
-                    curName in JUMPS -> if (curDone(t, 0.4f)) play(afterGesture(t), t, 0.65f, true)
+                    curName in ways.jumps -> if (curDone(t, 0.4f)) play(afterGesture(t), t, 0.65f, true)
                     curName == "heart" -> if (curDone(t, 0.45f)) play(afterGesture(t), t, 0.7f, true)
                     curName == "point" -> if (curDone(t, 0.45f)) play(afterGesture(t), t, 0.7f, true)
                     //contando nos dedos: a fala "1, 2, 3" é dela mesma, não troca pra animação de falar
                     curName == "count" -> if (curDone(t, 0.6f)) { play(afterGesture(t), t, 0.9f, true); nextLook = t + 3.5f + Random.nextFloat() * 3f }
+                    //as distrações da praia têm rosto próprio e vão até o fim, com fala ou sem
+                    resting && curName in CompanionTouch.SCENES -> if (curDone(t, 0.55f)) { play(afterGesture(t), t, 0.85f, true); nextLook = t + 3f + Random.nextFloat() * 3.5f }
                     //falando: troca de gesto no fim de cada laço (nunca o mesmo duas vezes seguidas)
                     curName.startsWith("talk") -> {
                         val local = (t - curStart) % max(0.01f, dur(cur))
@@ -638,14 +744,14 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
                     }
                     talking && curName == "idle" -> { val g = afterGesture(t); if (g != "idle") play(g, t, 0.7f, true) else nextLook = max(nextLook, t + 2f) }
                     talking -> { val g = afterGesture(t); play(g, t, 0.7f, true); if (g == "idle") nextLook = t + 3f }
-                    curName in IDLE_EXTRAS -> if (curDone(t, 0.6f)) {
+                    resting -> if (curDone(t, 0.6f)) {
                         play("idle", t, 0.9f, true); nextLook = t + 3f + Random.nextFloat() * 3f
                     }
                     wantLook -> play("look_around", t, 0.7f, false)
                     t > nextLook -> {
                         //parada: de tempos em tempos faz um movimento aleatório (nunca o mesmo duas vezes seguidas)
                         //a contagem é falada: não vem logo depois de outra fala nem toda hora
-                        val options = IDLE_EXTRAS.filter { anims.containsKey(it) && it != lastExtra && (it != "count" || (t > nextCount && t - lastTalk > 15f)) }
+                        val options = ways.idles.filter { anims.containsKey(it) && it != lastExtra && (it != "count" || (t > nextCount && t - lastTalk > 15f)) }
                         val pick = if (options.isEmpty()) "look_around" else options[Random.nextInt(options.size)]
                         lastExtra = pick
                         play(pick, t, 0.8f, false)
@@ -666,9 +772,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         if (phase != Phase.LIVE) { poked.set(false); pendingTap.set(null) }
         if (talking) lastTalk = t
         if (helloSayAt in 0f..t) { helloSayAt = -1f; greet() }
+        //saiu do provador com a roupa de sempre: um pulinho, e a cortina sobe
+        if (outAt in 0f..t) { outAt = -1f; poked.set(true); curtain?.go(CompanionCurtain.Move.UP, t) }
         if (countSayAt in 0f..t) {
             countSayAt = -1f
-            if (anims.entries.firstOrNull { it.value == cur }?.key == "count") onCount?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
+            if (curName == "count") onCount?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb() } }
         }
         if (touchSayAt in 0f..t) { touchSayAt = -1f; tell(onTouchSaid) }
 
@@ -677,7 +785,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val yawBefore = yaw
         if (errand.active) {
             yawVel = 0f; yaw = errand.yaw
-        } else if (phase == Phase.LIVE && anims.entries.firstOrNull { it.value == cur }?.key in CompanionTouch.BEHIND) {
+        } else if (phase == Phase.LIVE && curName in CompanionTouch.BEHIND) {
             //olhando por cima do ombro para quem mexeu no cabelo ou nos pés: até a animação acabar ninguém gira ela
             yaw += yawVel * dt; yawVel *= exp(-16f * dt)
         } else if (phase == Phase.LIVE) {
@@ -700,6 +808,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         yawAround(m, yaw, STAND_Z)
         val rx = if (errand.active) errand.x else 0f; val rz = if (errand.active) errand.z else 0f
         m[12] += rx; m[14] += rz
+        //pode ter acabado de trocar de skin: é o modelo de agora
+        val ch = character ?: return
         tm.setTransform(tm.getInstance(ch.root), m)
 
         // ---------- esqueleto ----------
@@ -718,21 +828,103 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         applyMotion(dt, clock(t), standAt < 0f || t - standAt < OFF_SOFA)
         a.updateBoneMatrices()
         updateProp(dt)
+        updateHat(t)
+        curtain?.step(scene, t)
 
         updateFace(t, dt)
-        snow.update(engine, scene, if (standAt < 0f || t < standAt) -1f else t - standAt)
+        if (sofa != null) snow.update(engine, scene, if (standAt < 0f || t < standAt) -1f else t - standAt)
         updateAnger(t)
     }
 
     /** Começa a reação de um toque; false = este modelo não tem a animação. */
     private fun touched(hit: Int, t: Float): Boolean {
-        val spot = TOUCHED.getValue(hit); val behind = spot.behind
+        val spot = TOUCHED.getValue(hit).let { if (hat == null) it else when (it) { HyokaLines.Spot.HEAD -> HyokaLines.Spot.HAT; HyokaLines.Spot.HAIR -> HyokaLines.Spot.HAT_BACK; else -> it } }; val behind = spot.behind
         if (behind) overSide = if (spot == HyokaLines.Spot.HEEL) CompanionTouch.heelSide(yaw, hit == CompanionHit.LEFT_HEEL) else CompanionTouch.side(yaw)
         val name = runCatching { touchScene(spot) }.getOrDefault("").let { if (behind) CompanionTouch.sided(it, overSide) else it }; val s = CompanionTouch.SCENES[name] ?: return false
         if (!anims.containsKey(name)) return false
         play(name, t, 0.35f, false); touchSayAt = t + s.voiceAt; nextLook = t + 9f; markAnger(t)
         return true
     }
+    // ---------------- a cortina: a entrada dela e a troca de roupa ----------------
+
+    /** Ainda se arrumando, com a cortina fechada; quando a sala está à vista e a voz pronta, ela se abre, e um instante depois ela percebe a pessoa. */
+    private fun behindCurtain(t: Float) {
+        play("sun_mirror", t, 0f, true)
+        if (openedAt < 0f) {
+            val fitting = change != null
+            val seen = if (fitting) t - phaseStart else max(CompanionRoomFade.clearFor(), t - 7f)
+            val wait = if (fitting) FITTING_WAIT else STARTLED_WAIT
+            if (seen > CURTAIN_SHUT && (seen > CURTAIN_SHUT + wait || runCatching { introReady() }.getOrDefault(true))) {
+                openedAt = t; curStart = t - MIRROR_FROM; change = null
+                curtain?.go(CompanionCurtain.Move.OPEN, t)
+            }
+        } else if (t - openedAt > MIRROR_TIME) {
+            val scare = runCatching { startleScene() }.getOrDefault("").takeIf { anims.containsKey(it) && CompanionStartle.SCENES.containsKey(it) } ?: "sun_caught_a"
+            startle = CompanionStartle.SCENES.getValue(scare); startledSaid = false; seenSaid = false; openedAt = -1f
+            setPhase(Phase.STAND, t); play(scare, t, 0.20f, false)
+            startle.mark?.let { angerFrom = t + it.start; angerUntil = t + it.endInclusive }
+        }
+    }
+
+    /** A pessoa escolheu outra roupa no vestiário. Só o chapéu: ele aparece na cabeça dela. Outra skin: desce a cortina. */
+    private fun changeClothes(t: Float) {
+        val to = wanted.getAndSet(null) ?: return
+        if (to.look == worn.look) {
+            if (to.hat != worn.hat) {
+                worn = to; putHat(to, if (to.hat) t else -1f); touchSayAt = -1f
+                if (to.hat && anims.containsKey("hat_tip")) { play("hat_tip", t, 0.35f, false); nextLook = t + 8f } else if (curName.startsWith("hat_")) play("idle", t, 0.5f, true)
+            } else worn = to
+            return
+        }
+        val c = curtain(if (to.pack != null) to else worn)
+        change = Change(to).also { ch ->
+            //ler o modelo demora um pouco: fora da thread da tela
+            Thread({ runCatching { ch.model = modelOf(to) }.onFailure { Logger.warning(tag, "Skin not read", it) }; if (ch.model == null) ch.failed = true }, "HyokaSkin").start()
+        }
+        reaction = null; touchSayAt = -1f; helloUntil = -1f; pointAt = -1f; heartAt = -1f
+        setPhase(Phase.DRESS, t); play("idle", t, 0.5f, true)
+        c?.go(CompanionCurtain.Move.DOWN, t)
+    }
+
+    private fun dressing(t: Float) {
+        val ch = change ?: run { setPhase(Phase.LIVE, t); return }
+        val shut = curtain.let { it == null || it.move == CompanionCurtain.Move.CLOSED }
+        when {
+            ch.failed -> { change = null; curtain?.go(CompanionCurtain.Move.OPEN, t); setPhase(Phase.LIVE, t); nextLook = t + 4f; return }
+            !shut -> return
+            !ch.done -> {
+                val buf = ch.model ?: return
+                ch.model = null; ch.done = true; ch.doneAt = t
+                swap(buf, ch.to)
+                tell { onDressed?.invoke(worn.look) }
+                //a de verão: a entrada dela, do começo. A de sempre sai do provador e pronto
+                if (!ways.sofa) { greeted = false; openedAt = -1f; setPhase(Phase.SIT, t) } else play("idle", t, 0f, true)
+            }
+            t - ch.doneAt > 0.45f -> {
+                change = null; greeted = true
+                curtain?.go(CompanionCurtain.Move.OPEN, t); setPhase(Phase.LIVE, t); nextLook = t + 6f; outAt = t + 0.95f
+            }
+        }
+    }
+    /** a de sempre, saindo do provador: quando ela dá o pulinho (-1 = não está saindo) */
+    private var outAt = -1f
+
+    /** Troca o modelo inteiro. A cortina está fechada: ninguém vê. */
+    private fun swap(model: ByteBuffer, to: CompanionOutfit) {
+        val old = character; val fresh = loadGlb(model) ?: run { Logger.warning(tag, "Skin not loaded"); return }
+        val tm = engine.transformManager
+        //o chapéu sai da cabeça antiga antes de ela ir embora
+        hat?.let { tm.setParent(tm.getInstance(it.root), 0) }
+        if (old != null) { scene.removeEntities(old.entities); assetLoader.destroyAsset(old) }
+        face.destroy(engine)
+        character = fresh; worn = to; ways = CompanionWays.of(to.look); face = faceOf(to).also { it.prepare() }
+        cur = -1; curName = ""; lastJump = ""; lastExtra = ""; touchNow = null; helloNow = null; angerUntil = -1f; happyUntil = -1f; winkUntil = -1f; eyesShutUntil = -1f
+        //a poltrona não volta mais nesta visita
+        if (standAt < 0f) standAt = -100f
+        yaw = 0f; yawVel = 0f; yawShown = 0f
+        dress(fresh, to)
+    }
+
     private fun markAnger(t: Float) { touchNow?.mark?.let { angerFrom = t + it.start; angerUntil = t + it.endInclusive } }
 
     private fun updateAnger(t: Float) {
@@ -815,7 +1007,8 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         val greeting = helloNow; val g = if (greeting != null) clock(t) else 0f
         val reacting = touchNow; val rt = if (reacting != null) clock(t) else 0f
         if (reacting?.wide(rt) == true) scared = max(scared, 0.8f)
-        val mad = if (reacting?.mad(rt) == true) 1f else 0f
+        val caught = phase == Phase.STAND; val ct = t - phaseStart
+        val mad = if (reacting?.mad(rt) == true || (caught && startle.mad(ct))) 1f else 0f
         val shut = t in eyesShutFrom..eyesShutUntil || reacting?.eyesShut(rt) == true || errand.eyesClosed || greeting?.eyesShut(g) == true ||
             (phase == Phase.STAND && (t - standAt in SHAKE_FROM..SHAKE_TO || startle.eyesShut(t - phaseStart)))
         val glad = t in happyFrom..happyUntil || errand.glad || greeting?.happy(g) == true || reacting?.joy(rt) == true
@@ -835,7 +1028,7 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             val smile = if (mad > 0f) -1f else if (errand.aiming || greeting != null || (winkUntil >= 0f && t in winkFrom - 0.2f..winkUntil + 0.8f)) 0.9f else if (phase == Phase.LIVE) 0.45f else 0.2f
             face.update(engine, t, dt, voiceMouth[0], voiceMouth[1], glad, shut, winking, smile,
                 //no tchauzinho, calada, é só um sorriso aberto: a boca parada bem aberta parecia fala sem som
-                if (errand.glad) 0.34f else 0.62f, talking, scared, if (phase == Phase.SIT) 1f else 0f, mad, if (reacting?.sly(rt) == true) 1f else 0f)
+                if (errand.glad) 0.34f else 0.62f, talking, scared, if (if (phase == Phase.SIT) ways.sofa || tying(t) else reacting?.down(rt) == true) 1f else 0f, mad, if (reacting?.sly(rt) == true || (caught && startle.sly(ct))) 1f else 0f)
             return
         }
         // ---------- reserva: uma malha por expressão ----------
@@ -856,6 +1049,9 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
             faceKey = key
         }
     }
+
+    /** atrás da cortina, olhando para a flor da canga enquanto arruma ela */
+    private fun tying(t: Float): Boolean { val u = (t - curStart) % max(0.01f, dur(cur)); return u < 1.9f || u > 6.2f }
 
     // ---------------------------------------------------------------------------------------------
     // o botão que ela traz
@@ -957,16 +1153,11 @@ class CompanionRenderer(private val context: Context) : Choreographer.FrameCallb
         out[12] = -sn * z; out[14] = z - c * z; out[15] = 1f
     }
 
-    /** Recomeça a cena de entrada. */
-    fun replay() {
-        startNanos = 0L; lastNanos = 0L; greeted = false; startledSaid = false; seenSaid = false; helloUntil = -1f; helloNow = null; helloSayAt = -1f
-        phase = Phase.SIT; phaseStart = 0f; nextCount = 0f; lastTalk = 0f; standAt = -1f; cur = -1; happyUntil = -1f; eyesShutUntil = -1f; touchSayAt = -1f;countSayAt = -1f; pointAt = -1f; heartAt = -1f; winkFrom = -1f; winkUntil = -1f; errand.cancel(); errandClip = ""; angerUntil = -1f; reaction = null; angerMark.value = null
-        motion?.reset(); yawShown = 0f; near = 0.001f; nearVel = 0f
-    }
-
     fun destroy() {
         pause()
         uiHelper.detach()
+        hat?.let { scene.removeEntities(it.entities); assetLoader.destroyAsset(it) }; hat = null
+        curtain?.leave(scene); curtain = null; curtainAsset?.let { assetLoader.destroyAsset(it) }; curtainAsset = null
         character?.let { scene.removeEntities(it.entities); assetLoader.destroyAsset(it) }
         snow.leave(scene)
         sofa?.let { assetLoader.destroyAsset(it) }

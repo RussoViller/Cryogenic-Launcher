@@ -2174,7 +2174,9 @@
     <string name="cryo_closet_wear">Mặc</string>
     <string name="cryo_closet_take_off">Tháo ra</string>
     <string name="cryo_closet_locked">Mở khóa bằng mã trong cửa hàng</string>
-    <string name="cryo_closet_soon">Của bạn! Có trong bản cập nhật tới</string>
+    <string name="cryo_closet_getting">Đang tải… %1$d%%</string>
+    <string name="cryo_closet_get">Tải xuống</string>
+    <string name="cryo_closet_retry">Tải xuống thất bại. Chạm để thử lại</string>
     <string name="cryo_closet_empty">Chưa có gì ở đây</string>
     <string name="cryo_closet_empty_hint">Phụ kiện mới sẽ xuất hiện ở đây.</string>
     <string name="cryo_discord_state_skin">Đang đổi skin</string>

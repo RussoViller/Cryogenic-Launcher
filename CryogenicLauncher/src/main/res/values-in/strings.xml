@@ -2174,7 +2174,9 @@
     <string name="cryo_closet_wear">Pakai</string>
     <string name="cryo_closet_take_off">Lepas</string>
     <string name="cryo_closet_locked">Buka dengan kode di toko</string>
-    <string name="cryo_closet_soon">Milikmu! Hadir di pembaruan berikutnya</string>
+    <string name="cryo_closet_getting">Mengunduh… %1$d%%</string>
+    <string name="cryo_closet_get">Unduh</string>
+    <string name="cryo_closet_retry">Unduhan gagal. Ketuk untuk mencoba lagi</string>
     <string name="cryo_closet_empty">Belum ada apa-apa di sini</string>
     <string name="cryo_closet_empty_hint">Aksesori baru akan muncul di sini.</string>
     <string name="cryo_discord_state_skin">Mengganti skin</string>

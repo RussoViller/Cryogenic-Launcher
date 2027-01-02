@@ -30,8 +30,11 @@ import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.russoviller.cryogenic.assistant.Lang
 import com.russoviller.cryogenic.assistant.HyokaLines
 import com.russoviller.cryogenic.assistant.LocalModels
+import com.russoviller.cryogenic.assistant.SummerLines
 import com.russoviller.cryogenic.assistant.ZhScript
 import com.russoviller.cryogenic.assistant.ZhWords
+import com.russoviller.cryogenic.assistant.closet.HyokaLook
+import com.russoviller.cryogenic.assistant.closet.HyokaPacks
 import com.russoviller.cryogenic.utils.logging.Logger
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
@@ -168,7 +171,7 @@ class HyokaVoice(
         const val LINES_DIR = "companion/voice"
         /** Um susto falado devagar parece um gemido, e as falas curtinhas saem arrastadas em português e em inglês. */
         private fun tempo(text: String, lang: Lang) = when {
-            text in HyokaLines.startled(lang) -> 1.3f
+            text in HyokaLines.startled(lang) || text in HyokaLines.startled(lang, HyokaLook.SUMMER) -> 1.3f
             lang != Lang.ZH && SpeechText.weight(text) in 7..14 -> 1.15f
             else -> 1f
         }
@@ -202,8 +205,11 @@ class HyokaVoice(
         /** O que gravar para [LINES_DIR]: arquivo, texto lido, voz e velocidade de cada pedaço das falas fixas. */
         class Recording(val file: String, val text: String, val sid: Int, val speed: Float, val pitch: Float)
         fun recordings(name: String, lang: Lang): List<Recording> =
-            (HyokaLines.fixed(name, lang).flatMap { SpeechText.pieces(cleanup(it), DEVICE_CHARS) } + SpeechText.pieces(cleanup(apart(HyokaLines.count(lang))), DEVICE_CHARS, false))
-                .distinct().map { Recording(keyOf(null, it, lang) + ".mp3", spelled(it, lang), sid(lang), tempo(it, lang) / pitch(lang), pitch(lang)) }
+            record((HyokaLines.fixed(name, lang).flatMap { SpeechText.pieces(cleanup(it), DEVICE_CHARS) } + SpeechText.pieces(cleanup(apart(HyokaLines.count(lang))), DEVICE_CHARS, false)), lang)
+        /** ...e as que vão no pacote da skin de verão */
+        fun summerRecordings(name: String, lang: Lang): List<Recording> = record(SummerLines.fixed(name, lang).flatMap { SpeechText.pieces(cleanup(it), DEVICE_CHARS) }, lang)
+        private fun record(texts: List<String>, lang: Lang): List<Recording> =
+            texts.distinct().map { Recording(keyOf(null, it, lang) + ".mp3", spelled(it, lang), sid(lang), tempo(it, lang) / pitch(lang), pitch(lang)) }
 
         /**
          * Baixa as falas que ela vai usar na próxima visita, para nenhuma animação esperar a internet: uma de cada vez, só as que
@@ -239,11 +245,12 @@ class HyokaVoice(
             val dir = cacheDir(context)
             return SpeechText.pieces(cleanup(text), if (cfg != null) CLOUD_CHARS else DEVICE_CHARS).all { p ->
                 val key = keyOf(cfg, p, lang)
-                File(dir, key).length() >= 16 || (cfg == null && "$key.mp3" in gifts(context))
+                File(dir, key).length() >= 16 || (cfg == null && given(context, "$key.mp3"))
             }
         }
         /** as falas gravadas que vêm no app */
         @Volatile private var gifts: Set<String>? = null
+        private fun given(context: Context, file: String) = file in gifts(context) || HyokaPacks.hasVoice(file)
         private fun gifts(context: Context): Set<String> = gifts ?: runCatching { context.assets.list(LINES_DIR).orEmpty().toSet() }.getOrDefault(emptySet()).also { gifts = it }
 
         fun dir(context: Context) = File(context.filesDir, "hyoka_voice")
@@ -810,7 +817,8 @@ class HyokaVoice(
 
     /** A fala que já veio gravada no app (null = não veio: gera). */
     private fun recorded(key: String): Clip? {
-        val file = runCatching { app.assets.open("$LINES_DIR/$key.mp3").use { it.readBytes() } }.getOrNull() ?: return null
+        //as da skin de um evento vêm no pacote dela
+        val file = HyokaPacks.voice("$key.mp3") ?: runCatching { app.assets.open("$LINES_DIR/$key.mp3").use { it.readBytes() } }.getOrNull() ?: return null
         return runCatching { CloudTts.decode(file) }.onFailure { Logger.warning(TAG, "Recorded line failed", it) }.getOrNull()
     }
 
@@ -856,7 +864,7 @@ class HyokaVoice(
     }
 
     /** O aparelho consegue falar este pedaço: tem a voz instalada, ou é uma das falas que vêm gravadas no app. */
-    private fun canSpare(piece: SpeechTake.Piece, key: String?, lang: Lang) = neuralAvailable || (key != null && "${keyOf(null, piece.text, lang)}.mp3" in gifts(app))
+    private fun canSpare(piece: SpeechTake.Piece, key: String?, lang: Lang) = neuralAvailable || (key != null && given(app, "${keyOf(null, piece.text, lang)}.mp3"))
 
     private suspend fun fromDevice(take: SpeechTake, piece: SpeechTake.Piece, lang: Lang, key: String?, keep: Boolean) {
         //uma fala pronta vem gravada no app: sai sem gerar nada

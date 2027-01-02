@@ -2175,7 +2175,9 @@
     <string name="cryo_closet_wear">입기</string>
     <string name="cryo_closet_take_off">벗기</string>
     <string name="cryo_closet_locked">상점에서 코드로 잠금 해제</string>
-    <string name="cryo_closet_soon">보유 중! 다음 업데이트에 나와요</string>
+    <string name="cryo_closet_getting">다운로드 중… %1$d%%</string>
+    <string name="cryo_closet_get">다운로드</string>
+    <string name="cryo_closet_retry">다운로드하지 못했어요. 눌러서 다시 시도하세요</string>
     <string name="cryo_closet_empty">아직 아무것도 없어요</string>
     <string name="cryo_closet_empty_hint">새 액세서리가 여기에 나타나요.</string>
     <string name="cryo_discord_state_skin">스킨 변경 중</string>

@@ -36,6 +36,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.russoviller.cryogenic.game.sdl.SdlBridge
+
+private fun sdlTyping() = SdlBridge.sdlEnabled && SdlBridge.isSdlRenderActive()
 
 @Composable
 fun HidableInputLayout(
@@ -100,14 +103,17 @@ fun HidableInputLayout(
     DisposableEffect(Unit) {
         onDispose {
             view?.disableKeyboard()
-            keyboardController?.hide()
             view = null
-            localView.requestFocus()
+            //no caminho do SDL o campo é do jogo: fechar o teclado ou tirar o foco daqui derrubava o que o jogo tinha acabado de abrir
+            if (!sdlTyping()) {
+                keyboardController?.hide()
+                localView.requestFocus()
+            }
         }
     }
 
     OnKeyboardClosed {
-        keyboardController?.hide()
+        if (!sdlTyping()) keyboardController?.hide()
         onClose()
     }
 }

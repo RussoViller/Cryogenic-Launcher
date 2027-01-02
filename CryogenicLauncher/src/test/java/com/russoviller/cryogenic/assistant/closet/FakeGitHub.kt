@@ -51,7 +51,18 @@ class FakeGitHub(private val code: HyokaCode = HyokaCode.SUMMER_2027) {
         return """{"v":1,"id":"${code.id}","rounds":2000,"salt":"${b64.encodeToString(salt)}","iv":"${b64.encodeToString(iv)}","box":"${b64.encodeToString(box(Cipher.ENCRYPT_MODE, from, iv, "hyoka|${code.id}", secret))}"}"""
     }
 
+    /** o pacote da skin está lá, e o que tem dentro dele */
+    var pack = true
+    var files: Map<String, ByteArray> = mapOf("hyoka.glb" to ByteArray(5_000) { it.toByte() }, "voice/a.mp3" to ByteArray(900) { 3 })
+    @Volatile var packs = 0
+
     fun install() = apply {
+        HyokaPacks.release()
+        HyokaPacks.download = { _, to, progress ->
+            packs++
+            if (!online || !pack) throw java.io.IOException("HTTP 404")
+            progress(0.5f); to.writeBytes(TestPack.make(secret, files, code.id)); progress(1f)
+        }
         HyokaEvents.proof = { c -> sha("hyoka|${c.id}|".toByteArray() + secret).joinToString("") { "%02x".format(it) } }
         HyokaEvents.fetch = { url ->
             asked += url
@@ -67,5 +78,21 @@ class FakeGitHub(private val code: HyokaCode = HyokaCode.SUMMER_2027) {
             override fun close(what: ByteArray, about: String): ByteArray { val iv = ByteArray(12) { 1 }; return iv + box(Cipher.ENCRYPT_MODE, mine(), iv, about, what) }
             override fun open(box: ByteArray, about: String): ByteArray = box(Cipher.DECRYPT_MODE, mine(), box.copyOf(12), about, box.copyOfRange(12, box.size))
         }
+    }
+}
+
+/** Fecha um pacote de skin igual ao de verdade (o que faz o de verdade é o pacote.py). */
+object TestPack {
+    fun zip(files: Map<String, ByteArray>): ByteArray = java.io.ByteArrayOutputStream().also { o -> java.util.zip.ZipOutputStream(o).use { z -> files.forEach { (n, b) -> z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(b); z.closeEntry() } } }.toByteArray()
+    fun make(key: ByteArray, files: Map<String, ByteArray>, id: String = "summer_2027", size: Int = 4096): ByteArray = close(key, zip(files), id, size)
+    fun close(key: ByteArray, plain: ByteArray, id: String = "summer_2027", size: Int = 4096): ByteArray {
+        val out = java.io.ByteArrayOutputStream(); val d = java.io.DataOutputStream(out); val salt = ByteArray(8) { it.toByte() }
+        d.write("HYPK1\n".toByteArray()); d.write(salt); d.writeInt(size)
+        val n = (plain.size + size - 1) / size
+        for (i in 0 until n) Cipher.getInstance("AES/GCM/NoPadding").run {
+            init(Cipher.ENCRYPT_MODE, SecretKeySpec(HyokaPacks.packKey(key), "AES"), GCMParameterSpec(128, java.nio.ByteBuffer.allocate(12).put(salt).putInt(i).array()))
+            updateAAD("hyoka|$id|$i|${if (i == n - 1) 1 else 0}".toByteArray()); d.write(doFinal(plain, i * size, minOf(size, plain.size - i * size)))
+        }
+        return out.toByteArray()
     }
 }

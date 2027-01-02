@@ -155,7 +155,7 @@ android {
                 System.getProperty("cryo.jreDir")?.let { dir -> it.systemProperty("cryo.jreDir", dir) }
                 System.getProperty("cryo.liveChatUser")?.let { u -> it.systemProperty("cryo.liveChatUser", u) }
                 System.getProperty("cryo.voiceDir")?.let { dir -> it.systemProperty("cryo.voiceDir", dir) }
-                for (name in listOf("cryo.eventKey", "cryo.liveEvent", "cryo.pojarushLive")) System.getProperty(name)?.let { value -> it.systemProperty(name, value) }
+                for (name in listOf("cryo.eventKey", "cryo.liveEvent", "cryo.pojarushLive", "cryo.summerPack", "cryo.summerLines")) System.getProperty(name)?.let { value -> it.systemProperty(name, value) }
                 System.getProperty("cryo.pojavSample")?.let { u -> it.systemProperty("cryo.pojavSample", u) }
                 //biblioteca do ChunkBase compilada para o PC (testes)
                 System.getProperty("cryoseed.path")?.let { lib -> it.systemProperty("cryoseed.path", lib) }

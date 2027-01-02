@@ -2175,7 +2175,9 @@
     <string name="cryo_closet_wear">Nota</string>
     <string name="cryo_closet_take_off">Taka af</string>
     <string name="cryo_closet_locked">Opnaðu með kóða í búðinni</string>
-    <string name="cryo_closet_soon">Þitt! Kemur í næstu uppfærslu</string>
+    <string name="cryo_closet_getting">Sæki… %1$d%%</string>
+    <string name="cryo_closet_get">Sækja</string>
+    <string name="cryo_closet_retry">Niðurhal mistókst. Ýttu til að reyna aftur</string>
     <string name="cryo_closet_empty">Ekkert hér ennþá</string>
     <string name="cryo_closet_empty_hint">Nýir fylgihlutir birtast hér.</string>
     <string name="cryo_discord_state_skin">Skiptir um skin</string>

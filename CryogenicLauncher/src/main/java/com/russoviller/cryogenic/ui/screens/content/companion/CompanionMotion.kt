@@ -48,7 +48,7 @@ import kotlin.math.sqrt
  *
  * Não depende de Android nem do Filament (matrizes 4x4 coluna-maior), então dá para testar fora do aparelho.
  */
-class CompanionMotion(val names: Array<String>, private val parent: IntArray, rest: Array<FloatArray>, baseRest: FloatArray, private val shape: CompanionShape? = null) {
+internal class CompanionMotion(val names: Array<String>, private val parent: IntArray, rest: Array<FloatArray>, baseRest: FloatArray, private val shape: CompanionShape? = null, private val figure: CompanionFigure = CompanionFigure.MAIN) {
     val count = names.size
     private val restT = FloatArray(count * 3)
     private val restQ = FloatArray(count * 4)
@@ -1711,7 +1711,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             val a = angle(wp[ch.nodes[0] * 3] - wp[iHips * 3], wp[ch.nodes[0] * 3 + 2] - wp[iHips * 3 + 2])
             if (abs(sin((a - TAU * i / k) / 2f)) > 0.05f) return
         }
-        val b = CompanionBody.points; val n = b.size / CompanionBody.STRIDE
+        val b = figure.body; val n = b.size / CompanionBody.STRIDE
         skinA = FloatArray(n * 3); skinB = FloatArray(n * 3)
         skinGap = FloatArray(n) { j -> val o = j * CompanionBody.STRIDE; b[o + 5] + min(b[o + 6] * 0.8f, CLOTH_GAP) }
         cloth = order.toTypedArray()
@@ -1721,7 +1721,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
         goreP = FloatArray(k * 9) { wp[order[it / 9].nodes[it / 3 % 3] * 3 + it % 3] }; gore0 = FloatArray(k * 18); ahead = FloatArray(k * 6)
         netGoal = FloatArray(k * 6); clothFrom = FloatArray(k * 12); clothTube = FloatArray(k * 12)
         for (i in 0 until k) for (s in 0..1) gore(goreP, i, s, gore0, i * 18 + s * 9)
-        if (RaisedSkirt.CROSSED.at.size == k * 9) { satAt = FloatArray(k * 9); rootUp = FloatArray(k * 3); poses += Raised(RaisedSkirt.CROSSED); poses += Raised(RaisedSkirt.SEATED) }
+        figure.sitting?.let { (crossed, seated) -> if (crossed.at.size == k * 9) { satAt = FloatArray(k * 9); rootUp = FloatArray(k * 3); poses += Raised(crossed); poses += Raised(seated) } }
         net = CompanionLap(k, FloatArray(k * 3) { wp[order[it / 3].nodes[0] * 3 + it % 3] }, FloatArray(k * 6) { wp[order[it / 6].nodes[it / 3 % 2 + 1] * 3 + it % 3] }, THIGH)
     }
     private fun angle(x: Float, z: Float): Float { val a = atan2(x, z); return if (a < 0f) a + TAU else a }
@@ -1736,7 +1736,7 @@ class CompanionMotion(val names: Array<String>, private val parent: IntArray, re
             for (c in 0..2) tmpA[c] = wp[leg * 3 + c] - wp[iHips * 3 + c]
             unrotate(hipQ, 0, tmpA, 0, off, 0)
         }
-        pose(CompanionBody.points, CompanionBody.STRIDE, skinB)
+        pose(figure.body, CompanionBody.STRIDE, skinB)
     }
     private fun pose(b: FloatArray, stride: Int, to: FloatArray) {
         for (j in 0 until to.size / 3) {

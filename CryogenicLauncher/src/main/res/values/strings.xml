@@ -2207,7 +2207,9 @@
     <string name="cryo_closet_wear">Wear</string>
     <string name="cryo_closet_take_off">Take off</string>
     <string name="cryo_closet_locked">Unlock it with a code in the shop</string>
-    <string name="cryo_closet_soon">Yours! Arrives in the next update</string>
+    <string name="cryo_closet_getting">Downloading… %1$d%%</string>
+    <string name="cryo_closet_get">Download</string>
+    <string name="cryo_closet_retry">Download failed. Tap to try again</string>
     <string name="cryo_closet_empty">Nothing here yet</string>
     <string name="cryo_closet_empty_hint">New accessories will show up here.</string>
     <string name="cryo_discord_state_skin">Changing skin</string>

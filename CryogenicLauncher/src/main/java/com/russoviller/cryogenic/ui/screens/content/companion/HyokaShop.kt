@@ -65,6 +65,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -121,6 +122,7 @@ import com.russoviller.cryogenic.assistant.closet.HyokaCloset
 import com.russoviller.cryogenic.assistant.closet.HyokaCode
 import com.russoviller.cryogenic.assistant.closet.HyokaEvents
 import com.russoviller.cryogenic.assistant.closet.HyokaItem
+import com.russoviller.cryogenic.assistant.closet.HyokaPacks
 import com.russoviller.cryogenic.assistant.closet.Redeemed
 import com.russoviller.cryogenic.assistant.closet.TrueTime
 import com.russoviller.cryogenic.assistant.closet.WearSlot
@@ -607,13 +609,25 @@ private fun Prize(code: HyokaCode, onClose: () -> Unit, onCloset: () -> Unit) {
                     Text(stringResource(R.string.cryo_shop_won), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black, brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice))))
                     Text(stringResource(R.string.cryo_closet_summer), color = CryoGlassColors.Frost, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { code.gives.forEach { Gift(Modifier.weight(1f), it) } }
-                    if (code.gives.any { !it.ready }) Text(stringResource(R.string.cryo_closet_soon), color = CryoGlassColors.Ice, style = MaterialTheme.typography.labelMedium)
+                    PackProgress(code)
                     CryoButton(modifier = Modifier.fillMaxWidth(), onClick = onCloset) {
                         Icon(painterResource(R.drawable.ic_cryo_shirt), null, Modifier.size(18.dp)); Text(stringResource(R.string.cryo_shop_open_closet), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         }
+    }
+}
+
+/** A skin não vem no Launcher: aqui aparece quanto dela já foi baixado. */
+@Composable
+private fun PackProgress(code: HyokaCode) {
+    val context = LocalContext.current; val state = HyokaPacks.state(code)
+    if (state == HyokaPacks.State.Here) return
+    val getting = state as? HyokaPacks.State.Getting
+    Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null, enabled = getting == null) { HyokaCloset.get(context, code) }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(if (getting != null) stringResource(R.string.cryo_closet_getting, (getting.progress * 100).toInt()) else stringResource(R.string.cryo_closet_retry), color = if (getting != null) CryoGlassColors.Ice else Bad, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+        if (getting != null) LinearProgressIndicator(progress = { getting.progress }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)), color = CryoGlassColors.Ice, trackColor = Color.White.copy(alpha = 0.15f), drawStopIndicator = {})
     }
 }
 

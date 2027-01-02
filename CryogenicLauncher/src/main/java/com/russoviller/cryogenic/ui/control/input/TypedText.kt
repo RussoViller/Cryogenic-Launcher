@@ -67,7 +67,13 @@ object TypedText {
     @JvmStatic
     fun launcherIsTyping(context: Context?): Boolean {
         if (context == null || TouchCharInput.isActive() || SDLActivity.ownsKeyboard()) return false
-        return (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.isAcceptingText == true
+        if ((context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.isAcceptingText != true) return false
+        //por um instante o Android ainda responde pelo campo que acabou de sair da tela (o do jogo, por exemplo): na janela do jogo, o
+        //campo tem que estar com o foco. Numa janela do Launcher por cima dela não dá para ver o foco, e vale a resposta do Android
+        var c: Context? = context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        val activity = c as? android.app.Activity ?: return true
+        return !activity.hasWindowFocus() || activity.currentFocus?.onCheckIsTextEditor() == true
     }
 }
 

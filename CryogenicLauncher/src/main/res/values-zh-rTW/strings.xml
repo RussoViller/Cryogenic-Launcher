@@ -2179,7 +2179,9 @@
     <string name="cryo_closet_wear">穿戴</string>
     <string name="cryo_closet_take_off">脫下</string>
     <string name="cryo_closet_locked">在商店用兌換碼解鎖</string>
-    <string name="cryo_closet_soon">已擁有！下次更新到來</string>
+    <string name="cryo_closet_getting">正在下載… %1$d%%</string>
+    <string name="cryo_closet_get">下載</string>
+    <string name="cryo_closet_retry">下載失敗，點按重試</string>
     <string name="cryo_closet_empty">這裡還什麼都沒有</string>
     <string name="cryo_closet_empty_hint">新配飾會出現在這裡。</string>
     <string name="cryo_discord_state_skin">正在更換皮膚</string>

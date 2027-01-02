@@ -68,6 +68,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -108,11 +109,14 @@ import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.assistant.AiMessage
 import com.russoviller.cryogenic.assistant.AiMode
 import com.russoviller.cryogenic.assistant.AssistantBrain
+import com.russoviller.cryogenic.assistant.closet.HyokaCloset
+import com.russoviller.cryogenic.assistant.closet.HyokaLook
 import com.russoviller.cryogenic.assistant.voice.HyokaEar
 import com.russoviller.cryogenic.assistant.voice.HyokaVoice
 import com.russoviller.cryogenic.assistant.LocalModel
 import com.russoviller.cryogenic.ui.components.CryoButton
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
+import com.russoviller.cryogenic.ui.components.CryoTheme
 import com.russoviller.cryogenic.ui.components.WallpaperMood
 import com.russoviller.cryogenic.ui.components.CryoTonalButton
 import com.russoviller.cryogenic.ui.components.cryoBackground
@@ -134,12 +138,32 @@ fun CompanionScreen(
     onPlay: (com.russoviller.cryogenic.game.version.installed.Version) -> Unit
 ) {
     val context = LocalContext.current
+    //o que ela está vestindo, com os arquivos da skin já abertos: a sala só monta o 3D depois de saber
+    var outfit by remember { mutableStateOf<CompanionOutfit?>(null) }
+    //as cores e os enfeites da sala são os da skin que ela está usando de verdade: mudam atrás da cortina, junto com ela
+    var look by remember { mutableStateOf(HyokaLook.ORIGINAL) }
     LaunchedEffect(Unit) {
-        AssistantBrain.init(context); AssistantBrain.prepareGreeting()
+        AssistantBrain.init(context)
+        HyokaCloset.load(context)
+        CompanionOutfit(HyokaCloset.look, HyokaCloset.hat, HyokaCloset.openPack(context)).let { outfit = it; look = it.look; AssistantBrain.dressed(it.look, it.hat, inside = false) }
+        AssistantBrain.prepareGreeting()
         //logo depois do fade: IA local recomendada → voz natural → aviso da voz personalizada
         kotlinx.coroutines.delay(1300)
         AssistantBrain.onRoomEntered()
     }
+
+    //trocou de roupa no vestiário, com a sala aberta
+    LaunchedEffect(outfit != null, HyokaCloset.look, HyokaCloset.hat) {
+        val now = outfit ?: return@LaunchedEffect
+        val to = CompanionOutfit(HyokaCloset.look, HyokaCloset.hat, HyokaCloset.openPack(context))
+        if (to.look == now.look && to.hat == now.hat) return@LaunchedEffect
+        outfit = to
+        //só o chapéu: vale na hora. Outra skin: o resto muda quando ela acaba de se vestir
+        if (to.look == look) AssistantBrain.dressed(to.look, to.hat, inside = true)
+    }
+    val beach = rememberBeach(look, outfit?.pack)
+    LaunchedEffect(look) { CryoTheme.place = if (look == HyokaLook.SUMMER) BeachColors else null }
+    DisposableEffect(Unit) { onDispose { CryoTheme.place = null } }
 
     //entrar na sala: wallpaper mais escuro e som dele quase mudo (volta ao sair)
     LaunchedEffect(Unit) {
@@ -185,7 +209,6 @@ fun CompanionScreen(
     //a loja abre por cima da sala inteira; o vestiário fica no lugar do chat, com ela à vista
     var shop by remember { mutableStateOf(false) }
     var closet by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { com.russoviller.cryogenic.assistant.closet.HyokaCloset.load(context) }
     //sair da sala: pelo preto (o botão de voltar e o voltar do Android fazem igual)
     val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     var leaving by remember { mutableStateOf(false) }
@@ -197,14 +220,15 @@ fun CompanionScreen(
     }
     androidx.activity.compose.BackHandler(enabled = !leaving) { leave() }
     //a sala é só dela: a Hyoka na esquerda e o chat ocupando a direita
-    Box(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalBeach provides beach) { Box(Modifier.fillMaxSize()) {
+        beach?.let { BeachScene(it) }
         Row(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Stage(modifier = Modifier.weight(0.49f).fillMaxHeight(), onBack = leave, covered = shop)
+            Stage(modifier = Modifier.weight(0.49f).fillMaxHeight(), onBack = leave, covered = shop, outfit = outfit, onDressed = { look = it; AssistantBrain.dressed(it, outfit?.hat == true, inside = true) })
             AnimatedContent(
                 targetState = closet, modifier = Modifier.weight(0.51f).fillMaxHeight(), label = "closet",
                 transitionSpec = { (fadeIn(tween(220)) + scaleIn(tween(260), 0.96f)) togetherWith fadeOut(tween(140)) }
@@ -216,7 +240,7 @@ fun CompanionScreen(
         androidx.compose.animation.AnimatedVisibility(visible = shop, enter = fadeIn(tween(260)) + scaleIn(tween(320), 0.94f), exit = fadeOut(tween(200)) + scaleOut(tween(220), 0.96f)) {
             HyokaShop(onBack = { shop = false }, onCloset = { closet = true; shop = false })
         }
-    }
+    } }
 
     AssistantBrain.downloadOffer?.let { offer -> DownloadDialog(offer) }
     //ela ofereceu o Discord e a pessoa tocou no botão: sair do Launcher só com um "sim"
@@ -360,7 +384,7 @@ private fun screenRecorded(): Boolean {
 
 /** Palco 3D. Arrastar para os lados gira a Hyoka. */
 @Composable
-private fun Stage(modifier: Modifier, onBack: () -> Unit, covered: Boolean = false) {
+private fun Stage(modifier: Modifier, onBack: () -> Unit, covered: Boolean, outfit: CompanionOutfit?, onDressed: (HyokaLook) -> Unit) {
     val context = LocalContext.current
     val hidden by androidx.compose.runtime.rememberUpdatedState(covered)
     var renderer by remember { mutableStateOf<CompanionRenderer?>(null) }
@@ -391,6 +415,8 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit, covered: Boolean = fal
             }
         }
     }
+    LaunchedEffect(renderer, outfit) { outfit?.let { renderer?.wear(it) } }
+    val dressed by androidx.compose.runtime.rememberUpdatedState(onDressed)
     LaunchedEffect(renderer, AssistantBrain.speaking) { renderer?.talking = AssistantBrain.speaking }
     //parada esperando: de vez em quando ela olha em volta e solta uma frase (35 a 60 s de silêncio, contados do fim da
     //última fala dela ou da última vez que a pessoa mexeu)
@@ -440,7 +466,7 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit, covered: Boolean = fal
         Box(Modifier.align(Alignment.CenterEnd).width(screenWidth).fillMaxHeight()) {
             PackMenuPanel(Modifier.fillMaxSize(), hers = true, finger) { room[0] }
         }
-        if (!failed) {
+        if (!failed && outfit != null) {
             AndroidView(
                 modifier = Modifier
                     .fillMaxSize()
@@ -462,7 +488,8 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit, covered: Boolean = fal
                     TextureView(ctx).apply {
                         isOpaque = false
                         try {
-                            renderer = CompanionRenderer(ctx).also { r ->
+                            renderer = CompanionRenderer(ctx, outfit).also { r ->
+                                r.onDressed = { dressed(it) }
                                 r.onGreeting = { AssistantBrain.greet() }
                                 r.introReady = { AssistantBrain.introReady() }
                                 r.hello = { AssistantBrain.hello().ordinal }
@@ -497,6 +524,26 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit, covered: Boolean = fal
             val m = renderer?.angerMark?.value ?: return@Canvas
             drawAngerMark(androidx.compose.ui.geometry.Offset(m[0], m[1]), m[2], m[3])
         }
+        RoomBadges(onBack)
+        Box(Modifier.align(Alignment.CenterEnd).width(screenWidth).fillMaxHeight()) {
+            PackMenuPanel(Modifier.fillMaxSize(), hers = false, null) { null }
+        }
+        if (failed) {
+            Text(
+                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                text = stringResource(R.string.cryo_companion_3d_failed),
+                color = CryoGlassColors.Frost,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+/** O botão de voltar e a plaquinha com o nome dela, nos cantos do palco. */
+@Composable
+internal fun RoomBadges(onBack: () -> Unit) {
+    val beach = LocalBeach.current != null
+    Box(Modifier.fillMaxSize()) {
         //voltar (o único botão da sala que não é dela)
         Box(
             modifier = Modifier
@@ -524,25 +571,14 @@ private fun Stage(modifier: Modifier, onBack: () -> Unit, covered: Boolean = fal
                 modifier = Modifier.size(20.dp).clip(CircleShape).cryoBackground(cryoGradient()),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(12.dp), tint = CryoGlassColors.Deep)
+                Icon(painterResource(if (beach) R.drawable.ic_cryo_coconut else R.drawable.ic_cryo_snowflake), null, Modifier.size(if (beach) 14.dp else 12.dp), tint = CryoGlassColors.Deep)
             }
             Text(
-                text = "${AssistantBrain.name} - v1.7",
+                text = AssistantBrain.name + " - " + if (beach) stringResource(R.string.cryo_closet_summer) else "v1.7",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 0.5.sp),
                 color = Color.White
             )
             if (AssistantBrain.speaking) SpeakingBars()
-        }
-        Box(Modifier.align(Alignment.CenterEnd).width(screenWidth).fillMaxHeight()) {
-            PackMenuPanel(Modifier.fillMaxSize(), hers = false, null) { null }
-        }
-        if (failed) {
-            Text(
-                modifier = Modifier.align(Alignment.Center).padding(24.dp),
-                text = stringResource(R.string.cryo_companion_3d_failed),
-                color = CryoGlassColors.Frost,
-                style = MaterialTheme.typography.bodyMedium
-            )
         }
     }
 }
@@ -574,7 +610,7 @@ internal fun ChatPanel(modifier: Modifier, onSettings: () -> Unit, onShop: () ->
 
     Column(
         modifier = modifier
-            .cryoGlass(shape = RoundedCornerShape(26.dp), cornerRadius = 26.dp, opaque = true)
+            .roomPanel(26.dp)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {

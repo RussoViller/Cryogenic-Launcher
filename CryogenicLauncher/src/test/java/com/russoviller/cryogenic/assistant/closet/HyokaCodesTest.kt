@@ -138,6 +138,32 @@ class HyokaCodesTest {
         assertArrayEquals(key, HyokaEvents.unlock(text, code.id, code.text))
     }
 
+    private fun until(what: String, done: () -> Boolean) { val end = System.currentTimeMillis() + 8_000; while (!done() && System.currentTimeMillis() < end) Thread.sleep(10); assertTrue(what, done()) }
+
+    /** A skin não vem no app: ela é baixada depois do resgate, fica no celular fechada, e só abre com a chave guardada nele. */
+    @Test fun theSkinComesAfterTheCode() {
+        servers(inTime); HyokaCloset.wear(HyokaItem.SUMMER); assertEquals(HyokaLook.ORIGINAL, HyokaCloset.look); assertEquals(0, github.packs)
+        assertEquals(Redeemed.WON, redeem()); until("baixou") { HyokaPacks.state(code) == HyokaPacks.State.Here }; assertEquals(1, github.packs)
+        HyokaCloset.wear(HyokaItem.SUMMER); HyokaCloset.wear(HyokaItem.BEACH_HAT); assertEquals(HyokaLook.SUMMER, HyokaCloset.look); assertTrue(HyokaCloset.hat)
+        fun opened() = runBlocking { HyokaCloset.openPack(context) }
+        assertArrayEquals(github.files["hyoka.glb"], opened()!!.bytes("hyoka.glb")); assertTrue(HyokaPacks.hasVoice("a.mp3"))
+        //outro dia, sem internet e com o evento encerrado: continua lá, sem baixar de novo
+        HyokaPacks.release(); github.online = false; github.key = false; github.open = false; reopen(); assertEquals(HyokaLook.SUMMER, HyokaCloset.look); assertEquals(1, github.packs); assertTrue(opened() != null)
+        //só o chapéu, na skin de sempre: o pacote é o mesmo
+        HyokaCloset.wear(HyokaItem.ORIGINAL); assertEquals(HyokaLook.ORIGINAL, HyokaCloset.look); assertTrue(opened() != null); HyokaCloset.takeOff(WearSlot.HEAD); assertNull(opened())
+        //estragado no celular: volta para a de sempre e baixa outra vez
+        HyokaCloset.wear(HyokaItem.SUMMER); HyokaPacks.release(); val f = java.io.File(context.filesDir, "hyoka_skins/${code.pack}"); f.writeBytes(f.readBytes().also { it[500] = (it[500] + 1).toByte() })
+        assertNull(opened()); assertEquals(HyokaLook.ORIGINAL, HyokaCloset.look); github.online = true; HyokaCloset.get(context, code); until("baixou de novo") { HyokaPacks.state(code) == HyokaPacks.State.Here }; assertEquals(HyokaLook.SUMMER, HyokaCloset.look)
+    }
+
+    @Test fun whenTheDownloadFails() {
+        servers(inTime); github.pack = false; assertEquals(Redeemed.WON, redeem()); until("falhou") { HyokaPacks.state(code) == HyokaPacks.State.Failed }
+        HyokaCloset.wear(HyokaItem.SUMMER); assertEquals(HyokaItem.ORIGINAL, HyokaCloset.wearing(WearSlot.SKIN)); assertTrue("é da pessoa do mesmo jeito", HyokaCloset.has(HyokaItem.SUMMER))
+        //o pacote de outro evento não entra no lugar
+        github.pack = true; val good = github.files; HyokaPacks.download = { _, to, _ -> to.writeBytes(TestPack.make(ByteArray(32), good)) }; HyokaCloset.get(context, code); until("recusou") { HyokaPacks.state(code) == HyokaPacks.State.Failed }
+        github.install(); reopen(); until("abrir de novo baixa sozinho") { HyokaPacks.state(code) == HyokaPacks.State.Here }
+    }
+
     @Test fun whatSheWears() {
         assertEquals(HyokaItem.ORIGINAL, HyokaCloset.wearing(WearSlot.SKIN)); assertNull(HyokaCloset.wearing(WearSlot.HEAD))
         HyokaCloset.wear(HyokaItem.SUMMER); assertEquals("sem ter", HyokaItem.ORIGINAL, HyokaCloset.wearing(WearSlot.SKIN))

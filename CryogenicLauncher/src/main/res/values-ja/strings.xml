@@ -2174,7 +2174,9 @@
     <string name="cryo_closet_wear">着る</string>
     <string name="cryo_closet_take_off">はずす</string>
     <string name="cryo_closet_locked">お店でコードを入力して解放</string>
-    <string name="cryo_closet_soon">入手済み！次のアップデートで登場</string>
+    <string name="cryo_closet_getting">ダウンロード中… %1$d%%</string>
+    <string name="cryo_closet_get">ダウンロード</string>
+    <string name="cryo_closet_retry">ダウンロードに失敗しました。タップして再試行</string>
     <string name="cryo_closet_empty">まだ何もありません</string>
     <string name="cryo_closet_empty_hint">新しいアクセサリーはここに表示されます。</string>
     <string name="cryo_discord_state_skin">スキンを変更中</string>

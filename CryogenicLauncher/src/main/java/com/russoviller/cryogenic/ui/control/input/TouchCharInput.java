@@ -73,7 +73,7 @@ public class TouchCharInput extends androidx.appcompat.widget.AppCompatEditText 
         // 与 enableKeyboard 同条件分流：非 SDL 渲染路径时输入走的是启动器侧编辑器，
         // 此时把关闭动作委托给 SDL 通道只会落空
         if (SdlBridge.getSdlEnabled() && SdlBridge.isSdlRenderActive()) {
-            SDLActivity.disableSDLEditKeyboard();
+            SDLActivity.releaseSDLEditKeyboard();
             if (sActiveInput == this) {
                 sActiveInput = null;
             }

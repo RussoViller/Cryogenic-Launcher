@@ -25,9 +25,10 @@ import kotlin.math.sqrt
 
 /**
  * Onde o dedo tocou nela. [bone]: posição de um osso no mundo; [screen]: um ponto do mundo em pixels; [cam]: de onde a pessoa olha.
- * Todo osso usado aqui tem que estar em [BONES]: é essa lista que a tela 3D acompanha.
+ * Todo osso usado aqui tem que estar em [BONES]: é essa lista que a tela 3D acompanha. [belly] = a barriga é um lugar à parte (com a roupa de
+ * praia); [hat] = ela está de chapéu, e a aba também é ele.
  */
-internal class CompanionHit(private val bone: (String) -> DoubleArray?, private val screen: (DoubleArray) -> FloatArray?, private val cam: DoubleArray) {
+internal class CompanionHit(private val bone: (String) -> DoubleArray?, private val screen: (DoubleArray) -> FloatArray?, private val cam: DoubleArray, private val belly: Boolean = false, private val hat: Boolean = false) {
     private fun at(name: String): DoubleArray? { check(name in BONES) { name }; return bone(name) }
     private var x = 0f
     private var y = 0f
@@ -86,6 +87,9 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         return (x - on[0]) * (front[0] - on[0]) < 0f
     }
 
+    /** O último toque no tronco caiu entre a canga e as costelas? */
+    private fun tummy(): Boolean { val hips = at("Hips") ?: return false; val neck = at("neck") ?: return false; return mid[1] < hips[1] + (neck[1] - hips[1]) * TUMMY }
+
     fun test(px: Float, py: Float): Int {
         x = px; y = py
         val head = at("Head") ?: return NONE
@@ -95,11 +99,17 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         //frente ou trás: para onde o rosto aponta comparado com a câmera
         val back = at("headfront")?.let { f -> (f[0] - head[0]) * (cam[0] - head[0]) + (f[2] - head[2]) * (cam[2] - head[2]) < 0.0 } == true
         if (dx * dx + dy * dy <= rad * rad) return if (back) HEAD_BACK else HEAD
+        if (hat) {
+            //a copa e a aba, que passa dos lados da cabeça
+            val top = screen(doubleArrayOf(head[0], head[1] + 0.19, head[2])) ?: return NONE
+            val rx = (x - top[0]) / pxRad(hc, 0.235); val ry = (y - top[1]) / pxRad(hc, 0.125)
+            if (rx * rx + ry * ry <= 1f) return if (back) HEAD_BACK else HEAD
+        }
         //de costas o cabelo cobre até o ombro
         if (back && near(hc, doubleArrayOf(head[0], head[1] + 0.07, head[2]), 0.16, caps = true)) return HEAD_BACK
         //tronco: do pescoço até a cintura (o cinto), sem descer pra saia. Visto por trás não conta
         val waist = at("Hips")?.let { doubleArrayOf(it[0], it[1] + 0.02, it[2]) }
-        if (near(at("neck") ?: head, waist, 0.14, caps = false)) return if (onTheBack()) NONE else BODY
+        if (near(at("neck") ?: head, waist, 0.14, caps = false)) return if (onTheBack()) NONE else if (belly && tummy()) BELLY else BODY
         //braços e mãos (as mangas são fofas: raio maior em cima)
         for (sd in SIDES) {
             val el = at(sd + "ForeArm"); val wr = at(sd + "Hand")
@@ -137,6 +147,8 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         const val HEAD_BACK = 3
         /** os pés são os dela: de frente, o esquerdo aparece do lado direito da tela */
         const val LEFT_FOOT = 4
+        /** a barriga, na roupa de praia */
+        const val BELLY = 6
         const val RIGHT_FOOT = 5
         /** os pés vistos por trás, com ela de costas ou de lado */
         const val LEFT_HEEL = 7
@@ -154,6 +166,8 @@ internal class CompanionHit(private val bone: (String) -> DoubleArray?, private 
         }
         /** (cosseno) até uns 60 graus de frente é frente, e de costas é costas; no meio, depende de que metade do corpo foi tocada */
         private const val SIDEWAYS = 0.5
+        /** até que altura entre o quadril e o pescoço ainda é barriga */
+        private const val TUMMY = 0.52
         private val SIDES = listOf("Left", "Right")
         val BONES: Set<String> = setOf("Head", "headfront", "neck", "Hips") + SIDES.flatMap { s -> listOf("Arm", "ForeArm", "Hand", "Leg", "Foot", "ToeBase").map { s + it } }
     }

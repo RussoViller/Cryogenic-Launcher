@@ -409,6 +409,16 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         SdlImeController.requestHide(SdlImeController.Source.LAUNCHER);
     }
 
+    /** A barra de texto do Launcher não precisa mais do teclado (se o campo é do jogo, ele continua). */
+    public static void releaseSDLEditKeyboard(){
+        SdlImeController.release();
+    }
+
+    /** O teclado do jogo está na tela, ou abrindo. */
+    public static boolean isSDLKeyboardOpen(){
+        return SdlImeController.isKeyboardOpen();
+    }
+
 
 
     // Setup
@@ -1470,8 +1480,8 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     /**
      * VMActivity 的 TextureView 的 IME 可见性上报入口
      */
-    public static void notifyImeVisibilityChanged(boolean visible) {
-        SdlImeController.notifyVisibilityChanged(visible);
+    public static void notifyImeVisibilityChanged() {
+        SdlImeController.notifyVisibilityChanged();
     }
 
     /**

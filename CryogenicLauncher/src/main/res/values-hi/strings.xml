@@ -2175,7 +2175,9 @@
     <string name="cryo_closet_wear">पहनाएँ</string>
     <string name="cryo_closet_take_off">उतारें</string>
     <string name="cryo_closet_locked">दुकान में कोड से अनलॉक करें</string>
-    <string name="cryo_closet_soon">आपकी है! अगले अपडेट में आएगी</string>
+    <string name="cryo_closet_getting">डाउनलोड हो रहा है… %1$d%%</string>
+    <string name="cryo_closet_get">डाउनलोड करें</string>
+    <string name="cryo_closet_retry">डाउनलोड नहीं हुआ। फिर कोशिश के लिए टैप करें</string>
     <string name="cryo_closet_empty">यहाँ अभी कुछ नहीं है</string>
     <string name="cryo_closet_empty_hint">नई एक्सेसरीज़ यहाँ दिखेंगी।</string>
     <string name="cryo_discord_state_skin">स्किन बदल रहे हैं</string>

@@ -2175,7 +2175,9 @@
     <string name="cryo_closet_wear">Dragen</string>
     <string name="cryo_closet_take_off">Afdoen</string>
     <string name="cryo_closet_locked">Ontgrendel met een code in de winkel</string>
-    <string name="cryo_closet_soon">Van jou! Komt in de volgende update</string>
+    <string name="cryo_closet_getting">Downloaden… %1$d%%</string>
+    <string name="cryo_closet_get">Downloaden</string>
+    <string name="cryo_closet_retry">Download mislukt. Tik om het opnieuw te proberen</string>
     <string name="cryo_closet_empty">Nog niets hier</string>
     <string name="cryo_closet_empty_hint">Nieuwe accessoires verschijnen hier.</string>
     <string name="cryo_discord_state_skin">Wisselt van skin</string>

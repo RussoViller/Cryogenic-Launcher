@@ -19,13 +19,13 @@
 
 package com.russoviller.cryogenic.ui.screens.content.companion
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.google.android.filament.Engine
 import com.google.android.filament.MaterialInstance
 import com.google.android.filament.Texture
 import com.google.android.filament.TextureSampler
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.exp
@@ -37,10 +37,10 @@ import kotlin.random.Random
  * Rosto da Hyoka em quadros contínuos (como um boneco Live2D): a pálpebra desce e sobe de verdade, um olho de cada vez se
  * precisar (piscadela), o olhinho feliz fecha e abre, o olho arregala no susto, olha para baixo quando ela está distraída, e a boca passa por todas as aberturas e formatos.
  *
- * As imagens (assets/companion/face) são tiras com os quadros de cada pedaço do rosto. O rosto tem uma textura só; quando
+ * As imagens (assets/companion/face, ou as que vêm com a skin) são tiras com os quadros de cada pedaço do rosto. O rosto tem uma textura só; quando
  * um pedaço muda, só ele é enviado para a GPU (com os níveis menores já prontos, então não cintila de longe).
  */
-internal class CompanionFace(private val context: Context) {
+internal class CompanionFace(private val open: (String) -> InputStream) {
     private class Strip(val x: Int, val y: Int, val w: Int, val h: Int, val levels: Array<ByteBuffer>)
     private class Data(val size: Int, val base: Array<ByteBuffer>, val eyes: Array<Strip>, val blinkFrames: Int, val happyFrames: Int, val wideFrames: Int, val downFrames: Int, val madFrames: Int,
                        val mouth: Strip, val mouthOpen: Int, val mouthForms: Int)
@@ -63,20 +63,20 @@ internal class CompanionFace(private val context: Context) {
     val ready: Boolean get() = data != null
 
     private fun load(): Data {
-        val rig = context.assets.open("$DIR/rig.txt").bufferedReader().readLines().filter { it.isNotBlank() }
+        val rig = open("rig.txt").bufferedReader().use { it.readLines() }.filter { it.isNotBlank() }
             .associate { l -> l.split(' ').let { p -> p[0] to p.drop(1).map { it.toInt() } } }
         fun strip(name: String): Strip {
             val r = rig.getValue(name)
-            return Strip(r[0], r[1], r[2], r[3], levels("$DIR/$name.webp", r[3]).second)
+            return Strip(r[0], r[1], r[2], r[3], levels("$name.webp", r[3]).second)
         }
-        val (size, base) = levels("$DIR/base.webp", 0)
+        val (size, base) = levels("base.webp", 0)
         val e = rig.getValue("eye0"); val m = rig.getValue("mouth")
         return Data(size, base, arrayOf(strip("eye0"), strip("eye1")), e[4], e[5], e[6], e[7], e[8], strip("mouth"), m[4], m[5])
     }
 
     /** Lê a imagem e já calcula os níveis menores (metade e um quarto); [frameH] = altura de cada quadro da tira. */
     private fun levels(path: String, frameH: Int): Pair<Int, Array<ByteBuffer>> {
-        val bmp = context.assets.open(path).use {
+        val bmp = open(path).use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inScaled = false })
         } ?: error("cannot decode $path")
         var w = bmp.width; var h = bmp.height
@@ -146,7 +146,7 @@ internal class CompanionFace(private val context: Context) {
     private val down = Spring(13f)
     private val cross = Spring(18f)
     private val suspect = Spring(12f)
-    private val open = Spring(34f)
+    private val jaw = Spring(34f)
     private val form = Spring(20f)
     private var squintAt = 3f
     private var squintTo = 0f
@@ -201,7 +201,7 @@ internal class CompanionFace(private val context: Context) {
             if (frame != shown[k]) { send(engine, d.eyes[k], frame); shown[k] = frame }
         }
         // ----- boca -----
-        val o = open.to(max(voiceOpen, if (happyFace && !speaking) grin else 0f), dt).coerceIn(0f, 1f)
+        val o = jaw.to(max(voiceOpen, if (happyFace && !speaking) grin else 0f), dt).coerceIn(0f, 1f)
         //falando feliz: o formato continua sendo o da vogal, só que puxado pro sorriso
         val f = form.to(if (voiceOpen > 0.02f && (speaking || !happyFace)) (if (happyFace) voiceForm * 0.65f + 0.35f else voiceForm)
             else if (happyFace) 1f else smile, dt).coerceIn(-1f, 1f)
@@ -235,7 +235,6 @@ internal class CompanionFace(private val context: Context) {
 
     private companion object {
         const val TAG = "CompanionFace"
-        const val DIR = "companion/face"
         const val LEVELS = 3
         const val DOWN = 0.105f
         const val HOLD = 0.035f

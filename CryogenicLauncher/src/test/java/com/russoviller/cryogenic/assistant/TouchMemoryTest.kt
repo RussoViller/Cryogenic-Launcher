@@ -19,6 +19,7 @@
 
 package com.russoviller.cryogenic.assistant
 
+import com.russoviller.cryogenic.assistant.closet.HyokaLook
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -28,15 +29,15 @@ import kotlin.random.Random
 /** Cada toque nela tem a reação dele, e nunca a mesma duas vezes seguidas no mesmo lugar. */
 class TouchMemoryTest {
     @Test fun neverTheSameTwice() {
-        for (l in Lang.entries) for (spot in HyokaLines.Spot.entries) {
-            val m = TouchMemory(Random(7)); val seen = HashSet<String>(); var last = ""; var now = 1_000L
+        for (look in HyokaLook.entries) for (hat in listOf(false, true)) for (l in Lang.entries) for (spot in HyokaLines.spots(look, hat)) {
+            val m = TouchMemory(Random(7)).apply { dressed(look, hat) }; val seen = HashSet<String>(); var last = ""; var now = 1_000L
             repeat(60) {
                 now += if (it % 9 == 8) 60_000 else 6_000
                 val ready = m.upcoming(l); val t = m.next(spot, l, now)
                 assertNotEquals(last, t.text); assertTrue("${t.text} sem voz pronta", t.text in ready)
                 last = t.text; seen += t.text
             }
-            assertEquals(HyokaLines.touches(spot, l).map { it.text }.toSet(), seen)
+            assertEquals(HyokaLines.touches(spot, l, look).map { it.text }.toSet(), seen)
         }
     }
 
@@ -62,6 +63,6 @@ class TouchMemoryTest {
     }
 
     @Test fun everyLanguageHasTheSameScenes() {
-        for (spot in HyokaLines.Spot.entries) assertEquals(1, Lang.entries.map { l -> HyokaLines.touches(spot, l).map { it.scene } }.distinct().size)
+        for (look in HyokaLook.entries) for (spot in HyokaLines.Spot.entries) assertEquals(1, Lang.entries.map { l -> HyokaLines.touches(spot, l, look).map { it.scene } }.distinct().size)
     }
 }

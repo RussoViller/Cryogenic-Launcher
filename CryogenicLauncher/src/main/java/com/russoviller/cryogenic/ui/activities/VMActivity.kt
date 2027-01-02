@@ -156,7 +156,6 @@ import java.io.File
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 import android.graphics.Color as NativeColor
-import android.view.WindowInsets as AndroidWindowInsets
 
 
 private const val INTENT_RUN_GAME = "BUNDLE_RUN_GAME"
@@ -528,13 +527,10 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
 
         //Visibilidade do teclado direto da janela: a View do jogo dentro do Compose nem sempre recebe
         //os insets, e sem isso o fechamento do teclado pelo próprio teclado passava despercebido
-        if (Build.VERSION.SDK_INT >= 30) {
-            window?.decorView?.setOnApplyWindowInsetsListener { v, insets ->
-                if (SdlBridge.sdlEnabled) {
-                    SDLActivity.notifyImeVisibilityChanged(insets.isVisible(AndroidWindowInsets.Type.ime()))
-                }
-                v.onApplyWindowInsets(insets)
-            }
+        window?.decorView?.setOnApplyWindowInsetsListener { v, insets ->
+            val applied = v.onApplyWindowInsets(insets)
+            if (SdlBridge.sdlEnabled) SDLActivity.notifyImeVisibilityChanged()
+            applied
         }
 
         //设置画面渲染输出回调
@@ -596,7 +592,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                         vmViewModel.onConfigurationChanged()
                     }
                     is EventViewModel.Event.Game.SwitchIme -> {
-                        vmViewModel.textInputMode = event.mode ?: vmViewModel.textInputMode.switch()
+                        switchKeyboard(event.mode)
                     }
                     is EventViewModel.Event.Game.KeyHandle -> {
                         vmViewModel.keyHandle = event.handle
@@ -843,6 +839,20 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         super.onDestroy()
     }
 
+    /**
+     * O botão do teclado. No Minecraft 26.3+ (SDL) o jogo também abre e fecha o teclado sozinho, e o que o Launcher lembrava não batia com o
+     * que estava na tela: o primeiro toque "fechava" um teclado que já estava fechado. Ali vale o que está na tela.
+     */
+    private fun switchKeyboard(mode: TextInputMode?) {
+        if (!SdlBridge.sdlEnabled || !SdlBridge.isSdlRenderActive()) {
+            vmViewModel.textInputMode = mode ?: vmViewModel.textInputMode.switch()
+            return
+        }
+        val open = if (mode == null) !SDLActivity.isSDLKeyboardOpen() else mode == TextInputMode.ENABLE
+        vmViewModel.textInputMode = if (open) TextInputMode.ENABLE else TextInputMode.DISABLE
+        if (open) SDLActivity.enableSDLEditKeyboard() else SDLActivity.disableSDLEditKeyboard()
+    }
+
     private fun stopAllService() {
         stopService(Intent(this, GameService::class.java))
         if (com.russoviller.cryogenic.terracotta.TerracottaVPNService.isRunning()) {
@@ -872,7 +882,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         if (isPressed && code != null && event.keyCode == code) {
             //用户按下了绑定呼出输入法的按键
             //开启或关闭输入法
-            vmViewModel.textInputMode = vmViewModel.textInputMode.switch()
+            switchKeyboard(null)
             return true
         }
         if (vmViewModel.textInputMode == TextInputMode.ENABLE) {
@@ -1237,11 +1247,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                     },
                 factory = { context ->
                     val imeInsetsListener = android.view.View.OnApplyWindowInsetsListener { v, insets ->
-                        if (SdlBridge.sdlEnabled && Build.VERSION.SDK_INT >= 30) {
-                            SDLActivity.notifyImeVisibilityChanged(
-                                insets.isVisible(AndroidWindowInsets.Type.ime())
-                            )
-                        }
+                        if (SdlBridge.sdlEnabled) SDLActivity.notifyImeVisibilityChanged()
                         v.onApplyWindowInsets(insets)
                     }
                     if (useGameSurfaceView) {

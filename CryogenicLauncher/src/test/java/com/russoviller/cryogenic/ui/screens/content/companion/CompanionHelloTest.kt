@@ -44,13 +44,14 @@ class CompanionHelloTest {
             for (s in HyokaLines.startles(l)) assertTrue(s.scene, s.scene in clips && s.scene in CompanionStartle.SCENES)
         }
         //todos os sustos duram o mesmo: o levantar e a neve contam o tempo do mesmo ponto
-        assertEquals(1, CompanionStartle.SCENES.keys.map { "%.2f".format(clips.getValue(it)) }.distinct().size)
+        assertEquals(1, CompanionStartle.SCENES.keys.filterNot { it.startsWith("sun_") }.map { "%.2f".format(clips.getValue(it)) }.distinct().size)
     }
 
     /** Toques na cabeça e nos pés, e a bravinha: a animação existe, e o rosto dela termina antes da animação. */
     @Test fun everyTouchHasItsAnimation() {
         for (l in Lang.entries) for (spot in HyokaLines.Spot.entries) for (r in HyokaLines.touches(spot, l)) for (n in if (spot.behind) listOf(1, -1).map { CompanionTouch.sided(r.scene, it) } else listOf(r.scene)) assertTrue(n, n in CompanionTouch.SCENES)
-        for ((name, s) in CompanionTouch.SCENES) {
+        //as da Hyoka de Verão estão no modelo dela (ver SummerSkinTest)
+        for ((name, s) in CompanionTouch.SCENES.filterKeys { !it.startsWith("sun_") }) {
             val long = clips[name] ?: error("sem animação: $name")
             assertTrue(name, s.voiceAt < 1f && s.mark == null || s.mark!!.endInclusive < long - 0.3f)
             for (t in listOf(long - 0.25f, long)) assertTrue("$name $t", !s.mad(t) && !s.eyesShut(t) && !s.wide(t))

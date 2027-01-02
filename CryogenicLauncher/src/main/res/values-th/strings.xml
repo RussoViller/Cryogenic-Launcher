@@ -2174,7 +2174,9 @@
     <string name="cryo_closet_wear">สวมใส่</string>
     <string name="cryo_closet_take_off">ถอดออก</string>
     <string name="cryo_closet_locked">ปลดล็อกด้วยโค้ดในร้าน</string>
-    <string name="cryo_closet_soon">เป็นของคุณ! มาในอัปเดตหน้า</string>
+    <string name="cryo_closet_getting">กำลังดาวน์โหลด… %1$d%%</string>
+    <string name="cryo_closet_get">ดาวน์โหลด</string>
+    <string name="cryo_closet_retry">ดาวน์โหลดไม่สำเร็จ แตะเพื่อลองอีกครั้ง</string>
     <string name="cryo_closet_empty">ยังไม่มีอะไรที่นี่</string>
     <string name="cryo_closet_empty_hint">เครื่องประดับใหม่จะแสดงที่นี่</string>
     <string name="cryo_discord_state_skin">กำลังเปลี่ยนสกิน</string>

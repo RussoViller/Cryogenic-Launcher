@@ -19,6 +19,8 @@
 
 package com.russoviller.cryogenic.assistant
 
+import com.russoviller.cryogenic.assistant.closet.HyokaLook
+
 /**
  * As falas prontas dela fora das cenas: a entrada na sala, as reações e o que ela solta quando está à toa.
  *
@@ -36,7 +38,7 @@ internal object HyokaLines {
     class Greeting(val text: String, val scene: String?, val marks: IntArray, val weight: Int)
 
     /** Apresentações: uma diferente a cada visita (nunca repete a da visita anterior). O ¦ marca a palavra de cada gesto. */
-    fun greetings(name: String, lang: Lang): List<Greeting> = lang.of(listOf(
+    fun greetings(name: String, lang: Lang, look: HyokaLook = HyokaLook.ORIGINAL): List<Greeting> = (if (look == HyokaLook.SUMMER) SummerLines.greetings(name, lang) else lang.of(listOf(
         "hi_curtsy" to "¦Olá querido, ¦bem vindo ao Cryogenic, ¦meu nome é $name e eu serei ¦sua assistente pessoal.",
         "hi_sweet" to "¦Olá meu bem, ¦eu me chamo $name, ¦no que posso te ajudar?",
         "hi_bro" to "¦Eai manooo!! ¦Eu me chamo $name, e tô aqui ¦pra te ajudar ¦no que você precisar.",
@@ -66,7 +68,7 @@ internal object HyokaLines {
         "hi_angel" to "¦嗨呀，我的小天使！¦我叫$name，好不好？¦我会一直在这里，¦你需要什么我都帮你！",
         "hi_hug" to "¦嗨，我的小宝贝！¦快过来，让我抱一下！¦我是$name，¦我会好好照顾你的！",
         "hi_happy" to "¦太好了，你终于来啦！¦我是$name，¦我一直在等你呢！"
-    )).map { (scene, line) ->
+    ))).map { (scene, line) ->
         val marks = ArrayList<Int>(); val text = StringBuilder()
         for (c in line) if (c == '¦') marks += text.length else text.append(c)
         //a do "Oiiieee" é a preferida: sai em mais ou menos 1 de cada 3 visitas, e as outras dividem o resto por igual
@@ -74,13 +76,13 @@ internal object HyokaLines {
     }
     private const val FAVORITE = 90
 
-    /** Um susto: a palavra e a animação que combina com ela. */
-    class Startle(val text: String, val scene: String)
+    /** Um susto: a palavra, a animação que combina com ela e o que ela fala logo depois ([then]; null = pede um instante, ver [seen]). */
+    class Startle(val text: String, val scene: String, val then: String? = null)
     /**
      * Distraída no sofá, ela leva um sustinho, e cada vez de um jeito. Tem que ser uma palavra de verdade, com uma consoante no meio:
      * um "hum" sai na voz como um gemido.
      */
-    fun startles(lang: Lang): List<Startle> = lang.of(listOf(
+    fun startles(lang: Lang, look: HyokaLook = HyokaLook.ORIGINAL): List<Startle> = if (look == HyokaLook.SUMMER) SummerLines.startles(lang) else lang.of(listOf(
         "stand_up" to "Eita!", "startle_b" to "Ai, que susto!", "startle_c" to "Caramba!", "stand_up" to "Nossa!",
         "startle_b" to "Ai, meu coração!", "startle_c" to "Minha nossa!", "startle_d" to "Que isso?!", "stand_up" to "Oxente!", "startle_d" to "Socorro!"
     ), listOf(
@@ -90,16 +92,20 @@ internal object HyokaLines {
         "stand_up" to "哎呀！", "startle_b" to "吓我一跳！", "startle_c" to "我的天！", "stand_up" to "哇塞！",
         "startle_b" to "吓死我了！", "startle_c" to "天哪！", "startle_d" to "谁呀？！", "stand_up" to "哎哟！", "startle_d" to "救命呀！"
     )).map { (scene, line) -> Startle(line, scene) }
-    fun startled(lang: Lang): List<String> = startles(lang).map { it.text }
+    fun startled(lang: Lang, look: HyokaLook = HyokaLook.ORIGINAL): List<String> = startles(lang, look).map { it.text }
 
     /** ...e, quando vê quem é, pede um instante para se levantar */
     fun seen(lang: Lang): List<String> = lang.of(listOf("Calmaê!", "Ah, é você! Calmaê!", "Opa! Calmaê!"), listOf("Hang on!", "Oh, it's you! Hang on!", "Whoops! One second!"), listOf("等等！", "啊，是你呀！等一下！", "有人来啦！等一下！"))
 
     /** Onde a pessoa tocou nela: cada lugar tem as reações dele. */
     enum class Spot {
-        HEAD, HAIR, LEFT_FOOT, RIGHT_FOOT, HEEL;
+        HEAD, HAIR, LEFT_FOOT, RIGHT_FOOT, HEEL,
+        /** só na de verão */
+        BELLY,
+        /** a cabeça, com ela de chapéu: pela frente e por trás */
+        HAT, HAT_BACK;
         /** ela responde por cima do ombro, com uma animação para cada lado */
-        val behind: Boolean get() = this == HAIR || this == HEEL
+        val behind: Boolean get() = this == HAIR || this == HEEL || this == HAT_BACK
     }
     /** Uma reação ao toque: a fala e a animação ([scene]) que combina com ela. */
     class Touch(val text: String, val scene: String)
@@ -110,8 +116,12 @@ internal object HyokaLines {
      * Pés por trás: pisaram no calcanhar, "passou um ratinho?", o coice e a neve na bota; também fala por cima do ombro.
      * Pé esquerdo: sacode o pé e fica toda tsundere. Pé direito: pula para trás, sacode o pé e dá a bronca.
      */
-    fun touches(spot: Spot, lang: Lang): List<Touch> = lines(spot, lang).map { (scene, line) -> Touch(line, scene) }
+    fun touches(spot: Spot, lang: Lang, look: HyokaLook = HyokaLook.ORIGINAL): List<Touch> = ((if (look == HyokaLook.SUMMER) SummerLines.touches(spot, lang) else null) ?: lines(spot, lang)).map { (scene, line) -> Touch(line, scene) }
+    /** Os lugares que respondem ao toque com esta skin, de chapéu ou não. */
+    fun spots(look: HyokaLook, hat: Boolean): List<Spot> = Spot.entries.filter { when (it) { Spot.HEAD, Spot.HAIR -> !hat; Spot.HAT, Spot.HAT_BACK -> hat; Spot.BELLY -> look == HyokaLook.SUMMER; else -> true } }
     private fun lines(spot: Spot, lang: Lang): List<Pair<String, String>> = when (spot) {
+        Spot.BELLY -> emptyList()
+        Spot.HAT, Spot.HAT_BACK -> HatLines.touches(spot, lang)
         Spot.HEAD -> lang.of(
             listOf("head_who" to "Oii? Quem tocou na minha cabeça?", "head_stop" to "Ei! Para de catucar minha cabeça!", "head_hide" to "Para de fazer isso, seu chato!"),
             listOf("head_who" to "Huh? Who touched my head?", "head_stop" to "Hey! Stop poking my head!", "head_hide" to "Stop doing that, you meanie!"),
@@ -179,7 +189,7 @@ internal object HyokaLines {
     fun count(lang: Lang): String = lang.of("1, 2, e 3!", "1, 2, and 3!", "一，二，三！")
 
     /** Falas soltas quando ela fica parada esperando (só voz). As duas últimas são bem raras. */
-    fun remarks(lang: Lang): List<Remark> = lang.of(listOf(
+    fun remarks(lang: Lang, look: HyokaLook = HyokaLook.ORIGINAL): List<Remark> = if (look == HyokaLook.SUMMER) SummerLines.remarks(lang) else lang.of(listOf(
         Remark("Humm, eu gostei do seu plano de fundo, ele é bem bonito.", 300, "look_back"),
         Remark("Você vai perguntar algo ou vai ficar no mundo da lua?", 300, null),
         Remark("Vai perguntar ou vai ficar me admirando?", 300, null),
@@ -206,8 +216,8 @@ internal object HyokaLines {
         Remark("喂，外面有些启动器，哎呀，我也说不好……我觉得他们在抄我们哦！", 42, "secret")
     ))
 
-    /** Todas as falas fixas dela (as que levam um nome de versão no meio ficam de fora). */
+    /** Todas as falas fixas que vêm gravadas no app (as que levam um nome de versão no meio ficam de fora; as da skin de verão e do chapéu vêm com eles). */
     fun fixed(name: String, lang: Lang): List<String> =
-        (startled(lang) + seen(lang) + greetings(name, lang).map { it.text } + Spot.entries.flatMap { s -> touches(s, lang).map { it.text } } + remarks(lang).map { it.text } + HyokaHelp.fixed(lang) + PlayErrand.lines(lang) + ZalithErrand.lines(lang))
+        (startled(lang) + seen(lang) + greetings(name, lang).map { it.text } + spots(HyokaLook.ORIGINAL, false).flatMap { s -> touches(s, lang).map { it.text } } + remarks(lang).map { it.text } + HyokaHelp.fixed(lang) + PlayErrand.lines(lang) + ZalithErrand.lines(lang))
             .filter { '%' !in it }.distinct()
 }

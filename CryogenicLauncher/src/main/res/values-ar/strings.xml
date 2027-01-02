@@ -2175,7 +2175,9 @@
     <string name="cryo_closet_wear">ارتداء</string>
     <string name="cryo_closet_take_off">خلع</string>
     <string name="cryo_closet_locked">افتحه برمز من المتجر</string>
-    <string name="cryo_closet_soon">لك! يصل في التحديث القادم</string>
+    <string name="cryo_closet_getting">جارٍ التنزيل… %1$d%%</string>
+    <string name="cryo_closet_get">تنزيل</string>
+    <string name="cryo_closet_retry">فشل التنزيل. اضغط للمحاولة مجددًا</string>
     <string name="cryo_closet_empty">لا يوجد شيء هنا بعد</string>
     <string name="cryo_closet_empty_hint">ستظهر الإكسسوارات الجديدة هنا.</string>
     <string name="cryo_discord_state_skin">يغيّر السكن</string>

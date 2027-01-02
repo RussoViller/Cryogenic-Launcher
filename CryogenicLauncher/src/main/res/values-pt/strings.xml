@@ -2179,7 +2179,9 @@
     <string name="cryo_closet_wear">Usar</string>
     <string name="cryo_closet_take_off">Tirar</string>
     <string name="cryo_closet_locked">Desbloqueie com um código na loja</string>
-    <string name="cryo_closet_soon">É sua! Chega na próxima atualização</string>
+    <string name="cryo_closet_getting">Baixando… %1$d%%</string>
+    <string name="cryo_closet_get">Baixar</string>
+    <string name="cryo_closet_retry">O download falhou. Toque para tentar de novo</string>
     <string name="cryo_closet_empty">Ainda não tem nada aqui</string>
     <string name="cryo_closet_empty_hint">Os acessórios novos vão aparecer aqui.</string>
     <string name="cryo_discord_state_skin">Trocando skin</string>

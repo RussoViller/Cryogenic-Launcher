@@ -258,7 +258,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
 
             SDLActivity.onNativeInsetsChanged(combined.left, combined.right, combined.top, combined.bottom);
 
-            SdlImeController.notifyVisibilityChanged(insets.isVisible(WindowInsets.Type.ime()));
+            SdlImeController.notifyVisibilityChanged();
         }
 
         // Pass these to any child views in case they need them

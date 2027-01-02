@@ -7,8 +7,8 @@ package com.russoviller.cryogenic.ui.screens.content.companion
  */
 internal object CompanionBody {
     const val STRIDE = 7
-    val points by lazy(LazyThreadSafetyMode.PUBLICATION) { read(DATA, STRIDE) }
-    private fun read(data: String, n: Int): FloatArray {
+    val points by lazy(LazyThreadSafetyMode.PUBLICATION) { read(DATA) }
+    fun read(data: String, n: Int = STRIDE): FloatArray {
         val v = data.trim().split(Regex("\\s+"))
         return FloatArray(v.size) { i -> v[i].toFloat() / (if (i % n == 3 || i % n == 4) 100f else 10000f) }
     }

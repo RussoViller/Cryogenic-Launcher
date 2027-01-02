@@ -2175,7 +2175,9 @@
     <string name="cryo_closet_wear">Ta på</string>
     <string name="cryo_closet_take_off">Ta av</string>
     <string name="cryo_closet_locked">Lås opp med en kode i butikken</string>
-    <string name="cryo_closet_soon">Din! Kommer i neste oppdatering</string>
+    <string name="cryo_closet_getting">Laster ned… %1$d%%</string>
+    <string name="cryo_closet_get">Last ned</string>
+    <string name="cryo_closet_retry">Nedlastingen mislyktes. Trykk for å prøve igjen</string>
     <string name="cryo_closet_empty">Ingenting her ennå</string>
     <string name="cryo_closet_empty_hint">Nytt tilbehør dukker opp her.</string>
     <string name="cryo_discord_state_skin">Bytter skin</string>
