@@ -1,4 +1,4 @@
-import glob,math
+import glob,math,random
 from PIL import Image,ImageDraw,ImageChops
 R='CryogenicLauncher/src/main/res/'; N=R+'drawable-nodpi/'
 K=4; S=1024*K; BG='#17161C'; SH='#0E0D12'
@@ -20,24 +20,42 @@ def art():
 
 im=Image.new('RGB',(S,S),BG); d=ImageDraw.Draw(im)
 def dot(x,y,r,c): d.ellipse([(x-r)*K,(y-r)*K,(x+r)*K,(y+r)*K],fill=c)
-def dash(a,b,w,c):
-    d.line([(a[0]*K,a[1]*K),(b[0]*K,b[1]*K)],fill=c,width=int(w*K))
-    dot(*a,w/2,c); dot(*b,w/2,c)
-# fogos chapados, sem brilho
-def burst(cx,cy,r,c1,c2,n=12):
-    for i in range(n):
-        a=i*2*math.pi/n-math.pi/2; b=a+math.pi/n
-        p=lambda q,an: (cx+math.cos(an)*r*q, cy+math.sin(an)*r*q)
-        dash(p(.42,a),p(.74,a),r*.085,c1); dot(*p(.98,a),r*.062,c1)
-        dash(p(.22,b),p(.42,b),r*.062,c2)
-    dot(cx,cy,r*.085,c2)
+
+# fogos em estilo de desenho: riscos curvos que afinam no centro e caem
+random.seed(4)
+def trail(cx,cy,ang,L,start,wid,col,fall):
+    left=[];right=[];pts=[]
+    for i in range(25):
+        t=i/24; f=start+(1-start)*t
+        x=cx+math.cos(ang)*L*f; y=cy+math.sin(ang)*L*f+fall*f**2.4
+        pts.append((x,y,wid*t**1.15))
+    for i,(x,y,w) in enumerate(pts):
+        x0,y0,_=pts[max(0,i-1)]; x1,y1,_=pts[min(24,i+1)]
+        n=math.hypot(x1-x0,y1-y0) or 1; nx,ny=-(y1-y0)/n,(x1-x0)/n
+        left.append(((x+nx*w/2)*K,(y+ny*w/2)*K)); right.append(((x-nx*w/2)*K,(y-ny*w/2)*K))
+    d.polygon(left+right[::-1],fill=col); dot(pts[-1][0],pts[-1][1],wid/2,col)
+def burst(cx,cy,r,c1,c2):
+    for n,ln,start,wid,col in ((15,1.0,.36,.062,c1),(11,.62,.24,.05,c2)):
+        off=random.random()
+        for i in range(n):
+            an=(i+off+random.uniform(-.14,.14))*2*math.pi/n
+            L=r*ln*random.uniform(.84,1.08)
+            trail(cx,cy,an,L,start,r*wid,col,r*.24)
+            if ln==1.0 and random.random()<.55:
+                q=random.uniform(1.13,1.24)
+                dot(cx+math.cos(an)*L*q,cy+math.sin(an)*L*q+r*.3,r*random.uniform(.016,.028),c2)
+    dot(cx,cy,r*.045,c2)
 def star(x,y,r,c):
-    d.polygon([((x+math.cos(i*math.pi/4)*(r if i%2==0 else r*.26))*K,(y+math.sin(i*math.pi/4)*(r if i%2==0 else r*.26))*K) for i in range(8)],fill=c)
-burst(222,262,158,'#9D6BFF','#C9AEFF')
-burst(812,232,136,'#FFB627','#FFD879')
-burst(190,728,112,'#FF5C6C','#FF9AA4',10)
-burst(842,738,120,'#4FCBE3','#A9EAF5',10)
-for x,y,r,c in ((535,108,30,'#F8F7FC'),(905,492,26,'#FFB627'),(122,500,22,'#C9AEFF'),(480,918,22,'#A9EAF5'),(362,130,14,'#FF9AA4'),(700,895,14,'#F8F7FC')):
+    d.polygon([((x+math.cos(i*math.pi/4)*(r if i%2==0 else r*.22))*K,(y+math.sin(i*math.pi/4)*(r if i%2==0 else r*.22))*K) for i in range(8)],fill=c)
+burst(222,248,172,'#9D6BFF','#D3BEFF')
+burst(806,226,150,'#FFB627','#FFE09A')
+burst(178,718,118,'#FF5C6C','#FFACB4')
+burst(872,728,118,'#4FCBE3','#BDEFF8')
+# fogos menores preenchendo os vaos
+for x,y,r,c1,c2 in ((508,98,74,'#FF7BD5','#FFC4EC'),(924,500,80,'#6BE58A','#C6F7D3'),(100,482,80,'#FFB627','#FFE09A'),
+                    (302,908,64,'#9D6BFF','#D3BEFF'),(716,908,68,'#FF5C6C','#FFACB4'),(352,112,46,'#4FCBE3','#BDEFF8'),(668,92,44,'#F8F7FC','#D9D6E8')):
+    burst(x,y,r,c1,c2)
+for x,y,r,c in ((490,928,22,'#BDEFF8'),(912,352,20,'#FFB627'),(112,340,18,'#D3BEFF'),(900,628,16,'#F8F7FC'),(128,612,16,'#FFACB4')):
     star(x,y,r,c)
 
 a=art(); h=630*K; a=a.resize((int(a.width*h/a.height),h),Image.LANCZOS)
@@ -47,7 +65,6 @@ sh=Image.new('L',(S,S))
 for i in range(0,62*K,3*K//2): sh=ImageChops.lighter(sh,ImageChops.offset(m,i,i))
 im.paste(SH,(0,0),sh); im.paste(a,(x,y),a)
 im=im.resize((1024,1024),Image.LANCZOS)
-im.save('/tmp/plag_icon.png')
 
 # a area visivel do icone adaptativo e o miolo de 288 dos 432 px
 fg=Image.new('RGB',(432,432),BG); fg.paste(im.resize((300,300),Image.LANCZOS),(66,66)); fg.save(N+'ic_launcher_foreground.png')
