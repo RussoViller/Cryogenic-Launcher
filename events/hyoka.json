@@ -10,7 +10,8 @@
       "id": "teste",
       "name": "Teste do fim",
       "ends": "2027-01-02T02:06:09Z",
-      "open": true
+      "open": false,
+      "closed": "2027-01-02T02:06:10Z"
     }
   ],
   "checked": "2027-01-02T01:48:47Z"
