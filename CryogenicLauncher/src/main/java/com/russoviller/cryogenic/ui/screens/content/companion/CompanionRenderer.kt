@@ -655,6 +655,8 @@ class CompanionRenderer(private val context: Context, outfit: CompanionOutfit = 
         val tm = engine.transformManager
 
         // ---------- roteiro ----------
+        //só o chapéu, no meio da apresentação: entra na hora, sem cortar o que ela está dizendo
+        if (phase != Phase.LIVE && phase != Phase.DRESS && headEntity != 0) wanted.get()?.let { if (it.look == worn.look && it.hat != worn.hat && wanted.compareAndSet(it, null)) { worn = it; putHat(it, if (it.hat) t else -1f) } }
         when (phase) {
             Phase.SIT -> if (!ways.sofa) behindCurtain(t) else {
                 //prestando atenção em alguma coisa, com a perna balançando; um tempinho depois do preto sumir ela percebe a pessoa

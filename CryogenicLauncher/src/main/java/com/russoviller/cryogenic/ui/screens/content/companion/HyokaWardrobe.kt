@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -173,7 +174,7 @@ private fun ClosetCard(item: HyokaItem, tall: Dp, onShop: () -> Unit) {
             .fillMaxWidth()
             //a arte tem a proporção dela, mas o cartão sempre cabe inteiro no painel
             .layout { m, c ->
-                val w = c.maxWidth; val h = min((w / if (skin) 0.80f else 1f).roundToInt(), tall.roundToPx()); val p = m.measure(Constraints.fixed(w, h))
+                val w = c.maxWidth; val h = min((w / if (skin) 0.80f else 0.70f).roundToInt(), tall.roundToPx()); val p = m.measure(Constraints.fixed(w, h))
                 layout(w, h) { p.place(0, 0) }
             }
             .clip(shape)
@@ -197,7 +198,7 @@ private fun ClosetCard(item: HyokaItem, tall: Dp, onShop: () -> Unit) {
             }
     ) {
         if (item.picture != null) Image(
-            painterResource(item.picture), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter,
+            painterResource(item.picture), null, if (skin) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(1f), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter,
             colorFilter = if (mine) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.30f) })
         ) else Icon(painterResource(item.slot.icon), null, Modifier.align(Alignment.Center).size(44.dp), tint = Color.White.copy(alpha = if (mine) 1f else 0.45f))
         //a sombra que segura o texto
