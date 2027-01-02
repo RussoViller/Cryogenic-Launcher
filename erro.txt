@@ -1,51 +1,8 @@
-NOME Debug arm64 IS failure
-PASSO Build
-linhas 872
-Build Date: 2026-12-07T12:11:09Z
-Image: ubuntu-26.04
-Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
-Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
-Secret source: Actions
-Cache mode: write
-Complete job name: Debug arm64 IS
-  sparse-checkout-cone-mode: true
-  java-package: jdk
-  server-username: GITHUB_ACTOR
-  dependency-graph-continue-on-failure: true
-##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
-[36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
-[36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
-[36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
-[36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
-commit-date: 2026-12-22
-release: 1.101.0
-  enableCrossOsArchive: false
-Cache Size: ~75 MB (78254329 B)
-Settings file '/home/runner/work/Plag-Launcher-V2-Copyright_Cryo/Plag-Launcher-V2-Copyright_Cryo/settings.gradle.kts' line: 15
-* What went wrong:
-##[error]Process completed with exit code 1.
-              Size: 
-              Time: 
-              Size: 
-              Time: 
-##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/setup-java@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
----
-* What went wrong:
-Plugin [id: 'org.gradle.toolchains.foojay-resolver-convention', version: '1.0.0'] was not found in any of the following sources:
-
-- Gradle Core Plugins (plugin is not in 'org.gradle' namespace)
-- Included Builds (No included builds contain this plugin)
-- Plugin Repositories (could not resolve plugin artifact 'org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin:1.0.0')
-  Searched in the following repositories:
-[command]/usr/bin/git config --global --add safe.directory /home/runner/work/Plag-Launcher-V2-Copyright_Cryo/Plag-Launcher-V2-Copyright_Cryo
-[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
-[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-http.https://github.com/.extraheader
-[command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
-[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-Cleaning up orphan processes
-Terminate orphan process: pid (2768) (java)
-##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/setup-java@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2
+JOB Debug arm: success
+JOB Debug arm IS: success
+JOB Debug arm64 IS: failure
+JOB Debug arm64: success
+Debug arm64 IS	2027-01-02T01:35:31.7011248Z Settings file '/home/runner/work/Plag-Launcher-V2-Copyright_Cryo/Plag-Launcher-V2-Copyright_Cryo/settings.gradle.kts' line: 15
+Debug arm64 IS	2027-01-02T01:35:31.7089603Z * What went wrong:
+Debug arm64 IS	2027-01-02T01:35:31.7231629Z - Plugin Repositories (could not resolve plugin artifact 'org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin:1.0.0')
+Debug arm64 IS	2027-01-02T01:35:31.7285881Z - Plugin Repositories (could not resolve plugin artifact 'org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin:1.0.0')
