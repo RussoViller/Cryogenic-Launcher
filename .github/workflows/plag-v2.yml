@@ -1,0 +1,22 @@
+name: Criar Plag V2
+on:
+  push:
+    branches: [plag-v2-build]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          R="$GITHUB_REPOSITORY"
+          { gh run view 53230131969 -R "$R" --json jobs -q '.jobs[]|"JOB \(.name): \(.conclusion)"'
+            gh run view 53230131969 -R "$R" --log-failed | grep -aE 'e: |What went wrong|Could not|could not resolve' | cut -f1,3- | cut -c1-300 | head -24; } > erro.txt
+          git config user.name plag
+          git config user.email plag@users.noreply.github.com
+          git commit -am "CI: log"
+          git push
+        env:
+          GH_TOKEN: ${{ github.token }}
