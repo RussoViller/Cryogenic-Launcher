@@ -2773,7 +2773,8 @@
     <string name="cryo_live_lock_start_use">Yalnızca başta, ekranını gösterene kadar</string>
     <string name="cryo_live_lock_pause">Duraklatma ekranı</string>
     <string name="cryo_live_lock_pause_use">Bundan sonra ekranı her kilitlediğinde</string>
-    <string name="cryo_live_begin">Yayın şununla başlar</string>
+    <string name="cryo_live_begin">Yayın nasıl başlar</string>
+    <string name="cryo_live_begin_locked">Kilitli</string>
     <string name="cryo_live_my_screen">Ekranım</string>
     <string name="cryo_live_seeing">İzleyiciler şu an görüyor: %1$s</string>
     <string name="cryo_live_show_screen">Ekranımı göster</string>

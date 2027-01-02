@@ -2774,7 +2774,8 @@
     <string name="cryo_live_lock_start_use">في البداية فقط، حتى تُظهر شاشتك</string>
     <string name="cryo_live_lock_pause">شاشة الإيقاف المؤقت</string>
     <string name="cryo_live_lock_pause_use">في كل مرة تقفل فيها الشاشة بعد ذلك</string>
-    <string name="cryo_live_begin">يبدأ البث بعرض</string>
+    <string name="cryo_live_begin">كيف يبدأ البث</string>
+    <string name="cryo_live_begin_locked">مقفلة</string>
     <string name="cryo_live_my_screen">شاشتي</string>
     <string name="cryo_live_seeing">يرى المشاهدون الآن: %1$s</string>
     <string name="cryo_live_show_screen">إظهار شاشتي</string>

@@ -156,7 +156,7 @@ class R220Live {
         LiveClient.applyTestState(LiveStatus.IDLE, 0L, false, false, emptyList()); val ctx = RuntimeEnvironment.getApplication()
         page(liquid = true, ready.copy(startLocked = true)); settle(); shot("comeco")
         rule.onNodeWithText("Minha tela").performClick(); settle(); assertEquals(false, LiveConfig.load(ctx).startLocked); shot("comeco_minha")
-        rule.onNodeWithText("Tela inicial").performClick(); settle(); assertEquals(true, LiveConfig.load(ctx).startLocked)
+        rule.onNodeWithText("Bloqueada").performClick(); settle(); assertEquals(true, LiveConfig.load(ctx).startLocked)
         LiveClient.applyTestState(LiveStatus.LIVE, System.currentTimeMillis() - 754_000L, privacy = true, micOn = true, messages = emptyList()); settle(); shot("ar_inicial")
         rule.onNodeWithText("Quem assiste vê agora: Tela inicial").assertExists(); rule.onNodeWithText("Mostrar minha tela").performClick(); settle()
         rule.onNodeWithText("Quem assiste vê agora: Minha tela").assertExists(); rule.onNodeWithText("Bloquear a tela").performClick(); settle()

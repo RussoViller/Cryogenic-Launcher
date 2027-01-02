@@ -141,7 +141,7 @@ internal fun LiveView(ui: LiveUi, modifier: Modifier) {
                 if (ui.locked) R.drawable.ic_visibility_outlined else R.drawable.ic_visibility_off_outlined, stringResource(if (ui.locked) R.string.cryo_live_show_screen else R.string.cryo_live_hide_screen), on = ui.locked, role = Role.Button
             ) { ui.setLock(!ui.locked) }
             else {
-                ViewOption(R.drawable.ic_image_outlined, stringResource(LiveLock.START.title), on = ui.locked, role = Role.RadioButton) { ui.setLock(true) }
+                ViewOption(R.drawable.ic_visibility_off_outlined, stringResource(R.string.cryo_live_begin_locked), on = ui.locked, role = Role.RadioButton) { ui.setLock(true) }
                 ViewOption(R.drawable.ic_cryo_phone, stringResource(R.string.cryo_live_my_screen), on = !ui.locked, role = Role.RadioButton) { ui.setLock(false) }
             }
         }

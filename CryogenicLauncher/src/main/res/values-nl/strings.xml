@@ -2774,7 +2774,8 @@
     <string name="cryo_live_lock_start_use">Alleen aan het begin, tot je je scherm toont</string>
     <string name="cryo_live_lock_pause">Pauzescherm</string>
     <string name="cryo_live_lock_pause_use">Elke keer dat je daarna het scherm vergrendelt</string>
-    <string name="cryo_live_begin">De live begint met</string>
+    <string name="cryo_live_begin">Zo begint de live</string>
+    <string name="cryo_live_begin_locked">Vergrendeld</string>
     <string name="cryo_live_my_screen">Mijn scherm</string>
     <string name="cryo_live_seeing">Kijkers zien nu: %1$s</string>
     <string name="cryo_live_show_screen">Mijn scherm tonen</string>

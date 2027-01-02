@@ -2808,7 +2808,8 @@
     <string name="cryo_live_lock_start_use">Only at the beginning, until you show your screen</string>
     <string name="cryo_live_lock_pause">Paused screen</string>
     <string name="cryo_live_lock_pause_use">Every time you lock the screen after that</string>
-    <string name="cryo_live_begin">The live starts by showing</string>
+    <string name="cryo_live_begin">How the live starts</string>
+    <string name="cryo_live_begin_locked">Locked</string>
     <string name="cryo_live_my_screen">My screen</string>
     <string name="cryo_live_seeing">Viewers see now: %1$s</string>
     <string name="cryo_live_show_screen">Show my screen</string>

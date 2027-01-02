@@ -2779,7 +2779,8 @@
     <string name="cryo_live_lock_start_use">只在开头显示，直到你显示自己的屏幕</string>
     <string name="cryo_live_lock_pause">暂停画面</string>
     <string name="cryo_live_lock_pause_use">之后每次锁定屏幕时显示</string>
-    <string name="cryo_live_begin">开播时显示</string>
+    <string name="cryo_live_begin">开播方式</string>
+    <string name="cryo_live_begin_locked">锁定</string>
     <string name="cryo_live_my_screen">我的屏幕</string>
     <string name="cryo_live_seeing">观众现在看到：%1$s</string>
     <string name="cryo_live_show_screen">显示我的屏幕</string>

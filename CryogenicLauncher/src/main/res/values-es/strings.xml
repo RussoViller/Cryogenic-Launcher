@@ -2779,7 +2779,8 @@
     <string name="cryo_live_lock_start_use">Solo al principio, hasta que muestres tu pantalla</string>
     <string name="cryo_live_lock_pause">Pantalla en pausa</string>
     <string name="cryo_live_lock_pause_use">Cada vez que bloquees la pantalla después de eso</string>
-    <string name="cryo_live_begin">El directo empieza mostrando</string>
+    <string name="cryo_live_begin">Cómo empieza el directo</string>
+    <string name="cryo_live_begin_locked">Bloqueada</string>
     <string name="cryo_live_my_screen">Mi pantalla</string>
     <string name="cryo_live_seeing">Ahora ven: %1$s</string>
     <string name="cryo_live_show_screen">Mostrar mi pantalla</string>

@@ -2773,7 +2773,8 @@
     <string name="cryo_live_lock_start_use">เฉพาะตอนเริ่ม จนกว่าคุณจะแสดงหน้าจอ</string>
     <string name="cryo_live_lock_pause">หน้าจอพัก</string>
     <string name="cryo_live_lock_pause_use">ทุกครั้งที่คุณล็อกหน้าจอหลังจากนั้น</string>
-    <string name="cryo_live_begin">ไลฟ์เริ่มด้วย</string>
+    <string name="cryo_live_begin">ไลฟ์เริ่มอย่างไร</string>
+    <string name="cryo_live_begin_locked">ล็อก</string>
     <string name="cryo_live_my_screen">หน้าจอของฉัน</string>
     <string name="cryo_live_seeing">ผู้ชมเห็นตอนนี้: %1$s</string>
     <string name="cryo_live_show_screen">แสดงหน้าจอของฉัน</string>

@@ -2774,7 +2774,8 @@
     <string name="cryo_live_lock_start_use">처음에만, 내 화면을 보여줄 때까지</string>
     <string name="cryo_live_lock_pause">일시정지 화면</string>
     <string name="cryo_live_lock_pause_use">그 후 화면을 잠글 때마다</string>
-    <string name="cryo_live_begin">라이브 시작 시 표시</string>
+    <string name="cryo_live_begin">라이브 시작 방식</string>
+    <string name="cryo_live_begin_locked">잠김</string>
     <string name="cryo_live_my_screen">내 화면</string>
     <string name="cryo_live_seeing">시청자 화면: %1$s</string>
     <string name="cryo_live_show_screen">내 화면 보여주기</string>

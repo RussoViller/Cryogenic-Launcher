@@ -2774,7 +2774,8 @@
     <string name="cryo_live_lock_start_use">सिर्फ़ शुरुआत में, जब तक आप अपनी स्क्रीन न दिखाएँ</string>
     <string name="cryo_live_lock_pause">रोकी गई स्क्रीन</string>
     <string name="cryo_live_lock_pause_use">उसके बाद हर बार जब आप स्क्रीन लॉक करें</string>
-    <string name="cryo_live_begin">लाइव इससे शुरू होगा</string>
+    <string name="cryo_live_begin">लाइव कैसे शुरू होगा</string>
+    <string name="cryo_live_begin_locked">लॉक</string>
     <string name="cryo_live_my_screen">मेरी स्क्रीन</string>
     <string name="cryo_live_seeing">दर्शक अभी देख रहे हैं: %1$s</string>
     <string name="cryo_live_show_screen">मेरी स्क्रीन दिखाएँ</string>

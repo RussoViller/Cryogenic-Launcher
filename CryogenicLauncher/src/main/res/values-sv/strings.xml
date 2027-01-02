@@ -2774,7 +2774,8 @@
     <string name="cryo_live_lock_start_use">Bara i början, tills du visar din skärm</string>
     <string name="cryo_live_lock_pause">Pausskärm</string>
     <string name="cryo_live_lock_pause_use">Varje gång du låser skärmen efter det</string>
-    <string name="cryo_live_begin">Livesändningen börjar med</string>
+    <string name="cryo_live_begin">Så börjar sändningen</string>
+    <string name="cryo_live_begin_locked">Låst</string>
     <string name="cryo_live_my_screen">Min skärm</string>
     <string name="cryo_live_seeing">Tittarna ser nu: %1$s</string>
     <string name="cryo_live_show_screen">Visa min skärm</string>

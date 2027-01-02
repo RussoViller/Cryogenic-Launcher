@@ -2774,7 +2774,8 @@
     <string name="cryo_live_lock_start_use">Vain alussa, kunnes näytät oman näyttösi</string>
     <string name="cryo_live_lock_pause">Taukonäyttö</string>
     <string name="cryo_live_lock_pause_use">Joka kerta, kun lukitset näytön sen jälkeen</string>
-    <string name="cryo_live_begin">Live alkaa näyttämällä</string>
+    <string name="cryo_live_begin">Miten live alkaa</string>
+    <string name="cryo_live_begin_locked">Lukittu</string>
     <string name="cryo_live_my_screen">Oma näyttö</string>
     <string name="cryo_live_seeing">Katsojat näkevät nyt: %1$s</string>
     <string name="cryo_live_show_screen">Näytä oma näyttö</string>

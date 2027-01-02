@@ -2773,7 +2773,8 @@
     <string name="cryo_live_lock_start_use">最初だけ表示。自分の画面を見せるまで</string>
     <string name="cryo_live_lock_pause">一時停止画面</string>
     <string name="cryo_live_lock_pause_use">その後に画面をロックするたびに表示</string>
-    <string name="cryo_live_begin">配信開始時に表示</string>
+    <string name="cryo_live_begin">配信の始め方</string>
+    <string name="cryo_live_begin_locked">ロック中</string>
     <string name="cryo_live_my_screen">自分の画面</string>
     <string name="cryo_live_seeing">視聴者の画面：%1$s</string>
     <string name="cryo_live_show_screen">自分の画面を見せる</string>

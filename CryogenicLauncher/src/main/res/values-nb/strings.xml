@@ -2774,7 +2774,8 @@
     <string name="cryo_live_lock_start_use">Bare i starten, til du viser skjermen din</string>
     <string name="cryo_live_lock_pause">Pauseskjerm</string>
     <string name="cryo_live_lock_pause_use">Hver gang du låser skjermen etter det</string>
-    <string name="cryo_live_begin">Livesendingen starter med</string>
+    <string name="cryo_live_begin">Slik starter sendingen</string>
+    <string name="cryo_live_begin_locked">Låst</string>
     <string name="cryo_live_my_screen">Skjermen min</string>
     <string name="cryo_live_seeing">Seerne ser nå: %1$s</string>
     <string name="cryo_live_show_screen">Vis skjermen min</string>

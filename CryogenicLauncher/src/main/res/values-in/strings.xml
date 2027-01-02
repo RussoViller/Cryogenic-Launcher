@@ -2773,7 +2773,8 @@
     <string name="cryo_live_lock_start_use">Hanya di awal, sampai kamu menampilkan layarmu</string>
     <string name="cryo_live_lock_pause">Layar jeda</string>
     <string name="cryo_live_lock_pause_use">Setiap kali kamu mengunci layar setelah itu</string>
-    <string name="cryo_live_begin">Live dimulai dengan</string>
+    <string name="cryo_live_begin">Cara live dimulai</string>
+    <string name="cryo_live_begin_locked">Terkunci</string>
     <string name="cryo_live_my_screen">Layar saya</string>
     <string name="cryo_live_seeing">Penonton kini melihat: %1$s</string>
     <string name="cryo_live_show_screen">Tampilkan layar saya</string>

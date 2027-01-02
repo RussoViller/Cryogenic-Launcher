@@ -2774,7 +2774,8 @@
     <string name="cryo_live_lock_start_use">Aðeins í byrjun, þar til þú sýnir skjáinn þinn</string>
     <string name="cryo_live_lock_pause">Hléskjár</string>
     <string name="cryo_live_lock_pause_use">Í hvert sinn sem þú læsir skjánum eftir það</string>
-    <string name="cryo_live_begin">Útsendingin byrjar á</string>
+    <string name="cryo_live_begin">Hvernig útsendingin byrjar</string>
+    <string name="cryo_live_begin_locked">Læstur</string>
     <string name="cryo_live_my_screen">Skjárinn minn</string>
     <string name="cryo_live_seeing">Áhorfendur sjá núna: %1$s</string>
     <string name="cryo_live_show_screen">Sýna skjáinn minn</string>

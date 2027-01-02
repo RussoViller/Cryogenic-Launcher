@@ -2773,7 +2773,8 @@
     <string name="cryo_live_lock_start_use">Только в начале, пока вы не покажете свой экран</string>
     <string name="cryo_live_lock_pause">Экран паузы</string>
     <string name="cryo_live_lock_pause_use">Каждый раз, когда вы потом блокируете экран</string>
-    <string name="cryo_live_begin">Эфир начинается с</string>
+    <string name="cryo_live_begin">Как начнётся эфир</string>
+    <string name="cryo_live_begin_locked">Заблокирован</string>
     <string name="cryo_live_my_screen">Мой экран</string>
     <string name="cryo_live_seeing">Зрители видят: %1$s</string>
     <string name="cryo_live_show_screen">Показать мой экран</string>

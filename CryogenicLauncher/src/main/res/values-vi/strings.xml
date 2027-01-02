@@ -2773,7 +2773,8 @@
     <string name="cryo_live_lock_start_use">Chỉ lúc đầu, cho đến khi bạn hiện màn hình của mình</string>
     <string name="cryo_live_lock_pause">Màn hình tạm dừng</string>
     <string name="cryo_live_lock_pause_use">Mỗi khi bạn khóa màn hình sau đó</string>
-    <string name="cryo_live_begin">Buổi live bắt đầu bằng</string>
+    <string name="cryo_live_begin">Buổi live bắt đầu thế nào</string>
+    <string name="cryo_live_begin_locked">Đã khóa</string>
     <string name="cryo_live_my_screen">Màn hình của tôi</string>
     <string name="cryo_live_seeing">Người xem đang thấy: %1$s</string>
     <string name="cryo_live_show_screen">Hiện màn hình của tôi</string>

@@ -2774,7 +2774,8 @@
     <string name="cryo_live_lock_start_use">Solo all\'inizio, finché non mostri il tuo schermo</string>
     <string name="cryo_live_lock_pause">Schermata di pausa</string>
     <string name="cryo_live_lock_pause_use">Ogni volta che blocchi lo schermo dopo</string>
-    <string name="cryo_live_begin">La live inizia mostrando</string>
+    <string name="cryo_live_begin">Come inizia la live</string>
+    <string name="cryo_live_begin_locked">Bloccato</string>
     <string name="cryo_live_my_screen">Il mio schermo</string>
     <string name="cryo_live_seeing">Gli spettatori vedono: %1$s</string>
     <string name="cryo_live_show_screen">Mostra il mio schermo</string>
