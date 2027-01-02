@@ -190,3 +190,40 @@ for j in range(s.index(') {\n',i)+2,len(s)):
     if d==0: break
 s=s[:i]+'    Column(Modifier.fillMaxSize()) {\n    if (!inCompanionScreen) sidebarBlock()\n'+s[i:j+1]+'\n    }'+s[j+1:]
 open(P,'w',encoding='utf-8').write(s)
+
+# botoes originais no cabecalho, cartao maior sem riscos
+def rep(f,a,b):
+    s=open(f,encoding='utf-8').read(); assert a in s,(f,a)
+    open(f,'w',encoding='utf-8').write(s.replace(a,b,1))
+U=J+'ui/components/'
+S=U+'CryoSidebar.kt'
+rep(S,'return PlagTopBar(entries)\n','if (DesktopMode.active) return PlagTopBar(entries)\n    androidx.compose.runtime.SideEffect { plagNav = entries }\n    return\n')
+imports=''.join('import androidx.compose.foundation.'+x+'\n' for x in ('horizontalScroll','rememberScrollState','layout.width','layout.padding','layout.Arrangement'))
+s=open(S,encoding='utf-8').read().replace('\nimport ','\n'+imports+'import ',1)
+s+='''
+internal var plagNav by androidx.compose.runtime.mutableStateOf<List<CryoNavEntry>>(emptyList())
+
+@Composable
+fun PlagNavRow(modifier: Modifier = Modifier) {
+    val slab = remember { IceSlab() }
+    slab.Animate()
+    val colors = CryoTheme.spec.gradient ?: listOf(CryoGlassColors.IceSoft, CryoGlassColors.Ice, CryoGlassColors.Aurora)
+    Row(
+        modifier.padding(horizontal = 6.dp).horizontalScroll(rememberScrollState())
+            .then(if (plagNav.any { it.selected }) Modifier.alone(SlabPainter(slab, colors, CryoGlassColors.Ice, CryoGlassColors.Deep, cryoLiquid)) else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        plagNav.forEach { NavPlate(it, slab, Modifier.width(118.dp)) }
+    }
+}
+'''
+open(S,'w',encoding='utf-8').write(s)
+sub(J+'ui/screens/main/PhoneTopBar.kt',r'Spacer\(Modifier\.weight\(1f\)\)\s*Interface2Button\(\)','com.russoviller.cryogenic.ui.components.PlagNavRow(Modifier.weight(1f))')
+H=U+'PlagHome.kt'
+rep(H,'width(150.dp)','width(200.dp)')
+rep(H,'plagPunkFrame(PlagPunkCut).clip','plagPunkFrame(PlagPunkCut, stripes = false).clip')
+rep(H,'    Box(\n','    val steve = remember { runCatching { context.assets.open("skin/steve.png").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull() }\n    Box(\n')
+rep(H,'padding(12.dp)) { if (skin != null) drawPlayer(skin, cape) }','padding(4.dp)) { (skin ?: steve)?.let { drawPlayer(it, cape) } }')
+F=U+'PlagPunkFrame.kt'
+rep(F,'plagPunkFrame(shape: Shape)','plagPunkFrame(shape: Shape, stripes: Boolean = true)')
+rep(F,'if (size.height > 72.dp.toPx())','if (stripes && size.height > 72.dp.toPx())')
