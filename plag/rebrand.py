@@ -171,3 +171,22 @@ C=J+'ui/components/CryoGlass.kt'
 sub(C,r'(fun Modifier\.cryoGlass\(\n\s*shape: Shape = )cryoGlassShape\(\)',r'\1if (com.russoviller.cryogenic.setting.AllSettings.plagPunkFrame.state) PlagPunkCut else cryoGlassShape()')
 sub(C,r'(fun Modifier\.cryoGlass\([\s\S]*?window: Boolean = false\n)\): Modifier \{\n',r'\1): Modifier = plagPunkFrame(shape).cryoGlassBase(shape, alpha, glow, selected, cornerRadius, opaque, window)\n\n@Composable\nprivate fun Modifier.cryoGlassBase(\n    shape: Shape, alpha: Float, glow: Boolean, selected: Boolean, cornerRadius: Dp, opaque: Boolean, window: Boolean\n): Modifier {\n')
 assert 'plagPunkFrame' in read(B) and 'cryoGlassBase' in read(C) and 'val plagPunkFrame' in read(A), 'punk'
+
+# menu no topo, cartao do player e fundo proprio
+import glob
+from PIL import Image
+f=sorted(glob.glob('plag/fundo/*'))
+if f: Image.open(f[-1]).convert('RGB').save(N+'img_cryo_wallpaper.webp',quality=92)
+sub(J+'ui/components/CryoSidebar.kt',r'(onRight: Boolean = false\n\) \{\n)(    val body)',r'\1    return PlagTopBar(entries)\n\2')
+P=J+'ui/screens/main/MainScreen.kt'
+s=open(P,encoding='utf-8').read()
+a='if (!sidebarRight && !inCompanionScreen) sidebarBlock()'; b='if (sidebarRight && !inCompanionScreen) sidebarBlock()'
+assert a in s and b in s
+s=s.replace(a,'if (!inCompanionScreen) com.russoviller.cryogenic.ui.components.PlagPlayerCard()').replace(b,'')
+i=s.index('    Row(\n        modifier = Modifier\n            .fillMaxSize()\n            .onSizeChanged { rowWidth')
+d=0
+for j in range(s.index(') {\n',i)+2,len(s)):
+    d+=(s[j]=='{')-(s[j]=='}')
+    if d==0: break
+s=s[:i]+'    Column(Modifier.fillMaxSize()) {\n    if (!inCompanionScreen) sidebarBlock()\n'+s[i:j+1]+'\n    }'+s[j+1:]
+open(P,'w',encoding='utf-8').write(s)
