@@ -183,7 +183,7 @@ s=open(P,encoding='utf-8').read()
 a='if (!sidebarRight && !inCompanionScreen) sidebarBlock()'; b='if (sidebarRight && !inCompanionScreen) sidebarBlock()'
 assert a in s and b in s
 s=s.replace(a,'if (!inCompanionScreen) com.russoviller.cryogenic.ui.components.PlagPlayerCard()').replace(b,'')
-i=s.index('    Row(\n        modifier = Modifier\n            .fillMaxSize()\n            .onSizeChanged { rowWidth')
+i=s.rfind('\n',0,s.rfind('Row(',0,s.index('.onSizeChanged { rowWidth')))+1
 d=0
 for j in range(s.index(') {\n',i)+2,len(s)):
     d+=(s[j]=='{')-(s[j]=='}')
