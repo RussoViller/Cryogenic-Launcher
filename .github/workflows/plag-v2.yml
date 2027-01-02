@@ -11,11 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          id=$(gh run list -R "$GITHUB_REPOSITORY" -w debug_apk.yml -b plag-v2 -L 1 --json databaseId -q '.[0].databaseId')
-          gh run view "$id" -R "$GITHUB_REPOSITORY" --log-failed > /tmp/all.txt || true
-          { echo "run $id"
-            grep -E 'e: |error[:\[]|What went wrong|falhou|Error:|Traceback' /tmp/all.txt | cut -f3- | cut -c30-400 | sort -u | head -40
-            echo ---; tail -15 /tmp/all.txt | cut -f3- | cut -c30-300; } > erro.txt
+          R="$GITHUB_REPOSITORY"
+          gh run list -R "$R" -b plag-v2 -L 6 --json databaseId,status,conclusion,displayTitle -q '.[]|"\(.databaseId) \(.status) \(.conclusion) \(.displayTitle)"' > erro.txt
+          job=""
+          for run in $(gh run list -R "$R" -w debug_apk.yml -b plag-v2 -L 3 --json databaseId -q '.[].databaseId'); do
+            job=$(gh api "repos/$R/actions/runs/$run/jobs" -q '[.jobs[]|select(.conclusion=="failure")][0].id // empty')
+            [ -n "$job" ] && break
+          done
+          echo "job $job" >> erro.txt
+          if [ -n "$job" ]; then
+            gh api "repos/$R/actions/jobs/$job/logs" > /tmp/all.txt || true
+            grep -E 'e: |error[:\[]|What went wrong|falhou|Error:|Traceback' /tmp/all.txt | cut -c30-400 | sort -u | head -30 >> erro.txt
+            echo --- >> erro.txt
+            grep -B3 -A6 'What went wrong' /tmp/all.txt | cut -c30-300 | head -30 >> erro.txt
+          fi
           git config user.name plag
           git config user.email plag@users.noreply.github.com
           git add -f erro.txt
