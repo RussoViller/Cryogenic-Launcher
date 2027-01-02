@@ -198,7 +198,7 @@ def rep(f,a,b):
 U=J+'ui/components/'
 S=U+'CryoSidebar.kt'
 rep(S,'return PlagTopBar(entries)\n','if (DesktopMode.active) return PlagTopBar(entries)\n    androidx.compose.runtime.SideEffect { plagNav = entries }\n    return\n')
-imports=''.join('import androidx.compose.foundation.'+x+'\n' for x in ('horizontalScroll','rememberScrollState','layout.width','layout.padding','layout.Arrangement'))
+imports=''.join('import androidx.compose.foundation.'+x+'\n' for x in ('horizontalScroll','rememberScrollState','layout.width','layout.padding'))
 s=open(S,encoding='utf-8').read().replace('\nimport ','\n'+imports+'import ',1)
 s+='''
 internal var plagNav by androidx.compose.runtime.mutableStateOf<List<CryoNavEntry>>(emptyList())
