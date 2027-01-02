@@ -1,8 +1,21 @@
-JOB Debug arm: success
-JOB Debug arm IS: success
-JOB Debug arm64 IS: failure
-JOB Debug arm64: success
-Debug arm64 IS	2027-01-02T01:35:31.7011248Z Settings file '/home/runner/work/Plag-Launcher-V2-Copyright_Cryo/Plag-Launcher-V2-Copyright_Cryo/settings.gradle.kts' line: 15
-Debug arm64 IS	2027-01-02T01:35:31.7089603Z * What went wrong:
-Debug arm64 IS	2027-01-02T01:35:31.7231629Z - Plugin Repositories (could not resolve plugin artifact 'org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin:1.0.0')
-Debug arm64 IS	2027-01-02T01:35:31.7285881Z - Plugin Repositories (could not resolve plugin artifact 'org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin:1.0.0')
+run 53314129742
+completed failure CI: compilar ajustes do menu
+completed success Plag V2: pasta para o fundo inicial
+completed cancelled Plag V2: barra no topo e cartão com skin e capa
+completed success Plag V2: pacote próprio (.plag) para instalar sem conflito
+* What went wrong:
+C/C++:             printf("EGLBridge: Error eglGetDefaultDisplay() failed: %p\n", eglGetError_p());
+C/C++:             printf("EGLBridge: Error: eglMakeCurrent() failed: %p\n", eglGetError_p());
+C/C++:         if (!bindResult) printf("EGLBridge: bind failed: %p\n", eglGetError_p());
+C/C++:         printf("EGLBridge: Error couldn't get an EGL visual config: %s\n", eglGetError_p());
+C/C++:         printf("EGLBridge: Error eglCreateWindowSurface failed: %p\n", eglGetError_p());
+C/C++:         printf("EGLBridge: Error eglGetConfigAttrib() failed: %s\n", eglGetError_p());
+C/C++:         printf("EGLBridge: Error eglInitialize() failed: %s\n", eglGetError_p());
+C/C++: /home/runner/work/Plag-Launcher-V2-Copyright_Cryo/Plag-Launcher-V2-Copyright_Cryo/CryogenicLauncher/src/main/jni/utils.h:41:75: note: passing argument to parameter 'charArray' here
+C/C++: /usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/lib64/clang/14.0.7/include/stddef.h:89:16: note: expanded from macro 'NULL'
+[JREAssetsCleanup] delete: /home/runner/work/Plag-Launcher-V2-Copyright_Cryo/Plag-Launcher-V2-Copyright_Cryo/CryogenicLauncher/build/intermediates/assets/debug/mergeDebugAssets/runtimes/java/bin-arm.xz : true
+[JREAssetsCleanup] delete: /home/runner/work/Plag-Launcher-V2-Copyright_Cryo/Plag-Launcher-V2-Copyright_Cryo/CryogenicLauncher/build/intermediates/assets/debug/mergeDebugAssets/runtimes/java/bin-arm64.xz : true
+[JREAssetsCleanup] delete: /home/runner/work/Plag-Launcher-V2-Copyright_Cryo/Plag-Launcher-V2-Copyright_Cryo/CryogenicLauncher/build/intermediates/assets/debug/mergeDebugAssets/runtimes/java/bin-x86.xz : true
+[JREAssetsCleanup] delete: /home/runner/work/Plag-Launcher-V2-Copyright_Cryo/Plag-Launcher-V2-Copyright_Cryo/CryogenicLauncher/build/intermediates/assets/debug/mergeDebugAssets/runtimes/java/bin-x86_64.xz : true
+e: file:///home/runner/work/Plag-Launcher-V2-Copyright_Cryo/Plag-Launcher-V2-Copyright_Cryo/CryogenicLauncher/src/main/java/com/russoviller/cryogenic/ui/components/CryoSidebar.kt:26:43 Conflicting import: imported name 'Arrangement' is ambiguous.
+e: file:///home/runner/work/Plag-Launcher-V2-Copyright_Cryo/Plag-Launcher-V2-Copyright_Cryo/CryogenicLauncher/src/main/java/com/russoviller/cryogenic/ui/components/CryoSidebar.kt:38:43 Conflicting import: imported name 'Arrangement' is ambiguous.
