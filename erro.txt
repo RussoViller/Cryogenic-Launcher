@@ -1,2 +1,8 @@
-run 53230131969
+53230131969 in_progress  CI: compilar com os botões neon
+53229652864 completed cancelled CI: compilar com os temas novos
+53212221340 completed success Trigger corrected Plag debug APK build
+53212207708 completed cancelled Correct theme resource matching in rebrand script
+53212198162 completed cancelled Fix Plag theme resource names in rebrand script
+53208905910 completed failure Plag V2: visual PlagPunk aplicado no build (temas, ícone e fundo)
+job 164841135905
 ---
