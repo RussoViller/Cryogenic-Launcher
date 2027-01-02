@@ -40,6 +40,9 @@ A=J+'setting/AllSettings.kt'
 sub(A,r'("launcherColorTheme",\s*)ColorThemeType\.CRYOGENIC',r'\1ColorThemeType.CUSTOM')
 sub(A,r'stringSetting\("cryoCustomGradient", ""\)','stringSetting("cryoCustomGradient", "'+G+'")')
 themes={'PlagPunk':G,
+ 'Neon':'1|FF00F0FF:1,FFFF2BD6:1,FFB4FF39:1',
+ 'Minecraft':'1|FF7CB342:1,FFC08A5A:1,FF3DD6D0:1',
+ 'Ano Novo':'1|FFFFD54A:1,FFFF4FD8:1',
  'Plag Fogos':'1|FFB026FF:1,FFFF2BD6:1,FFFF2D2D:1,FFFF7A18:1,FFFFC83D:1',
  'Plag Toxic V2':'1|FF0019FF:1,FF0066E0:1,FF00A6A0:1,FF12D860:1,FF22FF00:1',
  'Plag Prata':'1|FFFFFFFF:1,FFE6E0FF:1,FFC9BFFF:1,FFA99BE0:1,FF8B6FD0:1'}
