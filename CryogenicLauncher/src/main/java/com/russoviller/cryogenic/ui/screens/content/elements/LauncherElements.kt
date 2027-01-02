@@ -22,7 +22,6 @@ import com.russoviller.cryogenic.ui.components.cryoBackdropSource
 import coil3.request.CachePolicy
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
-import androidx.compose.runtime.DisposableEffect
 import android.app.Activity
 import android.net.Uri
 import android.os.Build
@@ -681,11 +680,6 @@ fun Background(
                         )
                     }
                 }
-            }
-            //sala da Hyoka: o wallpaper fica mais escuro
-            val dim = com.russoviller.cryogenic.ui.components.WallpaperMood.dim.floatValue
-            if (dim > 0f) {
-                Box(modifier = Modifier.fillMaxSize().drawBehind { drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = dim)) })
             }
         }
     }

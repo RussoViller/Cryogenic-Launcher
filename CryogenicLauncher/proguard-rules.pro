@@ -68,16 +68,6 @@
 -keep class com.russoviller.cryogenic.cmod.api.** { *; }
 -keep interface com.russoviller.cryogenic.cmod.api.** { *; }
 
-# Sala da Hyoka: 3D (Filament/glTF) e IA no aparelho (MediaPipe) usam JNI e reflexão
--keep class com.google.android.filament.** { *; }
--keep class com.google.ai.edge.litertlm.** { *; }
--keep class com.google.ai.edge.litert.** { *; }
--dontwarn com.google.ai.edge.**
--keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
--dontwarn com.google.auto.value.**
--dontwarn com.google.mediapipe.framework.**
--keep class com.k2fsa.sherpa.onnx.** { *; }
-
 # Live: o socket dentro da biblioteca (LiveSocket.kt) é lido pelo nome
 -keepclassmembers class com.pedro.rtmp.rtmp.RtmpClient { com.pedro.rtmp.utils.socket.RtmpSocket socket; }
 -keepclassmembers class com.pedro.rtmp.utils.socket.TcpSocket { com.pedro.common.socket.base.TcpStreamSocket socket; }

@@ -337,12 +337,7 @@ fun cryoSpecFor(type: ColorThemeType, scheme: ColorScheme, customColor: Color? =
 }
 
 object CryoTheme {
-    private var chosen by mutableStateOf(CryogenicSpec)
-    /** As cores de um lugar só (a praia da Hyoka), enquanto a pessoa está nele; null = as do tema que ela escolheu. */
-    var place by mutableStateOf<CryoSpec?>(null)
-    var spec: CryoSpec
-        get() = place ?: chosen
-        set(value) { chosen = value }
+    var spec by mutableStateOf(CryogenicSpec)
     @Volatile var inGame: Boolean = false
 
     /**

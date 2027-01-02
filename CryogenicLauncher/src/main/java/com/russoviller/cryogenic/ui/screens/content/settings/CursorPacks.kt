@@ -38,7 +38,7 @@ import java.security.MessageDigest
 import java.text.Normalizer
 
 /**
- * Os packs de setas inteiros, com nome, para trocar de tema com um toque (ou pedindo para a Hyoka). Entra aqui todo pack baixado pelo
+ * Os packs de setas inteiros, com nome, para trocar de tema com um toque. Entra aqui todo pack baixado pelo
  * site e todo .zip importado no estilo do mouse. A ponta de cada seta continua sendo a que a pessoa ajustou ([CursorLibrary]).
  */
 object CursorPacks {

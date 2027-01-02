@@ -220,7 +220,7 @@ internal class PetGl {
     fun close() {
         runCatching {
             detach()
-            //o display é do processo inteiro (a Hyoka e o jogo também usam): não se encerra aqui
+            //o display é do processo inteiro (o jogo também usa): não se encerra aqui
             if (context != null && context != EGL14.EGL_NO_CONTEXT) { EGL14.eglDestroyContext(display, context); EGL14.eglReleaseThread() }
         }
         context = EGL14.EGL_NO_CONTEXT; config = null; program = 0

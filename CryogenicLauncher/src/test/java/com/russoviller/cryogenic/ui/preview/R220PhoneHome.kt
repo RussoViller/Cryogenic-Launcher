@@ -62,7 +62,6 @@ import com.russoviller.cryogenic.ui.screens.NormalNavKey
 import com.russoviller.cryogenic.ui.screens.content.home.CryoHome
 import com.russoviller.cryogenic.ui.screens.content.home.CryoHomeActions
 import com.russoviller.cryogenic.ui.screens.content.settings.LiquidGlassBlock
-import com.russoviller.cryogenic.ui.screens.main.CompanionTopButton
 import com.russoviller.cryogenic.ui.screens.main.PhoneTopBar
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -113,7 +112,7 @@ class R220PhoneHome {
                 Column(Modifier.fillMaxHeight().weight(1f)) {
                 PhoneTopBar(
                     screen = if (atHome.value) null else NormalNavKey.TikTokLive, atHome = atHome.value, idle = CryoIdleMode.active, onScreenBack = go("voltar"), onFiles = go("arquivos"),
-                    onToggleIdle = { CryoIdleMode.active = false }, companion = { CompanionTopButton(false, go("hyoka")) }
+                    onToggleIdle = { CryoIdleMode.active = false }
                 )
                 CryoHome(isVisible = true, actions = actions(), modifier = Modifier.fillMaxWidth().weight(1f))
                 }

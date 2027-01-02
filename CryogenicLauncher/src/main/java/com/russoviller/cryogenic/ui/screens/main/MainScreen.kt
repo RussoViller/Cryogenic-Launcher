@@ -25,7 +25,6 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -39,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -158,60 +156,6 @@ fun MainScreen(
     val inChunkBaseScreen = mainScreenKey is NormalNavKey.ChunkBase
     val inLiveScreen = mainScreenKey is NormalNavKey.TikTokLive
     val inCryoModsScreen = mainScreenKey is NormalNavKey.CryoMods
-    val inCompanionScreen = mainScreenKey is NormalNavKey.Assistant
-    val toCompanionScreen: () -> Unit = {
-        if (!inCompanionScreen) {
-            //entra na sala da Hyoka pelo preto (fade in/out, ~1,2 s no total)
-            com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.run(entering = true) {
-                screenBackStackModel.mainScreen.removeAndNavigateTo(
-                    removes = screenBackStackModel.clearBeforeNavKeys,
-                    screenKey = NormalNavKey.Assistant
-                )
-            }
-        }
-    }
-    //Hyoka com a voz da nuvem: as falas da próxima entrada na sala ficam baixadas antes (só as que ainda não estão guardadas)
-    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(4_000); com.russoviller.cryogenic.assistant.AssistantBrain.lookAhead(appContext) }
-    //fade preto da sala: anima aqui (a tela da sala some no meio da saída)
-    val roomFade = remember { androidx.compose.animation.core.Animatable(0f) }
-    val roomScope = rememberCoroutineScope()
-    DisposableEffect(Unit) {
-        var busy = false
-        com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.runner = { entering, action ->
-            if (!busy) {
-                busy = true
-                roomScope.launch {
-                    try {
-                        roomFade.animateTo(1f, androidx.compose.animation.core.tween(600, easing = androidx.compose.animation.core.LinearEasing))
-                        val room = com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade
-                        if (entering) {
-                            room.hideRoom.value = false; room.roomDrawn = false; room.clearedAt = 0L
-                            action()
-                            //só clareia com ela já desenhada (carregar o 3D leva um instante); se o 3D falhar, abre assim mesmo
-                            kotlinx.coroutines.withTimeoutOrNull(4000) { while (!room.roomDrawn) androidx.compose.runtime.withFrameNanos { } }
-                        } else {
-                            //some com a sala no preto e espera a troca de tela terminar de verdade
-                            room.hideRoom.value = true
-                            androidx.compose.runtime.withFrameNanos { }
-                            androidx.compose.runtime.withFrameNanos { }
-                            action()
-                            kotlinx.coroutines.withTimeoutOrNull(2500) { while (room.roomAlive) androidx.compose.runtime.withFrameNanos { } }
-                        }
-                        androidx.compose.runtime.withFrameNanos { }
-                        androidx.compose.runtime.withFrameNanos { }
-                        roomFade.animateTo(0f, androidx.compose.animation.core.tween(600, easing = androidx.compose.animation.core.LinearEasing))
-                    } finally {
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { roomFade.snapTo(0f) }
-                        com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.clearedAt = android.os.SystemClock.uptimeMillis()
-                        com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.hideRoom.value = false
-                        busy = false
-                    }
-                }
-            }
-        }
-        onDispose { com.russoviller.cryogenic.ui.screens.content.companion.CompanionRoomFade.runner = null }
-    }
 
     val toSettingsScreen: () -> Unit = {
         screenBackStackModel.mainScreen.removeAndNavigateTo(
@@ -291,7 +235,6 @@ fun MainScreen(
         inVersionsScreen -> R.string.cryo_discord_state_versions
         inDownloadScreen || mainScreenKey is NestedNavKey.AssetInfo -> R.string.cryo_discord_state_download
         inAccountsScreen -> DiscordMoment.now ?: R.string.cryo_discord_state_accounts
-        inCompanionScreen -> R.string.cryo_discord_state_hyoka
         inCryoModsScreen -> R.string.cryo_discord_state_cryomods
         mainScreenKey is NormalNavKey.Multiplayer -> R.string.cryo_discord_state_multiplayer
         inSettingsScreen -> R.string.cryo_discord_state_settings
@@ -531,8 +474,7 @@ fun MainScreen(
                     .fillMaxSize()
                     .onSizeChanged { rowWidth = it.width }
             ) {
-                //na sala da Hyoka não tem nada do Launcher em volta (só as coisas dela)
-                if (!sidebarRight && !inCompanionScreen) sidebarBlock()
+                if (!sidebarRight) sidebarBlock()
 
                 Column(
                     modifier = Modifier
@@ -544,7 +486,7 @@ fun MainScreen(
                         }
                 ) {
                     val bannerContext = androidx.compose.ui.platform.LocalContext.current
-                    if (!inCompanionScreen) com.russoviller.cryogenic.legal.CryoUnofficialBanner(
+                    com.russoviller.cryogenic.legal.CryoUnofficialBanner(
                         openLink = { url ->
                             runCatching {
                                 bannerContext.startActivity(
@@ -554,7 +496,7 @@ fun MainScreen(
                             }
                         }
                     )
-                    if (!inCompanionScreen && DesktopMode.active) DesktopTopBar(
+                    if (DesktopMode.active) DesktopTopBar(
                         screen = mainScreenKey as? TitledNavKey,
                         atHome = inLauncherScreen,
                         idle = idle,
@@ -564,16 +506,14 @@ fun MainScreen(
                         onMultiplayer = {
                             if (mainScreenKey !is NormalNavKey.Multiplayer) screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.Multiplayer)
                         },
-                        inMultiplayer = mainScreenKey is NormalNavKey.Multiplayer,
-                        companion = { CompanionTopButton(selected = inCompanionScreen, onClick = toCompanionScreen) }
-                    ) else if (!inCompanionScreen) PhoneTopBar(
+                        inMultiplayer = mainScreenKey is NormalNavKey.Multiplayer
+                    ) else PhoneTopBar(
                         screen = mainScreenKey,
                         atHome = inLauncherScreen,
                         idle = idle,
                         onScreenBack = { screenBackStackModel.mainScreen.backStack.removeFirstOrNull() },
                         onFiles = openFileManager,
-                        onToggleIdle = toggleIdle,
-                        companion = { CompanionTopButton(selected = inCompanionScreen, onClick = toCompanionScreen) }
+                        onToggleIdle = toggleIdle
                     )
 
                     Box(
@@ -596,12 +536,12 @@ fun MainScreen(
                     }
                 }
 
-                if (sidebarRight && !inCompanionScreen) sidebarBlock()
+                if (sidebarRight) sidebarBlock()
             }
         }
 
         //downloads e instalações rodando por trás: flutuam por cima de qualquer tela
-        com.russoviller.cryogenic.ui.screens.content.tasks.CryoTaskIsland(visible = !inCompanionScreen && !idle)
+        com.russoviller.cryogenic.ui.screens.content.tasks.CryoTaskIsland(visible = !idle)
 
         //segurar o cartão 16:9 ou o 9:16 da tela inicial: o menu dos wallpapers salvos, por cima de tudo
         com.russoviller.cryogenic.ui.screens.content.home.SavedWallpapersOverlay()
@@ -614,20 +554,6 @@ fun MainScreen(
 
         //ligar e desligar o Liquid Glass: a interface vira a outra numa onda que sai do botão
         com.russoviller.cryogenic.ui.components.Interface2Morph(modifier = Modifier.fillMaxSize())
-
-        if (roomFade.value > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = roomFade.value }
-                    .background(Color.Black)
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                        }
-                    }
-            )
-        }
     }
 }
 
@@ -786,11 +712,6 @@ private fun NavigationUI(
                                     screenKey = screenBackStackModel.settingsScreen
                                 )
                             }
-                        )
-                    }
-                    entry<NormalNavKey.Assistant> {
-                        com.russoviller.cryogenic.ui.screens.content.companion.CompanionScreen(
-                            onPlay = { version -> eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(version)) }
                         )
                     }
                     entry<NormalNavKey.Multiplayer> {

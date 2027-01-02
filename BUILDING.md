@@ -13,7 +13,7 @@ In short (details in [`NOTICE`](NOTICE) and [`RVCLapk1.2.md`](RVCLapk1.2.md)):
 1. **The code is under GPL-3.0.** You may use, modify, redistribute and sell it, following that license.
 2. **Keep the notices.** Copyright and license notices stay in the files, and the attribution "Cryogenic Launcher — created by RussoViller" stays among the legal notices the program displays.
 3. **Mark modified versions as modified.** Another name is fine. "Based on Cryogenic Launcher by RussoViller." is a suggested note.
-4. **The original materials are separate.** Replace the mascot, the logo and the artwork of RussoViller in modified versions, or ask for permission.
+4. **The original materials are separate.** Replace the logo and the artwork of RussoViller in modified versions, or ask for permission.
 5. **The Zalith Launcher 2 terms still apply** to its code: a name different from the original, a notice that it is an unofficial modified version, and keeping the copyright notices.
 
 ## Building

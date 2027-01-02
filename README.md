@@ -18,7 +18,7 @@
 
 Its visual identity combines dark panels, translucent surfaces, glowing outlines, and shades of ice blue, cyan and turquoise. The goal is to create the feeling of a futuristic, frozen system while keeping navigation and features organized.
 
-> **Cryogenic Launcher — created by RussoViller.** The code is under [GNU GPL-3.0](LICENSE). The mascot, logo, artwork and other original materials have their own terms ([RVCLapk1.2](RVCLapk1.2.md)).
+> **Cryogenic Launcher — created by RussoViller.** The code is under [GNU GPL-3.0](LICENSE). The logo, artwork and other original materials have their own terms ([RVCLapk1.2](RVCLapk1.2.md)).
 >
 > **Cryogenic Launcher is an independent project and an unofficial modified version of Zalith Launcher 2.** Its official version is developed and published by RussoViller. It is not an official Zalith Launcher 2 product and is not endorsed by the Zalith Launcher 2 developers.
 
@@ -42,8 +42,6 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Quick version switch:** long-press the version card on the home screen to switch versions.
 - **Clean main card:** double tap the home main card to hide its info and show only the wallpaper (remembered).
 - **Saved wallpapers:** hold the 16:9 or 9:16 card on the home screen to go back to any wallpaper you already used, or tap the arrows to swap the side of the card!
-- **Hyoka (v1.7):** the launcher's animated 3D assistant (sofa button): sits on her armchair, stands up, waves, blinks, talks with lip movement, jumps when touched and reacts when you touch her head, her hair or either foot (with different reactions from behind), can be turned 360°, breathes, has hair, skirt and outfit physics with collision against her body, rests her hands on her waist and chest without entering them, gestures while talking and makes random remarks while idle. She teaches the launcher step by step, checks the Minecraft Wiki for game questions and can install the Zalith Optimized modpack (Fabric, Forge or NeoForge) when asked (she brings the button, presses it and the standard modpack installation runs), opens any installed version (the Play button shows up on her palm; she taps it or you do) and remembers the conversation until the chat is cleared or the room is closed. She also applies any saved cursor pack by its name, answers common questions (Ely.by login, backgrounds, settings and presets, logs, RAM, renderers, FPS) without needing any AI, and opens her hand with a button to the community Discord. Talk to her by typing or with the microphone, with a natural offline neural voice or realistic cloud voices (Fish Audio, ElevenLabs, OpenAI, Pollinations), in Portuguese, Mandarin Chinese or English following the launcher language, using local AI (LFM 2.5 / Gemma 4 / Qwen 3 / Qwen 3.5 on device, from a light one for phones with 6 GB of RAM up, including the Gemma 4 12B "Super Intelligent" option for devices with 12 GB of RAM, or Ollama), cloud AI (Gemini, Groq, Pollinations, OpenAI or any OpenAI-compatible service) or automatic selection based on the device's hardware.
-- **Hyoka's shop and wardrobe:** the cart next to her name opens the shop, a full page with its own music where event codes are redeemed for exclusive items (the current one is the Summer Vibes skin, until the end of March 22, 2027, and the codes are checked online); the shirt opens her wardrobe, with one tab for skins and one for each kind of accessory (head, neck, hands and legs). Codes are checked against internet time and stay tied to the device that redeemed them.
 - **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor (launcher style with Liquid Glass), including a special mouse action to turn the virtual mouse on/off in game.
 - **Secondary Version:** play a second version in a floating window over the game.
 - **Automatic touch:** hold to break blocks, tap to hit, place or interact.
@@ -70,8 +68,6 @@ Cryogenic Launcher is not the official Zalith Launcher 2 project and is not affi
 - The app keeps a different name from the original and shows, in the app, that it is a modified version, as the Zalith Launcher 2 terms require.
 
 The ChunkBase tab uses **[cubiomes](https://github.com/Cubitect/cubiomes)** (MIT License) for biome and structure generation.
-
-Hyoka's voice uses **[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)** (Apache-2.0) with the **[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)** model (Apache-2.0, downloaded only with the user's permission; her fixed lines ship already recorded with it, so the animations never wait for the voice) and **[espeak-ng](https://github.com/espeak-ng/espeak-ng)** phoneme data (GPL-3.0); Simplified/Traditional Chinese conversion uses the **[OpenCC](https://github.com/BYVoid/OpenCC)** dictionaries (Apache-2.0). Her 3D view uses **[Filament](https://github.com/google/filament)** (Apache-2.0), and on-device AI uses **[LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM)** (Apache-2.0).
 
 Other credits: the game loading screen uses the **[Oxanium](https://github.com/sevmeyer/oxanium)** font (SIL Open Font License 1.1); the TikTok live uses **[RootEncoder](https://github.com/pedroSG94/RootEncoder)** (Apache-2.0); the scroll effect comes from **[Miuix](https://github.com/compose-miuix-ui/miuix)** (Apache-2.0); the multiplayer uses **[Terracotta](https://github.com/burningtnt/Terracotta)** by Burning_TNT (AGPL-3.0), integrated the same way as in Zalith Launcher 2 (Android core built from [MovTery's fork](https://github.com/MovTery/Terracotta)); the FCL HUD system ships the default HUD of **[Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher)** (GPL-3.0); the PojaRush HUD icon and the PojaRush Bedrock HUD system come from **[PojaRush](https://github.com/WandersTest3/Pojarush_Test3)** by WandersTest3, used with the author's permission.
 
@@ -130,7 +126,7 @@ Cryogenic Launcher has two parts, with different rules:
 
 **Original materials — [RVCLapk1.2](RVCLapk1.2.md)**
 
-- Covers the Hyoka mascot, the logo, the artwork and the original documentation that belong to RussoViller.
+- Covers the logo, the artwork and the original documentation that belong to RussoViller.
 - They can be redistributed inside complete, unmodified copies of the launcher. Using them in other projects or selling them separately needs written permission.
 - These terms do not change any right granted by GPL-3.0, which prevails for the code it covers.
 

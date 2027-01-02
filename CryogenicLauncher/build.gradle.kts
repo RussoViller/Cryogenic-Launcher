@@ -154,8 +154,7 @@ android {
                 System.getProperty("cryo.previewDir")?.let { dir -> it.systemProperty("cryo.previewDir", dir) }
                 System.getProperty("cryo.jreDir")?.let { dir -> it.systemProperty("cryo.jreDir", dir) }
                 System.getProperty("cryo.liveChatUser")?.let { u -> it.systemProperty("cryo.liveChatUser", u) }
-                System.getProperty("cryo.voiceDir")?.let { dir -> it.systemProperty("cryo.voiceDir", dir) }
-                for (name in listOf("cryo.eventKey", "cryo.liveEvent", "cryo.pojarushLive", "cryo.summerPack", "cryo.summerLines")) System.getProperty(name)?.let { value -> it.systemProperty(name, value) }
+                System.getProperty("cryo.pojarushLive")?.let { value -> it.systemProperty("cryo.pojarushLive", value) }
                 System.getProperty("cryo.pojavSample")?.let { u -> it.systemProperty("cryo.pojavSample", u) }
                 //biblioteca do ChunkBase compilada para o PC (testes)
                 System.getProperty("cryoseed.path")?.let { lib -> it.systemProperty("cryoseed.path", lib) }
@@ -387,11 +386,6 @@ dependencies {
     implementation(libs.proxy.client.android)
     //Hilt
     implementation(libs.dagger.hilt.android)
-    //aba da personagem: 3D (Filament + glTF) e IA no próprio aparelho (MediaPipe LLM Inference)
-    implementation("com.google.android.filament:filament-android:1.82.0")
-    implementation("com.google.android.filament:gltfio-android:1.82.0")
-    //IA no aparelho: LiteRT-LM (Gemma 4 / Qwen 3, .litertlm)
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
     ksp(libs.dagger.hilt.android.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
     //Test

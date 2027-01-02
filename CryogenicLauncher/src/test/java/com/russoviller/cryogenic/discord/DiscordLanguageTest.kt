@@ -117,10 +117,10 @@ class DiscordLanguageTest {
         fun button() = discord.last()!!.getJSONArray("buttons").getJSONObject(0).getString("label")
         for (l in languages) {
             AllSettings.launcherLanguage.save(l)
-            CryoDiscordPresence.inLauncher(app, R.string.cryo_discord_state_hyoka, opened = true); settle()
+            CryoDiscordPresence.inLauncher(app, R.string.cryo_discord_state_download, opened = true); settle()
             val sent = checkNotNull(discord.last()) { "$l: nada chegou" }
             assertEquals(of(l, R.string.cryo_discord_download_button), button())
-            assertEquals(of(l, R.string.cryo_discord_state_hyoka), sent.getString("state")); assertEquals(of(l, R.string.cryo_discord_in_launcher), sent.getString("details"))
+            assertEquals(of(l, R.string.cryo_discord_state_download), sent.getString("state")); assertEquals(of(l, R.string.cryo_discord_in_launcher), sent.getString("details"))
         }
         //no jogo, com o celular em inglês
         AllSettings.launcherLanguage.save(AppLanguage.BRAZILIAN_PORTUGUESE)

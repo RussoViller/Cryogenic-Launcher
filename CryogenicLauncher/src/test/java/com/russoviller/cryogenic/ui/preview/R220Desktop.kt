@@ -124,7 +124,7 @@ class R220Desktop {
                     val low = listOf("Live TikTok" to R.drawable.ic_cryo_stream, "ChunkBase" to R.drawable.ic_cmenu_map, "DelChunk" to R.drawable.ic_cryo_chunks, "CryoMods" to R.drawable.ic_extension_outlined)
                     if (!CryoIdleMode.active) CryoSidebar((names + low).mapIndexed { i, (l, ic) -> CryoNavEntry(painterResource(ic), l, i == 0) {} }, "r2.2.0")
                     Column(Modifier.weight(1f)) {
-                        DesktopTopBar(null, true, CryoIdleMode.active, none, none, none, none, false) { }
+                        DesktopTopBar(null, true, CryoIdleMode.active, none, none, none, none, false)
                         CryoHome(isVisible = true, actions = actions(), modifier = Modifier.fillMaxWidth().weight(1f))
                     }
                 }

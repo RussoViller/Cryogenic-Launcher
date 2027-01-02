@@ -19,7 +19,6 @@
 package com.russoviller.cryogenic.ui.activities
 
 import com.russoviller.cryogenic.hud.title
-import com.russoviller.cryogenic.utils.file.readString
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
@@ -34,7 +33,6 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -63,9 +61,6 @@ import com.russoviller.cryogenic.ui.androidText
 import com.russoviller.cryogenic.ui.base.BaseAppCompatActivity
 import com.russoviller.cryogenic.ui.base.ObserveFullScreenSetting
 import com.russoviller.cryogenic.ui.buildAppendedText
-import com.russoviller.cryogenic.ui.components.SimpleAlertDialog
-import com.russoviller.cryogenic.ui.guide.GuideKeys
-import com.russoviller.cryogenic.ui.guide.GuideProgress
 import com.russoviller.cryogenic.ui.guide.NextTipLabel
 import com.russoviller.cryogenic.ui.guide.rememberAppGuides
 import com.russoviller.cryogenic.ui.screens.NestedNavKey
@@ -86,7 +81,6 @@ import com.russoviller.cryogenic.ui.vulkan_checker.VulkanChecker
 import com.russoviller.cryogenic.utils.compareLangTag
 import com.russoviller.cryogenic.utils.copyText
 import com.russoviller.cryogenic.utils.file.shareFile
-import com.russoviller.cryogenic.utils.isChinese
 import com.russoviller.cryogenic.utils.logging.Logger
 import com.russoviller.cryogenic.utils.network.openLink
 import com.russoviller.cryogenic.utils.network.openLinkInternal
@@ -391,8 +385,6 @@ class MainActivity : BaseAppCompatActivity() {
                             tasks = launchTasks,
                             onCancel = {
                                 launchGameViewModel.cancel()
-                                //foi a Hyoka que apertou Jogar: ela comenta a desistência
-                                com.russoviller.cryogenic.assistant.AssistantBrain.playCancelled()
                             }
                         )
                     }

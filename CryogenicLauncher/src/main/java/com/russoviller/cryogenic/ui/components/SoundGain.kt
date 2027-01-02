@@ -34,7 +34,7 @@ import java.nio.ByteBuffer
  * O volume de um vídeo ou de uma música aplicado no próprio som, antes de ele ir para o Android.
  *
  * Quem grava o som dos apps (a live do Launcher e os gravadores de tela) recebe ele como saiu do player, sem o volume do player: o
- * wallpaper em 0%, na sala da Hyoka, saía inteiro na live. Assim o que é gravado é o mesmo que a pessoa ouve.
+ * wallpaper em 0% saía inteiro na live. Assim o que é gravado é o mesmo que a pessoa ouve.
  */
 @OptIn(UnstableApi::class)
 internal class SoundGain : BaseAudioProcessor() {

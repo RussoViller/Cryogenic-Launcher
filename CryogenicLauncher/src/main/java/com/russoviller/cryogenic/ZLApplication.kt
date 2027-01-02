@@ -108,11 +108,7 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             if (android.os.Build.VERSION.SDK_INT < 28 || !getProcessName().endsWith(":game2")) {
                 com.russoviller.cryogenic.ui.components.CryoArtCache.prewarm(this)
             }
-            //Restos das versões de teste da Área Rust (removida): arquivos do jogo e a sessão
-            //salva ficavam em files/rust; a pasta é apagada uma vez, em segundo plano
-            java.io.File(filesDir, "rust").takeIf { it.exists() }?.let { leftover ->
-                Thread({ runCatching { leftover.deleteRecursively() } }, "cryo-cleanup").start()
-            }
+            com.russoviller.cryogenic.utils.Leftovers.clean(this)
             PathManager.DIR_FILES_PRIVATE = getDir("files", MODE_PRIVATE)
             DEVICE_ARCHITECTURE = Architecture.getDeviceArchitecture()
             //Force x86 lib directory for Asus x86 based zenfones

@@ -23,11 +23,8 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.Alignment
@@ -39,12 +36,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.onAllNodesWithText
-import org.junit.Assert.assertEquals
-import com.russoviller.cryogenic.assistant.PackMenu
 import com.russoviller.cryogenic.bridge.CursorShape
 import com.russoviller.cryogenic.path.PathManager
-import com.russoviller.cryogenic.ui.screens.content.companion.PackMenuContent
 import com.russoviller.cryogenic.ui.screens.content.settings.CursorPacks
 import com.russoviller.cryogenic.ui.screens.content.settings.SavedPacksPanel
 import kotlinx.coroutines.runBlocking
@@ -57,7 +50,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** O menu dos packs de setas na sala da Hyoka (ela procurando, tocando) e a janela dos packs salvos. */
+/** A janela dos packs de setas salvos. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "pt-rBR-w820dp-h370dp-land-xhdpi", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
@@ -85,24 +78,6 @@ class R210PacksPreview {
         rule.setContent { MaterialTheme(colorScheme = darkColorScheme()) { Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF101B3A), Color(0xFF35406B), Color(0xFF1A2A4C)))).padding(12.dp), contentAlignment = Alignment.CenterEnd) { content() } } }
     }
 
-    /** a área dela, à esquerda da conversa: a telinha vai da mão até a beirada */
-    @androidx.compose.runtime.Composable private fun side(content: @androidx.compose.runtime.Composable () -> Unit) = Box(Modifier.fillMaxSize()) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(0.483f).fillMaxHeight()) {
-            Box(Modifier.align(Alignment.CenterEnd).width(com.russoviller.cryogenic.ui.screens.content.companion.herScreenWidth(maxWidth)).fillMaxHeight()) { content() }
-        }
-    }
-
-    @Test fun sheLooksForItAmongMany() {
-        stock(listOf("Hatsune Miku", "Frieren", "Gojo Satoru", "Goku", "Zero Two", "Naruto", "Arlecchino", "Rem", "Tanjiro Kamado", "Nezuko", "Raiden Shogun", "Um nome de pack bem comprido mesmo", "Luffy", "Zoro"))
-        val packs = CursorPacks.packs; val menu = PackMenu(packs, packs[9])
-        room { side { PackMenuContent(menu) } }; settle(400); save("many_0")
-        for (n in menu.stops.indices) { menu.step++; settle(140); if (n == 0) save("many_1"); settle(900) }; save("many_2")
-        assertEquals(1, rule.onAllNodesWithText(packs[9].name).fetchSemanticsNodes().size)
-        menu.aims++; settle(420); save("many_3"); menu.taps++; menu.picked = packs[9].id; settle(200); save("many_4")
-    }
-    @Test fun aFewPacksToChooseFrom() {
-        stock(listOf("Hatsune Miku", "Frieren", "Gojo Satoru", "Goku")); room { side { PackMenuContent(PackMenu(CursorPacks.packs)) } }; settle(600); save("few")
-    }
     @Test fun savedPacks() {
         stock(listOf("Hatsune Miku", "Frieren", "Gojo Satoru", "Goku", "Zero Two")); room { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { SavedPacksPanel({}, {}) } }; settle(600); save("dialog")
     }

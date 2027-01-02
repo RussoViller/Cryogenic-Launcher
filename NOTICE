@@ -39,7 +39,7 @@ Additional terms under Section 7 of GPL-3.0, each one for the material of its ow
 
 2. ORIGINAL MATERIALS
 
-The Hyoka mascot, the logo, the artwork and the original documentation of Cryogenic Launcher
+The logo, the artwork and the original documentation of Cryogenic Launcher
 that belong to RussoViller are not software and have their own conditions: RVCLapk1.2,
 Section 4 and Annex A. Those conditions do not change any right granted by GPL-3.0, which
 prevails for the code it covers.
@@ -76,9 +76,8 @@ TextMate grammars and themes: CryogenicLauncher/src/main/assets/textmate/NOTICE.
 
 The Oxanium font (SIL Open Font License 1.1): CryogenicLauncher/src/main/assets/legal/Oxanium-OFL.txt.
 
-Also used: sherpa-onnx, Kokoro-82M, OpenCC, Filament, LiteRT-LM and RootEncoder (Apache License
-2.0) and espeak-ng data (GPL-3.0). The app lists all the libraries with their license texts, in
-Settings, About.
+Also used: RootEncoder (Apache License 2.0). The app lists all the libraries with their license
+texts, in Settings, About.
 
 Minecraft and its artwork belong to Mojang and Microsoft.
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

@@ -93,8 +93,7 @@ internal fun DesktopTopBar(
     onFiles: () -> Unit,
     onMultiplayer: () -> Unit,
     inMultiplayer: Boolean,
-    modifier: Modifier = Modifier,
-    companion: @Composable () -> Unit
+    modifier: Modifier = Modifier
 ) {
     val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     Row(
@@ -121,7 +120,6 @@ internal fun DesktopTopBar(
         Spacer(Modifier.weight(1f))
         if (!idle) {
             PhoneSized { Interface2Button() }
-            PhoneSized { companion() }
             RoundPill(R.drawable.ic_cryo_multiplayer, stringResource(R.string.terracotta_terracotta), selected = inMultiplayer, onClick = onMultiplayer)
             RoundPill(R.drawable.ic_folder_filled, stringResource(R.string.cryo_nav_files), onClick = onFiles)
         }

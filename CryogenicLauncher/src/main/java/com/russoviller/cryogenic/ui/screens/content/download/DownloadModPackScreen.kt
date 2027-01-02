@@ -18,7 +18,6 @@
 
 package com.russoviller.cryogenic.ui.screens.content.download
 
-import com.russoviller.cryogenic.ui.screens.content.elements.isVersionNameInvalid
 import com.russoviller.cryogenic.ui.components.CryoButton
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +34,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -164,8 +162,6 @@ private class ModPackViewModel: ViewModel() {
      * 整合包安装器
      */
     var installer by mutableStateOf<ModPackInstaller?>(null)
-    /** nome da última versão que terminou de instalar */
-    @Volatile var installedName: String? = null
 
     fun install(
         context: Context,
@@ -186,7 +182,6 @@ private class ModPackViewModel: ViewModel() {
             it.installModPack(
                 onInstalled = { version ->
                     installer = null
-                    installedName = version
                     VersionsManager.refresh("[Modpack] ModPackInstaller.onInstalled", version)
                     installOperation = ModPackInstallOperation.Success
                     onStop()
@@ -381,77 +376,6 @@ fun DownloadModPackScreen(
     } else {
         Box(Modifier.fillMaxSize())
     }
-}
-
-/**
- * Instalação de modpack pedida para a Hyoka: a mesma janela de progresso, os mesmos avisos e o mesmo instalador da tela
- * de ModPack. Ela já confirmou por quem pediu, então só aparecem as perguntas que são mesmo da pessoa: usar dados
- * móveis e, se já existir uma versão com o mesmo nome, escolher outro.
- * [onResult]: "done", "failed" ou "cancelled", e o nome da versão instalada.
- */
-@Composable
-internal fun CompanionModpackInstall(version: PlatformVersion, icon: String?, onResult: (String, String?) -> Unit) {
-    val viewModel: ModPackViewModel = viewModel(key = "hyoka-modpack") { ModPackViewModel() }
-    val context = LocalContext.current
-    val view = androidx.compose.ui.platform.LocalView.current
-    var started by remember(version) { mutableStateOf(false) }
-    val install: (PlatformVersion, String?) -> Unit = { v, iconUrl ->
-        started = true
-        viewModel.install(context, v, iconUrl)
-    }
-    LaunchedEffect(version) { install(version, icon) }
-    //tela ligada enquanto instala. Tem que ser por aqui: o instalador avisa o fim de uma thread de segundo plano, e mexer
-    //na View de fora da thread principal derruba o app
-    val installing = viewModel.installOperation is ModPackInstallOperation.Install
-    androidx.compose.runtime.DisposableEffect(installing) {
-        view.keepScreenOn = installing
-        onDispose { view.keepScreenOn = false }
-    }
-
-    var ended by remember(version) { mutableStateOf<String?>(null) }
-    ModPackInstallOperation(
-        operation = viewModel.installOperation,
-        updateOperation = { next ->
-            when (next) {
-                is ModPackInstallOperation.None -> {
-                    val was = viewModel.installOperation
-                    viewModel.installOperation = next
-                    ended = when (was) {
-                        is ModPackInstallOperation.Success -> "done"
-                        is ModPackInstallOperation.Error -> "failed"
-                        else -> "cancelled"
-                    }
-                }
-                else -> viewModel.installOperation = next
-            }
-        },
-        installer = viewModel.installer,
-        onInstall = { v, iconUrl -> install(v, iconUrl) },
-        onCancel = { viewModel.cancel() }
-    )
-    //cancelado por dentro (ex.: não quis usar dados móveis): o instalador volta para "nada" sozinho
-    LaunchedEffect(viewModel.installOperation) {
-        if (started && viewModel.installOperation is ModPackInstallOperation.None && ended == null) ended = "cancelled"
-    }
-    LaunchedEffect(ended) { ended?.let { onResult(it, viewModel.installedName) } }
-
-    //nome da versão: o próprio nome do modpack; se já existir, a pessoa confere o nome novo
-    val waiting = viewModel.versionNameOperation
-    if (waiting is VersionNameOperation.Waiting) {
-        val name = waiting.info.name
-        val free = isVersionNameInvalid(name) == null && !VersionsManager.isVersionExists(name, true)
-        if (free) LaunchedEffect(waiting) { viewModel.confirmVersionName(name) }
-        else VersionNameOperation(
-            operation = waiting,
-            onConfirmVersionName = { viewModel.confirmVersionName(it) },
-            onCancel = { viewModel.cancel() },
-            icon = icon
-        )
-    }
-    ModpackConfirmUseMobileDataOperation(
-        operation = viewModel.confirmMobileDataOperation,
-        onConfirmUse = { viewModel.confirmUseMobileData(it) }
-    )
 }
 
 @Composable

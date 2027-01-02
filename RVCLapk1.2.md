@@ -8,7 +8,7 @@
 **Official website:** https://russoviller.shardweb.app  
 **Date:** December 25, 2026
 
-> **Resumo em português:** o Cryogenic Launcher tem duas partes, com regras diferentes. **O código** (inclusive tudo o que vem do Zalith Launcher 2) está sob a **GNU GPL-3.0**: qualquer pessoa pode usar, modificar, redistribuir e vender, desde que cumpra a GPL e mantenha os créditos. **Os materiais originais** (a mascote Hyoka, o logotipo, as artes e a documentação de RussoViller) têm regras próprias e não podem ser usados em outros projetos nem vendidos separadamente sem permissão. As regras dos materiais não tiram nenhum direito dado pela GPL-3.0 e, se houver conflito, a GPL-3.0 prevalece sobre o código coberto por ela. O texto em inglês abaixo é a versão completa.
+> **Resumo em português:** o Cryogenic Launcher tem duas partes, com regras diferentes. **O código** (inclusive tudo o que vem do Zalith Launcher 2) está sob a **GNU GPL-3.0**: qualquer pessoa pode usar, modificar, redistribuir e vender, desde que cumpra a GPL e mantenha os créditos. **Os materiais originais** (o logotipo, as artes e a documentação de RussoViller) têm regras próprias e não podem ser usados em outros projetos nem vendidos separadamente sem permissão. As regras dos materiais não tiram nenhum direito dado pela GPL-3.0 e, se houver conflito, a GPL-3.0 prevalece sobre o código coberto por ela. O texto em inglês abaixo é a versão completa.
 
 ---
 
@@ -17,7 +17,7 @@
 Cryogenic Launcher contains two kinds of content, and each one has its own rules:
 
 - **Part A — Software (Sections 2 and 3).** The source code and the program compiled from it, including all code derived from Zalith Launcher 2. It is licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
-- **Part B — Original materials (Section 4).** The mascot, the logo, the artwork, the documentation and other creative works that belong to RussoViller and are not covered by GPL-3.0. They have their own conditions.
+- **Part B — Original materials (Section 4).** The logo, the artwork, the documentation and other creative works that belong to RussoViller and are not covered by GPL-3.0. They have their own conditions.
 
 Material that belongs to other people is described in Section 5.
 
@@ -75,7 +75,7 @@ You choose the position, layout and language, as long as it can be read. It does
 
 **3.4 Use of names for publicity — Section 7(d).** RussoViller's name may not be used to promote or endorse a modified version without permission. The attributions above and other truthful references are not publicity.
 
-**3.5 Name and logo — Section 7(e).** No trademark right is granted over the Cryogenic Launcher name, logo or mascot. A modified version may not use them as its own name or brand, or in a way that suggests it is official. Truthful references such as "based on", "fork of" or "compatible with" are allowed.
+**3.5 Name and logo — Section 7(e).** No trademark right is granted over the Cryogenic Launcher name or logo. A modified version may not use them as its own name or brand, or in a way that suggests it is official. Truthful references such as "based on", "fork of" or "compatible with" are allowed.
 
 **3.6 Publishing under another name.** It is allowed and needs no permission. A new name does not remove the duty to keep the notices required by GPL-3.0 and by 3.2.
 
@@ -87,7 +87,6 @@ You choose the position, layout and language, as long as it can be read. It does
 
 **4.1 What they are.** Creative works that belong to RussoViller and are not covered by GPL-3.0:
 
-- the **Hyoka** mascot: the character, its models, textures and illustrations;
 - the logo, the app icon and the artwork of the visual identity;
 - promotional artwork;
 - original documentation and other creative works by RussoViller.
@@ -156,10 +155,9 @@ Paths are relative to `CryogenicLauncher/src/main/` unless stated otherwise.
 
 **A.1 Original materials (Section 4):**
 
-- Hyoka and her armchair: `assets/companion/hyoka.glb`, `assets/companion/face/`, `assets/companion/sofa.glb`, `assets/companion/sofa.webp`
 - Logo and app icon: `ic_launcher-playstore.png`, `res/mipmap-*/ic_launcher*`, and, in `res/drawable-nodpi/`, `ic_launcher_*`, `img_cryo_brand.png`, `img_cryo_logo_frames.png`, `img_hud_cryogenic.webp` and `ic_live_avatar_default.png`
 - Nick icon: `CryogenicLauncher/bridge-src/res/cryogenic-nick/assets/cryogenic/textures/font/icon.png` (from the root of the repository)
-- Images of the home screen cards, made for Cryogenic Launcher, in `res/drawable-nodpi/`: `img_cryo_card_wallpapers.webp` (Hyoka appears in it) and `img_cryo_card_themes.webp`
+- Images of the home screen cards, made for Cryogenic Launcher, in `res/drawable-nodpi/`: `img_cryo_card_wallpapers.webp` and `img_cryo_card_themes.webp`
 - Sound effects and example cursors made for Cryogenic Launcher: `res/raw/cryo_*.ogg` and `res/raw/cursor_example_*.gif`
 - Documentation written for Cryogenic Launcher: `README.md`, `BUILDING.md`, `CryoMod-Tutorial.txt` and this document (from the root of the repository)
 
@@ -170,9 +168,7 @@ Paths are relative to `CryogenicLauncher/src/main/` unless stated otherwise.
 - `res/drawable-nodpi/img_hud_fcl.webp` and `assets/hud/fcl_default.json`: Fold Craft Launcher
 - `res/drawable-nodpi/img_hud_pojarush.webp` and `assets/hud/pojarush_bedrock_default.json`: PojaRush, used with the author's permission. That permission was given to Cryogenic Launcher and is not passed on by this document
 - `CryogenicLauncher/bridge-src/res/cryogenic-nick/assets/cryogenic/textures/font/icon_pojarush.png` (from the root of the repository): the PojaRush icon, shown only next to the nick of who plays with it. It belongs to its author and is not passed on by this document
-- `res/drawable-nodpi/fish_tut_*`: images of the Fish Audio website
 - `res/font/oxanium_*`: Oxanium font, SIL Open Font License 1.1
-- `assets/companion/voice/`: lines recorded with speech synthesis models, subject to the terms of those models
 - `assets/skin/`, `res/drawable/` and `PetLib/tools/models/`: files inherited from Zalith Launcher 2 and other icons, under GPL-3.0 or the license stated in each file
 
 A file that is not listed here follows the license stated in it or, if there is none, GPL-3.0 when it is part of the software.

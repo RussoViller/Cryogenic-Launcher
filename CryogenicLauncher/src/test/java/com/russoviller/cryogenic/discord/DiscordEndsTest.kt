@@ -117,16 +117,16 @@ class DiscordEndsTest {
     @After
     fun close() { presence.stop(); pass(30) }
 
-    private val hyoka get() = app.getString(R.string.cryo_discord_state_hyoka)
+    private val page get() = app.getString(R.string.cryo_discord_state_download)
 
     @Test
     fun leavingTheLauncherClearsTheStatus() {
-        presence.inLauncher(app, R.string.cryo_discord_state_hyoka, opened = true); pass(1)
-        assertEquals(listOf(hyoka), discord.visible)
+        presence.inLauncher(app, R.string.cryo_discord_state_download, opened = true); pass(1)
+        assertEquals(listOf(page), discord.visible)
         presence.launcherStopped(); pass()
         assertEquals(emptyList<String>(), discord.visible)
         //primeiro apaga, e só com a resposta desliga; o serviço é solto uns segundos depois
-        assertEquals(listOf(hyoka, "clear", "disconnect"), discord.frames)
+        assertEquals(listOf(page, "clear", "disconnect"), discord.frames)
         assertNotNull(field("link").get(presence)); pass(6); assertNull(field("link").get(presence))
         //uma troca de seção atrasada não traz o status de volta com o Launcher fora da tela
         presence.inLauncher(app, R.string.cryo_discord_state_settings); pass(10)
@@ -155,15 +155,15 @@ class DiscordEndsTest {
 
     @Test
     fun aRefusedClearIsTriedAgain() {
-        presence.inLauncher(app, R.string.cryo_discord_state_hyoka, opened = true); pass(1)
+        presence.inLauncher(app, R.string.cryo_discord_state_download, opened = true); pass(1)
         discord.refuseClears = 2
-        presence.launcherStopped(); pass(1); assertEquals(listOf(hyoka), discord.visible)
+        presence.launcherStopped(); pass(1); assertEquals(listOf(page), discord.visible)
         pass(12); assertEquals(emptyList<String>(), discord.visible)
     }
 
     @Test
     fun withoutAnswersItLetsGoInTheEnd() {
-        presence.inLauncher(app, R.string.cryo_discord_state_hyoka, opened = true); pass(1)
+        presence.inLauncher(app, R.string.cryo_discord_state_download, opened = true); pass(1)
         discord.mute = true
         presence.launcherStopped(); pass(15)
         assertEquals(4, discord.frames.count { it == "clear" }); assertTrue(discord.talks.single().closed); assertNull(field("link").get(presence))
@@ -171,7 +171,7 @@ class DiscordEndsTest {
 
     @Test
     fun comingBackWhileClearing() {
-        presence.inLauncher(app, R.string.cryo_discord_state_hyoka, opened = true); pass(1)
+        presence.inLauncher(app, R.string.cryo_discord_state_download, opened = true); pass(1)
         discord.mute = true; presence.launcherStopped(); pass()
         discord.mute = false; presence.inLauncher(app, R.string.cryo_discord_state_skin, opened = true); pass(8)
         assertEquals(listOf(app.getString(R.string.cryo_discord_state_skin)), discord.visible)
@@ -180,12 +180,12 @@ class DiscordEndsTest {
 
     @Test
     fun aLateCloseOfTheOldConnectionDoesNotTouchTheNewOne() {
-        presence.inLauncher(app, R.string.cryo_discord_state_hyoka, opened = true); pass(1)
+        presence.inLauncher(app, R.string.cryo_discord_state_download, opened = true); pass(1)
         val old = discord.talks.single()
         presence.reconnect(app); pass(1)
         assertEquals(2, discord.talks.size)
         old.callback.onClose(1000, "bye"); pass(1)
-        assertNotNull(field("session").get(presence)); assertEquals(listOf(hyoka), discord.visible)
+        assertNotNull(field("session").get(presence)); assertEquals(listOf(page), discord.visible)
         presence.launcherStopped(); pass(1); assertEquals(emptyList<String>(), discord.visible)
     }
 

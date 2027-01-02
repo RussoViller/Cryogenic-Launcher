@@ -209,11 +209,10 @@ private fun VideoLayer(
         player.repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
 
-    //Fade do som dos wallpapers (cutscene do Liquid Glass, sala da Hyoka): muda só o volume, sem reativar/desativar a faixa de
-    //áudio a cada quadro
+    //Fade do som dos wallpapers: muda só o volume, sem reativar/desativar a faixa de áudio a cada quadro
     val currentVolume = androidx.compose.runtime.rememberUpdatedState(volume)
     LaunchedEffect(player) {
-        androidx.compose.runtime.snapshotFlow { currentVolume.value * WallpaperMood.duck.floatValue }
+        androidx.compose.runtime.snapshotFlow { currentVolume.value }
             .collectLatest { level ->
                 gain.level = level
                 //em zero o player também cala, depois que o fim do fade (que já estava na fila) terminou de tocar
