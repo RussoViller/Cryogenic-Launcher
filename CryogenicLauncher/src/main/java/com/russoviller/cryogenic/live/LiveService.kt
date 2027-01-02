@@ -149,7 +149,7 @@ class LiveService : Service(), ConnectChecker {
                 LiveProtocol.MSG_SET_MIC -> setMic(msg.arg1 == 1)
                 LiveProtocol.MSG_SET_MIC_VOLUME -> setMicVolume(msg.arg1)
                 LiveProtocol.MSG_SET_INTERNAL_VOLUME -> setInternalVolume(msg.arg1)
-                LiveProtocol.MSG_SET_PRIVACY -> setPrivacy(msg.arg1 == 1, LiveLock.entries.getOrNull(msg.arg2 - 1))
+                LiveProtocol.MSG_SET_PRIVACY -> setPrivacy(msg.arg1 == 1)
                 LiveProtocol.MSG_STOP -> stopLive(byUser = true)
                 LiveProtocol.MSG_FOREGROUND -> {
                     foregroundClients[clientId] = msg.arg1 == 1
@@ -224,8 +224,8 @@ class LiveService : Service(), ConnectChecker {
         micOn = config.micEnabled && hasMic
         micVolume = config.micVolume
         internalVolume = config.internalVolume
-        privacy = config.privacyEnabled
-        lock = LiveLock.next(config.lock, privacy, null)
+        privacy = config.startLocked
+        lock = LiveLock.next(LiveLock.START, privacy)
         status = LiveStatus.CONNECTING
         startedAt = 0L
         notificationKey = ""
@@ -520,8 +520,10 @@ class LiveService : Service(), ConnectChecker {
 
     private fun applyAudio() {
         val mic = if (micOn && hasMic) micVolume / 100f else 0f
-        val internal = internalVolume / 100f
-        lockSound.volume = internal
+        //o som do vídeo da tela bloqueada continua no volume escolhido: ele só existe na live
+        lockSound.volume = internalVolume / 100f
+        //tela bloqueada: quem assiste também não ouve o celular. O volume escolhido não muda, e volta junto com a tela
+        val internal = if (privacy) 0f else internalVolume / 100f
         when (val a = audio) {
             is CryoLiveAudioSource -> {
                 a.micVolume = mic
@@ -558,10 +560,10 @@ class LiveService : Service(), ConnectChecker {
         broadcastState(force = false)
     }
 
-    private fun setPrivacy(on: Boolean, screen: LiveLock?) {
+    private fun setPrivacy(on: Boolean) {
         privacy = on
-        lock = LiveLock.next(lock, on, screen)
-        saveConfig { it.copy(privacyEnabled = on) }
+        lock = LiveLock.next(lock, on)
+        applyAudio()
         applyPrivacy()
         broadcastState(force = true)
     }
@@ -801,7 +803,7 @@ class LiveService : Service(), ConnectChecker {
             override fun setMic(on: Boolean) = this@LiveService.setMic(on)
             override fun setMicVolume(value: Int) = this@LiveService.setMicVolume(value)
             override fun setInternalVolume(value: Int) = this@LiveService.setInternalVolume(value)
-            override fun setPrivacy(on: Boolean, screen: LiveLock?) = this@LiveService.setPrivacy(on, screen)
+            override fun setPrivacy(on: Boolean) = this@LiveService.setPrivacy(on)
             override fun stopLive() = this@LiveService.stopLive(byUser = true)
             override fun openApp() {
                 packageManager.getLaunchIntentForPackage(packageName)?.let {
@@ -976,8 +978,6 @@ class LiveService : Service(), ConnectChecker {
             status = LiveStatus.LIVE
             error = null
             if (startedAt == 0L) startedAt = System.currentTimeMillis()
-            //a escolha valia para esta live: a próxima começa de novo pela tela inicial
-            if (config.lock != LiveLock.START) saveConfig { it.copy(lock = LiveLock.START) }
             broadcastState(force = true)
         }
     }

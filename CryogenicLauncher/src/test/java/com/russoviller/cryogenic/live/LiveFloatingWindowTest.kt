@@ -53,7 +53,7 @@ class LiveFloatingWindowTest {
         override fun setMic(on: Boolean) {}
         override fun setMicVolume(value: Int) {}
         override fun setInternalVolume(value: Int) {}
-        override fun setPrivacy(on: Boolean, screen: LiveLock?) {}
+        override fun setPrivacy(on: Boolean) {}
         override fun stopLive() {}
         override fun openApp() {}
         override fun saveOpacity(value: Int) {}
@@ -173,12 +173,12 @@ class LiveFloatingWindowTest {
     }
 
     @Test
-    fun holdingTheLockButtonOffersTheTwoScreens() {
+    fun theLockButtonSaysWhatItDoes() {
         ShadowSettings.setCanDrawOverlays(true)
         val ctx = RuntimeEnvironment.getApplication()
-        val asked = ArrayList<Pair<Boolean, LiveLock?>>()
+        val asked = ArrayList<Boolean>()
         val window = LiveFloatingWindow(ctx, object : LiveFloatingWindow.Actions by noop {
-            override fun setPrivacy(on: Boolean, screen: LiveLock?) { asked += on to screen }
+            override fun setPrivacy(on: Boolean) { asked += on }
         })
         window.show(85)
         fun state(locked: Boolean, lock: LiveLock) = window.update(LiveFloatingWindow.State(status = LiveStatus.LIVE, startedAt = System.currentTimeMillis(), viewers = "12", hasMic = true, privacy = locked, lock = lock, chatState = TikTokLiveChat.STATE_OK))
@@ -189,26 +189,21 @@ class LiveFloatingWindowTest {
         bubble.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 10f, 10f, 0))
         bubble.dispatchTouchEvent(MotionEvent.obtain(t, t + 50, MotionEvent.ACTION_UP, 10f, 10f, 0))
         layoutRoot(root)
-        fun button(id: Int) = texts(root).firstOrNull { it.text.toString() == ctx.getString(id) }
-        //bloqueada com a tela inicial; o toque abre a tela e o botão passa a ser o de pausa
-        button(com.russoviller.cryogenic.R.string.cryo_live_lock_start_on)!!.performClick()
-        assertEquals(listOf<Pair<Boolean, LiveLock?>>(false to null), asked)
+        fun button(id: Int) = texts(root).firstOrNull { it.text.toString().endsWith(ctx.getString(id)) }
+        //bloqueada: o botão mostra a tela; aberta, ele bloqueia
+        button(com.russoviller.cryogenic.R.string.cryo_live_show_screen)!!.performClick()
+        assertEquals(listOf(false), asked)
         state(false, LiveLock.PAUSE)
-        val lock = button(com.russoviller.cryogenic.R.string.cryo_live_lock_pause_off)!!
-        lock.performLongClick()
+        val lock = button(com.russoviller.cryogenic.R.string.cryo_live_hide_screen)!!
         layoutRoot(root)
-        val question = button(com.russoviller.cryogenic.R.string.cryo_live_lock_choose)!!
-        assertTrue(question.isShown)
-        assertEquals("segurar não bloqueia sozinho", 1, asked.size)
         System.getProperty("cryo.previewDir")?.let { d ->
             val bmp = Bitmap.createBitmap(root.measuredWidth.coerceAtLeast(1), root.measuredHeight.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
             Canvas(bmp).apply { drawColor(Color.parseColor("#3F7A3A")); root.draw(this) }
             File(d).mkdirs()
             File(d, "live_panel_lock.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        button(com.russoviller.cryogenic.R.string.cryo_live_lock_start)!!.performClick()
-        assertFalse(question.isShown)
-        assertEquals(true to LiveLock.START, asked.last())
+        lock.performClick()
+        assertEquals(listOf(false, true), asked)
         window.hide()
     }
 

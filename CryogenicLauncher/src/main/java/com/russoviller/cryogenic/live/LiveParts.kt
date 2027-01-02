@@ -30,6 +30,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -44,14 +45,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -101,7 +100,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -109,11 +107,10 @@ import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.streamer.CroppedImage
 import com.russoviller.cryogenic.streamer.StreamExtrasStore
 import com.russoviller.cryogenic.streamer.StreamImage
-import com.russoviller.cryogenic.ui.components.CryoDialog
 import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.DefaultSwitch
+import com.russoviller.cryogenic.ui.components.VideoPlayer
 import com.russoviller.cryogenic.ui.components.cryoBackground
-import com.russoviller.cryogenic.ui.components.cryoGlass
 import com.russoviller.cryogenic.ui.components.cryoGradient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -121,39 +118,68 @@ import kotlin.math.roundToInt
 
 /* As peças das áreas da live: campos, barras, cartões e as telas de bloqueio. */
 
-/** Segurar o botão de bloquear: a tela escolhida já entra na hora. */
+/**
+ * O que quem assiste vê. Antes da live, uma escolha: ela começa pela tela inicial ou já mostrando o celular. No ar, o que está aparecendo
+ * agora e o botão que troca.
+ */
 @Composable
-internal fun LiveLockMenu(ui: LiveUi, onClose: () -> Unit) {
-    CryoDialog(onDismissRequest = onClose) {
-        Column(
-            Modifier.width(460.dp).cryoGlass(shape = RoundedCornerShape(26.dp), cornerRadius = 26.dp, opaque = true).verticalScroll(rememberScrollState()).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(stringResource(R.string.cryo_live_lock_choose), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
-            LiveLockScreens(ui) { ui.setLock(true, it); onClose() }
+internal fun LiveView(ui: LiveUi, modifier: Modifier) {
+    val shape = RoundedCornerShape(24.dp); val accent = if (!ui.active) CryoGlassColors.Ice else if (ui.locked) TikTokPink else Good
+    Column(
+        modifier.clip(shape).background(Color.Black.copy(alpha = 0.34f)).border(1.2.dp, accent.copy(alpha = 0.55f), shape).padding(7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(painterResource(if (ui.active) R.drawable.ic_live_viewer else R.drawable.ic_cryo_stream), null, Modifier.size(15.dp), tint = accent)
+            Text(
+                if (ui.active) stringResource(R.string.cryo_live_seeing, stringResource(if (ui.locked) ui.lock.title else R.string.cryo_live_my_screen)) else stringResource(R.string.cryo_live_begin),
+                Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Black, maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, 12.5.sp, 0.5.sp), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
+            )
+        }
+        Row(Modifier.fillMaxWidth().height(38.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (ui.active) ViewOption(
+                if (ui.locked) R.drawable.ic_visibility_outlined else R.drawable.ic_visibility_off_outlined, stringResource(if (ui.locked) R.string.cryo_live_show_screen else R.string.cryo_live_hide_screen), on = ui.locked, role = Role.Button
+            ) { ui.setLock(!ui.locked) }
+            else {
+                ViewOption(R.drawable.ic_image_outlined, stringResource(LiveLock.START.title), on = ui.locked, role = Role.RadioButton) { ui.setLock(true) }
+                ViewOption(R.drawable.ic_cryo_phone, stringResource(R.string.cryo_live_my_screen), on = !ui.locked, role = Role.RadioButton) { ui.setLock(false) }
+            }
         }
     }
 }
 
-/** Uma das telas de bloqueio, na largura toda: tocar nela escolhe; embaixo, trocar e tirar a imagem, longe um do outro. */
 @Composable
-internal fun LiveLockCard(ui: LiveUi, screen: LiveLock, onPick: () -> Unit) {
-    val used = ui.lock == screen; val path = ui.config.lockImage(screen); val shape = RoundedCornerShape(20.dp)
+private fun RowScope.ViewOption(@DrawableRes icon: Int, label: String, on: Boolean, role: Role, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(19.dp); val ink = if (on) CryoGlassColors.Deep else Color.White
+    Row(
+        Modifier.weight(1f).fillMaxHeight().clip(shape).background(Color.White.copy(alpha = 0.07f)).then(if (on) Modifier.cryoBackground(cryoGradient()) else Modifier).border(1.dp, Color.White.copy(alpha = if (on) 0.7f else 0.22f), shape)
+            .semantics(mergeDescendants = true) { if (role == Role.RadioButton) selected = on }.clickable(role = role, onClick = onClick).padding(horizontal = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+    ) {
+        Icon(painterResource(if (on && role == Role.RadioButton) R.drawable.ic_check else icon), null, Modifier.size(17.dp), tint = ink)
+        Text(label, Modifier.weight(1f, fill = false), color = ink, fontWeight = FontWeight.Black, maxLines = 1, autoSize = TextAutoSize.StepBased(7.5.sp, 13.sp, 0.5.sp), style = MaterialTheme.typography.labelLarge.copy(shadow = null, letterSpacing = 0.sp))
+    }
+}
+
+/** Uma das telas de bloqueio: quando ela aparece, a miniatura que toca ao lado, e trocar e tirar a imagem, longe um do outro. */
+@Composable
+internal fun LiveLockCard(ui: LiveUi, screen: LiveLock, playing: Boolean, onWatch: () -> Unit) {
+    val used = ui.locked && ui.lock == screen; val path = ui.config.lockImage(screen); val shape = RoundedCornerShape(20.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = if (used) 0.10f else 0.04f))
-            .border(if (used) 2.dp else 1.dp, if (used) cryoGradient() else SolidColor(CryoGlassColors.Ice.copy(alpha = 0.3f)), shape).clickable(role = Role.RadioButton, onClick = onPick).semantics { selected = used }.padding(9.dp),
+            .border(if (used) 2.dp else 1.dp, if (used) cryoGradient() else SolidColor(CryoGlassColors.Ice.copy(alpha = 0.3f)), shape).padding(9.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-            Box(Modifier.width(112.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
+            Box(Modifier.width(124.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
                 if (ui.saving == screen) CircularProgressIndicator(Modifier.size(30.dp), color = CryoGlassColors.Ice, strokeWidth = 3.dp)
                 else if (path.isEmpty()) Text(stringResource(R.string.cryo_live_lock_black), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
-                else LiveLockPicture(path, 30.dp)
+                else LiveLockThumb(path, stringResource(screen.title), playing, onWatch)
             }
-            Text(stringResource(screen.title), Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Box(
-                Modifier.size(28.dp).clip(CircleShape).then(if (used) Modifier.cryoBackground(cryoGradient()) else Modifier.border(2.dp, CryoGlassColors.Ice.copy(alpha = 0.55f), CircleShape)), contentAlignment = Alignment.Center
-            ) { if (used) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = CryoGlassColors.Deep) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(screen.title), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium, maxLines = 1, autoSize = TextAutoSize.StepBased(10.sp, 16.sp, 0.5.sp))
+                Text(stringResource(screen.use), color = CryoGlassColors.Frost.copy(alpha = 0.9f), style = MaterialTheme.typography.labelSmall.copy(lineHeight = 15.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -174,45 +200,34 @@ internal fun LiveLockCard(ui: LiveUi, screen: LiveLock, onPick: () -> Unit) {
     }
 }
 
-/** A tela inicial e a tela pausada, lado a lado, só para escolher. */
+/** A miniatura parada da tela de bloqueio, com o botão de assistir (e de parar, enquanto toca). */
 @Composable
-internal fun LiveLockScreens(ui: LiveUi, onPick: (LiveLock) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (screen in LiveLock.entries) {
-            val used = ui.lock == screen; val path = ui.config.lockImage(screen); val shape = RoundedCornerShape(20.dp)
-            Column(
-                Modifier.weight(1f).clip(shape).background(Color.White.copy(alpha = if (used) 0.10f else 0.04f))
-                    .border(if (used) 2.dp else 1.dp, if (used) cryoGradient() else SolidColor(CryoGlassColors.Ice.copy(alpha = 0.3f)), shape).clickable { onPick(screen) }.padding(7.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
-                    if (ui.saving == screen) CircularProgressIndicator(Modifier.size(34.dp), color = CryoGlassColors.Ice, strokeWidth = 3.dp)
-                    else if (path.isEmpty()) Text(stringResource(R.string.cryo_live_lock_black), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
-                    else LiveLockPicture(path, 42.dp)
-                }
-                Row(Modifier.fillMaxWidth().heightIn(min = 24.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(screen.title), Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (used) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = CryoGlassColors.Ice)
-                }
-            }
-        }
+private fun LiveLockThumb(path: String, name: String, playing: Boolean, onWatch: () -> Unit) {
+    val moves = LiveConfig.isVideo(path) || LiveConfig.isGif(path); val label = stringResource(if (playing) R.string.generic_close else R.string.cryo_live_lock_watch) + ": " + name
+    val frame by produceState<ImageBitmap?>(null, path) { value = withContext(Dispatchers.IO) { LiveConfigStore.lockFrame(path, 640)?.asImageBitmap() } }
+    Box(Modifier.fillMaxSize().semantics { contentDescription = label }.clickable(role = Role.Button, onClick = onWatch), contentAlignment = Alignment.Center) {
+        frame?.let { Image(it, null, Modifier.fillMaxSize()) }
+        Box(
+            Modifier.size(36.dp).clip(CircleShape).then(if (playing) Modifier.cryoBackground(cryoGradient()) else Modifier.background(Color.Black.copy(alpha = 0.5f))).border(1.5.dp, Color.White.copy(alpha = 0.9f), CircleShape), contentAlignment = Alignment.Center
+        ) { Icon(painterResource(if (playing) R.drawable.ic_pause_filled else if (moves) R.drawable.ic_play_arrow_filled else R.drawable.ic_cryo_resize), null, Modifier.size(if (moves || playing) 22.dp else 17.dp), tint = if (playing) CryoGlassColors.Deep else Color.White) }
     }
 }
 
-/** A imagem inteira, como quem assiste vê; o GIF aparece se mexendo e o vídeo mostra um quadro dele. */
+/** A tela de bloqueio inteira, como quem assiste vê: o vídeo (com o som dele) e o GIF tocam em loop. */
 @Composable
-internal fun LiveLockPicture(path: String, play: Dp) {
-    if (LiveConfig.isVideo(path)) {
-        val frame by produceState<ImageBitmap?>(null, path) { value = withContext(Dispatchers.IO) { LiveConfigStore.lockFrame(path, 640)?.asImageBitmap() } }
-        frame?.let { Image(it, null, Modifier.fillMaxSize()) }
-        Box(Modifier.size(play).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_play_arrow_filled), null, Modifier.size(play * 0.62f), tint = Color.White)
+internal fun LiveLockWatch(path: String) {
+    val file = java.io.File(path)
+    if (LiveConfig.isVideo(path)) VideoPlayer(
+        android.net.Uri.fromFile(file), Modifier.fillMaxSize(), muted = false, resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT,
+        //durante a live, o som desta prévia é só para quem está com o celular na mão
+        recordable = false
+    ) else if (LiveConfig.isGif(path)) {
+        val ratio = remember(path) { StreamExtrasStore.sizeOf(file)?.let { (w, h) -> w / h.toFloat() } } ?: return
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val wide = ratio >= maxWidth / maxHeight
+            CroppedImage((if (wide) Modifier.fillMaxWidth() else Modifier.fillMaxHeight()).aspectRatio(ratio, matchHeightConstraintsFirst = !wide), StreamImage(file = path))
         }
-        return
-    }
-    if (!path.endsWith(".gif", ignoreCase = true)) { coil3.compose.AsyncImage(java.io.File(path), null, Modifier.fillMaxSize()); return }
-    val ratio = remember(path) { StreamExtrasStore.sizeOf(java.io.File(path))?.let { (w, h) -> w / h.toFloat() } } ?: return
-    CroppedImage((if (ratio >= 16f / 9f) Modifier.fillMaxWidth() else Modifier.fillMaxHeight()).aspectRatio(ratio, matchHeightConstraintsFirst = ratio < 16f / 9f), StreamImage(file = path))
+    } else coil3.compose.AsyncImage(file, null, Modifier.fillMaxSize())
 }
 
 @Composable

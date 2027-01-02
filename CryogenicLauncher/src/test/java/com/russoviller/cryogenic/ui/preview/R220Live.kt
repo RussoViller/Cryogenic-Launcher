@@ -19,7 +19,6 @@
 
 package com.russoviller.cryogenic.ui.preview
 
-import com.russoviller.cryogenic.live.LiveLock
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -46,7 +45,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.live.LiveChatCorner
@@ -138,14 +136,32 @@ class R220Live {
         } finally { StreamFormatEditor.close(); StreamOverlayStore.slots[0] = StreamOverlayStore.defaults[0]; StreamExtrasStore.texts[0] = StreamText() }
     }
 
-    /** as duas telas de bloqueio com imagem: nome inteiro, trocar e tirar longe um do outro, e tocar escolhe */
+    /** as duas telas com imagem: quando cada uma aparece, trocar e tirar longe um do outro, e assistir abre grande do lado */
     @Test fun lockScreens() {
-        LiveClient.applyTestState(LiveStatus.IDLE, 0L, false, true, emptyList())
-        val pic = File.createTempFile("tela", ".png").apply { outputStream().use { Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF7A1230.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it) } }.path
-        page(liquid = true, ready.copy(startImage = pic, pauseImage = pic, privacyEnabled = true)); settle(); open("Tela da live"); shot("lock")
-        for (i in 0..1) { rule.onAllNodesWithContentDescription("Remover tela")[i].performScrollTo(); settle(300); val change = rule.onAllNodesWithText("Alterar tela")[i].fetchSemanticsNode().boundsInRoot; val remove = rule.onAllNodesWithContentDescription("Remover tela")[i].fetchSemanticsNode().boundsInRoot; assertTrue(remove.left - change.right >= 19f) }
-        rule.onNodeWithText("Tela pausada").performScrollTo().performClick(); settle(); assertEquals(LiveLock.PAUSE, LiveConfig.load(RuntimeEnvironment.getApplication()).lock)
-        rule.onAllNodesWithContentDescription("Remover tela")[0].performClick(); settle(); assertEquals("", LiveConfig.load(RuntimeEnvironment.getApplication()).startImage)
+        LiveClient.applyTestState(LiveStatus.IDLE, 0L, false, true, emptyList()); val ctx = RuntimeEnvironment.getApplication()
+        fun picture(color: Long) = File.createTempFile("tela", ".png").apply { outputStream().use { Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888).apply { eraseColor(color.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it) } }.path
+        page(liquid = true, ready.copy(startImage = picture(0xFF7A1230), pauseImage = picture(0xFF123A7A), startLocked = true)); settle(); open("Tela da live"); shot("lock")
+        rule.onNodeWithContentDescription("Assistir: Tela inicial").performClick(); settle(); Thread.sleep(2500); settle(); shot("lock_assistindo")
+        rule.onNodeWithContentDescription("Fechar: Tela inicial").assertExists()
+        rule.onNodeWithContentDescription("Abrir em tela cheia").performClick(); settle(); rule.onNodeWithText("Sair da tela cheia").performClick(); settle()
+        rule.onNodeWithContentDescription("Fechar").performClick(); settle(); rule.onNodeWithContentDescription("Assistir: Tela inicial").assertExists()
+        assertEquals(2, rule.onAllNodesWithContentDescription("Remover tela").fetchSemanticsNodes().size)
+        for (i in 0..1) { val change = rule.onAllNodesWithText("Alterar tela")[i].fetchSemanticsNode(); val remove = rule.onAllNodesWithContentDescription("Remover tela")[i].fetchSemanticsNode(); assertTrue(remove.positionInRoot.x - change.positionInRoot.x - change.size.width >= 19f) }
+        
+        rule.onAllNodesWithContentDescription("Remover tela")[0].performClick(); settle(); assertEquals("", LiveConfig.load(ctx).startImage)
+    }
+
+    /** antes da live a escolha é clara e fica gravada; no ar, diz o que aparece e o botão troca */
+    @Test fun whatViewersSee() {
+        LiveClient.applyTestState(LiveStatus.IDLE, 0L, false, false, emptyList()); val ctx = RuntimeEnvironment.getApplication()
+        page(liquid = true, ready.copy(startLocked = true)); settle(); shot("comeco")
+        rule.onNodeWithText("Minha tela").performClick(); settle(); assertEquals(false, LiveConfig.load(ctx).startLocked); shot("comeco_minha")
+        rule.onNodeWithText("Tela inicial").performClick(); settle(); assertEquals(true, LiveConfig.load(ctx).startLocked)
+        LiveClient.applyTestState(LiveStatus.LIVE, System.currentTimeMillis() - 754_000L, privacy = true, micOn = true, messages = emptyList()); settle(); shot("ar_inicial")
+        rule.onNodeWithText("Quem assiste vê agora: Tela inicial").assertExists(); rule.onNodeWithText("Mostrar minha tela").performClick(); settle()
+        rule.onNodeWithText("Quem assiste vê agora: Minha tela").assertExists(); rule.onNodeWithText("Bloquear a tela").performClick(); settle()
+        rule.onNodeWithText("Quem assiste vê agora: Tela pausada").assertExists(); shot("ar_pausada"); assertEquals(true, LiveConfig.load(ctx).startLocked)
+        open("Áudio"); shot("ar_audio_mudo")
     }
 
     @Test fun empty() {

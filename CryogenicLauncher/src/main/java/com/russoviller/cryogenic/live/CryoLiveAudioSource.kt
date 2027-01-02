@@ -210,6 +210,8 @@ internal class CryoLiveAudioSource(
         val lockBuf = ShortArray(frames * 2)
         val out = ByteArray(frames * channels * 2)
         val clock = SampleClock(sampleRate)
+        //o volume novo entra ao longo de um bloco (20 ms): bloquear a tela não dá estalo
+        var gain = internalVolume
         while (running) {
             val read = runCatching { internal.read(internalBuf, 0, internalBuf.size, AudioRecord.READ_BLOCKING) }.getOrDefault(-1)
             if (read == 0) continue
@@ -226,20 +228,22 @@ internal class CryoLiveAudioSource(
             val micGot = micJitter.read(micBuf, frameCount)
             val voiceGot = voiceJitter.read(voiceBuf, frameCount)
             val mv = micVolume
-            val iv = internalVolume
+            val iv = internalVolume; val rise = (iv - gain) / frameCount.coerceAtLeast(1)
             val lock = lockSound?.pull(lockBuf, frameCount) == true
             for (f in 0 until frameCount) {
                 val voice = if (useVoice) (if (f < voiceGot) voiceBuf[f].toInt() else 0)
                 else (if (f < micGot) micBuf[f].toInt() else 0)
                 val v = voice * mv
+                gain += rise
                 for (c in 0 until channels) {
                     val idx = f * channels + c
                     val film = if (!lock) 0f else if (channels == 2) lockBuf[idx].toFloat() else (lockBuf[f * 2] + lockBuf[f * 2 + 1]) * 0.5f
-                    val mixed = softClip(internalBuf[idx] * iv + v + film)
+                    val mixed = softClip(internalBuf[idx] * gain + v + film)
                     out[idx * 2] = mixed.toByte()
                     out[idx * 2 + 1] = (mixed shr 8).toByte()
                 }
             }
+            gain = iv
             val size = frameCount * channels * 2
             // tempo pelo número de amostras (linha do tempo do áudio sem tremido)
             val ts = clock.next(frameCount)

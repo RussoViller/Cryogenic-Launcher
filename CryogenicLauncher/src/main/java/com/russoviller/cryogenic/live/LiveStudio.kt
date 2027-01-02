@@ -128,17 +128,16 @@ internal class LiveUi(
     val saving: LiveLock?,
     val removeImage: (LiveLock) -> Unit
 ) {
-    val locked: Boolean get() = if (active) LiveClient.privacy else config.privacyEnabled
-    /** a tela que aparece ao bloquear agora */
-    val lock: LiveLock get() = if (active) LiveClient.lock else config.lock
+    /** bloqueada para quem assiste agora; sem live, se ela vai começar pela tela inicial */
+    val locked: Boolean get() = if (active) LiveClient.privacy else config.startLocked
+    /** a tela que aparece no lugar do celular: a inicial até ele ser mostrado, e a pausada depois */
+    val lock: LiveLock get() = if (active) LiveClient.lock else LiveLock.START
     val mic: Boolean get() = if (active) LiveClient.micOn else config.micEnabled
     val canMic: Boolean get() = !active || LiveClient.hasMic
     val tall: Boolean get() = if (active) LiveClient.tall else config.orientation == LiveOrientation.PORTRAIT
 
     fun setMic(on: Boolean) { if (active) LiveClient.setMic(on) else update { it.copy(micEnabled = on) } }
-    fun setLock(on: Boolean, screen: LiveLock? = null) {
-        if (active) LiveClient.changePrivacy(on, screen) else update { it.copy(privacyEnabled = on, lock = screen ?: it.lock) }
-    }
+    fun setLock(on: Boolean) { if (active) LiveClient.changePrivacy(on) else update { it.copy(startLocked = on) } }
 }
 
 @Composable
@@ -185,7 +184,7 @@ private fun rememberLiveUi(): LiveUi {
 /** A luzinha de cada área: pronta, falta preencher, ou ligada de um jeito que quem assiste percebe. */
 private fun tabLight(tab: LiveTab, ui: LiveUi): Color? = when (tab) {
     LiveTab.AIR -> if (ui.active) TikTokPink else if (ui.config.isReady) Good else Amber
-    LiveTab.SCREEN -> if (ui.locked) TikTokPink else null
+    LiveTab.SCREEN -> if (ui.active && ui.locked) TikTokPink else null
     LiveTab.AUDIO -> if (ui.mic) Good else TikTokPink
     LiveTab.CHAT -> if (ui.config.tiktokUser.isBlank()) Amber else Good
     LiveTab.BUBBLE -> if (ui.config.floatingBubble) Good else null

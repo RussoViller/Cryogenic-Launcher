@@ -29,7 +29,7 @@ Its visual identity combines dark panels, translucent surfaces, glowing outlines
 - **Skins:** save your skins in the Wardrobe and install new skins and capes from skin sites right inside the launcher.
 - **Download center:** mods, shaders, modpacks, textures, schematics and worlds.
 - **Schematics:** search and download builds, farms and machines from The Schematic Index straight into your version's `schematics` folder, also from the in-game menu.
-- **TikTok Live:** stream your game to TikTok straight from the launcher, with a start screen and a paused screen of your own (PNG, JPG, GIF or MP4). The bitrate follows your upload, so the live does not raise the ping of your game.
+- **TikTok Live:** stream your game to TikTok straight from the launcher, with a start screen and a paused screen of your own (PNG, JPG, GIF or MP4). While one of them is on, viewers neither see nor hear your phone. The bitrate follows your upload, so the live does not raise the ping of your game.
 - **Streamer mode:** widgets, images, GIFs and texts on your live, inside and outside the game, with an Overlay editor for 16:9 and 9:16 where you can also move and zoom the game screen, and choose if each overlay shows on 9:16, 16:9 or both.
 - **ChunkBase**
 - **Delete Chunks:** erase unwanted chunks from your world to free up space!

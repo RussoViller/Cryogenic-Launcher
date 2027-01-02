@@ -30,20 +30,14 @@ enum class LiveOrientation { LANDSCAPE, PORTRAIT }
 /** Canto da tela onde o chat aparece dentro do jogo. */
 enum class LiveChatCorner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 
-/** O que quem assiste vê com a tela bloqueada: a tela do começo da live ou a de quando ela está pausada. */
-enum class LiveLock(val title: Int, private val locked: Int, private val open: Int) {
-    START(R.string.cryo_live_lock_start, R.string.cryo_live_lock_start_on, R.string.cryo_live_lock_start_off),
-    PAUSE(R.string.cryo_live_lock_pause, R.string.cryo_live_lock_pause_on, R.string.cryo_live_lock_pause_off);
-
-    /** O texto do botão de bloquear. */
-    fun button(on: Boolean): Int = if (on) locked else open
+/** O que quem assiste vê com a tela bloqueada: a tela inicial, só no começo da live, e a pausada, em todo bloqueio depois disso. */
+enum class LiveLock(val title: Int, val use: Int) {
+    START(R.string.cryo_live_lock_start, R.string.cryo_live_lock_start_use),
+    PAUSE(R.string.cryo_live_lock_pause, R.string.cryo_live_lock_pause_use);
 
     companion object {
-        /**
-         * A tela da vez depois de bloquear ou abrir a tela. Abrir a tela é o começo da live para quem assiste: daí em diante todo
-         * bloqueio é uma pausa. [chosen] = a pessoa escolheu uma delas.
-         */
-        fun next(now: LiveLock, locked: Boolean, chosen: LiveLock?): LiveLock = chosen ?: if (locked) now else PAUSE
+        /** A tela da vez depois de bloquear ou mostrar a tela. Mostrar é o começo de verdade para quem assiste: dali em diante é a pausada. */
+        fun next(now: LiveLock, locked: Boolean): LiveLock = if (locked) now else PAUSE
     }
 }
 
@@ -72,10 +66,8 @@ data class LiveConfig(
     val micVolume: Int = 100,
     /** 0..100 */
     val internalVolume: Int = 100,
-    /** tela bloqueada para quem assiste */
-    val privacyEnabled: Boolean = false,
-    /** a tela de bloqueio escolhida para começar a próxima live (durante a live quem manda é o serviço) */
-    val lock: LiveLock = LiveLock.START,
+    /** a live começa pela tela inicial (true) ou já mostrando o celular; bloquear e mostrar durante a live não muda esta escolha */
+    val startLocked: Boolean = false,
     /** imagem ou GIF da tela inicial e da tela pausada (vazio = tela preta) */
     val startImage: String = "",
     val pauseImage: String = "",
@@ -147,8 +139,7 @@ data class LiveConfig(
         .put("micEnabled", micEnabled)
         .put("micVolume", micVolume)
         .put("internalVolume", internalVolume)
-        .put("privacyEnabled", privacyEnabled)
-        .put("lock", lock.name)
+        .put("startLocked", startLocked)
         .put("privacyImagePath", startImage)
         .put("pauseImage", pauseImage)
         .put("tiktokUser", tiktokUser)
@@ -170,6 +161,7 @@ data class LiveConfig(
 
         /** A tela de bloqueio é um vídeo (o arquivo guardado tem sempre este final). */
         fun isVideo(path: String): Boolean = path.endsWith(".mp4", ignoreCase = true)
+        fun isGif(path: String): Boolean = path.endsWith(".gif", ignoreCase = true)
 
         /** Cores do menu flutuante e do chat: fundo e destaque (nomes, bordas, barras). */
         val MENU_THEMES = listOf(
@@ -197,8 +189,8 @@ data class LiveConfig(
                 micEnabled = o.optBoolean("micEnabled", d.micEnabled),
                 micVolume = o.optInt("micVolume", d.micVolume).coerceIn(0, 100),
                 internalVolume = o.optInt("internalVolume", d.internalVolume).coerceIn(0, 100),
-                privacyEnabled = o.optBoolean("privacyEnabled", d.privacyEnabled),
-                lock = runCatching { LiveLock.valueOf(o.optString("lock")) }.getOrDefault(d.lock),
+                //antes isto mudava a cada bloqueio durante a live; quem já tinha uma tela inicial quer começar por ela
+                startLocked = o.optBoolean("startLocked", o.optBoolean("privacyEnabled", false) || o.optString("privacyImagePath").isNotEmpty()),
                 startImage = o.optString("privacyImagePath", d.startImage),
                 //antes havia uma imagem só: ela continua valendo para as duas telas
                 pauseImage = o.optString("pauseImage", o.optString("privacyImagePath", d.pauseImage)),

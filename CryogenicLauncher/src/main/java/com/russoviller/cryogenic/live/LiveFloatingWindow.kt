@@ -64,8 +64,7 @@ class LiveFloatingWindow(
         fun setMic(on: Boolean)
         fun setMicVolume(value: Int)
         fun setInternalVolume(value: Int)
-        /** [screen] = a tela de bloqueio escolhida (null = a da vez) */
-        fun setPrivacy(on: Boolean, screen: LiveLock? = null)
+        fun setPrivacy(on: Boolean)
         fun stopLive()
         fun openApp()
         fun saveOpacity(value: Int)
@@ -112,14 +111,11 @@ class LiveFloatingWindow(
     private lateinit var chatBox: FrameLayout
     private lateinit var controlsScroll: ScrollView
     private lateinit var confirmBox: LinearLayout
-    private lateinit var lockBox: LinearLayout
     private lateinit var minimizeButton: Button
     private lateinit var openAppButton: Button
     private lateinit var stopButton: Button
     private lateinit var confirmCancel: Button
     private lateinit var confirmClose: Button
-    private lateinit var lockCancel: Button
-    private val lockButtons = ArrayList<Button>()
     private val seekRows = ArrayList<Pair<SeekBar, TextView>>()
     /** acompanha as mensagens novas; desliga quando o usuário sobe para ler as anteriores */
     private var stickToBottom = true
@@ -349,7 +345,6 @@ class LiveFloatingWindow(
         val row1 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         micButton = smallButton("") { actions.setMic(!state.mic) }
         privacyButton = smallButton("") { actions.setPrivacy(!state.privacy) }
-        privacyButton.setOnLongClickListener { showBox(lockBox); true }
         row1.addView(micButton, LinearLayout.LayoutParams(0, dp(44f), 1f).apply { marginEnd = dp(5f) })
         row1.addView(privacyButton, LinearLayout.LayoutParams(0, dp(44f), 1f).apply { marginStart = dp(5f) })
         controls.addView(row1)
@@ -390,14 +385,6 @@ class LiveFloatingWindow(
         }
         confirmBox = questionBox(R.string.cryo_live_stop_confirm, listOf(confirmCancel, confirmClose))
 
-        // segurar o botão de bloquear: qual das duas telas entra
-        lockButtons.clear()
-        for (screen in LiveLock.entries) lockButtons += smallButton(context.getString(screen.title)) {
-            showBox(null)
-            actions.setPrivacy(true, screen)
-        }
-        lockCancel = smallButton(context.getString(R.string.generic_cancel)) { showBox(null) }
-        lockBox = questionBox(R.string.cryo_live_lock_choose, lockButtons, listOf(lockCancel))
         configurePanel()
 
         frame.addView(panel)
@@ -522,7 +509,6 @@ class LiveFloatingWindow(
         openAppButton.background = pill(withAlpha(accent, 0x26), withAlpha(accent, 0x88))
         stopButton.background = pill(Color.parseColor("#FE2C55"))
         confirmCancel.background = pill(withAlpha(accent, 0x26), withAlpha(accent, 0x88))
-        lockCancel.background = pill(withAlpha(Color.WHITE, 0x14), withAlpha(Color.WHITE, 0x33))
         confirmClose.background = pill(Color.parseColor("#FE2C55"))
         for ((seek, value) in seekRows) {
             value.setTextColor(accent)
@@ -544,7 +530,6 @@ class LiveFloatingWindow(
         else pill(Color.parseColor("#33FE2C55"), Color.parseColor("#99FE2C55"))
         privacyButton.background = if (state.privacy) pill(withAlpha(accent, 0x40), withAlpha(accent, 0xCC))
         else pill(withAlpha(Color.WHITE, 0x14), withAlpha(Color.WHITE, 0x33))
-        lockButtons.forEachIndexed { i, b -> b.background = pill(withAlpha(accent, if (i == state.lock.ordinal) 0x59 else 0x1F), withAlpha(accent, if (i == state.lock.ordinal) 0xFF else 0x66)) }
     }
 
     /** Uma pergunta no lugar do chat e dos controles, com uma ou mais fileiras de botões. */
@@ -577,7 +562,7 @@ class LiveFloatingWindow(
     /** Mostra uma das perguntas (null = volta ao chat e aos controles). */
     private fun showBox(box: LinearLayout?) {
         if (root == null) return
-        for (b in listOf(confirmBox, lockBox)) b.visibility = if (b === box) View.VISIBLE else View.GONE
+        confirmBox.visibility = if (confirmBox === box) View.VISIBLE else View.GONE
         body.visibility = if (box != null) View.GONE else View.VISIBLE
         chatStateText.visibility = if (box != null || chatStateText.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         relayout()
@@ -857,11 +842,13 @@ class LiveFloatingWindow(
         micButton.isEnabled = s.hasMic
         micButton.alpha = if (s.hasMic) 1f else 0.5f
         micButton.text = context.getString(if (s.mic && s.hasMic) R.string.cryo_live_mic_on else R.string.cryo_live_mic_off)
-        privacyButton.text = context.getString(s.lock.button(s.privacy))
+        privacyButton.text = if (s.privacy) "👁 " + context.getString(R.string.cryo_live_show_screen) else "🔒 " + context.getString(R.string.cryo_live_hide_screen)
         styleToggles()
         micSeek.isEnabled = s.hasMic
         if (!micSeek.isPressed) micSeek.progress = s.micVolume
         if (!internalSeek.isPressed) internalSeek.progress = s.internalVolume
+        //tela bloqueada: o som do celular está mudo para quem assiste
+        internalSeek.alpha = if (s.privacy) 0.4f else 1f
         val oldViewers = viewersText.text.toString()
         viewersText.text = s.viewers.ifEmpty { "0" }
         lockText.visibility = if (s.privacy && docked == 0) View.VISIBLE else View.GONE

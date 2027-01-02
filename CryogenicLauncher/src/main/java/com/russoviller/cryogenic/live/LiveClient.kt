@@ -298,11 +298,11 @@ object LiveClient {
         send(LiveProtocol.MSG_SET_INTERNAL_VOLUME, value)
     }
 
-    /** Bloqueia ou abre a tela para quem assiste; [screen] escolhe a tela de bloqueio (null = a da vez). */
-    fun changePrivacy(on: Boolean, screen: LiveLock? = null) {
+    /** Bloqueia ou mostra a tela para quem assiste. */
+    fun changePrivacy(on: Boolean) {
         privacy = on
-        lock = LiveLock.next(lock, on, screen)
-        send(LiveProtocol.MSG_SET_PRIVACY, if (on) 1 else 0, if (screen == null) 0 else screen.ordinal + 1)
+        lock = LiveLock.next(lock, on)
+        send(LiveProtocol.MSG_SET_PRIVACY, if (on) 1 else 0)
     }
 
     fun configChanged() = send(LiveProtocol.MSG_CONFIG_CHANGED)

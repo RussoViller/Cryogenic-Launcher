@@ -58,7 +58,7 @@ class LiveConfigTest {
         val c = LiveConfig(
             serverUrl = "rtmp://a/b", streamKey = "k", resolution = 540, fps = 30, bitrateKbps = 4500,
             orientation = LiveOrientation.PORTRAIT, micEnabled = false, micVolume = 40, internalVolume = 70,
-            privacyEnabled = true, lock = LiveLock.PAUSE, startImage = "/x.png", pauseImage = "/y.gif", tiktokUser = "russo", chatInGame = false,
+            startLocked = true, startImage = "/x.png", pauseImage = "/y.gif", tiktokUser = "russo", chatInGame = false,
             chatSize = 120, chatOpacity = 50, chatWidth = 40, chatCorner = LiveChatCorner.BOTTOM_RIGHT, floatingBubble = false
         )
         assertEquals(c, LiveConfig.fromJson(JSONObject(c.toJson().toString())))
@@ -75,7 +75,7 @@ class LiveConfigTest {
         val old = LiveConfig.fromJson(JSONObject("""{"privacyImagePath":"/live/privacy_1.png","privacyEnabled":true}"""))
         assertEquals("/live/privacy_1.png", old.lockImage(LiveLock.START))
         assertEquals("/live/privacy_1.png", old.lockImage(LiveLock.PAUSE))
-        assertEquals(LiveLock.START, old.lock)
+        assertEquals(true, old.startLocked)
         //tirou a imagem da tela pausada: ela não volta sozinha
         val cleared = LiveConfig.fromJson(JSONObject(old.withLockImage(LiveLock.PAUSE, "").toJson().toString()))
         assertEquals("", cleared.pauseImage)
@@ -84,20 +84,23 @@ class LiveConfigTest {
 
     @Test
     fun openingTheScreenTurnsTheLockIntoAPause() {
-        //começa bloqueada com a tela inicial e continua nela
-        var now = LiveLock.next(LiveLock.START, locked = true, chosen = null)
+        //começa pela tela inicial e continua nela
+        var now = LiveLock.next(LiveLock.START, locked = true)
         assertEquals(LiveLock.START, now)
-        //abriu a tela pela primeira vez: daí em diante é pausa
-        now = LiveLock.next(now, locked = false, chosen = null)
-        assertEquals(LiveLock.PAUSE, now)
-        now = LiveLock.next(now, locked = true, chosen = null)
-        assertEquals(LiveLock.PAUSE, now)
-        //escolheu a inicial segurando o botão; ao abrir de novo volta a ser pausa
-        now = LiveLock.next(now, locked = true, chosen = LiveLock.START)
-        assertEquals(LiveLock.START, now)
-        assertEquals(LiveLock.PAUSE, LiveLock.next(now, locked = false, chosen = null))
-        //live que já começa com a tela aberta
-        assertEquals(LiveLock.PAUSE, LiveLock.next(LiveLock.START, locked = false, chosen = null))
+        //mostrou a tela pela primeira vez: daí em diante todo bloqueio é a pausada
+        now = LiveLock.next(now, locked = false)
+        repeat(3) { now = LiveLock.next(now, locked = true); assertEquals(LiveLock.PAUSE, now); now = LiveLock.next(now, locked = false) }
+        //live que já começa mostrando o celular
+        assertEquals(LiveLock.PAUSE, LiveLock.next(LiveLock.START, locked = false))
+    }
+
+    /** a escolha do começo é da pessoa: só ela muda, e quem já tinha uma tela inicial começa por ela */
+    @Test
+    fun howTheLiveStarts() {
+        fun read(json: String) = LiveConfig.fromJson(JSONObject(json)).startLocked
+        assertEquals(false, read("{}"))
+        assertEquals(true, read("""{"privacyImagePath":"/live/a.mp4","privacyEnabled":false}"""))
+        assertEquals(false, read("""{"privacyImagePath":"/live/a.mp4","privacyEnabled":true,"startLocked":false}"""))
     }
 
     @Test

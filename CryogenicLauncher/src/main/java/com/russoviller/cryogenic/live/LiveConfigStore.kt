@@ -120,8 +120,8 @@ object LiveConfigStore {
         return ok
     }
 
-    /** Um quadro do vídeo, para mostrar nos cartões. */
-    fun lockFrame(path: String, side: Int): Bitmap? = CryoWallpaperLibrary.decodeThumb(File(path), video = true, maxSide = side)
+    /** Um quadro do vídeo ou do GIF, para mostrar nos cartões. */
+    fun lockFrame(path: String, side: Int): Bitmap? = CryoWallpaperLibrary.decodeThumb(File(path), video = LiveConfig.isVideo(path), maxSide = side)
 
     /** Troca (ou tira, com vazio) a imagem de uma tela de bloqueio e apaga os arquivos que nenhuma delas usa mais. */
     fun setLockImage(context: Context, screen: LiveLock, path: String) {

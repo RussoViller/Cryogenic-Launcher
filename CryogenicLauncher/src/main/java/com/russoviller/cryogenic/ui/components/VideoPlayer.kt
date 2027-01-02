@@ -59,8 +59,10 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.russoviller.cryogenic.ui.base.LocalPageShown
 import com.russoviller.cryogenic.R
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
 
 /**
  * 简单的沉浸式视频播放层
@@ -95,14 +97,16 @@ fun VideoPlayer(
      * carregamento do jogo): ao sair da tela grava onde parou; ao abrir/voltar continua dali se o
      * outro lado gravou depois.
      */
-    syncFile: java.io.File? = null
+    syncFile: java.io.File? = null,
+    /** false = o som deste vídeo não entra em gravações nem na live */
+    recordable: Boolean = true
 ) {
     //o vigia pode trocar o player inteiro por um novo; os erros seguidos continuam contados
     var generation by remember { mutableIntStateOf(0) }
     val failures = remember { IntArray(2) }
     androidx.compose.runtime.key(generation) {
         VideoLayer(
-            videoUri, modifier, autoPlay, loop, muted, volume, resizeMode, refreshTrigger, useSurfaceView, resumeKey, syncFile,
+            videoUri, modifier, autoPlay, loop, muted, volume, resizeMode, refreshTrigger, useSurfaceView, resumeKey, syncFile, recordable,
             fresh = generation > 0, failures = failures, onRebuild = { generation++ }
         )
     }
@@ -122,6 +126,7 @@ private fun VideoLayer(
     useSurfaceView: Boolean,
     resumeKey: String?,
     syncFile: java.io.File?,
+    recordable: Boolean,
     /** player que entrou no lugar de um travado: começa o vídeo do início (o ponto onde parou pode ser o problema) */
     fresh: Boolean,
     /** seguidos, até o vídeo andar de novo: [0] = erros, [1] = players novos */
@@ -147,10 +152,13 @@ private fun VideoLayer(
 
         ExoPlayer.Builder(context, renderersFactory)
             .setLoadControl(loadControl)
+            //o vídeo de fundo não mexe na taxa de atualização da tela (trocar ela a cada recomeço fazia a tela piscar)
+            .setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)
             .build().apply {
             val audioAttr = AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                .setAllowedCapturePolicy(if (recordable) C.ALLOW_CAPTURE_BY_ALL else C.ALLOW_CAPTURE_BY_NONE)
                 .build()
             setAudioAttributes(audioAttr, false)
 
@@ -179,9 +187,13 @@ private fun VideoLayer(
     val posterKey = remember(videoUri, refreshTrigger) { VideoPosters.key(videoUri) }
     val currentPosterKey = androidx.compose.runtime.rememberUpdatedState(posterKey)
     val cover = remember { VideoCover() }
+    //e, no loop, o fim do vídeo se dissolve no começo
+    val seam = remember(videoUri, refreshTrigger) { VideoSeam() }
+    val currentSeam = androidx.compose.runtime.rememberUpdatedState(seam)
 
     LaunchedEffect(videoUri, refreshTrigger) {
-        val mediaItem = MediaItem.fromUri(videoUri)
+        val end = if (loop) withContext(Dispatchers.IO) { VideoSeam.pictureEnd(context, videoUri) } else null
+        val mediaItem = MediaItem.Builder().setUri(videoUri).apply { if (end != null) setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setEndPositionMs(end).build()) }.build()
         val poster = if (fresh) null else VideoPosters.load(context, posterKey)
         val start = if (fresh) null else syncFile?.let { VideoSync.read(it, videoUri, 0L) }
             //continua do quadro guardado: a imagem parada vira o vídeo sem pulo
@@ -261,6 +273,10 @@ private fun VideoLayer(
             }
 
             override fun onRenderedFirstFrame() = cover.lift()
+
+            override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+                if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) currentSeam.value.turned()
+            }
         }
         player.addListener(listener)
         onDispose {
@@ -303,6 +319,14 @@ private fun VideoLayer(
                 }
             }
         }
+    }
+
+    LaunchedEffect(player, seam, loop, playing) {
+        if (!loop || !playing) return@LaunchedEffect
+        seam.follow(
+            left = { player.duration.takeIf { it != C.TIME_UNSET && it >= VideoSeam.SHORTEST_MS && player.isPlaying && !cover.down }?.let { it - player.currentPosition } },
+            view = { playerView.videoSurfaceView }, picture = { player.videoSize.let { it.width to it.height } }
+        )
     }
 
     val snap = remember(player) {
@@ -390,6 +414,8 @@ private fun VideoLayer(
         modifier = modifier.fillMaxSize().drawWithContent {
             redraw.intValue
             drawContent()
+            val melt = seam.alpha.floatValue
+            if (melt > 0f) seam.image?.let { drawPoster(it, melt, whole = resizeMode == AspectRatioFrameLayout.RESIZE_MODE_FIT) }
             val alpha = cover.alpha.floatValue
             if (alpha > 0f) VideoPosters[posterKey]?.let { drawPoster(it.image, alpha, whole = resizeMode == AspectRatioFrameLayout.RESIZE_MODE_FIT) }
         }

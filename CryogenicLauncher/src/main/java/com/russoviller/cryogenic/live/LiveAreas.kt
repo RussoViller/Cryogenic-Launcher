@@ -26,13 +26,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -92,6 +90,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -130,47 +129,67 @@ internal fun AirArea(ui: LiveUi, wide: Boolean) = LivePanes(wide, 0.54f, main = 
 @Composable
 private fun AirHero(ui: LiveUi, modifier: Modifier) {
     val status = LiveClient.status; val onAir = status == LiveStatus.LIVE; val accent = liveAccent(status); val elapsed = rememberLiveElapsed(LiveClient.startedAt)
-    val shape = RoundedCornerShape(28.dp); var choosing by remember { mutableStateOf(false) }
-    Column(
-        modifier.clip(shape).background(Brush.verticalGradient(listOf(CryoGlassColors.Navy, CryoGlassColors.Deep)))
-            .drawBehind { drawRect(Brush.radialGradient(listOf((if (ui.active) accent else TikTokPink).copy(alpha = 0.26f), Color.Transparent), Offset(size.width / 2f, size.height * 0.46f), size.width * 0.60f)) }
-            .border(1.5.dp, Brush.verticalGradient(listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.15f))), shape).padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            StatusPill(status, "", accent)
-            if (onAir && LiveClient.viewers.isNotEmpty()) StagePill(LiveClient.viewers, TikTokPink, icon = R.drawable.ic_live_viewer)
-            if (onAir && LiveClient.bitrateKbps > 0) StagePill("${LiveClient.bitrateKbps} kbps", CryoGlassColors.Ice)
-            if (!ui.active) {
-                StagePill("${ui.config.resolution}p · ${ui.config.fps}", CryoGlassColors.Ice)
-                Spacer(Modifier.weight(1f))
-                Row(
-                    Modifier.widthIn(max = 170.dp).clip(CircleShape).background(Amber.copy(alpha = 0.16f)).border(1.dp, Amber.copy(alpha = 0.6f), CircleShape).padding(horizontal = 9.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(painterResource(R.drawable.ic_warning_filled), null, Modifier.size(13.dp), tint = Amber)
-                    Text(stringResource(R.string.cryo_live_testing_banner), Modifier.basicMarquee(), color = Amber, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1)
+    val shape = RoundedCornerShape(28.dp); val broken = LiveClient.error != null && status != LiveStatus.LIVE
+    BoxWithConstraints(modifier) {
+        //o botão grande usa a altura que sobra: a escolha de baixo cabe sempre
+        val button = (maxHeight - if (broken) 232.dp else if (ui.active && ui.locked) 222.dp else 206.dp).coerceIn(54.dp, 98.dp)
+        Column(
+            Modifier.fillMaxSize().clip(shape).background(Brush.verticalGradient(listOf(CryoGlassColors.Navy, CryoGlassColors.Deep)))
+                .drawBehind { drawRect(Brush.radialGradient(listOf((if (ui.active) accent else TikTokPink).copy(alpha = 0.26f), Color.Transparent), Offset(size.width / 2f, size.height * 0.46f), size.width * 0.60f)) }
+                .border(1.5.dp, Brush.verticalGradient(listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.15f))), shape).padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                StatusPill(status, "", accent)
+                if (onAir && LiveClient.viewers.isNotEmpty()) StagePill(LiveClient.viewers, TikTokPink, icon = R.drawable.ic_live_viewer)
+                if (onAir && LiveClient.bitrateKbps > 0) StagePill("${LiveClient.bitrateKbps} kbps", CryoGlassColors.Ice)
+                if (!ui.active) {
+                    StagePill("${ui.config.resolution}p · ${ui.config.fps}", CryoGlassColors.Ice)
+                    Spacer(Modifier.weight(1f))
+                    Row(
+                        Modifier.widthIn(max = 170.dp).clip(CircleShape).background(Amber.copy(alpha = 0.16f)).border(1.dp, Amber.copy(alpha = 0.6f), CircleShape).padding(horizontal = 9.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(painterResource(R.drawable.ic_warning_filled), null, Modifier.size(13.dp), tint = Amber)
+                        Text(stringResource(R.string.cryo_live_testing_banner), Modifier.basicMarquee(), color = Amber, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1)
+                    }
                 }
             }
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            GoLive(ui)
-            //no ar, o tempo de live bem grande; o botão já virou o de parar
-            val act = stringResource(if (ui.active) R.string.cryo_live_stop else R.string.cryo_live_start)
-            Text(
-                if (onAir && elapsed.isNotEmpty()) elapsed else act, Modifier.padding(top = 7.dp), color = Color.White, fontWeight = FontWeight.Black, maxLines = 1,
-                style = (if (onAir) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).copy(fontFeatureSettings = "tnum")
-            )
-            AirNote(ui, status)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuickToggle(R.drawable.ic_cryo_mic, stringResource(if (ui.mic) R.string.cryo_live_mic_on else R.string.cryo_live_mic_off).plain(), on = ui.mic, accent = if (ui.mic) Good else TikTokPink, slashed = !ui.mic, enabled = ui.canMic) { ui.setMic(!ui.mic) }
-            QuickToggle(
-                if (ui.locked) R.drawable.ic_visibility_off_outlined else R.drawable.ic_visibility_outlined, stringResource(ui.lock.button(ui.locked)).plain(), on = ui.locked, accent = if (ui.locked) TikTokPink else CryoGlassColors.Ice, onLong = { choosing = true }
-            ) { ui.setLock(!ui.locked) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                GoLive(ui, button)
+                //no ar, o tempo de live bem grande; o botão já virou o de parar
+                val act = stringResource(if (ui.active) R.string.cryo_live_stop else R.string.cryo_live_start)
+                Text(
+                    if (onAir && elapsed.isNotEmpty()) elapsed else act, Modifier.padding(top = 7.dp), color = Color.White, fontWeight = FontWeight.Black, maxLines = 1,
+                    style = (if (onAir) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).copy(fontFeatureSettings = "tnum")
+                )
+                AirNote(ui, status)
+            }
+            Row(Modifier.fillMaxWidth().height(78.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MicTile(ui, Modifier.weight(0.31f).fillMaxHeight())
+                LiveView(ui, Modifier.weight(0.69f).fillMaxHeight())
+            }
         }
     }
-    if (choosing) LiveLockMenu(ui) { choosing = false }
+}
+
+/** O microfone da live: um toque liga ou muta. */
+@Composable
+private fun MicTile(ui: LiveUi, modifier: Modifier) {
+    val shape = RoundedCornerShape(24.dp); val accent = if (ui.mic) Good else TikTokPink; val label = stringResource(if (ui.mic) R.string.cryo_live_mic_on else R.string.cryo_live_mic_off).plain()
+    Column(
+        modifier.alpha(if (ui.canMic) 1f else 0.4f).clip(shape).background(accent.copy(alpha = 0.16f)).border(1.2.dp, accent.copy(alpha = 0.7f), shape)
+            .semantics(mergeDescendants = true) { contentDescription = label }.clickable(enabled = ui.canMic, role = Role.Switch) { ui.setMic(!ui.mic) }.padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)
+    ) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(accent.copy(alpha = 0.34f)), contentAlignment = Alignment.Center) {
+            Icon(
+                painterResource(R.drawable.ic_cryo_mic), null,
+                Modifier.size(20.dp).drawWithContent { drawContent(); if (!ui.mic) drawLine(accent, Offset(size.width * 0.06f, size.height * 0.06f), Offset(size.width * 0.94f, size.height * 0.94f), 2.4.dp.toPx(), StrokeCap.Round) }, tint = Color.White
+            )
+        }
+        Text(label, color = Color.White, fontWeight = FontWeight.Black, maxLines = 1, textAlign = TextAlign.Center, autoSize = TextAutoSize.StepBased(7.5.sp, 12.sp, 0.5.sp), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp))
+    }
 }
 
 @Composable
@@ -197,12 +216,12 @@ private fun AirNote(ui: LiveUi, status: LiveStatus) {
 
 /** O botão grande: o miolo cheio de gravar; no ar ele vira o quadrado de parar e as ondas saem dele. */
 @Composable
-private fun GoLive(ui: LiveUi) {
+private fun GoLive(ui: LiveUi, side: Dp) {
     val enabled = ui.active || ui.config.isReady; val name = stringResource(if (ui.active) R.string.cryo_live_stop else R.string.cryo_live_start)
     val square by animateFloatAsState(if (ui.active) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 320f), label = "stop")
     val wave = if (ui.active) rememberInfiniteTransition(label = "air").animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "air") else null
     Box(
-        Modifier.size(98.dp).drawBehind {
+        Modifier.size(side).drawBehind {
             val r = size.minDimension / 2f
             for (k in 1..3) drawCircle(TikTokPink.copy(alpha = 0.26f / k), r + k * 15.dp.toPx(), style = Stroke(1.3.dp.toPx()))
             wave?.let { w -> for (k in 0..1) { val t = (w.value + k * 0.5f) % 1f; drawCircle(TikTokPink.copy(alpha = 0.7f * (1f - t)), r + 52.dp.toPx() * t, style = Stroke(3.dp.toPx() * (1f - t) + 0.5f)) } }
@@ -214,25 +233,6 @@ private fun GoLive(ui: LiveUi) {
                 val s = size.minDimension * (0.34f - 0.10f * square); drawRoundRect(Color.White, Offset((size.width - s) / 2f, (size.height - s) / 2f), Size(s, s), CornerRadius(s / 2f * (1f - 0.62f * square)))
             }
     )
-}
-
-/** Um botão de ligar e desligar na hora. [onLong] = segurar. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun RowScope.QuickToggle(@DrawableRes icon: Int, label: String, on: Boolean, accent: Color, slashed: Boolean = false, enabled: Boolean = true, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
-    Row(
-        Modifier.weight(1f).height(48.dp).alpha(if (enabled) 1f else 0.4f).clip(shape).background(accent.copy(alpha = if (on) 0.24f else 0.12f)).border(1.2.dp, accent.copy(alpha = if (on) 0.9f else 0.45f), shape)
-            .semantics(mergeDescendants = true) { contentDescription = label }.combinedClickable(enabled = enabled, role = Role.Switch, onLongClick = onLong, onClick = onClick).padding(5.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(accent.copy(alpha = 0.34f)), contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(icon), null, Modifier.size(20.dp).drawWithContent { drawContent(); if (slashed) drawLine(accent, Offset(size.width * 0.06f, size.height * 0.06f), Offset(size.width * 0.94f, size.height * 0.94f), 2.4.dp.toPx(), StrokeCap.Round) }, tint = Color.White
-            )
-        }
-        Text(label, Modifier.weight(1f).padding(end = 6.dp), color = Color.White, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium.copy(lineHeight = 15.sp, letterSpacing = 0.sp))
-    }
 }
 
 /** O servidor e a chave, com a explicação de onde eles ficam. */
@@ -273,21 +273,27 @@ private fun AirChat(ui: LiveUi) {
 
 /** O vídeo como quem assiste vê e o formato dele; do lado, a tela que entra no lugar do jogo ao bloquear. */
 @Composable
-internal fun ScreenArea(ui: LiveUi, wide: Boolean) = LivePanes(wide, 0.55f, main = {
-    Column(if (wide) Modifier.fillMaxSize() else Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        LiveStage(if (wide) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(208.dp), ui)
-        Row(Modifier.fillMaxWidth().cryoDock(24.dp).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FormatButton(stringResource(R.string.cryo_live_orientation_landscape), !ui.tall, !ui.active, turned = true) { ui.update { it.copy(orientation = LiveOrientation.LANDSCAPE) } }
-            FormatButton(stringResource(R.string.cryo_live_orientation_portrait), ui.tall, !ui.active, turned = false) { ui.update { it.copy(orientation = LiveOrientation.PORTRAIT) } }
+internal fun ScreenArea(ui: LiveUi, wide: Boolean) {
+    //a tela de bloqueio que a pessoa está assistindo, no lugar do vídeo da live
+    var watching by remember { mutableStateOf<LiveLock?>(null) }
+    val watch = watching?.takeIf { ui.config.lockImage(it).isNotEmpty() && ui.saving != it }
+    //sem o painel do lado ela ficaria fora da vista: abre na tela toda
+    if (!wide && watch != null) LiveFullscreenPreview(ui, watch) { watching = null }
+    LivePanes(wide, 0.55f, main = {
+        Column(if (wide) Modifier.fillMaxSize() else Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LiveStage(if (wide) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(208.dp), ui, watch.takeIf { wide }) { watching = null }
+            Row(Modifier.fillMaxWidth().cryoDock(24.dp).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FormatButton(stringResource(R.string.cryo_live_orientation_landscape), !ui.tall, !ui.active, turned = true) { ui.update { it.copy(orientation = LiveOrientation.LANDSCAPE) } }
+                FormatButton(stringResource(R.string.cryo_live_orientation_portrait), ui.tall, !ui.active, turned = false) { ui.update { it.copy(orientation = LiveOrientation.PORTRAIT) } }
+            }
         }
+    }) {
+        LiveView(ui, Modifier.fillMaxWidth().height(82.dp))
+        LiveLock.entries.forEach { screen -> LiveLockCard(ui, screen, playing = watch == screen) { watching = if (watch == screen) null else screen } }
+        if (ui.pickFailed) Note(stringResource(R.string.cryo_stream_image_failed), R.drawable.ic_warning_filled, Color(0xFFFFAB91))
+        Note(stringResource(R.string.cryo_live_lock_mute), R.drawable.ic_cryo_volume)
+        Note(stringResource(R.string.cryo_live_lock_note), R.drawable.ic_image_outlined)
     }
-}) {
-    Label(stringResource(R.string.cryo_live_viewer_view))
-    Switcher(stringResource(R.string.cryo_live_privacy), ui.locked) { ui.setLock(it) }
-    LiveLock.entries.forEach { screen -> LiveLockCard(ui, screen) { ui.setLock(ui.locked, screen) } }
-    if (ui.pickFailed) Note(stringResource(R.string.cryo_stream_image_failed), R.drawable.ic_warning_filled, Color(0xFFFFAB91))
-    Note(stringResource(R.string.cryo_live_lock_note), R.drawable.ic_image_outlined)
-    Note(stringResource(R.string.cryo_live_lock_auto_note), R.drawable.ic_info_outlined)
 }
 
 @Composable
@@ -303,9 +309,9 @@ private fun RowScope.FormatButton(label: String, on: Boolean, enabled: Boolean, 
     }
 }
 
-/** O vídeo como quem assiste vê, com o estado da live e o chat por cima. */
+/** O vídeo como quem assiste vê, com o estado da live e o chat por cima. [watch] = a tela de bloqueio aberta para assistir. */
 @Composable
-private fun LiveStage(modifier: Modifier, ui: LiveUi) {
+private fun LiveStage(modifier: Modifier, ui: LiveUi, watch: LiveLock?, onCloseWatch: () -> Unit) {
     val status = LiveClient.status; val elapsed = rememberLiveElapsed(LiveClient.startedAt); val onAir = status == LiveStatus.LIVE; val accent = liveAccent(status)
     var full by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(28.dp)
@@ -316,32 +322,38 @@ private fun LiveStage(modifier: Modifier, ui: LiveUi) {
             .drawBehind { drawRect(Brush.radialGradient(listOf(accent.copy(alpha = if (onAir) 0.34f else 0.20f), Color.Transparent), Offset(size.width / 2f, size.height * 1.05f), size.width * 0.62f)) }
             .border(1.5.dp, Brush.verticalGradient(listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.15f))), shape)
     ) {
-        LiveMonitor(Modifier.fillMaxSize().padding(8.dp), ui, accent)
+        //na tela cheia quem toca é ela: aqui o vídeo espera, senão os dois tocariam juntos
+        LiveMonitor(Modifier.fillMaxSize().padding(8.dp), ui, accent, watch, paused = full)
         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            StatusPill(status, elapsed, accent)
-            if (onAir && LiveClient.viewers.isNotEmpty()) StagePill(LiveClient.viewers, TikTokPink, icon = R.drawable.ic_live_viewer)
+            if (watch != null) StagePill(stringResource(watch.title), CryoGlassColors.Ice, icon = R.drawable.ic_play_arrow_filled)
+            else {
+                StatusPill(status, elapsed, accent)
+                if (onAir && LiveClient.viewers.isNotEmpty()) StagePill(LiveClient.viewers, TikTokPink, icon = R.drawable.ic_live_viewer)
+            }
             Spacer(Modifier.weight(1f))
-            val label = stringResource(R.string.cryo_live_fullscreen_open)
-            Box(
-                Modifier.size(38.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)).border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape).clickable(onClickLabel = label, role = Role.Button) { full = true },
-                contentAlignment = Alignment.Center
-            ) { Icon(painterResource(R.drawable.ic_cryo_resize), label, Modifier.size(19.dp), tint = Color.White) }
+            StageButton(R.drawable.ic_cryo_resize, stringResource(R.string.cryo_live_fullscreen_open)) { full = true }
+            if (watch != null) StageButton(R.drawable.ic_close, stringResource(R.string.generic_close), onCloseWatch)
         }
         //como no TikTok: o chat por cima do vídeo, embaixo à esquerda
-        if (ui.active) Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { LiveClient.chat.takeLast(3).forEach { StageComment(it) } }
+        if (ui.active && watch == null) Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { LiveClient.chat.takeLast(3).forEach { StageComment(it) } }
     }
-    if (full) LiveFullscreenPreview(ui.tall) { full = false }
+    if (full) LiveFullscreenPreview(ui, watch) { full = false }
 }
+
+@Composable
+private fun StageButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit) = Box(
+    Modifier.size(38.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)).border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape).clickable(onClickLabel = label, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center
+) { Icon(painterResource(icon), label, Modifier.size(19.dp), tint = Color.White) }
 
 /** A moldura do vídeo: ela mesma vira de deitada para em pé quando o formato muda. */
 @Composable
-private fun LiveMonitor(modifier: Modifier, ui: LiveUi, accent: Color) {
+private fun LiveMonitor(modifier: Modifier, ui: LiveUi, accent: Color, watch: LiveLock?, paused: Boolean) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val turn by animateFloatAsState(if (ui.tall) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 260f), label = "format")
         val wide = minOf(maxWidth, maxHeight * (16f / 9f)); val tallW = maxHeight * (9f / 16f)
         val w = wide + (tallW - wide) * turn; val h = wide * (9f / 16f) + (maxHeight - wide * (9f / 16f)) * turn
         val shape = RoundedCornerShape(20.dp)
-        Box(Modifier.size(w, h).clip(shape).background(Color.Black.copy(alpha = 0.72f)).border(1.dp, accent.copy(alpha = 0.45f), shape), contentAlignment = Alignment.Center) { LivePicture(ui.tall, big = false, accent = accent) }
+        Box(Modifier.size(w, h).clip(shape).background(Color.Black.copy(alpha = 0.72f)).border(1.dp, accent.copy(alpha = 0.45f), shape), contentAlignment = Alignment.Center) { if (watch == null) LivePicture(ui.tall, big = false, accent = accent) else if (!paused) LiveLockWatch(ui.config.lockImage(watch)) }
     }
 }
 
@@ -393,14 +405,18 @@ private fun StageComment(m: LiveChatMessage) {
  * Enquanto aberta, ela recebe a prévia; ao fechar, a prévia volta para a telinha.
  */
 @Composable
-private fun LiveFullscreenPreview(tall: Boolean, onClose: () -> Unit) {
+private fun LiveFullscreenPreview(ui: LiveUi, watch: LiveLock?, onClose: () -> Unit) {
     FullScreenDialog(onClose) {
         val elapsed = rememberLiveElapsed(LiveClient.startedAt)
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
             val ratio = 16f / 9f
-            Box(if (maxWidth / maxHeight > ratio) Modifier.fillMaxHeight().aspectRatio(ratio) else Modifier.fillMaxWidth().aspectRatio(ratio), contentAlignment = Alignment.Center) { LivePicture(tall, big = true, accent = CryoGlassColors.Ice) }
+            Box(if (maxWidth / maxHeight > ratio) Modifier.fillMaxHeight().aspectRatio(ratio) else Modifier.fillMaxWidth().aspectRatio(ratio), contentAlignment = Alignment.Center) {
+                if (watch == null) LivePicture(ui.tall, big = true, accent = CryoGlassColors.Ice)
+                else Box(if (ui.tall) Modifier.fillMaxHeight().aspectRatio(9f / 16f) else Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LiveLockWatch(ui.config.lockImage(watch)) }
+            }
             Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (LiveClient.status == LiveStatus.LIVE) {
+                if (watch != null) StagePill(stringResource(watch.title), CryoGlassColors.Ice, icon = R.drawable.ic_play_arrow_filled)
+                else if (LiveClient.status == LiveStatus.LIVE) {
                     StagePill(stringResource(R.string.cryo_live_status_live) + "  " + elapsed, TikTokPink, filled = true, dot = true)
                     if (LiveClient.viewers.isNotEmpty()) StagePill(LiveClient.viewers, TikTokPink, icon = R.drawable.ic_live_viewer)
                 } else StagePill(stringResource(R.string.cryo_live_status_idle), CryoGlassColors.Ice, dot = true)
@@ -468,9 +484,10 @@ internal fun AudioArea(ui: LiveUi, wide: Boolean) {
                 onLive = if (ui.active) LiveClient::changeMicVolume else null
             ) { v -> if (!ui.active) ui.update { it.copy(micVolume = v) } }
             Fader(
-                R.drawable.ic_cryo_volume, stringResource(R.string.cryo_live_internal_volume), if (ui.active) LiveClient.internalVolume else c.internalVolume, 0..100,
+                R.drawable.ic_cryo_volume, stringResource(R.string.cryo_live_internal_volume), if (ui.active) LiveClient.internalVolume else c.internalVolume, 0..100, muted = ui.active && ui.locked,
                 onLive = if (ui.active) LiveClient::changeInternalVolume else null
             ) { v -> if (!ui.active) ui.update { it.copy(internalVolume = v) } }
+            if (ui.locked) Note(stringResource(R.string.cryo_live_lock_mute), R.drawable.ic_cryo_volume)
             if (ui.active && LiveClient.voiceShared) Note(stringResource(R.string.cryo_live_voice_shared).plain(), R.drawable.ic_cryo_mic, TikTokCyan)
         }
     }) {
