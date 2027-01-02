@@ -56,6 +56,11 @@ code='''                    Text(text = "Temas do Plag", style = MaterialTheme.t
                             onClick = {
                                 AllSettings.cryoCustomGradient.save(gradient)
                                 AllSettings.launcherColorTheme.save(ColorThemeType.CUSTOM)
+                                AllSettings.launcherCustomColor.save(gradient.substringAfter('|').substringBefore(':').toLong(16).toInt())
+                                AllSettings.plagButtonCorner.save(when (name) { "Minecraft" -> 0; "Ano Novo" -> 10; else -> 6 })
+                                AllSettings.cryoNeonEnabled.save(name != "Minecraft")
+                                AllSettings.cryoGlowEnabled.save(name != "Minecraft")
+                                AllSettings.cryoGradientAnimated.save(name != "Minecraft")
                                 selected = ColorThemeType.CUSTOM
                             }
                         ) { Text(text = name) }
@@ -148,3 +153,11 @@ assert 'ColorThemeType.CUSTOM' in read(A), 'tema padrao'
 assert 'Plag Launcher' in read(P), 'nome'
 
 # CI: validação do alinhamento dos recursos AppTheme.Plag.
+
+# botoes estilo Plag + neon ligado por padrao
+sub(A,r'(boolSetting\("cryo(?:NeonEnabled|GlowEnabled|GradientAnimated)",\s*)false',r'\1true')
+sub(A,r'(intSetting\("launcherCustomColor",\s*)Color\.Blue\.toArgb\(\)',r'\g<1>0xFFB026FF.toInt()')
+sub(A,r'^(\s*)(val cryoNeonEnabled = )',r'\1val plagButtonCorner = intSetting("plagButtonCorner", 6, 0..24)\n\1\2')
+B=J+'ui/components/CryoButtons.kt'
+sub(B,r'private val CryoButtonShape = RoundedCornerShape\(14\.dp\)','private val CryoButtonShape get() = RoundedCornerShape(com.russoviller.cryogenic.setting.AllSettings.plagButtonCorner.state.dp)')
+assert 'plagButtonCorner' in read(A) and 'plagButtonCorner' in read(B), 'botoes'
