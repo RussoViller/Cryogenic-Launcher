@@ -35,7 +35,7 @@ D=J+'ui/screens/content/DownloadScreen.kt'
 sub(D,r'^.*CategoryItem\(backScreenViewModel\.downloadOptimizationScreen.*\n','')
 
 # temas
-G='1|FFB026FF:1,FF7A3CFF:1,FF1E5BFF:1,FF00C2A8:1,FF39FF14:1'
+G='1|FFFF8A00:1,FF7B4DFF:1,FFB4FF39:1'
 A=J+'setting/AllSettings.kt'
 sub(A,r'("launcherColorTheme",\s*)ColorThemeType\.CRYOGENIC',r'\1ColorThemeType.CUSTOM')
 sub(A,r'stringSetting\("cryoCustomGradient", ""\)','stringSetting("cryoCustomGradient", "'+G+'")')
@@ -61,6 +61,7 @@ code='''                    Text(text = "Temas do Plag", style = MaterialTheme.t
                                 AllSettings.cryoNeonEnabled.save(name != "Minecraft")
                                 AllSettings.cryoGlowEnabled.save(name != "Minecraft")
                                 AllSettings.cryoGradientAnimated.save(name != "Minecraft")
+                                AllSettings.plagPunkFrame.save(name == "PlagPunk"); if (name == "PlagPunk") AllSettings.cryoNeonEnabled.save(false)
                                 selected = ColorThemeType.CUSTOM
                             }
                         ) { Text(text = name) }
@@ -156,8 +157,17 @@ assert 'Plag Launcher' in read(P), 'nome'
 
 # botoes estilo Plag + neon ligado por padrao
 sub(A,r'(boolSetting\("cryo(?:NeonEnabled|GlowEnabled|GradientAnimated)",\s*)false',r'\1true')
-sub(A,r'(intSetting\("launcherCustomColor",\s*)Color\.Blue\.toArgb\(\)',r'\g<1>0xFFB026FF.toInt()')
+sub(A,r'(intSetting\("launcherCustomColor",\s*)Color\.Blue\.toArgb\(\)',r'\g<1>0xFFFF8A00.toInt()')
 sub(A,r'^(\s*)(val cryoNeonEnabled = )',r'\1val plagButtonCorner = intSetting("plagButtonCorner", 6, 0..24)\n\1\2')
 B=J+'ui/components/CryoButtons.kt'
 sub(B,r'private val CryoButtonShape = RoundedCornerShape\(14\.dp\)','private val CryoButtonShape get() = RoundedCornerShape(com.russoviller.cryogenic.setting.AllSettings.plagButtonCorner.state.dp)')
 assert 'plagButtonCorner' in read(A) and 'plagButtonCorner' in read(B), 'botoes'
+
+sub(A,r'("cryoNeonEnabled",\s*)true',r'\1false')
+sub(A,r'^(\s*)(val plagButtonCorner = )',r'\1val plagPunkFrame = boolSetting("plagPunkFrame", true)\n\1\2')
+sub(B,r'private val CryoButtonShape get\(\) = ','private val CryoButtonShape: androidx.compose.ui.graphics.Shape get() = if (com.russoviller.cryogenic.setting.AllSettings.plagPunkFrame.state) PlagPunkCut else ')
+sub(B,r'^(\s*)\.clip\(buttonShape\)\n',r'\g<0>\1.plagPunkFrame(buttonShape)\n',1)
+C=J+'ui/components/CryoGlass.kt'
+sub(C,r'(fun Modifier\.cryoGlass\(\n\s*shape: Shape = )cryoGlassShape\(\)',r'\1if (com.russoviller.cryogenic.setting.AllSettings.plagPunkFrame.state) PlagPunkCut else cryoGlassShape()')
+sub(C,r'(fun Modifier\.cryoGlass\([\s\S]*?window: Boolean = false\n)\): Modifier \{\n',r'\1): Modifier = plagPunkFrame(shape).cryoGlassBase(shape, alpha, glow, selected, cornerRadius, opaque, window)\n\n@Composable\nprivate fun Modifier.cryoGlassBase(\n    shape: Shape, alpha: Float, glow: Boolean, selected: Boolean, cornerRadius: Dp, opaque: Boolean, window: Boolean\n): Modifier {\n')
+assert 'plagPunkFrame' in read(B) and 'cryoGlassBase' in read(C) and 'val plagPunkFrame' in read(A), 'punk'
