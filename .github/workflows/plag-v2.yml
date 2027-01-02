@@ -12,19 +12,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           R="$GITHUB_REPOSITORY"
-          gh run list -R "$R" -b plag-v2 -L 6 --json databaseId,status,conclusion,displayTitle -q '.[]|"\(.databaseId) \(.status) \(.conclusion) \(.displayTitle)"' > erro.txt
-          job=""
-          for run in $(gh run list -R "$R" -w debug_apk.yml -b plag-v2 -L 3 --json databaseId -q '.[].databaseId'); do
-            job=$(gh api "repos/$R/actions/runs/$run/jobs" -q '[.jobs[]|select(.conclusion=="failure")][0].id // empty')
-            [ -n "$job" ] && break
-          done
-          echo "job $job" >> erro.txt
-          if [ -n "$job" ]; then
-            gh api "repos/$R/actions/jobs/$job/logs" > /tmp/all.txt || true
-            grep -E 'e: |error[:\[]|What went wrong|falhou|Error:|Traceback' /tmp/all.txt | cut -c30-400 | sort -u | head -30 >> erro.txt
-            echo --- >> erro.txt
-            grep -B3 -A6 'What went wrong' /tmp/all.txt | cut -c30-300 | head -30 >> erro.txt
-          fi
+          J=164841135905
+          gh api "repos/$R/actions/jobs/$J" -q '"NOME \(.name) \(.conclusion)", (.steps[]|select(.conclusion=="failure")|"PASSO \(.name)")' > erro.txt
+          curl -sSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$R/actions/jobs/$J/logs" > /tmp/all.txt 2>&1 || true
+          echo "linhas $(wc -l < /tmp/all.txt)" >> erro.txt
+          grep -aE 'e: |What went wrong|falhou|Error:|Traceback|##\[error\]' /tmp/all.txt | cut -c30-400 | head -30 >> erro.txt
+          echo --- >> erro.txt
+          grep -a -A6 'What went wrong' /tmp/all.txt | cut -c30-300 | head -20 >> erro.txt
+          tail -12 /tmp/all.txt | cut -c30-300 >> erro.txt
           git config user.name plag
           git config user.email plag@users.noreply.github.com
           git add -f erro.txt
