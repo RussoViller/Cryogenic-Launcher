@@ -112,8 +112,8 @@ internal object HelpEn : HelpText() {
             "The game log is a different one! It's in {versions}: open the version that had the problem, go to {overview} and tap {shareLog}.",
             "For the Minecraft log, go to {versions} on the left menu, open the version, {overview} tab, and use {shareLog}. It keeps the one from your last session."),
         "ARROWS.site" to listOf(
-            "The easiest way is RussoViller's site, right in here: {web} on the left menu, {arrowSite} section. Choose the pack and download it. When it finishes, the cursors go on the mouse by themselves, and the pack stays saved here so you can switch whenever you want.",
-            "Open {web} on the left menu and go to {arrowSite}. Downloading there you don't need to do anything else, the Launcher applies the pack by itself and keeps it too. Then just ask me by name and I'll switch it for you!",
+            "The easiest way is RussoViller's site, right in here: {settings}, {about} tab, {web}, {arrowSite} section. Choose the pack and download it. When it finishes, the cursors go on the mouse by themselves, and the pack stays saved here so you can switch whenever you want.",
+            "Open {web}, in {settings}, {about} tab, and go to {arrowSite}. Downloading there you don't need to do anything else, the Launcher applies the pack by itself and keeps it too. Then just ask me by name and I'll switch it for you!",
             "Go to {web}, {arrowSite}, and download whatever you like. It's applied right away, no need to open the file. And if you already have a pack saved, just say its name and I'll put it on."),
         "ARROWS.zip" to listOf(
             "If you already have the zip file, go to {settings}, {touch} tab, open {mouseStyle} and tap {importArrows}. The Launcher recognizes each cursor by itself, and if one is missing it lets you choose.",

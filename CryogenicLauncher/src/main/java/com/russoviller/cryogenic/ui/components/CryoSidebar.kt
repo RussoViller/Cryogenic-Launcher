@@ -26,12 +26,13 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -49,19 +50,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,19 +81,12 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.border
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -103,6 +96,7 @@ import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.ui.base.DesktopMode
 import com.russoviller.cryogenic.ui.screens.game.BootText
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /*
@@ -120,11 +114,10 @@ data class CryoNavEntry(
     val onClick: () -> Unit
 )
 
-/** Botões por página da barra lateral. */
-const val SIDEBAR_PAGE_SIZE = 5
-
-/** Limite de páginas da barra lateral (a primeira é a dos botões principais). */
-const val SIDEBAR_MAX_PAGES = 50
+/** Quantos botões aparecem de cara; do oitavo em diante é só rolar. */
+private const val IN_VIEW = 7
+private val PanelPad = 8.dp
+private val RowGap = 5.dp
 
 private val PlateRadius = 14.dp
 private val PlateShape = RoundedCornerShape(PlateRadius)
@@ -134,31 +127,21 @@ private val PanelRadius = 22.dp
 /** No modo desktop a barra é a do Launcher de PC: a do celular, só que maior. */
 private const val DESKTOP_SCALE = 1.24f
 
+/** [entries] = todos os botões, na ordem. */
 @Composable
 fun CryoSidebar(
-    entries: List<CryoNavEntry>, bottomEntries: List<CryoNavEntry>, footer: String,
-    modifier: Modifier = Modifier, moreEntries: List<CryoNavEntry> = emptyList(), onRight: Boolean = false
+    entries: List<CryoNavEntry>, footer: String, modifier: Modifier = Modifier,
+    /** Barra presa do lado direito da tela (o respiro fica do lado de fora). */
+    onRight: Boolean = false
 ) {
-    val body = @Composable { SidebarBody(entries, bottomEntries, footer, modifier, moreEntries, onRight) }
+    val body = @Composable { SidebarBody(entries, footer, modifier, onRight) }
     if (!DesktopMode.active) return body()
     val base = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(base.density * DESKTOP_SCALE, base.fontScale), content = body)
 }
 
 @Composable
-private fun SidebarBody(
-    entries: List<CryoNavEntry>,
-    bottomEntries: List<CryoNavEntry>,
-    footer: String,
-    modifier: Modifier = Modifier,
-    /**
-     * Botões das próximas páginas (funções extras e botões de CryoMods), 5 por página. As
-     * páginas aparecem como pontos numa cápsula ([SidebarPager]).
-     */
-    moreEntries: List<CryoNavEntry> = emptyList(),
-    /** Barra presa do lado direito da tela (o respiro fica do lado de fora). */
-    onRight: Boolean = false
-) {
+private fun SidebarBody(entries: List<CryoNavEntry>, footer: String, modifier: Modifier, onRight: Boolean) {
     Column(
         modifier = modifier
             .width(if (DesktopMode.active) 190.dp else 172.dp)
@@ -170,71 +153,64 @@ private fun SidebarBody(
         val slab = remember { IceSlab() }
         slab.Animate()
         val slabColors = CryoTheme.spec.gradient ?: listOf(CryoGlassColors.IceSoft, CryoGlassColors.Ice, CryoGlassColors.Aurora)
-        //a cada 5 botões surge uma página nova, até o limite de páginas
-        val pages = remember(entries, moreEntries) {
-            (listOf(entries) + moreEntries.chunked(SIDEBAR_PAGE_SIZE)).take(SIDEBAR_MAX_PAGES)
-        }
-        //abre na página onde está a tela atual
-        val selectedPage = pages.indexOfFirst { page -> page.any { it.selected } }
-        var page by remember { mutableIntStateOf(selectedPage.coerceAtLeast(0)) }
-        LaunchedEffect(selectedPage) { if (selectedPage >= 0) page = selectedPage }
-        if (page > pages.lastIndex) page = pages.lastIndex
-        val pageEntries = pages[page]
-        //entrada da página: só transforma a camada (não mexe no layout nem na posição da placa acesa)
-        val enter = remember(page) { Animatable(if (pages.size <= 1) 1f else 0f) }
-        var lastPage by remember { mutableIntStateOf(page) }
-        val direction = if (page >= lastPage) 1f else -1f
-        LaunchedEffect(page) {
-            enter.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
-            lastPage = page
-        }
-        //lembrado: os botões que não mudaram não são refeitos a cada troca de tela
-        val pageLayer = remember(enter, direction) {
-            Modifier.graphicsLayer {
-                val t = enter.value
-                alpha = t
-                translationX = (1f - t) * 22.dp.toPx() * direction
-            }
-        }
-        //sem item selecionado nesta página, a placa some (não aponta para um botão de outra página)
-        val showSlab = pageEntries.any { it.selected } || bottomEntries.any { it.selected }
-        val pageCount = pages.size
-        val swipeStep = with(LocalDensity.current) { 44.dp.toPx() }
-        Column(
+        val scroll = rememberScrollState()
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .then(if (cryoLiquid) Modifier.cryoSmokedGlass(PanelRadius, depth = 0.62f) else Modifier.cryoGlass(shape = cryoGlassShape(PanelRadius), cornerRadius = PanelRadius).coldShade(PanelRadius, 0.36f, 0.50f))
-                //deslizar para o lado troca de página (a rolagem para cima/baixo continua igual)
-                .pointerInput(pageCount) {
-                    if (pageCount <= 1) return@pointerInput
-                    var total = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { total = 0f },
-                        onDragEnd = {
-                            when {
-                                total <= -swipeStep && page < pageCount - 1 -> page += 1
-                                total >= swipeStep && page > 0 -> page -= 1
-                            }
-                        }
-                    ) { change, amount ->
-                        total += amount
-                        change.consume()
-                    }
-                }
-                .verticalScroll(rememberScrollState())
-                .padding(8.dp)
-                .then(if (showSlab) Modifier.alone(SlabPainter(slab, slabColors, CryoGlassColors.Ice, CryoGlassColors.Deep, cryoLiquid)) else Modifier),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            pageEntries.forEach { NavPlate(it, slab, pageLayer) }
-            if (pages.size > 1) SidebarPager(count = pages.size, page = page, onPage = { page = it })
-            if (bottomEntries.isNotEmpty()) {
-                if (pages.size <= 1) Seam()
-                bottomEntries.forEach { NavPlate(it, slab) }
+            //os primeiros botões ocupam a altura toda do painel: o seguinte começa bem na beirada, sem aparecer pela metade
+            val tall = ((maxHeight - PanelPad - RowGap * IN_VIEW) / IN_VIEW).coerceIn(32.dp, 46.dp)
+            val selected = entries.indexOfFirst { it.selected }
+            ShowSelected(scroll, selected, tall)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(scroll)
+                    .padding(PanelPad)
+                    //sem item selecionado a placa some (não aponta para o botão de outra tela)
+                    .then(if (selected >= 0) Modifier.alone(SlabPainter(slab, slabColors, CryoGlassColors.Ice, CryoGlassColors.Deep, cryoLiquid)) else Modifier),
+                verticalArrangement = Arrangement.spacedBy(RowGap)
+            ) { entries.forEach { NavPlate(it, slab, tall) } }
+            ScrollRail(scroll, Modifier.align(if (onRight) Alignment.CenterStart else Alignment.CenterEnd))
+        }
+    }
+}
+
+/** A tela de agora pode ser a de um botão lá de baixo: ele vem para a parte que aparece. */
+@Composable
+private fun ShowSelected(scroll: ScrollState, selected: Int, tall: Dp) {
+    val density = LocalDensity.current
+    LaunchedEffect(selected, tall) {
+        if (selected < 0) return@LaunchedEffect
+        val view = snapshotFlow { scroll.viewportSize }.first { it > 0 }
+        with(density) {
+            val top = (tall + RowGap) * selected; val bottom = top + tall + PanelPad * 2
+            when {
+                top.roundToPx() < scroll.value -> scroll.animateScrollTo(top.roundToPx())
+                bottom.roundToPx() > scroll.value + view -> scroll.animateScrollTo(bottom.roundToPx() - view)
             }
         }
     }
+}
+
+/** A régua da rolagem, na beirada do painel: mostra que tem mais botões embaixo, e some quando todos cabem. */
+@Composable
+private fun ScrollRail(scroll: ScrollState, modifier: Modifier) {
+    val more by remember(scroll) { derivedStateOf { scroll.maxValue in 1 until Int.MAX_VALUE } }
+    if (!more) return
+    val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora
+    Box(
+        modifier.fillMaxHeight().padding(vertical = PanelRadius, horizontal = 1.8.dp).width(2.5.dp).drawWithCache {
+            val round = CornerRadius(size.width / 2f); val lit = Brush.verticalGradient(listOf(ice, aurora))
+            onDrawBehind {
+                drawRoundRect(Color.White.copy(alpha = 0.16f), cornerRadius = round)
+                val view = scroll.viewportSize.toFloat(); val all = view + scroll.maxValue; if (all <= 0f) return@onDrawBehind
+                val h = size.height * view / all; drawRoundRect(lit, Offset(0f, size.height * scroll.value / all), Size(size.width, h), round)
+            }
+        }
+    )
 }
 
 /** Escurece o vidro por baixo do que está escrito: dá para ler por cima de qualquer wallpaper. */
@@ -301,18 +277,17 @@ private fun BrandPlate(version: String) {
 
 /** Um botão: o ícone numa pastilha, o nome e, na ponta, a luzinha que vira floco quando ele é o escolhido. */
 @Composable
-private fun NavPlate(entry: CryoNavEntry, slab: IceSlab, layer: Modifier = Modifier) {
+private fun NavPlate(entry: CryoNavEntry, slab: IceSlab, tall: Dp) {
     val on by animateFloatAsState(if (entry.selected) 1f else 0f, tween(220), label = "plate"); val liquid = cryoLiquid
     //Liquid Glass: a pastilha do ícone é uma gota acesa, como as da barra de cima
     val gem = liquid && entry.tintIcon
-    val interaction = remember { MutableInteractionSource() }
+    val interaction = remember { MutableInteractionSource() }; val tile = (tall - 9.dp).coerceIn(23.dp, 34.dp)
     val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora; val deep = CryoGlassColors.Deep; val frost = CryoGlassColors.Frost
     Row(
         modifier = Modifier
             .then(if (entry.selected) Modifier.onGloballyPositioned { slab.moveTo(it.positionInParent(), it.size.width, it.size.height) } else Modifier)
-            .then(layer)
             .fillMaxWidth()
-            .height(40.dp)
+            .height(tall)
             .cryoLiquidPress(interaction)
             .then(if (liquid) Modifier.cryoGlassTile(PlateRadius, fade = { 1f - on }) else Modifier.clip(PlateShape).drawWithCache {
                 val sw = 1.dp.toPx(); val round = CornerRadius(PlateRadius.toPx()); val edge = CornerRadius(PlateRadius.toPx() - sw / 2f)
@@ -332,7 +307,7 @@ private fun NavPlate(entry: CryoNavEntry, slab: IceSlab, layer: Modifier = Modif
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
+                .size(tile)
                 .clip(TileShape)
                 .then(if (gem) Modifier.cryoGlassGem(10.dp, fade = { 1f - on }) else Modifier)
                 .drawWithCache {
@@ -347,8 +322,8 @@ private fun NavPlate(entry: CryoNavEntry, slab: IceSlab, layer: Modifier = Modif
             contentAlignment = Alignment.Center
         ) {
             //a cor anda só no desenho: trocar de tela não refaz o botão a cada quadro
-            if (entry.tintIcon) Icon(entry.icon, { lerp(if (gem) deep else Color.White, ice, on) }, null, Modifier.size(18.dp))
-            else Image(entry.icon, null, Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+            if (entry.tintIcon) Icon(entry.icon, { lerp(if (gem) deep else Color.White, ice, on) }, null, Modifier.size(tile * 0.6f))
+            else Image(entry.icon, null, Modifier.size(tile - 4.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
         }
         val style = MaterialTheme.typography.labelLarge
         BasicText(
@@ -365,102 +340,6 @@ private fun NavPlate(entry: CryoNavEntry, slab: IceSlab, layer: Modifier = Modif
             if (!liquid) Box(Modifier.size(4.dp, 14.dp).graphicsLayer { alpha = 1f - on }.clip(CircleShape).background(Brush.verticalGradient(listOf(ice.copy(alpha = 0.75f), aurora.copy(alpha = 0.30f)))))
             Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(14.dp).graphicsLayer { alpha = on; rotationZ = -120f * (1f - on); scaleX = on; scaleY = on }, tint = deep.copy(alpha = 0.85f))
         }
-    }
-}
-
-/** Linha entre os dois grupos de botões. */
-@Composable
-private fun Seam() {
-    val ice = CryoGlassColors.Ice
-    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.weight(1f).height(1.5.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, ice.copy(alpha = 0.6f)))))
-        Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(10.dp), tint = ice)
-        Box(Modifier.weight(1f).height(1.5.dp).background(Brush.horizontalGradient(listOf(ice.copy(alpha = 0.6f), Color.Transparent))))
-    }
-}
-
-/**
- * As páginas da barra lateral, pelo número: a pastilha acesa (a mesma dos ícones) desliza até o número da página em que você está.
- * Tocar num número vai direto para a página; as setas, para a vizinha.
- */
-@Composable
-private fun SidebarPager(count: Int, page: Int, onPage: (Int) -> Unit) {
-    val ice = CryoGlassColors.Ice; val aurora = CryoGlassColors.Aurora; val deep = CryoGlassColors.Deep; val frost = CryoGlassColors.Frost; val liquid = cryoLiquid
-    val shown = minOf(count, PAGER_SHOWN); val slot = if (shown < PAGER_SHOWN) 36.dp else 28.dp; val slotPx = with(LocalDensity.current) { slot.toPx() }
-    val at by animateFloatAsState(page.toFloat(), spring(dampingRatio = 0.74f, stiffness = 380f), label = "pagerAt")
-    //com muitas páginas a fila anda para a atual ficar entre as vizinhas
-    val from by animateFloatAsState((page - shown / 2).coerceIn(0, count - shown).toFloat(), tween(260, easing = FastOutSlowInEasing), label = "pagerFrom")
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(38.dp)
-            .then(if (liquid) Modifier.cryoGlassTile(PlateRadius) else Modifier.clip(PlateShape).background(deep.copy(alpha = 0.55f)).border(1.dp, ice.copy(alpha = 0.28f), PlateShape)),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        PagerArrow(left = true, enabled = page > 0) { onPage(page - 1) }
-        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            Box(Modifier.width(slot * shown).fillMaxHeight().clip(PlateShape), contentAlignment = Alignment.CenterStart) {
-                Box(
-                    Modifier
-                        .graphicsLayer { translationX = (at - from) * slotPx }
-                        .width(slot)
-                        .padding(horizontal = 1.dp)
-                        .height(28.dp)
-                        .cryoGlassGem(10.dp)
-                        .then(if (liquid) Modifier else Modifier.border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.75f), aurora.copy(alpha = 0.25f))), TileShape))
-                )
-                val first = from.toInt()
-                for (index in maxOf(0, first - 1)..minOf(count - 1, first + shown)) key(index) {
-                    val on by animateFloatAsState(if (index == page) 1f else 0f, tween(200), label = "pagerNumber")
-                    Box(
-                        modifier = Modifier
-                            .graphicsLayer { translationX = (index - from) * slotPx }
-                            .width(slot)
-                            .fillMaxHeight()
-                            .clip(TileShape)
-                            .clickable { onPage(index) }
-                            .semantics { selected = index == page },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        //em dp: com a fonte do sistema aumentada o número não pode sair da pastilha
-                        val big = with(LocalDensity.current) { (if (index < 9) 20.dp else 16.dp).toSp() }
-                        Text(
-                            text = "${index + 1}",
-                            modifier = Modifier.graphicsLayer { val k = 0.86f + 0.14f * on; scaleX = k; scaleY = k },
-                            maxLines = 1,
-                            softWrap = false,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = big, lineHeight = big, letterSpacing = 0.sp, textAlign = TextAlign.Center,
-                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
-                            ),
-                            fontWeight = FontWeight.Black,
-                            color = lerp(lerp(Color.White, frost, 0.5f).copy(alpha = 0.78f), deep, on)
-                        )
-                    }
-                }
-            }
-        }
-        PagerArrow(left = false, enabled = page < count - 1) { onPage(page + 1) }
-    }
-}
-
-/** quantos números aparecem ao mesmo tempo */
-private const val PAGER_SHOWN = 3
-
-@Composable
-private fun PagerArrow(left: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val alpha by animateFloatAsState(if (enabled) 1f else 0.28f, tween(180), label = "pagerArrow")
-    Box(
-        modifier = Modifier.width(30.dp).fillMaxHeight().clip(PlateShape).clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painterResource(if (left) R.drawable.ic_keyboard_arrow_left else R.drawable.ic_keyboard_arrow_right),
-            contentDescription = null,
-            modifier = Modifier.size(22.dp),
-            tint = Color.White.copy(alpha = alpha)
-        )
     }
 }
 

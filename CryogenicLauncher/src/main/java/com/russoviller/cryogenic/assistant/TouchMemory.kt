@@ -31,10 +31,12 @@ internal class TouchMemory(private val random: Random = Random.Default) {
     /** sorteada antes, para a voz dela já ficar pronta */
     private val planned = HashMap<HyokaLines.Spot, Int>()
 
-    fun next(spot: HyokaLines.Spot, lang: Lang, now: Long): HyokaLines.Touch {
+    /** [ready] = a voz desta fala sai na hora? Entre as que podem sair agora, uma pronta passa na frente da sorteada. */
+    fun next(spot: HyokaLines.Spot, lang: Lang, now: Long, ready: (String) -> Boolean = { true }): HyokaLines.Touch {
         val list = HyokaLines.touches(spot, lang)
         val calm = at[spot].let { it == null || now - it !in 0..CALM_MS }
-        val i = if (opens(spot) && (calm || last[spot] == null)) 0 else plan(spot, list.size)
+        val drawn = if (opens(spot) && (calm || last[spot] == null)) 0 else plan(spot, list.size)
+        val i = if (ready(list[drawn].text)) drawn else pool(spot, list.size).filter { ready(list[it].text) }.ifEmpty { listOf(drawn) }.random(random)
         last[spot] = i; at[spot] = now; planned.remove(spot)
         return list[i]
     }
@@ -45,10 +47,8 @@ internal class TouchMemory(private val random: Random = Random.Default) {
         listOfNotNull(plan(spot, list.size), 0.takeIf { opens(spot) }).distinct().map { list[it].text }
     }
 
-    private fun plan(spot: HyokaLines.Spot, size: Int): Int = planned.getOrPut(spot) {
-        val first = if (spot == HyokaLines.Spot.HEAD) 1 else 0
-        (first until size).filter { it != last[spot] }.random(random)
-    }
+    private fun plan(spot: HyokaLines.Spot, size: Int): Int = planned.getOrPut(spot) { pool(spot, size).random(random) }
+    private fun pool(spot: HyokaLines.Spot, size: Int) = ((if (spot == HyokaLines.Spot.HEAD) 1 else 0) until size).filter { it != last[spot] }
 
     /** a fala número 0 pode ser a próxima? Na cabeça é a de quem não sabe quem foi; no cabelo e nos pés por trás, a da primeira vez */
     private fun opens(spot: HyokaLines.Spot) = when (spot) { HyokaLines.Spot.HEAD -> last[spot] != 0; HyokaLines.Spot.HAIR, HyokaLines.Spot.HEEL -> last[spot] == null; else -> false }

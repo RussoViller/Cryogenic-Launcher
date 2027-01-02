@@ -32,13 +32,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
-import androidx.compose.ui.test.click
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.ui.screens.content.chunks.ChunkEditor
@@ -57,8 +58,8 @@ import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.GZIPOutputStream
-import kotlin.math.sin
 import kotlin.math.cos
+import kotlin.math.sin
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -234,10 +235,8 @@ class R170cChunkEraser {
                     com.russoviller.cryogenic.ui.components.CryoSidebar(
                         entries = listOf("Início", "Versões", "Download", "Contas", "Configs").mapIndexed { i, t ->
                             com.russoviller.cryogenic.ui.components.CryoNavEntry(p, t, i == 0) {}
-                        },
-                        bottomEntries = listOf(com.russoviller.cryogenic.ui.components.CryoNavEntry(p, "WebPage", false) {}),
-                        footer = "r1.7.0",
-                        moreEntries = listOf(com.russoviller.cryogenic.ui.components.CryoNavEntry(c, "Apagar chunks", false) {}),
+                        } + com.russoviller.cryogenic.ui.components.CryoNavEntry(c, "Apagar chunks", false) {},
+                        footer = "r1.7.0"
                     )
                 }
             }
@@ -245,7 +244,7 @@ class R170cChunkEraser {
         rule.waitForIdle()
         val tag = if (liquid) "liquid" else "neon"
         save(dir!!, "sidebar_${tag}_p0.png")
-        rule.onNodeWithText("2").performClick()
+        rule.onNodeWithText("Apagar chunks").performScrollTo()
         rule.mainClock.advanceTimeBy(600L)
         rule.waitForIdle()
         save(dir, "sidebar_${tag}_p1.png")

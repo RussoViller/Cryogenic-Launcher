@@ -113,8 +113,8 @@ internal object HelpZh : HelpText() {
             "游戏的日志是另外一个！它在{versions}：打开出问题的那个版本，进{overview}，点{shareLog}。",
             "要找我的世界的日志，就点左侧菜单的{versions}，打开那个版本，在{overview}标签页用{shareLog}。它保存的是你上次玩的那一次。"),
         "ARROWS.site" to listOf(
-            "最简单的是在这里直接用 RussoViller 的网站：左侧菜单的{web}，{arrowSite}那一栏。选好主题包下载，下完以后光标会自动换上，而且主题包会保存在这里，想换随时可以换。",
-            "打开左侧菜单的{web}，进{arrowSite}。在那里下载就什么都不用管了，启动器会自动应用，还会帮你存好。以后叫一声名字，我就帮你换！",
+            "最简单的是在这里直接用 RussoViller 的网站：{settings}的{about}标签页里的{web}，{arrowSite}那一栏。选好主题包下载，下完以后光标会自动换上，而且主题包会保存在这里，想换随时可以换。",
+            "打开{settings}里{about}标签页的{web}，进{arrowSite}。在那里下载就什么都不用管了，启动器会自动应用，还会帮你存好。以后叫一声名字，我就帮你换！",
             "去{web}，{arrowSite}，喜欢哪个就下载哪个。它会马上生效，不用自己打开文件。要是你已经存了主题包，说出它的名字，我来帮你换上。"),
         "ARROWS.zip" to listOf(
             "如果你已经有压缩包，就去{settings}的{touch}标签页，打开{mouseStyle}，点{importArrows}。启动器会自己认出每个光标，少了哪个也会让你来选。",

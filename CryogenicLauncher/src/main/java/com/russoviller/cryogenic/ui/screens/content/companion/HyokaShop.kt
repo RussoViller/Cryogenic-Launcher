@@ -20,7 +20,6 @@
 package com.russoviller.cryogenic.ui.screens.content.companion
 
 import android.content.ClipData
-import android.content.Context
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
@@ -31,11 +30,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -46,15 +47,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -87,12 +85,12 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -121,6 +119,7 @@ import androidx.compose.ui.unit.sp
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.assistant.closet.HyokaCloset
 import com.russoviller.cryogenic.assistant.closet.HyokaCode
+import com.russoviller.cryogenic.assistant.closet.HyokaEvents
 import com.russoviller.cryogenic.assistant.closet.HyokaItem
 import com.russoviller.cryogenic.assistant.closet.Redeemed
 import com.russoviller.cryogenic.assistant.closet.TrueTime
@@ -134,21 +133,23 @@ import com.russoviller.cryogenic.ui.components.cryoGradient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.DateFormat
+import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.PI
-import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
 /*
- * A loja da Hyoka: uma aba inteira por cima da sala, com toldo, vitrine e música. Por enquanto nada é vendido nela: o banner mostra o
- * código da skin do evento, e embaixo fica o lugar de digitar códigos. Os CryoCoins entram numa versão futura.
+ * A loja da Hyoka: uma aba inteira por cima da sala, com toldo, vitrine e música. A loja em si é o lado esquerdo: por enquanto só o evento
+ * de agora, com os detalhes dele em cima do banner. O lado direito é só para usar códigos. Os CryoCoins entram numa versão futura.
  */
 
 private val AwningHeight = 46.dp
+/** largura por altura do banner */
+private const val BANNER = 1672f / 941f
 private val Good = Color(0xFF7CF5B0)
 private val Bad = Color(0xFFFF8A96)
 
@@ -165,11 +166,12 @@ internal fun HyokaShopContent(musicOn: Boolean, onMusic: () -> Unit, onWon: () -
     val scope = rememberCoroutineScope()
     val code = HyokaCode.SUMMER_2027
     val mine = code in HyokaCloset.redeemed
-    //a contagem usa a hora dos servidores assim que ela chega
+    //a contagem usa a hora dos servidores e o prazo que está no GitHub assim que eles chegam, e anda de segundo em segundo
     var now by remember { mutableLongStateOf(TrueTime.known ?: System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { TrueTime.ask() }
-    LaunchedEffect(Unit) { while (true) { now = TrueTime.known ?: System.currentTimeMillis(); delay(1_000L) } }
-    val over = now >= code.until
+    LaunchedEffect(Unit) { launch { TrueTime.ask() }; while (true) { HyokaEvents.refresh(); delay(5 * 60_000L) } }
+    LaunchedEffect(Unit) { while (true) { now = TrueTime.known ?: System.currentTimeMillis(); delay(1_000L - now % 1_000L + 5L) } }
+    val ends = HyokaEvents.ends(code)
+    val over = now >= ends || HyokaEvents.closed(code)
 
     var typed by remember { mutableStateOf("") }
     var asking by remember { mutableStateOf(false) }
@@ -199,24 +201,28 @@ internal fun HyokaShopContent(musicOn: Boolean, onMusic: () -> Unit, onWon: () -
         ShopTop(musicOn, onMusic, onBack)
         BoxWithConstraints(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = AwningHeight + 18.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
             val tall = maxHeight; val wide = maxWidth
-            //numa tela baixa o botão de resgatar vai para dentro do campo, para tudo caber sem rolar
+            //numa tela baixa tudo fica mais juntinho, para caber sem rolar
             val low = tall < 300.dp
-            val scroll = rememberScrollState()
-            LaunchedEffect(answer) { if (answer != null) { delay(180); scroll.animateScrollTo(scroll.maxValue) } }
-            val side: @Composable (Modifier) -> Unit = { m ->
-                ShopCard(m, low, code, mine, over, now, onCloset) { CodeBox(low, typed, { typed = it; answer = null }, asking, answer, redeem) }
-            }
+            val info = if (low) 66.dp else 86.dp; val gap = if (low) 6.dp else 10.dp
+            val event: @Composable (Modifier) -> Unit = { m -> EventDetails(m, low, code, over, ends, now) }
+            val codes: @Composable (Modifier) -> Unit = { m -> CodePanel(m, low, typed, { typed = it; answer = null }, asking, answer, redeem) }
             if (wide > tall * 1.45f) {
-                //o banner inteiro, sem cortar nada, o maior que couber; o resto da largura fica para o cartão
-                val banner = minOf((wide - 12.dp) * 0.64f, tall * (16f / 9f))
-                Row(Modifier.height(minOf(tall, maxOf(banner * (9f / 16f), 340.dp))), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Banner(Modifier.width(banner), code, mine, over)
-                    side(Modifier.widthIn(max = 460.dp).fillMaxHeight().cryoGlass(shape = RoundedCornerShape(24.dp), cornerRadius = 24.dp, opaque = true).verticalScroll(scroll))
+                //o banner inteiro, sem cortar nada, o maior que couber com os detalhes em cima
+                val banner = minOf((wide - 14.dp) * 0.66f, (tall - info - gap) * BANNER)
+                Row(Modifier.height(info + gap + banner / BANNER), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(Modifier.width(banner), verticalArrangement = Arrangement.spacedBy(gap)) {
+                        event(Modifier.fillMaxWidth().height(info))
+                        Banner(Modifier.fillMaxWidth(), code, mine, over, onCloset)
+                    }
+                    codes(Modifier.widthIn(max = 370.dp).fillMaxSize())
                 }
             } else {
+                val scroll = rememberScrollState()
+                LaunchedEffect(answer) { if (answer != null) { delay(180); scroll.animateScrollTo(scroll.maxValue) } }
                 Column(Modifier.widthIn(max = 720.dp).fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Banner(Modifier.fillMaxWidth(), code, mine, over)
-                    side(Modifier.fillMaxWidth().cryoGlass(shape = RoundedCornerShape(24.dp), cornerRadius = 24.dp, opaque = true))
+                    event(Modifier.fillMaxWidth().height(info))
+                    Banner(Modifier.fillMaxWidth(), code, mine, over, onCloset)
+                    codes(Modifier.fillMaxWidth().height(290.dp))
                 }
             }
         }
@@ -357,42 +363,40 @@ private fun summerBanner(): Int {
 }
 
 @Composable
-private fun Banner(modifier: Modifier, code: HyokaCode, mine: Boolean, over: Boolean) {
+private fun Banner(modifier: Modifier, code: HyokaCode, mine: Boolean, over: Boolean, onCloset: () -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     //um brilho passa pela vitrine quando a loja abre
     val shine = remember { Animatable(0f) }
     LaunchedEffect(Unit) { delay(500); shine.animateTo(1f, tween(1300, easing = FastOutSlowInEasing)) }
     BoxWithConstraints(
         modifier
-            .aspectRatio(1672f / 941f)
+            .aspectRatio(BANNER)
             .cryoGlow(24.dp, selected = true, strength = 0.9f, maxSpread = 10.dp)
             .clip(shape)
             .border(2.dp, Brush.linearGradient(listOf(Color.White, CryoGlassColors.Ice, CryoGlassColors.Aurora, Color.White.copy(alpha = 0.8f))), shape)
     ) {
         Image(
             painterResource(summerBanner()), stringResource(R.string.cryo_closet_summer), contentScale = ContentScale.Crop,
+            //acabou: a vitrine fica apagada
+            colorFilter = if (over) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.18f) }) else null, alpha = if (over) 0.55f else 1f,
             modifier = Modifier.fillMaxSize().drawWithContent {
                 drawContent()
                 val t = shine.value
-                if (t > 0f && t < 1f) {
+                if (t > 0f && t < 1f && !over) {
                     val w = size.width * 0.34f; val x = -w + (size.width + w * 2) * t
                     rotate(18f) { drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.42f), Color.Transparent), x - w / 2, x + w / 2), Offset(x - w / 2, -size.height), Size(w, size.height * 3), blendMode = BlendMode.Plus) }
                 }
             }
         )
-        Tag(Modifier.align(Alignment.TopStart).padding(12.dp), stringResource(if (mine) R.string.cryo_shop_won else R.string.cryo_shop_exclusive))
-        if (!over) CodeButton(Modifier.align(Alignment.BottomEnd).padding(end = maxWidth * 0.045f, bottom = maxHeight * 0.055f), code.text, maxWidth * 0.48f)
-    }
-}
-
-@Composable
-private fun Tag(modifier: Modifier, text: String) {
-    Row(
-        modifier.height(26.dp).clip(RoundedCornerShape(50)).cryoBackground(cryoGradient()).border(1.2.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(50)).padding(horizontal = 11.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Icon(painterResource(R.drawable.ic_cryo_snowflake), null, Modifier.size(12.dp), tint = CryoGlassColors.Deep)
-        Text(text, maxLines = 1, color = CryoGlassColors.Deep, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium.copy(shadow = null))
+        Tag(Modifier.align(Alignment.TopStart).padding(if (maxHeight < 230.dp) 9.dp else 12.dp), stringResource(if (mine) R.string.cryo_shop_won else R.string.cryo_shop_exclusive))
+        val corner = Modifier.align(Alignment.BottomEnd).padding(end = maxWidth * 0.045f, bottom = maxHeight * 0.055f)
+        if (mine) Row(
+            corner.height(38.dp).clip(RoundedCornerShape(50)).cryoBackground(cryoGradient()).border(1.6.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(50)).clickable(onClick = onCloset).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(painterResource(R.drawable.ic_cryo_shirt), null, Modifier.size(17.dp), tint = CryoGlassColors.Deep)
+            Text(stringResource(R.string.cryo_shop_open_closet), maxLines = 1, color = CryoGlassColors.Deep, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge.copy(shadow = null))
+        } else if (!over) CodeButton(corner, code.text, maxWidth * 0.48f)
     }
 }
 
@@ -428,118 +432,149 @@ private fun CodeButton(modifier: Modifier, code: String, widest: Dp) {
     }
 }
 
-// ---- o cartão do lado
+// ---- os detalhes do evento, em cima do banner
+
+/** Em cima: o nome do evento e o que ele dá. Embaixo: quanto falta, e até quando vale. */
+@Composable
+private fun EventDetails(modifier: Modifier, low: Boolean, code: HyokaCode, over: Boolean, ends: Long, now: Long) {
+    Column(
+        modifier.cryoGlass(shape = RoundedCornerShape(22.dp), cornerRadius = 22.dp, opaque = true).padding(horizontal = if (low) 11.dp else 14.dp, vertical = if (low) 5.dp else 8.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (low) 5.dp else 7.dp)) {
+            Text(
+                stringResource(R.string.cryo_closet_summer), maxLines = 1, softWrap = false,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black, fontSize = if (low) 16.sp else 20.sp, lineHeight = if (low) 20.sp else 24.sp, brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice)))
+            )
+            //o nome do evento aparece sempre inteiro; os presentes dividem o resto da linha, encostados na direita
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(if (low) 5.dp else 7.dp, Alignment.End)) { code.gives.forEach { Gift(Modifier.weight(1f, fill = false), it, if (low) 23.dp else 28.dp) } }
+        }
+        Countdown(Modifier.fillMaxWidth(), low, over, ends, ends - now)
+    }
+}
 
 @Composable
-private fun ShopCard(modifier: Modifier, low: Boolean, code: HyokaCode, mine: Boolean, over: Boolean, now: Long, onCloset: () -> Unit, codes: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.padding(if (low) 10.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(if (low) 6.dp else 9.dp)) {
-        Text(
-            stringResource(R.string.cryo_closet_summer), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black, fontSize = if (low) 18.sp else 21.sp, lineHeight = if (low) 22.sp else 26.sp, brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice)))
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { code.gives.forEach { Gift(Modifier.weight(1f), it, if (low) 36.dp else 42.dp) } }
-        when {
-            mine -> CryoButton(modifier = Modifier.fillMaxWidth(), onClick = onCloset) {
-                Icon(painterResource(R.drawable.ic_cryo_shirt), null, Modifier.size(18.dp)); Text(stringResource(R.string.cryo_shop_open_closet), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            over -> Text(stringResource(R.string.cryo_shop_over), color = Bad, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-            else -> Countdown(code.until, code.until - now, if (low) 30.dp else 34.dp)
-        }
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.24f)).border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.28f), RoundedCornerShape(20.dp)).padding(if (low) 8.dp else 10.dp),
-            verticalArrangement = Arrangement.spacedBy(if (low) 6.dp else 8.dp), content = codes
-        )
-    }
+private fun Tag(modifier: Modifier, text: String) {
+    Row(
+        modifier.height(25.dp).clip(RoundedCornerShape(50)).cryoBackground(cryoGradient()).border(1.2.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(50)).padding(horizontal = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) { Text(text, maxLines = 1, color = CryoGlassColors.Deep, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium.copy(shadow = null)) }
 }
 
 @Composable
 private fun Gift(modifier: Modifier, item: HyokaItem, tall: Dp = 42.dp) {
+    val corner = tall * 0.36f; val inner = if (tall < 40.dp) 3.dp else 5.dp
     Row(
-        modifier.height(tall).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.08f)).border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(15.dp)).padding(5.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+        modifier.height(tall).clip(RoundedCornerShape(corner)).background(Color.White.copy(alpha = 0.08f)).border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(corner)).padding(inner),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tall < 40.dp) 6.dp else 8.dp)
     ) {
-        Box(Modifier.size(tall - 10.dp).clip(RoundedCornerShape(11.dp)).cryoBackground(cryoGradient()), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(tall - inner * 2).clip(RoundedCornerShape(corner - inner)).cryoBackground(cryoGradient()), contentAlignment = Alignment.Center) {
             if (item.picture != null) Image(painterResource(item.picture), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-            else Icon(painterResource(item.slot.icon), null, Modifier.size(20.dp), tint = CryoGlassColors.Deep)
+            else Icon(painterResource(item.slot.icon), null, Modifier.size(tall * 0.48f), tint = CryoGlassColors.Deep)
         }
         Text(
-            stringResource(if (item.slot == WearSlot.SKIN) R.string.cryo_shop_skin else item.title), Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-            color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium.copy(lineHeight = 14.sp)
+            stringResource(if (item.slot == WearSlot.SKIN) R.string.cryo_shop_skin else item.title), if (tall < 40.dp) Modifier.weight(1f, fill = false).padding(end = 7.dp) else Modifier.weight(1f), maxLines = if (tall < 40.dp) 1 else 2, overflow = TextOverflow.Ellipsis,
+            color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium.copy(fontSize = if (tall < 40.dp) 9.5.sp else 12.sp, lineHeight = if (tall < 40.dp) 12.sp else 14.sp)
         )
     }
 }
 
-/** Quanto falta para o código acabar. O prazo é um só no mundo todo; a data aparece no fuso do celular. */
+/** Quanto falta para o código acabar, andando de segundo em segundo. O prazo é um só no mundo todo. */
 @Composable
-private fun Countdown(until: Long, left: Long, tall: Dp) {
+private fun Countdown(modifier: Modifier, low: Boolean, over: Boolean, ends: Long, left: Long) {
     val locale = LocalConfiguration.current.locales[0]
-    //mostra o último minuto em que ele ainda vale
-    val day = remember(locale) { DateFormat.getDateInstance(DateFormat.LONG, locale).apply { timeZone = TimeZone.getTimeZone("America/Sao_Paulo") }.format(Date(until - 60_000L)) }
-    val minutes = (left / 60_000L).coerceAtLeast(0)
-    val parts = remember(locale, minutes) { timeLeft(locale, minutes) }
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            for ((n, unit) in parts) Box(
-                Modifier.weight(1f).height(tall).clip(RoundedCornerShape(13.dp)).background(CryoGlassColors.Ice.copy(alpha = 0.14f)).border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.38f), RoundedCornerShape(13.dp)),
+    //mostra o último dia em que ele ainda vale
+    val day = remember(locale, ends) { DateFormat.getDateInstance(DateFormat.LONG, locale).apply { timeZone = TimeZone.getTimeZone("America/Sao_Paulo") }.format(Date(ends - 60_000L)) }
+    val seconds = (left / 1_000L).coerceAtLeast(0)
+    val shape = RoundedCornerShape(if (low) 11.dp else 13.dp); val tall = if (low) 28.dp else 34.dp
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (low) 7.dp else 10.dp)) {
+        if (over) Box(Modifier.weight(1f).height(tall).clip(shape).background(Bad.copy(alpha = 0.16f)).border(1.dp, Bad.copy(alpha = 0.6f), shape), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.cryo_shop_event_over), color = Bad, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        } else Row(Modifier.weight(if (low) 1.5f else 1.45f), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            val number = MaterialTheme.typography.titleMedium.copy(fontSize = if (low) 14.sp else 17.sp, lineHeight = if (low) 18.sp else 21.sp, fontFeatureSettings = "tnum")
+            val word = MaterialTheme.typography.labelSmall.copy(fontSize = if (low) 8.5.sp else 9.5.sp)
+            for ((i, part) in timeLeft(locale, seconds).withIndex()) Box(
+                Modifier.weight(if (i == 0) 1.25f else 1f).height(tall).clip(shape).background(CryoGlassColors.Ice.copy(alpha = if (i == 3) 0.24f else 0.14f)).border(1.dp, CryoGlassColors.Ice.copy(alpha = if (i == 3) 0.7f else 0.38f), shape),
                 contentAlignment = Alignment.Center
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(n, Modifier.alignByBaseline(), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 22.sp), maxLines = 1)
-                    Text(unit, Modifier.alignByBaseline(), color = CryoGlassColors.Frost, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    AnimatedContent(part.first, Modifier.alignByBaseline(), transitionSpec = { (slideInVertically(tween(220)) { -it / 2 } + fadeIn(tween(220))) togetherWith (slideOutVertically(tween(180)) { it / 2 } + fadeOut(tween(140))) }, label = "time") { n ->
+                        Text(n, color = Color.White, fontWeight = FontWeight.Black, style = number, maxLines = 1, softWrap = false)
+                    }
+                    Text(part.second, Modifier.alignByBaseline(), color = CryoGlassColors.Frost, style = word, maxLines = 1, softWrap = false)
                 }
             }
         }
-        Text(stringResource(R.string.cryo_shop_until, day), color = CryoGlassColors.Frost, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            //a luzinha pisca junto com os segundos: a contagem está viva
+            val beat by animateFloatAsState(if (over || seconds % 2L == 0L) 1f else 0.25f, tween(420), label = "beat")
+            Spacer(Modifier.size(6.dp).graphicsLayer { alpha = beat }.clip(CircleShape).background(if (over) Bad else Good))
+            Text(
+                stringResource(R.string.cryo_shop_until, day), color = CryoGlassColors.Frost, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = if (low) 9.sp else 10.sp, lineHeight = if (low) 11.sp else 13.sp)
+            )
+        }
     }
 }
 
-/** Dias, horas e minutos, cada um com o número e a unidade do jeito que o idioma escreve ("30 dias", "23 h"). */
-private fun timeLeft(locale: Locale, minutes: Long): List<Pair<String, String>> {
+/** Dias, horas, minutos e segundos, cada um com o número e a unidade do jeito que o idioma escreve ("30 dias", "23 h"). */
+private fun timeLeft(locale: Locale, seconds: Long): List<Pair<String, String>> {
     val format = runCatching { MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT) }.getOrNull()
-    return listOf(Triple(minutes / 1440, MeasureUnit.DAY, "d"), Triple(minutes / 60 % 24, MeasureUnit.HOUR, "h"), Triple(minutes % 60, MeasureUnit.MINUTE, "min")).map { (n, unit, plain) ->
-        val text = runCatching { format?.format(Measure(n, unit)) }.getOrNull().orEmpty()
-        val (digits, rest) = text.partition { it.isDigit() }
-        if (digits.isEmpty() || rest.isBlank()) "$n" to plain else digits to rest.trim { it.isWhitespace() || it == '\u00A0' || it == '\u202F' || it == '.' }
+    val digits = NumberFormat.getIntegerInstance(locale).apply { isGroupingUsed = false }
+    return listOf(Triple(seconds / 86_400L, MeasureUnit.DAY, "d"), Triple(seconds / 3_600L % 24L, MeasureUnit.HOUR, "h"), Triple(seconds / 60L % 60L, MeasureUnit.MINUTE, "min"), Triple(seconds % 60L, MeasureUnit.SECOND, "s")).mapIndexed { i, (n, unit, plain) ->
+        val rest = runCatching { format?.format(Measure(n, unit)) }.getOrNull().orEmpty().filterNot { it.isDigit() }.trim { it.isWhitespace() || it == '\u00A0' || it == '\u202F' || it == '.' }
+        digits.apply { minimumIntegerDigits = if (i == 0) 1 else 2 }.format(n) to rest.ifBlank { plain }
     }
 }
+
+// ---- o lado direito: só usar um código
 
 @Composable
-private fun ColumnScope.CodeBox(low: Boolean, typed: String, write: (String) -> Unit, asking: Boolean, answer: Redeemed?, redeem: () -> Unit) {
-    //o título vira a resposta: assim nada pula de lugar
-    AnimatedContent(answer, transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) }, label = "answer") { said ->
-        Row(Modifier.fillMaxWidth().heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            val color = when (said) { null -> Color.White; Redeemed.MINE -> Good; else -> Bad }
-            Icon(painterResource(R.drawable.ic_cryo_ticket), null, Modifier.size(17.dp), tint = if (said == null) CryoGlassColors.Ice else color)
-            Text(stringResource(said?.says ?: R.string.cryo_shop_code), Modifier.weight(1f), color = color, fontWeight = FontWeight.Bold, style = if (said == null) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium, maxLines = 3)
-        }
-    }
-    val shape = RoundedCornerShape(50)
-    val ready = typed.isNotBlank() && !asking
-    Box { Box(
-        Modifier.fillMaxWidth().height(if (low) 38.dp else 40.dp).clip(shape).background(Color.Black.copy(alpha = 0.28f)).border(1.2.dp, CryoGlassColors.Ice.copy(alpha = 0.55f), shape).padding(start = 16.dp, end = if (low) 44.dp else 16.dp),
-        contentAlignment = Alignment.CenterStart
+private fun CodePanel(modifier: Modifier, low: Boolean, typed: String, write: (String) -> Unit, asking: Boolean, answer: Redeemed?, redeem: () -> Unit) {
+    Column(
+        modifier.cryoGlass(shape = RoundedCornerShape(24.dp), cornerRadius = 24.dp, opaque = true).padding(horizontal = if (low) 16.dp else 20.dp, vertical = if (low) 10.dp else 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (low) 8.dp else 12.dp, Alignment.CenterVertically)
     ) {
-        val style = TextStyle(color = Color.White, fontSize = 13.5.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-        if (typed.isEmpty()) Text(stringResource(R.string.cryo_shop_code_hint), maxLines = 1, overflow = TextOverflow.Ellipsis, color = CryoGlassColors.Frost.copy(alpha = 0.55f), style = MaterialTheme.typography.bodyMedium)
-        BasicTextField(
-            typed, { write(it.take(40).uppercase(Locale.ROOT)) }, Modifier.fillMaxWidth(), enabled = !asking, singleLine = true, textStyle = style, cursorBrush = SolidColor(CryoGlassColors.Ice),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { redeem() })
+        //o mesmo espaço da resposta, lá embaixo: o resto fica bem no meio
+        if (!low) Spacer(Modifier.height(18.dp))
+        val badge = if (low) 46.dp else 64.dp
+        Box(
+            Modifier.size(badge).cryoGlow(badge / 2, selected = true, strength = 0.7f, maxSpread = 8.dp).clip(CircleShape).cryoBackground(cryoGradient()).border(1.6.dp, Color.White.copy(alpha = 0.8f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) { Icon(painterResource(R.drawable.ic_cryo_ticket), null, Modifier.size(badge * 0.5f), tint = CryoGlassColors.Deep) }
+        Text(
+            stringResource(R.string.cryo_shop_code), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black, fontSize = if (low) 17.sp else 21.sp, lineHeight = if (low) 21.sp else 26.sp, brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice)))
         )
-    }
-        if (low) Box(
-            Modifier.align(Alignment.CenterEnd).padding(4.dp).size(30.dp).graphicsLayer { alpha = if (ready || asking) 1f else 0.5f }.clip(CircleShape).cryoBackground(cryoGradient()).clickable(enabled = ready, onClick = redeem),
+        val shape = RoundedCornerShape(50)
+        val ready = typed.isNotBlank() && !asking
+        val edge = when (answer) { null -> CryoGlassColors.Ice.copy(alpha = 0.55f); Redeemed.MINE -> Good; else -> Bad }
+        Box(
+            Modifier.fillMaxWidth().height(if (low) 40.dp else 46.dp).clip(shape).background(Color.Black.copy(alpha = 0.30f)).border(1.4.dp, edge, shape).padding(horizontal = 18.dp),
             contentAlignment = Alignment.Center
         ) {
-            if (asking) CircularProgressIndicator(Modifier.size(16.dp), color = CryoGlassColors.Deep, strokeWidth = 2.2.dp)
-            else Icon(painterResource(R.drawable.ic_check), stringResource(R.string.cryo_shop_redeem), Modifier.size(18.dp), tint = CryoGlassColors.Deep)
+            val style = TextStyle(color = Color.White, fontSize = if (low) 13.sp else 14.5.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            if (typed.isEmpty()) Text(stringResource(R.string.cryo_shop_code_hint), maxLines = 1, overflow = TextOverflow.Ellipsis, color = CryoGlassColors.Frost.copy(alpha = 0.55f), style = MaterialTheme.typography.bodyMedium)
+            BasicTextField(
+                typed, { write(it.take(40).uppercase(Locale.ROOT)) }, Modifier.fillMaxWidth(), enabled = !asking, singleLine = true, textStyle = style, cursorBrush = SolidColor(CryoGlassColors.Ice),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { redeem() })
+            )
         }
-    }
-    if (!low) Row(
-        Modifier.fillMaxWidth().height(38.dp).graphicsLayer { alpha = if (ready || asking) 1f else 0.5f }.clip(shape).cryoBackground(cryoGradient()).border(1.4.dp, Color.White.copy(alpha = 0.6f), shape).clickable(enabled = ready, onClick = redeem),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-    ) {
-        if (asking) CircularProgressIndicator(Modifier.size(18.dp), color = CryoGlassColors.Deep, strokeWidth = 2.4.dp)
-        Text(stringResource(R.string.cryo_shop_redeem), color = CryoGlassColors.Deep, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge.copy(shadow = null), maxLines = 1)
+        Row(
+            Modifier.fillMaxWidth().height(if (low) 38.dp else 44.dp).graphicsLayer { alpha = if (ready || asking) 1f else 0.5f }.clip(shape).cryoBackground(cryoGradient()).border(1.4.dp, Color.White.copy(alpha = 0.6f), shape).clickable(enabled = ready, onClick = redeem),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+        ) {
+            if (asking) CircularProgressIndicator(Modifier.size(18.dp), color = CryoGlassColors.Deep, strokeWidth = 2.4.dp)
+            Text(stringResource(R.string.cryo_shop_redeem), color = CryoGlassColors.Deep, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge.copy(shadow = null, fontSize = if (low) 13.sp else 15.sp), maxLines = 1)
+        }
+        //o lugar da resposta já fica guardado: nada pula quando ela chega
+        Box(Modifier.fillMaxWidth().height(if (low) 28.dp else 34.dp), contentAlignment = Alignment.TopCenter) {
+            androidx.compose.animation.AnimatedVisibility(answer != null, enter = fadeIn(tween(160)), exit = fadeOut(tween(100))) {
+                var last by remember { mutableStateOf(answer) }
+                answer?.let { last = it }
+                last?.let { Text(stringResource(it.says), color = if (it == Redeemed.MINE) Good else Bad, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium.copy(lineHeight = 15.sp)) }
+            }
+        }
     }
 }
 

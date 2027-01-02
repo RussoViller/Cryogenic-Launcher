@@ -1520,6 +1520,7 @@
     <string name="cryo_nav_files">Tệp</string>
     <string name="cryo_nav_accounts">Tài khoản</string>
     <string name="cryo_nav_webpage">Trang web</string>
+    <string name="cryo_about_webpage_hint">Trang web của RussoViller, ngay trong Launcher</string>
     <string name="cryo_xmode_keyboard">Bàn phím</string>
     <string name="cryo_keyboard_kicker">BÀN PHÍM // GỬI PHÍM</string>
     <string name="cryo_keyboard_tab_main">Bàn phím</string>
@@ -2125,6 +2126,7 @@
     <string name="cryo_presets_imported">Đã nhập cài đặt sẵn! Chạm Áp dụng để dùng.</string>
     <string name="cryo_presets_import_invalid">Tệp này không phải cài đặt sẵn của Cryogenic (.cryo).</string>
     <string name="cryo_nav_donate">Ủng hộ</string>
+    <string name="cryo_about_donate_hint">Giúp Launcher luôn miễn phí và ngày càng tốt hơn</string>
     <string name="cryo_donate_title">Ủng hộ Cryogenic</string>
     <string name="cryo_donate_summary">Khoản ủng hộ của bạn giúp Cryogenic Launcher luôn miễn phí và ngày càng tốt hơn. Cảm ơn! ❤</string>
     <string name="cryo_donate_step1">Chọn số tiền và viết lời nhắn ở trang bên cạnh.</string>
@@ -2146,6 +2148,7 @@
     <string name="cryo_shop_skin">Skin của Hyoka</string>
     <string name="cryo_shop_until">Miễn phí với mã đến %1$s</string>
     <string name="cryo_shop_over">Mã này đã hết hạn, không thể đổi nữa.</string>
+    <string name="cryo_shop_event_over">Sự kiện đã kết thúc</string>
     <string name="cryo_shop_code">Đổi mã</string>
     <string name="cryo_shop_code_hint">Nhập mã vào đây</string>
     <string name="cryo_shop_redeem">Đổi</string>
@@ -2154,6 +2157,7 @@
     <string name="cryo_shop_mine">Bạn đã đổi mã này rồi.</string>
     <string name="cryo_shop_wrong">Mã này không tồn tại. Hãy kiểm tra lại chữ và số.</string>
     <string name="cryo_shop_offline">Hãy kết nối internet để đổi: ngày được kiểm tra trực tuyến.</string>
+    <string name="cryo_shop_no_answer">Máy chủ sự kiện không phản hồi. Hãy thử lại sau giây lát.</string>
     <string name="cryo_shop_copy">Mã chỉ dùng được trong Cryogenic Launcher chính thức.</string>
     <string name="cryo_shop_failed">Không lưu được trên điện thoại này. Hãy thử lại.</string>
     <string name="cryo_shop_open_closet">Mở tủ đồ</string>
@@ -2769,6 +2773,20 @@
     <string name="cryo_live_tiktok_summary">Livestream trên TikTok: chất lượng, micro, âm thanh nội bộ, trò chuyện và khóa màn hình</string>
     <string name="cryo_live_streamer_summary">Tiện ích, ảnh PNG và chữ trên trò chơi</string>
     <string name="cryo_live_section_stream">Luồng phát</string>
+    <string name="cryo_live_section_air">Phát live</string>
+    <string name="cryo_live_section_screen">Màn hình live</string>
+    <string name="cryo_live_section_overlays">Lớp phủ</string>
+    <string name="cryo_live_connection">Kết nối TikTok</string>
+    <string name="cryo_live_format">Định dạng video</string>
+    <string name="cryo_live_viewer_view">Người xem nhìn thấy</string>
+    <string name="cryo_live_data_hour">Khoảng %1$s GB mỗi giờ</string>
+    <string name="cryo_live_res_light">Nhẹ</string>
+    <string name="cryo_live_res_mid">Cân bằng</string>
+    <string name="cryo_live_res_max">Nét nhất</string>
+    <string name="cryo_live_fps_30">Tiết kiệm pin</string>
+    <string name="cryo_live_fps_60">Mượt hơn</string>
+    <string name="cryo_live_chat_sample">pvp mượt quá!</string>
+    <string name="cryo_live_chat_sample2">chào mọi người!</string>
     <string name="cryo_live_server_hint">URL máy chủ (rtmp://…)</string>
     <string name="cryo_live_key_hint">Khóa luồng</string>
     <string name="cryo_live_key_help">Trong TikTok LIVE Producer (hoặc LIVE Studio) hãy chọn phần mềm phát trực tiếp: sao chép \"URL máy chủ\" và \"Khóa luồng\". Khóa thay đổi mỗi buổi live và TikTok quyết định ai được quyền truy cập này.</string>

@@ -117,8 +117,8 @@ internal object HelpPt : HelpText() {
             "Para o log do Minecraft, vai em {versions}, no menu da esquerda, abre a versão, aba {overview}, e usa {shareLog}. Ele guarda o da última vez que você jogou."),
         // ----- setas -----
         "ARROWS.site" to listOf(
-            "O jeito mais fácil é pelo site do RussoViller, aqui dentro mesmo: {web}, no menu da esquerda, seção {arrowSite}. Escolhe o pack e baixa. Quando termina, as setas já entram sozinhas no mouse, e o pack fica salvo aqui para você trocar quando quiser.",
-            "Abre {web} no menu da esquerda e vai em {arrowSite}. Baixando por ali você não precisa fazer mais nada, o Launcher aplica o pack sozinho e ainda guarda ele. Depois é só me pedir pelo nome que eu troco para você!",
+            "O jeito mais fácil é pelo site do RussoViller, aqui dentro mesmo: {settings}, aba {about}, {web}, seção {arrowSite}. Escolhe o pack e baixa. Quando termina, as setas já entram sozinhas no mouse, e o pack fica salvo aqui para você trocar quando quiser.",
+            "Abre {web}, que fica em {settings}, aba {about}, e vai em {arrowSite}. Baixando por ali você não precisa fazer mais nada, o Launcher aplica o pack sozinho e ainda guarda ele. Depois é só me pedir pelo nome que eu troco para você!",
             "Vai em {web}, {arrowSite}, e baixa o que você gostar. Ele é aplicado na hora, sem precisar abrir o arquivo. E olha, se você já tem um pack salvo, é só falar o nome dele que eu coloco."),
         "ARROWS.zip" to listOf(
             "Se você já tem o arquivo zip, vai em {settings}, aba {touch}, abre {mouseStyle} e toca em {importArrows}. O Launcher reconhece cada seta sozinho, e se faltar alguma ele te mostra para escolher.",

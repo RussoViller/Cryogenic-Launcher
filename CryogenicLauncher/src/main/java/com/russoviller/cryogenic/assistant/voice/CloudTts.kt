@@ -82,6 +82,9 @@ object CloudTts {
     /** O serviço pediu calma. [waitMs] = por quanto tempo (0 = eram só muitas frases ao mesmo tempo: dá para tentar de novo já já). */
     class Busy(val waitMs: Long = 0L) : IOException(Lang.say("limite da voz atingido", "voice limit reached", "语音请求已达上限"))
 
+    /** O som não chegou a tempo de alguém ouvir. */
+    class Late : IOException(Lang.say("a voz na nuvem demorou demais", "the cloud voice took too long", "云端语音响应太慢"))
+
     /** O serviço recusou de vez (chave, créditos, pedido errado): não adianta tentar de novo. */
     class Refused(val code: Int, message: String) : IOException(message)
 

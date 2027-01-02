@@ -44,7 +44,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import com.russoviller.cryogenic.assistant.closet.DeviceSeal
+import com.russoviller.cryogenic.assistant.closet.FakeGitHub
 import com.russoviller.cryogenic.assistant.closet.HyokaCloset
 import com.russoviller.cryogenic.assistant.closet.HyokaCode
 import com.russoviller.cryogenic.assistant.closet.TrueTime
@@ -75,8 +75,9 @@ class R220Shop {
     @get:Rule val rule = createComposeRule()
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val code = HyokaCode.SUMMER_2027
+    private val github = FakeGitHub()
 
-    @Before fun setUp() { AllSettings.launcherColorTheme.save(ColorThemeType.CRYOGENIC); DeviceSeal.maker = { "selo:${it.hashCode()}" }; TrueTime.reader = { code.until - 86_400_000L * 31 }; clean() }
+    @Before fun setUp() { AllSettings.launcherColorTheme.save(ColorThemeType.CRYOGENIC); github.install(); TrueTime.reader = { code.until - 86_400_000L * 80 - 5_000_000L + android.os.SystemClock.elapsedRealtime() }; clean() }
     @After fun tearDown() = clean()
     private fun clean() { context.getSharedPreferences("hyoka_closet", 0).edit().clear().commit(); runBlocking { HyokaCloset.load(context) } }
 
@@ -95,11 +96,24 @@ class R220Shop {
     }
 
     @Test fun shopAndCode() {
-        shop(); shot("shop"); rule.onNodeWithText(code.text).assertIsDisplayed()
+        shop(); shot("shop"); rule.onNodeWithText(code.text).assertIsDisplayed(); rule.onNodeWithText("22 de março de 2027", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Resgatar").assertIsDisplayed(); rule.onNode(hasSetTextAction()).performTextInput("hyokasummervibes26"); go(200); rule.onNodeWithText("Resgatar").performClick()
         until("erro") { rule.onAllNodes(androidx.compose.ui.test.hasText("Esse código não existe", substring = true)).fetchSemanticsNodes().isNotEmpty() }; go(400); shot("shop_errado")
         rule.onNode(hasSetTextAction()).performTextInput("x"); go(200)
         runBlocking { HyokaCloset.redeem(context, code.text) }; go(600); shot("shop_minha"); rule.onNodeWithText("Abrir o vestiário").performClick(); go(100); assertEquals(1, closet)
+    }
+
+    /** os segundos andam na tela */
+    @Test fun theCountdownRuns() {
+        shop(); fun clock() = rule.onAllNodes(androidx.compose.ui.test.hasText(Regex("[0-9]{1,2}").toString()).let { androidx.compose.ui.test.SemanticsMatcher("número") { n -> n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.any { t -> Regex("[0-9]{1,2}").matches(t.text) } == true } }, useUnmergedTree = true).fetchSemanticsNodes().map { n -> n.config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text }
+        val seen = HashSet<String>(); val end = System.currentTimeMillis() + 5_500; while (System.currentTimeMillis() < end) { go(160); seen += clock().last() }
+        assertTrue("segundos vistos: $seen", seen.size >= 4)
+    }
+
+    @Test fun whenTheEventIsOver() {
+        github.open = false; github.key = false; shop(); until("fim") { rule.onAllNodes(androidx.compose.ui.test.hasText("Evento encerrado")).fetchSemanticsNodes().isNotEmpty() }; go(400); shot("shop_fim"); rule.onNodeWithText(code.text).assertDoesNotExist()
+        rule.onNode(hasSetTextAction()).performTextInput(code.text); go(200); rule.onNodeWithText("Resgatar").performClick()
+        until("acabou") { rule.onAllNodes(androidx.compose.ui.test.hasText("Esse código já acabou", substring = true)).fetchSemanticsNodes().isNotEmpty() }; assertEquals(0, won)
     }
 
     @Test fun prize() {

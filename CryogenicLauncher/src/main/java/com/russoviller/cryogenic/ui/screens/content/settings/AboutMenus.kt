@@ -102,8 +102,11 @@ internal fun AboutMenuButtons(modifier: Modifier = Modifier, onOpen: (AboutMenu)
 }
 
 @Composable
-private fun AboutMenuButton(menu: AboutMenu, modifier: Modifier, onClick: () -> Unit) {
-    val accent = menu.accent
+private fun AboutMenuButton(menu: AboutMenu, modifier: Modifier, onClick: () -> Unit) =
+    AboutPageButton(menu.icon, menu.accent, stringResource(menu.title), stringResource(menu.hint, menu.count), modifier, onClick)
+
+@Composable
+private fun AboutPageButton(@DrawableRes icon: Int, accent: Color, title: String, hint: String, modifier: Modifier, onClick: () -> Unit) {
     Row(
         modifier = modifier
             .cryoSolidPanel(accent, corner = 22.dp, tint = 0.18f, lens = true)
@@ -113,16 +116,29 @@ private fun AboutMenuButton(menu: AboutMenu, modifier: Modifier, onClick: () -> 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        CryoIconOrb(menu.icon, size = 46, accent = accent)
+        CryoIconOrb(icon, size = 46, accent = accent)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(text = stringResource(menu.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black, color = Color.White)
-            Text(text = stringResource(menu.hint, menu.count), style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.88f))
+            Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black, color = Color.White)
+            Text(text = hint, style = MaterialTheme.typography.labelSmall, color = CryoGlassColors.Frost.copy(alpha = 0.88f))
         }
         Box(Modifier.size(32.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_keyboard_arrow_right), null, Modifier.size(20.dp), tint = accent)
         }
     }
 }
+
+/** As páginas do Launcher que moram na aba Sobre: o site do RussoViller e a doação. */
+@Composable
+internal fun AboutPageButtons(modifier: Modifier = Modifier, onWebPage: () -> Unit, onDonation: () -> Unit) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val web = @Composable { m: Modifier -> AboutPageButton(R.drawable.ic_public, CryoGlassColors.Ice, stringResource(R.string.cryo_nav_webpage), stringResource(R.string.cryo_about_webpage_hint), m, onWebPage) }
+        val donate = @Composable { m: Modifier -> AboutPageButton(R.drawable.ic_favorite_filled, Heart, stringResource(R.string.cryo_nav_donate), stringResource(R.string.cryo_about_donate_hint), m, onDonation) }
+        if (maxWidth >= 460.dp) Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) { web(Modifier.weight(1f).fillMaxHeight()); donate(Modifier.weight(1f).fillMaxHeight()) }
+        else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { web(Modifier.fillMaxWidth()); donate(Modifier.fillMaxWidth()) }
+    }
+}
+
+private val Heart = Color(0xFFFF8FB0)
 
 /** O menu aberto por cima da aba. [libraries] fica com quem abriu: depois de ler uma licença, a lista volta no mesmo lugar. */
 @Composable

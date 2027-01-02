@@ -373,12 +373,6 @@ fun MainScreen(
             }
             //os cliques leem a tela de agora na hora do toque: trocar de tela só refaz os dois botões que mudaram
             val go = remember(screenBackStackModel) { SidebarClicks(screenBackStackModel) }
-            val chunkBaseEntry = CryoNavEntry(
-                icon = painterResource(R.drawable.ic_cmenu_map),
-                label = stringResource(R.string.cryo_nav_chunkbase),
-                selected = inChunkBaseScreen,
-                onClick = go.chunkBase
-            )
             val sidebarBlock: @Composable () -> Unit = {
                 AnimatedVisibility(
                     modifier = Modifier.zIndex(if (sidebarDragging || sidebarFloating) 10f else 0f),
@@ -468,7 +462,8 @@ fun MainScreen(
                                 }
                             },
                         onRight = sidebarRight,
-                        entries = listOf(
+                        footer = BuildConfig.VERSION_NAME,
+                        entries = listOfNotNull(
                             CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_home_filled),
                                 label = stringResource(R.string.cryo_nav_home),
@@ -493,37 +488,14 @@ fun MainScreen(
                                 label = stringResource(R.string.cryo_nav_accounts),
                                 selected = inAccountsScreen,
                                 onClick = go.accounts
-                            ) else chunkBaseEntry,
+                            ) else null,
+                            //a página do RussoViller e a doação abrem de dentro das Configs, em Sobre
                             CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_settings_filled),
                                 label = stringResource(R.string.cryo_nav_settings),
-                                selected = inSettingsScreen,
+                                selected = inSettingsScreen || inWebPageScreen || inDonationScreen,
                                 onClick = go.settings
-                            )
-                        ),
-                        bottomEntries = listOf(
-                            CryoNavEntry(
-                                icon = painterResource(R.drawable.ic_public),
-                                label = stringResource(R.string.cryo_nav_webpage),
-                                selected = inWebPageScreen,
-                                onClick = go.webPage
                             ),
-                            CryoNavEntry(
-                                icon = painterResource(R.drawable.ic_favorite_filled),
-                                label = stringResource(R.string.cryo_nav_donate),
-                                selected = inDonationScreen,
-                                onClick = go.donation
-                            ),
-                            //CryoMods: funções adicionadas pelos Mods do Launcher (.cmod)
-                            CryoNavEntry(
-                                icon = painterResource(R.drawable.ic_extension_outlined),
-                                label = stringResource(R.string.cryo_cmods_title),
-                                selected = inCryoModsScreen,
-                                onClick = go.cryoMods
-                            )
-                        ),
-                        footer = BuildConfig.VERSION_NAME,
-                        moreEntries = sidebarModEntries.let { mods -> listOf(
                             CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_cryo_stream),
                                 label = stringResource(R.string.cryo_nav_live),
@@ -531,12 +503,25 @@ fun MainScreen(
                                 onClick = go.live
                             ),
                             CryoNavEntry(
+                                icon = painterResource(R.drawable.ic_cmenu_map),
+                                label = stringResource(R.string.cryo_nav_chunkbase),
+                                selected = inChunkBaseScreen,
+                                onClick = go.chunkBase
+                            ),
+                            CryoNavEntry(
                                 icon = painterResource(R.drawable.ic_cryo_chunks),
                                 label = stringResource(R.string.cryo_nav_chunks),
                                 selected = inChunksScreen,
                                 onClick = go.chunks
                             )
-                        ) + listOfNotNull(chunkBaseEntry.takeIf { DesktopMode.active }) + mods }
+                        ) + sidebarModEntries +
+                            //CryoMods: funções adicionadas pelos Mods do Launcher (.cmod), sempre no fim
+                            CryoNavEntry(
+                                icon = painterResource(R.drawable.ic_extension_outlined),
+                                label = stringResource(R.string.cryo_cmods_title),
+                                selected = inCryoModsScreen,
+                                onClick = go.cryoMods
+                            )
                     )
                     }
                 }
@@ -662,8 +647,6 @@ private class SidebarClicks(private val model: ScreenBackStackViewModel) {
     val chunkBase: () -> Unit = { to(NormalNavKey.ChunkBase) }
     val chunks: () -> Unit = { to(NormalNavKey.ChunkEraser) }
     val live: () -> Unit = { to(NormalNavKey.TikTokLive) }
-    val webPage: () -> Unit = { to(NormalNavKey.RvWebPage) }
-    val donation: () -> Unit = { to(NormalNavKey.Donation) }
     val cryoMods: () -> Unit = { to(NormalNavKey.CryoMods) }
 }
 

@@ -1520,6 +1520,7 @@
     <string name="cryo_nav_files">ファイル</string>
     <string name="cryo_nav_accounts">アカウント</string>
     <string name="cryo_nav_webpage">ウェブページ</string>
+    <string name="cryo_about_webpage_hint">RussoVillerのサイトをLauncherの中で開く</string>
     <string name="cryo_xmode_keyboard">キーボード</string>
     <string name="cryo_keyboard_kicker">キーボード // キー送信</string>
     <string name="cryo_keyboard_tab_main">キーボード</string>
@@ -2125,6 +2126,7 @@
     <string name="cryo_presets_imported">プリセットをインポートしました！「プリセットを適用」で使用します。</string>
     <string name="cryo_presets_import_invalid">このファイルは Cryogenic のプリセット (.cryo) ではありません。</string>
     <string name="cryo_nav_donate">寄付</string>
+    <string name="cryo_about_donate_hint">Launcherの無料公開と改良を応援する</string>
     <string name="cryo_donate_title">Cryogenic を応援</string>
     <string name="cryo_donate_summary">寄付は Cryogenic Launcher を無料のまま改善し続ける力になります。ありがとう！❤</string>
     <string name="cryo_donate_step1">隣のページで金額を選び、メッセージを書いてください。</string>
@@ -2146,6 +2148,7 @@
     <string name="cryo_shop_skin">Hyokaのスキン</string>
     <string name="cryo_shop_until">%1$sまでコードで無料</string>
     <string name="cryo_shop_over">このコードは終了しました。もう引き換えできません。</string>
+    <string name="cryo_shop_event_over">イベント終了</string>
     <string name="cryo_shop_code">コードを引き換える</string>
     <string name="cryo_shop_code_hint">ここにコードを入力</string>
     <string name="cryo_shop_redeem">引き換える</string>
@@ -2154,6 +2157,7 @@
     <string name="cryo_shop_mine">このコードは引き換え済みです。</string>
     <string name="cryo_shop_wrong">このコードは存在しません。文字と数字を確認してください。</string>
     <string name="cryo_shop_offline">引き換えにはインターネット接続が必要です（日付をオンラインで確認します）。</string>
+    <string name="cryo_shop_no_answer">イベントのサーバーが応答しませんでした。少し待ってからもう一度お試しください。</string>
     <string name="cryo_shop_copy">コードは公式の Cryogenic Launcher でのみ使えます。</string>
     <string name="cryo_shop_failed">この端末に保存できませんでした。もう一度お試しください。</string>
     <string name="cryo_shop_open_closet">クローゼットを開く</string>
@@ -2769,6 +2773,20 @@
     <string name="cryo_live_tiktok_summary">TikTok でライブ配信：画質、マイク、内部音声、チャット、画面ロック</string>
     <string name="cryo_live_streamer_summary">ゲーム上のウィジェット、PNG、テキスト</string>
     <string name="cryo_live_section_stream">配信</string>
+    <string name="cryo_live_section_air">配信</string>
+    <string name="cryo_live_section_screen">配信画面</string>
+    <string name="cryo_live_section_overlays">オーバーレイ</string>
+    <string name="cryo_live_connection">TikTokへの接続</string>
+    <string name="cryo_live_format">映像の向き</string>
+    <string name="cryo_live_viewer_view">視聴者に見える画面</string>
+    <string name="cryo_live_data_hour">1時間あたり約%1$s GB</string>
+    <string name="cryo_live_res_light">軽い</string>
+    <string name="cryo_live_res_mid">バランス</string>
+    <string name="cryo_live_res_max">最高画質</string>
+    <string name="cryo_live_fps_30">省電力</string>
+    <string name="cryo_live_fps_60">なめらか</string>
+    <string name="cryo_live_chat_sample">PvPうますぎ！</string>
+    <string name="cryo_live_chat_sample2">こんにちは！</string>
     <string name="cryo_live_server_hint">サーバー URL（rtmp://…）</string>
     <string name="cryo_live_key_hint">ストリームキー</string>
     <string name="cryo_live_key_help">TikTok LIVE Producer（または LIVE Studio）で配信ソフトを選び、「サーバー URL」と「ストリームキー」をコピーしてください。キーはライブごとに変わり、このアクセスを誰が使えるかは TikTok が決めます。</string>

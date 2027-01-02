@@ -25,6 +25,8 @@ import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -45,24 +48,22 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.ui.components.CryoIdleMode
+import com.russoviller.cryogenic.ui.components.CryoNavEntry
+import com.russoviller.cryogenic.ui.components.CryoSidebar
 import com.russoviller.cryogenic.ui.components.CryoWallpaper
+import com.russoviller.cryogenic.ui.screens.NormalNavKey
 import com.russoviller.cryogenic.ui.screens.content.home.CryoHome
 import com.russoviller.cryogenic.ui.screens.content.home.CryoHomeActions
 import com.russoviller.cryogenic.ui.screens.content.settings.LiquidGlassBlock
 import com.russoviller.cryogenic.ui.screens.main.CompanionTopButton
 import com.russoviller.cryogenic.ui.screens.main.PhoneTopBar
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.ui.res.painterResource
-import com.russoviller.cryogenic.R
-import com.russoviller.cryogenic.ui.components.CryoNavEntry
-import com.russoviller.cryogenic.ui.components.CryoSidebar
-import com.russoviller.cryogenic.ui.screens.NormalNavKey
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -106,9 +107,8 @@ class R220PhoneHome {
             if (AllSettings.cryoInterface2.getValue()) Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF123A6B), Color(0xFF7FD0FF), Color(0xFF2A3FB0))))) else CryoWallpaper(Modifier.fillMaxSize(), backdrop = true)
             Row(Modifier.fillMaxSize()) {
                 if (!CryoIdleMode.active) CryoSidebar(
-                    entries = listOf(entry(R.drawable.ic_home_filled, "Início", atHome.value), entry(R.drawable.ic_videogame_asset_outlined, "Versões"), entry(R.drawable.ic_download_2_filled, "Download"), entry(R.drawable.ic_cmenu_map, "ChunkBase"), entry(R.drawable.ic_settings_filled, "Configs")),
-                    bottomEntries = listOf(entry(R.drawable.ic_public, "Página Web"), entry(R.drawable.ic_favorite_filled, "Doação"), entry(R.drawable.ic_extension_outlined, "CryoMods")),
-                    moreEntries = listOf(entry(R.drawable.ic_cryo_stream, "Live TikTok", !atHome.value), entry(R.drawable.ic_cryo_chunks, "DelChunk")), footer = "r2.2.0"
+                    entries = listOf(entry(R.drawable.ic_home_filled, "Início", atHome.value), entry(R.drawable.ic_videogame_asset_outlined, "Versões"), entry(R.drawable.ic_download_2_filled, "Download"), entry(R.drawable.ic_settings_filled, "Configs"),
+                        entry(R.drawable.ic_cryo_stream, "Live TikTok", !atHome.value), entry(R.drawable.ic_cmenu_map, "ChunkBase"), entry(R.drawable.ic_cryo_chunks, "DelChunk"), entry(R.drawable.ic_extension_outlined, "CryoMods")), footer = "r2.2.0"
                 )
                 Column(Modifier.fillMaxHeight().weight(1f)) {
                 PhoneTopBar(
@@ -130,8 +130,8 @@ class R220PhoneHome {
         rule.onNodeWithContentDescription("Voltar", useUnmergedTree = true).performClick(); assertEquals(emptyList<String>(), went.toList())
         rule.onNodeWithText("Arquivos").assertIsDisplayed().performClick(); rule.onNodeWithText("ChunkBase").assertIsDisplayed().performClick()
         assertEquals(listOf("arquivos", "ChunkBase"), went.toList()); went.clear()
-        //a segunda página da barra, pelo número
-        rule.onNodeWithText("1", useUnmergedTree = true).assertIsDisplayed(); rule.onNodeWithText("2").performClick(); settle(900); save("pagina2"); rule.onNodeWithText("Live TikTok").assertIsDisplayed().performClick(); assertEquals(listOf("Live TikTok"), went.toList())
+        //uma lista só: o resto das opções vem rolando
+        rule.onNodeWithText("Live TikTok").performScrollTo(); settle(600); save("pagina2"); rule.onNodeWithText("Live TikTok").assertIsDisplayed().performClick(); assertEquals(listOf("Live TikTok"), went.toList())
     }
 
     /** os cartões que saem da tela continuam montados: o vídeo do 16:9 não é refeito a cada rolagem (ele voltava preto) */

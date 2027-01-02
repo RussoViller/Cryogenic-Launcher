@@ -139,16 +139,17 @@ class CloudVoiceTest {
         //o serviço aceita o pedido e só começa a responder muito depois: a cena esperava 13 s calada, em cada fala
         answer = { Answer(first = 12_000, sound = 1f) }
         val v = voice(); var from = System.currentTimeMillis(); v.rushLine("Tem um monte! Deixa eu ver... aqui!"); v.speakLine("Tem um monte! Deixa eu ver... aqui!", v.patience)
-        assertTrue(wait(9_000) { !v.active }); var took = System.currentTimeMillis() - from; assertTrue("$took ms", took in 4_000..6_500); assertTrue(wait(1_000) { errors.size == 1 })
-        //a próxima já sabe: quase não espera
-        from = System.currentTimeMillis(); v.speakLine("Agora é só tocar em Instalar!", v.patience); assertTrue(wait(6_000) { !v.active }); took = System.currentTimeMillis() - from
+        assertTrue(wait(9_000) { !v.active }); var took = System.currentTimeMillis() - from; assertTrue("$took ms", took in 4_000..6_500)
+        //cada atraso seguido espera menos; no terceiro ela para de perguntar para a nuvem por um tempo
+        for (line in listOf("Agora é só tocar em Instalar!", "Prontinho, já voltei!")) { from = System.currentTimeMillis(); v.speakLine(line, v.patience); assertTrue(wait(6_000) { !v.active }); val t = System.currentTimeMillis() - from; assertTrue("$t ms", t < took - 700); took = t }
+        assertTrue(wait(1_000) { CloudHealth.down }); from = System.currentTimeMillis(); v.speakLine("Achei! É essa aqui, ó.", v.patience); assertTrue(wait(6_000) { !v.active }); took = System.currentTimeMillis() - from
         assertTrue("$took ms", took < 2_500); assertEquals("avisa uma vez só", 1, errors.size); v.release()
     }
 
     @Test fun aLateLineIsKeptForNextTime() {
         val began = System.currentTimeMillis(); answer = { if (System.currentTimeMillis() - began < 4_500) Answer(first = 7_500, sound = 1f, speed = 8f) else Answer(first = 900, sound = 1f, speed = 8f) }
-        val v = voice(); val line = "Achei a versão que você queria!"; v.rushLine(line); assertTrue(wait(8_000) { v.isLineDone(line) }); assertFalse(v.isLineReady(line)); assertTrue(CloudHealth.down)
-        //baixada com calma depois; e como agora veio rápido, a nuvem está boa de novo
+        val v = voice(); val line = "Achei a versão que você queria!"; v.rushLine(line); assertTrue(wait(8_000) { v.isLineDone(line) }); assertFalse(v.isLineReady(line)); assertFalse("uma só não quer dizer que ela caiu", CloudHealth.down)
+        //baixada com calma depois
         val app = ApplicationProvider.getApplicationContext<Application>(); assertTrue(wait(9_000) { HyokaVoice.stored(app, key, Lang.of(app), line) }); assertTrue(wait(1_000) { !CloudHealth.down }); v.release()
     }
 
@@ -158,7 +159,35 @@ class CloudVoiceTest {
         assertTrue(asked.last(), "\"format\":\"pcm\"" in asked.last()); v.stop()
     }
 
-    private fun listen(block: (Speaker.Companion) -> Unit) { Speaker.gaps.clear(); Speaker.seconds = 0f; block(Speaker) }
+    private fun listen(block: (Speaker.Companion) -> Unit) { Speaker.gaps.clear(); Speaker.seconds = 0f; Speaker.rates.clear(); block(Speaker) }
+
+    /** A voz do aparelho instalada (os arquivos do tamanho certo bastam: se ela fosse usada aqui, daria erro). */
+    private fun withDeviceVoice(block: () -> Unit) {
+        val home = HyokaVoice.dir(ApplicationProvider.getApplicationContext<Application>()).apply { mkdirs() }
+        for ((name, bytes) in listOf("model.int8.onnx" to 114_202_993L, "voices.bin" to 28_200_960L)) java.io.RandomAccessFile(java.io.File(home, name), "rw").use { it.setLength(bytes) }
+        try { block() } finally { home.deleteRecursively() }
+    }
+
+    /** Em inglês e em chinês nada está guardado na primeira visita, e o plano grátis leva uns segundos por frase: ela trocava para a voz do aparelho e ficava nela. */
+    @Test @Config(qualifiers = "en-rUS") fun aNewLanguageStaysInTheCloudVoice() = listen { ear -> withDeviceVoice {
+        answer = { Answer(first = 3_600, sound = 1f, speed = 8f) }
+        val app = ApplicationProvider.getApplicationContext<Application>(); assertTrue(HyokaVoice.installed(app)); assertEquals(Lang.EN, Lang.of(app))
+        //as falas vão sendo baixadas atrás, devagar: isso não quer dizer que a nuvem caiu
+        kotlinx.coroutines.runBlocking { assertTrue(HyokaVoice.fetchAhead(app, key, Lang.EN, listOf("Hey! Stop poking my head!", "It's soft, right?"))) }; assertFalse(CloudHealth.down)
+        val v = voice()
+        for (line in listOf("I found the version you wanted!", "Now I just tap Install and wait.", "Done, I'm back!")) { said.clear(); v.speakLine(line, v.patience); assertTrue(line, wait(8_000) { startedAt() != null }); assertTrue(wait(5_000) { !v.active }) }
+        said.clear(); v.speak("Of course, sweetie! Let's open the game right now."); assertTrue(wait(9_000) { startedAt() != null }); assertTrue(wait(6_000) { !v.active })
+        assertEquals("só a voz da nuvem", setOf(32_000), ear.rates.toSet()); assertTrue("$errors", errors.isEmpty()); v.release()
+    } }
+
+    /** Uma frase que atrasou de vez não muda a voz das outras, e o que já está guardado sai na voz dela até sem internet. */
+    @Test @Config(qualifiers = "pt-rBR") fun oneLateLineDoesNotChangeHerVoice() = listen { ear -> withDeviceVoice {
+        answer = { n -> if (n == 0) Answer(first = 20, sound = 1f, speed = 8f) else if (n == 1) Answer(first = 15_000) else Answer(first = 200, sound = 1f, speed = 8f) }
+        val app = ApplicationProvider.getApplicationContext<Application>(); val kept = "Prontinho, já voltei!"; kotlinx.coroutines.runBlocking { assertTrue(HyokaVoice.fetchAhead(app, key, Lang.PT, listOf(kept))) }
+        val v = voice(); v.speakLine("Achei a versão que você queria!", v.patience); wait(9_000) { !v.active }; assertFalse("uma só não derruba a nuvem", CloudHealth.down)
+        ear.rates.clear(); said.clear(); v.speakLine("Agora é só tocar em Instalar!", v.patience); assertTrue(wait(4_000) { startedAt() != null }); assertTrue(wait(4_000) { !v.active }); assertEquals(setOf(32_000), ear.rates.toSet())
+        CloudHealth.failed(java.net.UnknownHostException("sem internet")); assertTrue(CloudHealth.down); assertTrue(v.stored(kept)); v.release()
+    } }
 
     @Test fun aSlowServiceNeverMakesHerChoppy() = listen { ear ->
         //o som chega mais devagar do que ela fala: antes ela começava no primeiro pedacinho e a frase saía toda cortada
@@ -222,7 +251,7 @@ class CloudVoiceTest {
 /** Um alto-falante de mentira que toca no ritmo de verdade, com a mesma folga do aparelho, e anota cada vez que faltou som (ms). */
 @org.robolectric.annotation.Implements(android.media.AudioTrack::class)
 class Speaker : org.robolectric.shadows.ShadowAudioTrack() {
-    companion object { val gaps = CopyOnWriteArrayList<Long>(); @Volatile var seconds = 0f }
+    companion object { val gaps = CopyOnWriteArrayList<Long>(); val rates = CopyOnWriteArrayList<Int>(); @Volatile var seconds = 0f }
     @org.robolectric.annotation.RealObject lateinit var track: android.media.AudioTrack
     private var until = 0L
     private var frames = 0L
@@ -230,7 +259,7 @@ class Speaker : org.robolectric.shadows.ShadowAudioTrack() {
 
     @org.robolectric.annotation.Implementation
     protected fun native_write_float(data: FloatArray, from: Int, size: Int, format: Int, blocking: Boolean): Int {
-        if (until != 0L && now > until) gaps += now - until
+        if (until != 0L && now > until) gaps += now - until; rates += track.sampleRate
         until = maxOf(now, until) + size * 1000L / track.sampleRate; frames += size; seconds += size / track.sampleRate.toFloat()
         val ahead = until - now; if (blocking && ahead > 400) Thread.sleep(ahead - 400)
         return size

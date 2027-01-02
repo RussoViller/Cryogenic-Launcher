@@ -37,6 +37,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -58,27 +60,31 @@ class SidebarPreviewRender {
     @get:Rule
     val rule = createComposeRule()
 
+    private val icons = listOf(R.drawable.ic_home_filled, R.drawable.ic_videogame_asset_outlined, R.drawable.ic_download_2_filled, R.drawable.ic_settings_filled, R.drawable.ic_cryo_stream, R.drawable.ic_cmenu_map, R.drawable.ic_cryo_chunks, R.drawable.ic_extension_outlined)
+    private val names = listOf("Início", "Versões", "Download", "Configs", "Live TikTok", "ChunkBase", "DelChunk", "CryoMods")
+
+    /** sete botões inteiros à vista na altura do celular dele; o oitavo só rolando, e a tela de um botão escondido traz ele para a vista */
     @Test
-    fun pages() {
+    @Config(qualifiers = "w880dp-h406dp-land-xhdpi")
+    fun sevenInView() {
+        var at by androidx.compose.runtime.mutableIntStateOf(0)
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Row(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFB7E08A), Color(0xFF6F9F4A)))), horizontalArrangement = Arrangement.SpaceBetween) {
-                    val icon = painterResource(R.drawable.ic_home_filled)
-                    val main = listOf("Início", "Versões", "Download", "Contas", "Configs").mapIndexed { i, l -> CryoNavEntry(icon, l, i == 0) {} }
-                    val more = (1..8).map { CryoNavEntry(painterResource(R.drawable.ic_extension_outlined), "Mod $it", false) {} }
-                    CryoSidebar(entries = main, bottomEntries = listOf(CryoNavEntry(icon, "Página Web", false) {}), footer = "r1.8.0", moreEntries = more)
-                    CryoSidebar(entries = main, bottomEntries = emptyList(), footer = "r1.8.0", moreEntries = more, onRight = true)
+                    CryoSidebar(entries = names.mapIndexed { i, l -> CryoNavEntry(painterResource(icons[i]), l, i == at) { at = i } }, footer = "r2.2.0")
+                    CryoSidebar(entries = names.mapIndexed { i, l -> CryoNavEntry(painterResource(icons[i]), l, i == at) { at = i } } + (1..4).map { CryoNavEntry(painterResource(R.drawable.ic_extension_outlined), "Mod $it", false) {} }, footer = "r2.2.0", onRight = true)
                 }
             }
         }
-        repeat(4) { rule.mainClock.advanceTimeBy(300L); rule.waitForIdle() }
-        org.junit.Assert.assertEquals(2, rule.onAllNodesWithText("3").fetchSemanticsNodes().size)
-        save("sidebar_p1.png")
-        rule.onAllNodesWithText("2")[0].performClick()
-        repeat(4) { rule.mainClock.advanceTimeBy(300L); rule.waitForIdle() }
-        rule.onNodeWithText("Mod 1").assertExists()
-        save("sidebar_p2.png")
+        fun settle() = repeat(8) { rule.mainClock.advanceTimeBy(150L); rule.waitForIdle() }
+        settle(); save("sidebar_1.png")
+        for (n in names.take(7)) rule.onAllNodesWithText(n)[0].assertIsDisplayed()
+        rule.onAllNodesWithText("CryoMods")[0].assertIsNotDisplayed()
+        val last = rule.onAllNodesWithText("DelChunk", useUnmergedTree = false)[0].fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue("o sétimo botão tem que caber inteiro: $last", last.bottom <= rule.onRoot().fetchSemanticsNode().boundsInRoot.bottom - 2f)
+        at = 7; settle(); save("sidebar_2.png"); rule.onAllNodesWithText("CryoMods")[0].assertIsDisplayed()
+        at = 0; settle(); rule.onAllNodesWithText("Início")[0].assertIsDisplayed()
     }
 
     /** a marca, os botões de verdade e a placa acesa andando de um para o outro, sobre um wallpaper claro */
@@ -92,17 +98,14 @@ class SidebarPreviewRender {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Row(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFFFC94A), Color(0xFFF6F3EE), Color(0xFF9CCB8A), Color(0xFFFFFFFF)))), horizontalArrangement = Arrangement.SpaceBetween) {
                     @androidx.compose.runtime.Composable fun bar(right: Boolean, on: Int) {
-                        val icons = listOf(R.drawable.ic_home_filled, R.drawable.ic_videogame_asset_outlined, R.drawable.ic_download_2_filled, R.drawable.ic_person_outlined, R.drawable.ic_settings_filled)
-                        CryoSidebar(entries = listOf("Início", "Versões", "Download", "Contas", "Configs").mapIndexed { i, l -> CryoNavEntry(painterResource(icons[i]), l, i == on) { at = i } },
-                            bottomEntries = listOf("Página Web" to R.drawable.ic_public, "Doação" to R.drawable.ic_favorite_filled, "CryoMods" to R.drawable.ic_extension_outlined).mapIndexed { i, (l, ic) -> CryoNavEntry(painterResource(ic), l, on == 5 + i) {} },
-                            footer = "r2.1.0", moreEntries = (1..3).map { CryoNavEntry(painterResource(R.drawable.ic_extension_outlined), "Mod $it", false) {} }, onRight = right)
+                        CryoSidebar(entries = names.mapIndexed { i, l -> CryoNavEntry(painterResource(icons[i]), l, i == on) { at = i } }, footer = "r2.1.0", onRight = right)
                     }
                     bar(false, at); bar(true, 2)
                 }
             }
         }
         repeat(6) { rule.mainClock.advanceTimeBy(200L); rule.waitForIdle() }; save("plates_1.png")
-        rule.onAllNodesWithText("Contas", useUnmergedTree = true)[0].performClick(); org.junit.Assert.assertEquals(3, at)
+        rule.onAllNodesWithText("Configs", useUnmergedTree = true)[0].performClick(); org.junit.Assert.assertEquals(3, at)
         rule.mainClock.advanceTimeBy(150L); rule.waitForIdle(); save("plates_2.png"); repeat(8) { rule.mainClock.advanceTimeBy(200L); rule.waitForIdle() }; save("plates_3.png")
         look(1); repeat(3) { rule.mainClock.advanceTimeBy(200L); rule.waitForIdle() }; save("plates_4.png")
         com.russoviller.cryogenic.setting.AllSettings.cryoInterface2.save(true); look(2); repeat(5) { rule.mainClock.advanceTimeBy(200L); rule.waitForIdle() }; save("plates_5.png")

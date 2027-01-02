@@ -1521,6 +1521,7 @@
     <string name="cryo_nav_files">파일</string>
     <string name="cryo_nav_accounts">계정</string>
     <string name="cryo_nav_webpage">웹페이지</string>
+    <string name="cryo_about_webpage_hint">Launcher 안에서 보는 RussoViller 웹사이트</string>
     <string name="cryo_xmode_keyboard">키보드</string>
     <string name="cryo_keyboard_kicker">키보드 // 키 보내기</string>
     <string name="cryo_keyboard_tab_main">키보드</string>
@@ -2126,6 +2127,7 @@
     <string name="cryo_presets_imported">프리셋을 가져왔습니다! 프리셋 적용을 눌러 사용하세요.</string>
     <string name="cryo_presets_import_invalid">Cryogenic 프리셋(.cryo) 파일이 아닙니다.</string>
     <string name="cryo_nav_donate">후원</string>
+    <string name="cryo_about_donate_hint">Launcher가 계속 무료로 발전하도록 도와주세요</string>
     <string name="cryo_donate_title">Cryogenic 후원하기</string>
     <string name="cryo_donate_summary">후원은 Cryogenic Launcher를 무료로 유지하고 더 좋게 만드는 데 도움이 됩니다. 감사합니다! ❤</string>
     <string name="cryo_donate_step1">옆 페이지에서 금액을 고르고 메시지를 작성하세요.</string>
@@ -2147,6 +2149,7 @@
     <string name="cryo_shop_skin">Hyoka 스킨</string>
     <string name="cryo_shop_until">%1$s까지 코드로 무료</string>
     <string name="cryo_shop_over">이 코드는 종료되어 더 이상 사용할 수 없어요.</string>
+    <string name="cryo_shop_event_over">이벤트 종료</string>
     <string name="cryo_shop_code">코드 사용</string>
     <string name="cryo_shop_code_hint">여기에 코드 입력</string>
     <string name="cryo_shop_redeem">사용하기</string>
@@ -2155,6 +2158,7 @@
     <string name="cryo_shop_mine">이미 사용한 코드예요.</string>
     <string name="cryo_shop_wrong">없는 코드예요. 글자와 숫자를 확인해 주세요.</string>
     <string name="cryo_shop_offline">사용하려면 인터넷에 연결해 주세요. 날짜를 온라인으로 확인해요.</string>
+    <string name="cryo_shop_no_answer">이벤트 서버가 응답하지 않았어요. 잠시 후 다시 시도해 주세요.</string>
     <string name="cryo_shop_copy">코드는 공식 Cryogenic Launcher에서만 쓸 수 있어요.</string>
     <string name="cryo_shop_failed">이 휴대폰에 저장하지 못했어요. 다시 시도해 주세요.</string>
     <string name="cryo_shop_open_closet">옷장 열기</string>
@@ -2770,6 +2774,20 @@
     <string name="cryo_live_tiktok_summary">TikTok 라이브: 화질, 마이크, 내부 오디오, 채팅, 화면 잠금</string>
     <string name="cryo_live_streamer_summary">게임 위의 위젯, PNG, 텍스트</string>
     <string name="cryo_live_section_stream">스트림</string>
+    <string name="cryo_live_section_air">라이브</string>
+    <string name="cryo_live_section_screen">방송 화면</string>
+    <string name="cryo_live_section_overlays">오버레이</string>
+    <string name="cryo_live_connection">TikTok 연결</string>
+    <string name="cryo_live_format">영상 형식</string>
+    <string name="cryo_live_viewer_view">시청자가 보는 화면</string>
+    <string name="cryo_live_data_hour">시간당 약 %1$s GB</string>
+    <string name="cryo_live_res_light">가벼움</string>
+    <string name="cryo_live_res_mid">균형</string>
+    <string name="cryo_live_res_max">가장 선명</string>
+    <string name="cryo_live_fps_30">배터리 절약</string>
+    <string name="cryo_live_fps_60">더 부드러움</string>
+    <string name="cryo_live_chat_sample">pvp 진짜 깔끔하다!</string>
+    <string name="cryo_live_chat_sample2">안녕하세요!</string>
     <string name="cryo_live_server_hint">서버 URL (rtmp://…)</string>
     <string name="cryo_live_key_hint">스트림 키</string>
     <string name="cryo_live_key_help">TikTok LIVE Producer(또는 LIVE Studio)에서 스트리밍 소프트웨어를 선택하고 \"서버 URL\"과 \"스트림 키\"를 복사하세요. 키는 라이브마다 바뀌며 이 권한을 누가 받을지는 TikTok이 정합니다.</string>

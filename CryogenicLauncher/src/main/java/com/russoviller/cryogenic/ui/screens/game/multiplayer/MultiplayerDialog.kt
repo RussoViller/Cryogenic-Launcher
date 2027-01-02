@@ -18,6 +18,7 @@
 
 package com.russoviller.cryogenic.ui.screens.game.multiplayer
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +39,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -54,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,11 +76,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.russoviller.cryogenic.BuildKeys
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.terracotta.TerracottaState
 import com.russoviller.cryogenic.terracotta.profile.PlayerDevice
 import com.russoviller.cryogenic.terracotta.profile.PlayerDevices
+import com.russoviller.cryogenic.terracotta.profile.PlayerLauncher
+import com.russoviller.cryogenic.terracotta.profile.PojarushPlayers
 import com.russoviller.cryogenic.terracotta.profile.TerracottaProfile
 import com.russoviller.cryogenic.ui.AndroidStringText
 import com.russoviller.cryogenic.ui.components.BackgroundCard
@@ -88,6 +94,7 @@ import com.russoviller.cryogenic.ui.theme.cardColor
 import com.russoviller.cryogenic.ui.theme.itemColor
 import com.russoviller.cryogenic.ui.theme.onCardColor
 import com.russoviller.cryogenic.ui.theme.onItemColor
+import kotlinx.coroutines.delay
 
 sealed interface TerracottaLogOperation {
     /** 正常情况下，不展示日志内容，显示对话框 UI */
@@ -534,7 +541,8 @@ private fun OkRoomUI(
 /**
  * 通用房间玩家列表
  *
- * No Cryogenic: cada pessoa aparece com o aparelho em que está (PC ou celular), e o título avisa quando a sala é CrossPlay.
+ * No Cryogenic: cada pessoa aparece com o launcher por que joga (Cryogenic, PojaRush ou Terracotta) e o aparelho em que está (PC ou celular),
+ * e o título avisa quando a sala é CrossPlay.
  */
 @Composable
 internal fun ProfileListPanel(
@@ -543,6 +551,10 @@ internal fun ProfileListPanel(
     modifier: Modifier
 ) {
     val devices = remember(profiles) { profiles.map { PlayerDevices.of(it) } }
+    val seen by PojarushPlayers.seen.collectAsStateWithLifecycle()
+    val launchers = remember(profiles, seen) { profiles.map { PlayerLauncher.of(it, seen) } }
+    val names = remember(profiles) { profiles.filterNot { PlayerDevices.isCryogenic(it) }.map { it.name } }
+    LaunchedEffect(names) { while (true) { PojarushPlayers.look(names); delay(10_000) } }
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -556,11 +568,15 @@ internal fun ProfileListPanel(
             if (PlayerDevice.PC in devices && PlayerDevice.MOBILE in devices) CrossPlayChip()
         }
         HorizontalDivider()
-        if (devices.any { it != null }) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (profiles.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PlayerDevice.entries.forEach { device ->
                     val count = devices.count { it == device }
                     if (count > 0) DeviceCount(device, count)
+                }
+                PlayerLauncher.entries.forEach { launcher ->
+                    val count = launchers.count { it == launcher }
+                    if (count > 0) LauncherCount(launcher, count)
                 }
             }
         }
@@ -576,10 +592,11 @@ internal fun ProfileListPanel(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             state = scrollState,
         ) {
-            items(items = profiles, key = { it.toString() }) { profile ->
+            itemsIndexed(items = profiles, key = { _, it -> it.toString() }) { i, profile ->
                 TerracottaProfileLayout(
                     modifier = Modifier.fillMaxWidth(),
-                    profile = profile
+                    profile = profile,
+                    launcher = launchers[i]
                 )
             }
         }
@@ -625,8 +642,17 @@ private fun DeviceCount(device: PlayerDevice, count: Int) {
 }
 
 @Composable
+private fun LauncherCount(launcher: PlayerLauncher, count: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Image(modifier = Modifier.size(15.dp).clip(RoundedCornerShape(4.dp)), painter = painterResource(launcher.iconRes), contentDescription = null)
+        Text(text = "${launcher.title}: $count", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    }
+}
+
+@Composable
 private fun TerracottaProfileLayout(
     profile: TerracottaProfile,
+    launcher: PlayerLauncher,
     modifier: Modifier = Modifier
 ) {
     val device = remember(profile) { PlayerDevices.of(profile) }
@@ -639,44 +665,42 @@ private fun TerracottaProfileLayout(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         val color = device?.color() ?: onItemColor().copy(alpha = 0.6f)
-        Box(
+        Image(
             modifier = Modifier
                 .size(34.dp)
-                .clip(CircleShape)
-                .background(color.copy(alpha = 0.18f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                modifier = Modifier.size(18.dp),
-                painter = painterResource(device?.iconRes ?: R.drawable.ic_group_filled),
-                contentDescription = null,
-                tint = color
-            )
-        }
+                .clip(RoundedCornerShape(10.dp)),
+            painter = painterResource(launcher.iconRes),
+            contentDescription = launcher.title
+        )
         Column(modifier = Modifier.weight(1f)) {
             //玩家名字
             MarqueeText(text = profile.name ?: stringResource(R.string.terracotta_player_anonymous))
-            //身份/类别 · launcher (ou a versão do núcleo, para quem joga por outro)
-            val launcher = if (PlayerDevices.isCryogenic(profile)) BuildKeys.LAUNCHER_NAME else profile.vendor
+            //身份/类别 · launcher
             MarqueeText(
                 modifier = Modifier.alpha(0.7f),
-                text = "${stringResource(profile.type.textRes)} · $launcher",
+                text = "${stringResource(profile.type.textRes)} · ${PlayerLauncher.label(launcher, profile.vendor)}",
                 style = MaterialTheme.typography.labelSmall
             )
         }
         if (device != null) {
-            Text(
+            Row(
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(color.copy(alpha = 0.18f))
                     .border(1.dp, color.copy(alpha = 0.55f), CircleShape)
                     .padding(horizontal = 10.dp, vertical = 3.dp),
-                text = stringResource(device.textRes),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = color,
-                maxLines = 1
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(modifier = Modifier.size(14.dp), painter = painterResource(device.iconRes), contentDescription = null, tint = color)
+                Text(
+                    text = stringResource(device.textRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = color,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

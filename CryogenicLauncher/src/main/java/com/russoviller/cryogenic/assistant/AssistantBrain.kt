@@ -192,7 +192,11 @@ val spare = HyokaVoice.installed(app)
     }
 
     /** Chamado ao entrar na sala: o idioma do Launcher pode ter mudado desde a última visita. */
-    fun noticeLanguage() { if (initialized) { lang; ZhScript.traditionalScreen = Lang.traditional(app) } }
+    fun noticeLanguage() {
+        if (!initialized) return
+        ZhScript.traditionalScreen = Lang.traditional(app)
+        if (aheadLang != null && aheadLang != lang) lookAhead(app)
+    }
 
     fun changeMode(m: AiMode) { mode = m; prefs.edit().putString("mode", m.name).apply(); scope.launch { refresh(); getReady() } }
 
@@ -1003,20 +1007,22 @@ val spare = HyokaVoice.installed(app)
         if (!::app.isInitialized) app = context.applicationContext
         val cfg = cloudVoiceConfig() ?: return
         if (!prefs.getBoolean("voice", true)) return
-        val lang = lang
-        val texts = listOf(next("startled_next", HyokaLines.startled(lang)), next("seen_next", HyokaLines.seen(lang)), next("greet_next", HyokaLines.greetings(name, lang)) { it.weight }.text, HyokaLines.count(lang)) + touchMemory.upcoming(lang)
+        val lang = lang; aheadLang = lang
+        //as da entrada, todas as reações aos toques e o que ela diz parada: num idioma novo nada disso está guardado ainda
+        val texts = (listOf(next("startled_next", HyokaLines.startled(lang)), next("seen_next", HyokaLines.seen(lang)), next("greet_next", HyokaLines.greetings(name, lang)) { it.weight }.text, HyokaLines.count(lang)) +
+            touchMemory.upcoming(lang) + HyokaLines.Spot.entries.flatMap { spot -> HyokaLines.touches(spot, lang).map { it.text } } + HyokaLines.remarks(lang).map { it.text }).distinct()
         //uma vez só por vez: abrir o Launcher, a apresentação e sair da sala chamam isto, e antes cada chamada pedia tudo de novo
         aheadJob?.cancel()
         aheadJob = scope.launch {
             val free = { !busy && !speaking }
             if (!HyokaVoice.fetchAhead(app, cfg, lang, texts, every = 1_500L) { !free() }) return@launch
-            //as das cenas vêm aos poucos: algumas por vez, bem espaçadas
-            HyokaVoice.fetchAhead(app, cfg, lang, withContext(Dispatchers.IO) { sceneStock(cfg, lang) }.shuffled().take(SCENE_BATCH), every = 15_000L) { !free() }
+            //as das cenas vêm aos poucos, bem espaçadas
+            HyokaVoice.fetchAhead(app, cfg, lang, withContext(Dispatchers.IO) { sceneStock(cfg, lang) }.shuffled(), every = 8_000L) { !free() }
         }
     }
     private var aheadJob: kotlinx.coroutines.Job? = null
-    /** falas das cenas baixadas de cada vez */
-    private const val SCENE_BATCH = 6
+    /** o idioma das falas que estão sendo baixadas */
+    private var aheadLang: Lang? = null
 
     /**
      * De cada momento das cenas (sair para buscar, voltar com o botão, "tá pronto?"...) ela guarda algumas falas com a voz da nuvem:
@@ -1100,7 +1106,7 @@ val spare = HyokaVoice.installed(app)
     private val touchMemory = TouchMemory()
     private var touchNow: HyokaLines.Touch? = null
     /** Tocaram nela em [spot]: a animação desta vez. A fala dela sai depois, no gesto certo ([touchSaid]). */
-    internal fun touchScene(spot: HyokaLines.Spot): String { touch(); return touchMemory.next(spot, lang, System.currentTimeMillis()).also { touchNow = it }.scene }
+    internal fun touchScene(spot: HyokaLines.Spot): String { touch(); return touchMemory.next(spot, lang, System.currentTimeMillis(), ::voiceStored).also { touchNow = it }.scene }
     fun touchSaid() {
         val line = touchNow ?: return
         touchNow = null
@@ -1112,7 +1118,7 @@ val spare = HyokaVoice.installed(app)
     /** as reações que podem vir a seguir já ficam com a voz pronta */
     private fun prepareTouches() { for (l in touchMemory.upcoming(lang)) voice.prepareLine(l) }
     /** uma reação que chega depois disto já perdeu a hora: fica para a próxima (o áudio continua sendo guardado) */
-    private const val REACTION_MS = 500L
+    private const val REACTION_MS = 1_500L
     /**
      * Manda para a voz a resposta que está chegando, uma frase inteira de cada vez. Antes o primeiro pedaço saía por tempo, no
      * meio da frase: ela falava uma palavra e ficava muda esperando o resto.
@@ -1148,14 +1154,15 @@ val spare = HyokaVoice.installed(app)
         if (initialized) scope.launch { runCatching { noticeFreshInstall() } }
         if (!initialized || !voiceOn) return
         //na ordem em que ela vai falar
-        voice.prepareLine(startledLine(), HELLO_MS); voice.prepareLine(seenLine(), HELLO_MS)
+        voice.prepareLine(startledLine(), STARTLED_MS); voice.prepareLine(seenLine(), STARTLED_MS)
         voice.prepare(greeting().text, HELLO_MS)
         prepareTouches()
         prepareCount()
     }
 
-    /** a voz da apresentação tem que estar pronta até aqui: a da nuvem que atrasar é trocada pela do aparelho */
-    private const val HELLO_MS = 3_500L
+    /** a voz da entrada tem que estar pronta até aqui (o susto, e depois a apresentação): a da nuvem que atrasar é trocada pela do aparelho */
+    private const val STARTLED_MS = 6_000L
+    private const val HELLO_MS = 9_500L
 
     /** O aceno da apresentação: espera a voz, sai agora, ou nem acontece (a pessoa já começou a conversar). */
     enum class Hello { WAIT, NOW, SKIP }

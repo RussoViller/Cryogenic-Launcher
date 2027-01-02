@@ -138,6 +138,7 @@ class LivePreviewRender {
             TikTokLiveLauncherContent(Modifier.fillMaxSize().padding(12.dp), Color(0x99223344), Color.White)
         }
         rule.mainClock.autoAdvance = true
+        rule.onNodeWithContentDescription("Live screen").performClick(); rule.mainClock.advanceTimeBy(600L); rule.waitForIdle()
         rule.onNodeWithContentDescription("Open in full screen").performClick()
         rule.mainClock.advanceTimeBy(600L)
         rule.waitForIdle()
@@ -168,11 +169,12 @@ class LivePreviewRender {
             File(dir(), name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         rule.mainClock.autoAdvance = true
-        rule.onNodeWithContentDescription("Screen lock").performClick()
+        rule.onNodeWithContentDescription("Live screen").performClick()
         save("live_lock_tab.png")
         rule.onNodeWithText("Change screen").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Choose screen").assertIsDisplayed()
+        rule.onNodeWithText("Choose screen").performScrollTo().assertIsDisplayed()
         save("live_lock_tab_cards.png")
+        rule.onNodeWithContentDescription("Go live").performClick(); rule.mainClock.advanceTimeBy(600L); rule.waitForIdle()
         rule.onNodeWithContentDescription("Start screen").performTouchInput { longClick() }
         repeat(4) { Thread.sleep(80); rule.mainClock.advanceTimeBy(300L); rule.waitForIdle() }
         rule.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap().let { b -> File(dir(), "live_lock_menu.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }

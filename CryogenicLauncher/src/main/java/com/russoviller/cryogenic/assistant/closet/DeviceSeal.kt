@@ -21,33 +21,48 @@ package com.russoviller.cryogenic.assistant.closet
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Base64
 import java.security.Key
 import java.security.KeyStore
+import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
-import javax.crypto.Mac
+import javax.crypto.spec.GCMParameterSpec
 
 /**
- * O selo do que foi resgatado: uma conta feita dentro do cofre do Android, com uma chave que nasce nele e nunca sai. Mudar o arquivo à mão,
- * ou copiar o de outro celular, dá um selo que não bate.
+ * Guarda o que foi resgatado dentro de uma caixa que só este celular abre: a chave dela nasce no cofre do Android e nunca sai dele.
+ * Mudar o arquivo à mão, ou copiar o de outro celular, dá uma caixa que não abre.
  */
 internal object DeviceSeal {
-    private const val STORE = "AndroidKeyStore"
-    private const val NAME = "hyoka_closet"
+    interface Vault {
+        fun close(what: ByteArray, about: String): ByteArray
+        /** dá erro se a caixa não foi feita neste celular, ou não é de [about] */
+        fun open(box: ByteArray, about: String): ByteArray
+    }
 
     /** trocado só nos testes, onde não existe o cofre */
-    @Volatile var maker: (String) -> String = ::inVault
+    @Volatile var vault: Vault = Android
 
-    fun of(text: String): String = maker(text)
+    private object Android : Vault {
+        private const val STORE = "AndroidKeyStore"
+        private const val NAME = "hyoka_closet_2"
+        private const val IV = 12
 
-    private fun inVault(text: String): String =
-        Base64.encodeToString(Mac.getInstance("HmacSHA256").apply { init(key()) }.doFinal(text.toByteArray()), Base64.NO_WRAP)
+        override fun close(what: ByteArray, about: String): ByteArray {
+            val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()); updateAAD(about.toByteArray()) }
+            return c.iv + c.doFinal(what)
+        }
 
-    @Synchronized
-    private fun key(): Key {
-        KeyStore.getInstance(STORE).apply { load(null) }.getKey(NAME, null)?.let { return it }
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, STORE)
-            .apply { init(KeyGenParameterSpec.Builder(NAME, KeyProperties.PURPOSE_SIGN).build()) }
-            .generateKey()
+        override fun open(box: ByteArray, about: String): ByteArray =
+            Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, box, 0, IV)); updateAAD(about.toByteArray()) }.doFinal(box, IV, box.size - IV)
+
+        @Synchronized
+        private fun key(): Key {
+            KeyStore.getInstance(STORE).apply { load(null) }.getKey(NAME, null)?.let { return it }
+            return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE).apply {
+                init(
+                    KeyGenParameterSpec.Builder(NAME, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build()
+                )
+            }.generateKey()
+        }
     }
 }

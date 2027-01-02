@@ -1521,6 +1521,7 @@
     <string name="cryo_nav_files">Skrár</string>
     <string name="cryo_nav_accounts">Reikningar</string>
     <string name="cryo_nav_webpage">Vefsíða</string>
+    <string name="cryo_about_webpage_hint">Vefsíða RussoViller, inni í Launcher</string>
     <string name="cryo_xmode_keyboard">Lyklaborð</string>
     <string name="cryo_keyboard_kicker">LYKLABORÐ // SENDA LYKLA</string>
     <string name="cryo_keyboard_tab_main">Lyklaborð</string>
@@ -2126,6 +2127,7 @@
     <string name="cryo_presets_imported">Forstilling flutt inn! Ýttu á Nota forstillingu til að nota hana.</string>
     <string name="cryo_presets_import_invalid">Þessi skrá er ekki Cryogenic-forstilling (.cryo).</string>
     <string name="cryo_nav_donate">Styrkja</string>
+    <string name="cryo_about_donate_hint">Hjálpaðu til við að halda Launcher ókeypis og í þróun</string>
     <string name="cryo_donate_title">Styrktu Cryogenic</string>
     <string name="cryo_donate_summary">Framlag þitt hjálpar Cryogenic Launcher að vera ókeypis og verða betra. Takk! ❤</string>
     <string name="cryo_donate_step1">Veldu upphæð og skrifaðu skilaboðin þín á síðunni hér við hliðina.</string>
@@ -2147,6 +2149,7 @@
     <string name="cryo_shop_skin">Útlit Hyoku</string>
     <string name="cryo_shop_until">Ókeypis með kóðanum til %1$s</string>
     <string name="cryo_shop_over">Þessi kóði er útrunninn og ekki er lengur hægt að nota hann.</string>
+    <string name="cryo_shop_event_over">Viðburði lokið</string>
     <string name="cryo_shop_code">Nota kóða</string>
     <string name="cryo_shop_code_hint">Sláðu kóðann inn hér</string>
     <string name="cryo_shop_redeem">Nota</string>
@@ -2155,6 +2158,7 @@
     <string name="cryo_shop_mine">Þú hefur þegar notað þennan kóða.</string>
     <string name="cryo_shop_wrong">Þessi kóði er ekki til. Athugaðu stafina og tölurnar.</string>
     <string name="cryo_shop_offline">Tengstu netinu til að nota kóðann: dagsetningin er athuguð á netinu.</string>
+    <string name="cryo_shop_no_answer">Netþjónn viðburðarins svaraði ekki. Reyndu aftur eftir smástund.</string>
     <string name="cryo_shop_copy">Kóðar virka aðeins í opinbera Cryogenic Launcher.</string>
     <string name="cryo_shop_failed">Ekki tókst að vista þetta í símanum. Reyndu aftur.</string>
     <string name="cryo_shop_open_closet">Opna fataskápinn</string>
@@ -2770,6 +2774,20 @@
     <string name="cryo_live_tiktok_summary">Farðu í beina útsendingu á TikTok: gæði, hljóðnemi, innra hljóð, spjall og skjálás</string>
     <string name="cryo_live_streamer_summary">Græjur, PNG-myndir og textar yfir leiknum</string>
     <string name="cryo_live_section_stream">Útsending</string>
+    <string name="cryo_live_section_air">Í beinni</string>
+    <string name="cryo_live_section_screen">Útsendingarmynd</string>
+    <string name="cryo_live_section_overlays">Yfirlög</string>
+    <string name="cryo_live_connection">Tenging við TikTok</string>
+    <string name="cryo_live_format">Myndsnið</string>
+    <string name="cryo_live_viewer_view">Það sem áhorfendur sjá</string>
+    <string name="cryo_live_data_hour">Um %1$s GB á klukkustund</string>
+    <string name="cryo_live_res_light">Létt</string>
+    <string name="cryo_live_res_mid">Jafnvægi</string>
+    <string name="cryo_live_res_max">Skörpust</string>
+    <string name="cryo_live_fps_30">Sparar rafhlöðu</string>
+    <string name="cryo_live_fps_60">Mýkri</string>
+    <string name="cryo_live_chat_sample">svakalega hreint pvp!</string>
+    <string name="cryo_live_chat_sample2">hæ öll!</string>
     <string name="cryo_live_server_hint">Vefslóð þjóns (rtmp://…)</string>
     <string name="cryo_live_key_hint">Útsendingarlykill</string>
     <string name="cryo_live_key_help">Í TikTok LIVE Producer (eða LIVE Studio) skaltu velja útsendingarhugbúnað: afritaðu \"Vefslóð þjóns\" og \"Útsendingarlykil\". Lykillinn breytist í hverri útsendingu og TikTok ákveður hver fær þennan aðgang.</string>

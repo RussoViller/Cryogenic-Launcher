@@ -86,7 +86,9 @@ fun AboutInfoScreen(
     mainScreenKey: TitledNavKey?,
     checkUpdate: () -> Unit,
     openLicense: (raw: Int) -> Unit,
-    openLink: (url: String) -> Unit
+    openLink: (url: String) -> Unit,
+    openWebPage: () -> Unit,
+    openDonation: () -> Unit
 ) {
     BaseScreen(
         Triple(key, mainScreenKey, false),
@@ -101,6 +103,16 @@ fun AboutInfoScreen(
         ) {
             animatedItem { ctx ->
                 CryoAboutHeader(modifier = Modifier.animated(ctx))
+            }
+
+            animatedItem { ctx ->
+                AboutPageButtons(
+                    modifier = Modifier
+                        .animated(ctx)
+                        .padding(top = 12.dp),
+                    onWebPage = openWebPage,
+                    onDonation = openDonation
+                )
             }
 
             animatedItem { ctx ->

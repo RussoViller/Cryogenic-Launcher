@@ -1520,6 +1520,7 @@
     <string name="cryo_nav_files">Dosyalar</string>
     <string name="cryo_nav_accounts">Hesaplar</string>
     <string name="cryo_nav_webpage">Web Sayfası</string>
+    <string name="cryo_about_webpage_hint">RussoViller\'ın sitesi, Launcher\'ın içinde</string>
     <string name="cryo_xmode_keyboard">Klavye</string>
     <string name="cryo_keyboard_kicker">KLAVYE // TUŞ GÖNDER</string>
     <string name="cryo_keyboard_tab_main">Klavye</string>
@@ -2125,6 +2126,7 @@
     <string name="cryo_presets_imported">Hazır ayar içe aktarıldı! Kullanmak için Hazır ayarı uygula\'ya dokun.</string>
     <string name="cryo_presets_import_invalid">Bu dosya bir Cryogenic hazır ayarı (.cryo) değil.</string>
     <string name="cryo_nav_donate">Bağış</string>
+    <string name="cryo_about_donate_hint">Launcher\'ın ücretsiz kalmasına ve gelişmesine destek ol</string>
     <string name="cryo_donate_title">Cryogenic\'i destekle</string>
     <string name="cryo_donate_summary">Bağışın Cryogenic Launcher\'ın ücretsiz kalmasına ve gelişmesine yardım eder. Teşekkürler! ❤</string>
     <string name="cryo_donate_step1">Yandaki sayfada tutarı seç ve mesajını yaz.</string>
@@ -2146,6 +2148,7 @@
     <string name="cryo_shop_skin">Hyoka görünümü</string>
     <string name="cryo_shop_until">%1$s tarihine kadar kodla ücretsiz</string>
     <string name="cryo_shop_over">Bu kodun süresi doldu, artık kullanılamaz.</string>
+    <string name="cryo_shop_event_over">Etkinlik bitti</string>
     <string name="cryo_shop_code">Kod kullan</string>
     <string name="cryo_shop_code_hint">Kodu buraya yaz</string>
     <string name="cryo_shop_redeem">Kullan</string>
@@ -2154,6 +2157,7 @@
     <string name="cryo_shop_mine">Bu kodu zaten kullandın.</string>
     <string name="cryo_shop_wrong">Böyle bir kod yok. Harfleri ve rakamları kontrol et.</string>
     <string name="cryo_shop_offline">Kullanmak için internete bağlan: tarih çevrimiçi kontrol ediliyor.</string>
+    <string name="cryo_shop_no_answer">Etkinlik sunucusu yanıt vermedi. Biraz sonra tekrar dene.</string>
     <string name="cryo_shop_copy">Kodlar yalnızca resmî Cryogenic Launcher\'da çalışır.</string>
     <string name="cryo_shop_failed">Bu telefona kaydedilemedi. Tekrar dene.</string>
     <string name="cryo_shop_open_closet">Gardırobu aç</string>
@@ -2769,6 +2773,20 @@
     <string name="cryo_live_tiktok_summary">TikTok\'ta canlı yayın: kalite, mikrofon, dahili ses, sohbet ve ekran kilidi</string>
     <string name="cryo_live_streamer_summary">Oyunun üzerinde widget\'lar, PNG\'ler ve metinler</string>
     <string name="cryo_live_section_stream">Yayın</string>
+    <string name="cryo_live_section_air">Canlı yayın</string>
+    <string name="cryo_live_section_screen">Yayın ekranı</string>
+    <string name="cryo_live_section_overlays">Katmanlar</string>
+    <string name="cryo_live_connection">TikTok bağlantısı</string>
+    <string name="cryo_live_format">Video biçimi</string>
+    <string name="cryo_live_viewer_view">İzleyicilerin gördüğü</string>
+    <string name="cryo_live_data_hour">Saatte yaklaşık %1$s GB</string>
+    <string name="cryo_live_res_light">Hafif</string>
+    <string name="cryo_live_res_mid">Dengeli</string>
+    <string name="cryo_live_res_max">En net</string>
+    <string name="cryo_live_fps_30">Pil tasarrufu</string>
+    <string name="cryo_live_fps_60">Daha akıcı</string>
+    <string name="cryo_live_chat_sample">ne temiz pvp!</string>
+    <string name="cryo_live_chat_sample2">herkese selam!</string>
     <string name="cryo_live_server_hint">Sunucu URL\'si (rtmp://…)</string>
     <string name="cryo_live_key_hint">Yayın anahtarı</string>
     <string name="cryo_live_key_help">TikTok LIVE Producer\'da (veya LIVE Studio\'da) yayın yazılımını seçin: \"Sunucu URL\'si\" ve \"Yayın anahtarı\"nı kopyalayın. Anahtar her canlı yayında değişir ve bu erişimi kimin alacağına TikTok karar verir.</string>

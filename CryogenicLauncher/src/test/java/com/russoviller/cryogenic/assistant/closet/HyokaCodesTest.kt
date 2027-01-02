@@ -23,50 +23,59 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.security.MessageDigest
+import java.io.File
 import java.time.Instant
 
-/** Os códigos da loja: o prazo, a hora da internet, e o que foi guardado só vale no celular em que foi resgatado. */
+/** Os códigos da loja: o prazo, a hora da internet, a chave que o GitHub apaga no fim, e o que foi guardado só vale no celular em que foi resgatado. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class HyokaCodesTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val prefs get() = context.getSharedPreferences("hyoka_closet", Context.MODE_PRIVATE)
     private val code = HyokaCode.SUMMER_2027
-    private var vault = "este celular"
+    private val github = FakeGitHub()
     private val inTime = Instant.parse("2027-01-15T12:00:00Z").toEpochMilli()
 
     private fun clock(vararg at: Long?) { val all = at.toList(); var i = 0; TrueTime.reader = { synchronized(all) { all.getOrNull(i++) } } }
     private fun servers(at: Long?) { TrueTime.reader = { at } }
 
-    @Before fun setUp() {
-        DeviceSeal.maker = { MessageDigest.getInstance("SHA-256").digest("$vault|$it".toByteArray()).joinToString("") { b -> "%02x".format(b) } }
-        prefs.edit().clear().commit(); runBlocking { HyokaCloset.load(context) }
-    }
+    @Before fun setUp() { github.install(); prefs.edit().clear().commit(); runBlocking { HyokaEvents.refresh(); HyokaCloset.load(context) } }
     @After fun tearDown() { prefs.edit().clear().commit(); runBlocking { HyokaCloset.load(context) } }
 
     private fun redeem(typed: String = code.text) = runBlocking { HyokaCloset.redeem(context, typed) }.first
+    private fun reopen() = runBlocking { HyokaCloset.load(context) }
 
-    @Test fun theDeadlineIsTheEndOfFebruaryFirstInBrasilia() =
-        assertEquals(java.time.ZonedDateTime.of(2027, 2, 2, 0, 0, 0, 0, java.time.ZoneId.of("America/Sao_Paulo")).toInstant().toEpochMilli(), code.until)
+    @Test fun theDeadlineIsTwoDaysAfterTheSummer() {
+        assertEquals(java.time.ZonedDateTime.of(2027, 3, 23, 0, 0, 0, 0, java.time.ZoneId.of("America/Sao_Paulo")).toInstant().toEpochMilli(), code.until)
+        //o outono começa em 20/03/2027 às 17:25 de Brasília
+        val autumn = Instant.parse("2027-03-20T20:25:00Z").toEpochMilli(); assertTrue((code.until - autumn) / 86_400_000f in 1f..2.5f)
+    }
+
+    /** o caderno que está no repositório é lido pelo app, e diz o mesmo prazo que ele */
+    @Test fun theBookInTheRepositoryIsRead() {
+        val book = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "events/hyoka.json") }.first { it.exists() }
+        val event = HyokaEvents.read(book.readText()).getValue(code.id); assertEquals(code.until, event.ends); assertEquals("hyoka-events", event.files)
+    }
 
     @Test fun theCodeGivesTheSkinAndTheHat() {
         servers(inTime); assertFalse(HyokaCloset.has(HyokaItem.SUMMER))
         assertEquals(Redeemed.WON, redeem()); assertTrue(HyokaCloset.has(HyokaItem.SUMMER)); assertTrue(HyokaCloset.has(HyokaItem.BEACH_HAT))
-        runBlocking { HyokaCloset.load(context) }; assertTrue("reabrindo", HyokaCloset.has(HyokaItem.SUMMER))
-        assertEquals(Redeemed.MINE, redeem())
+        //depois disso não precisa mais de internet nem do evento
+        github.online = false; github.key = false; reopen(); assertTrue("reabrindo", HyokaCloset.has(HyokaItem.SUMMER)); assertEquals(Redeemed.MINE, redeem())
     }
 
-    @Test fun typedAnyWay() { for (t in listOf("hyokasummervibes2027", " HYOKA SUMMER VIBES 2027 ", "Hyoka-Summer-Vibes-2027", "ＨＹＯＫＡSUMMERVIBES2027")) assertEquals(t, code, HyokaCode.find(t)) }
+    @Test fun typedAnyWay() { servers(inTime); for (t in listOf("hyokasummervibes2027", " HYOKA SUMMER VIBES 2027 ", "Hyoka-Summer-Vibes-2027", "ＨＹＯＫＡSUMMERVIBES2027")) { assertEquals(t, code, HyokaCode.find(t)); prefs.edit().clear().commit(); reopen(); assertEquals(t, Redeemed.WON, redeem(t)) } }
 
     @Test fun wrongCodes() { servers(inTime); for (t in listOf("", "HYOKASUMMERVIBES2026", "HYOKASUMMERVIBE2027", "HYOKA", "summer")) assertEquals(t, Redeemed.WRONG, redeem(t)) }
 
@@ -81,7 +90,25 @@ class HyokaCodesTest {
         org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofDays(1)); servers(code.until + 1000); assertEquals(Redeemed.LATE, redeem())
     }
 
-    @Test fun withoutInternetNothingIsRedeemed() { servers(null); assertEquals(Redeemed.OFFLINE, redeem()); assertFalse(HyokaCloset.has(HyokaItem.SUMMER)) }
+    /** O que segura de verdade: com a chave apagada, mentir a hora, o prazo ou que o evento está aberto não serve para nada. */
+    @Test fun withTheKeyErasedNothingOpensIt() {
+        github.key = false; servers(inTime)
+        github.open = false; assertEquals(Redeemed.LATE, redeem()); assertFalse(HyokaCloset.has(HyokaItem.SUMMER))
+        //nem um Launcher mexido, que pula todas as checagens e vai direto pedir a chave, consegue
+        runBlocking { HyokaEvents.refresh(); assertEquals(HyokaEvents.Ticket.Erased, HyokaEvents.ticket(code, code.text)) }
+        github.open = true; github.ends = code.until + 86_400_000L * 365; assertEquals(Redeemed.SILENT, redeem()); assertFalse(HyokaCloset.has(HyokaItem.SUMMER))
+    }
+
+    /** o GitHub manda no prazo: dá para encurtar ou esticar sem outro APK */
+    @Test fun gitHubDecidesTheDeadline() {
+        github.ends = inTime - 1; servers(inTime); assertEquals(Redeemed.LATE, redeem())
+        github.ends = code.until + 86_400_000L * 10; servers(code.until + 86_400_000L); assertEquals(Redeemed.WON, redeem())
+    }
+
+    @Test fun withoutInternetNothingIsRedeemed() {
+        servers(null); assertEquals(Redeemed.OFFLINE, redeem()); assertFalse(HyokaCloset.has(HyokaItem.SUMMER))
+        servers(inTime); github.online = false; assertEquals(Redeemed.SILENT, redeem()); assertFalse(HyokaCloset.has(HyokaItem.SUMMER))
+    }
 
     /** um servidor sozinho, ou dois que não concordam, não bastam */
     @Test fun twoServersHaveToAgree() {
@@ -94,14 +121,21 @@ class HyokaCodesTest {
 
     /** mudar o arquivo à mão, ou trazer o de outro celular, não dá nada */
     @Test fun whatIsSavedCannotBeMadeUp() {
-        fun load(line: String): Boolean { prefs.edit().putString("codes", line).commit(); runBlocking { HyokaCloset.load(context) }; return HyokaCloset.has(HyokaItem.SUMMER) }
-        assertFalse(load("1|SUMMER_2027|$inTime|")); assertFalse(load("1|SUMMER_2027|$inTime|abc")); assertFalse(load("SUMMER_2027"))
-        servers(inTime); prefs.edit().clear().commit(); runBlocking { HyokaCloset.load(context) }; assertEquals(Redeemed.WON, redeem())
-        val good = prefs.getString("codes", null)!!; assertTrue(load(good))
-        assertFalse("outra data", load(good.replace("$inTime", "${inTime + 1}")))
-        vault = "outro celular"; assertFalse("copiado", load(good)); vault = "este celular"; assertTrue(load(good))
-        //um selo de verdade com data depois do prazo também não entra
-        val late = "1|SUMMER_2027|${code.until + 5}"; assertFalse(load("$late|${DeviceSeal.of(late)}"))
+        fun load(line: String): Boolean { prefs.edit().putString("keys", line).commit(); reopen(); return HyokaCloset.has(HyokaItem.SUMMER) }
+        assertFalse(load("summer_2027|")); assertFalse(load("summer_2027|abc")); assertFalse(load("SUMMER_2027")); assertFalse(load("summer_2027|" + java.util.Base64.getEncoder().encodeToString(ByteArray(60))))
+        servers(inTime); prefs.edit().clear().commit(); reopen(); assertEquals(Redeemed.WON, redeem())
+        val good = prefs.getString("keys", null)!!; assertTrue(load(good)); assertFalse("a chave não fica à vista", "AwoRGB8m" in good)
+        github.phone = "outro celular"; assertFalse("copiado", load(good)); github.phone = "este celular"; assertTrue(load(good))
+        //uma caixa de verdade, feita neste celular, mas com uma chave inventada
+        assertFalse(load("summer_2027|" + java.util.Base64.getEncoder().encodeToString(DeviceSeal.vault.close(ByteArray(32), code.id))))
+    }
+
+    /** -Dcryo.eventKey=<arquivo>: a chave de verdade do evento abre com o código, e só com ele (ela nunca entra no repositório) */
+    @Test fun theRealKeyOpensWithTheCode() {
+        val file = System.getProperty("cryo.eventKey")?.let(::File); assumeTrue(file != null && file.exists()); val text = file!!.readText(); HyokaEvents.proof = { it.proof }
+        val key = HyokaEvents.unlock(text, code.id, code.text); assertEquals(32, key.size); assertTrue(HyokaEvents.genuine(code, key)); assertFalse(HyokaEvents.genuine(code, ByteArray(32)))
+        assertTrue(runCatching { HyokaEvents.unlock(text, code.id, "HYOKASUMMERVIBES2026") }.isFailure); assertTrue(runCatching { HyokaEvents.unlock(text, "outro", code.text) }.isFailure)
+        assertArrayEquals(key, HyokaEvents.unlock(text, code.id, code.text))
     }
 
     @Test fun whatSheWears() {

@@ -1520,6 +1520,7 @@
     <string name="cryo_nav_files">ไฟล์</string>
     <string name="cryo_nav_accounts">บัญชี</string>
     <string name="cryo_nav_webpage">หน้าเว็บ</string>
+    <string name="cryo_about_webpage_hint">เว็บไซต์ของ RussoViller ภายใน Launcher</string>
     <string name="cryo_xmode_keyboard">คีย์บอร์ด</string>
     <string name="cryo_keyboard_kicker">คีย์บอร์ด // ส่งปุ่ม</string>
     <string name="cryo_keyboard_tab_main">คีย์บอร์ด</string>
@@ -2125,6 +2126,7 @@
     <string name="cryo_presets_imported">นำเข้าพรีเซ็ตแล้ว! แตะ ใช้พรีเซ็ต เพื่อใช้งาน</string>
     <string name="cryo_presets_import_invalid">ไฟล์นี้ไม่ใช่พรีเซ็ตของ Cryogenic (.cryo)</string>
     <string name="cryo_nav_donate">บริจาค</string>
+    <string name="cryo_about_donate_hint">ช่วยให้ Launcher ฟรีและพัฒนาต่อไป</string>
     <string name="cryo_donate_title">สนับสนุน Cryogenic</string>
     <string name="cryo_donate_summary">การบริจาคของคุณช่วยให้ Cryogenic Launcher ฟรีและพัฒนาต่อไป ขอบคุณ! ❤</string>
     <string name="cryo_donate_step1">เลือกจำนวนเงินและเขียนข้อความในหน้าข้างๆ</string>
@@ -2146,6 +2148,7 @@
     <string name="cryo_shop_skin">สกินของ Hyoka</string>
     <string name="cryo_shop_until">ฟรีเมื่อใช้โค้ดถึง %1$s</string>
     <string name="cryo_shop_over">โค้ดนี้หมดอายุแล้ว แลกไม่ได้อีก</string>
+    <string name="cryo_shop_event_over">กิจกรรมสิ้นสุดแล้ว</string>
     <string name="cryo_shop_code">แลกโค้ด</string>
     <string name="cryo_shop_code_hint">พิมพ์โค้ดที่นี่</string>
     <string name="cryo_shop_redeem">แลก</string>
@@ -2154,6 +2157,7 @@
     <string name="cryo_shop_mine">คุณแลกโค้ดนี้ไปแล้ว</string>
     <string name="cryo_shop_wrong">ไม่มีโค้ดนี้ ลองตรวจตัวอักษรและตัวเลขอีกครั้ง</string>
     <string name="cryo_shop_offline">ต่ออินเทอร์เน็ตก่อนแลก เพราะต้องตรวจวันที่ออนไลน์</string>
+    <string name="cryo_shop_no_answer">เซิร์ฟเวอร์กิจกรรมไม่ตอบสนอง ลองอีกครั้งในอีกสักครู่</string>
     <string name="cryo_shop_copy">โค้ดใช้ได้เฉพาะใน Cryogenic Launcher ของแท้เท่านั้น</string>
     <string name="cryo_shop_failed">บันทึกลงในโทรศัพท์นี้ไม่ได้ ลองอีกครั้ง</string>
     <string name="cryo_shop_open_closet">เปิดตู้เสื้อผ้า</string>
@@ -2769,6 +2773,20 @@
     <string name="cryo_live_tiktok_summary">ไลฟ์บน TikTok: คุณภาพ ไมโครโฟน เสียงภายใน แชท และล็อกหน้าจอ</string>
     <string name="cryo_live_streamer_summary">วิดเจ็ต PNG และข้อความบนเกม</string>
     <string name="cryo_live_section_stream">สตรีม</string>
+    <string name="cryo_live_section_air">ไลฟ์</string>
+    <string name="cryo_live_section_screen">หน้าจอไลฟ์</string>
+    <string name="cryo_live_section_overlays">โอเวอร์เลย์</string>
+    <string name="cryo_live_connection">การเชื่อมต่อ TikTok</string>
+    <string name="cryo_live_format">รูปแบบวิดีโอ</string>
+    <string name="cryo_live_viewer_view">สิ่งที่ผู้ชมเห็น</string>
+    <string name="cryo_live_data_hour">ใช้ประมาณ %1$s GB ต่อชั่วโมง</string>
+    <string name="cryo_live_res_light">เบา</string>
+    <string name="cryo_live_res_mid">สมดุล</string>
+    <string name="cryo_live_res_max">คมชัดที่สุด</string>
+    <string name="cryo_live_fps_30">ประหยัดแบต</string>
+    <string name="cryo_live_fps_60">ลื่นกว่า</string>
+    <string name="cryo_live_chat_sample">pvp เนียนมาก!</string>
+    <string name="cryo_live_chat_sample2">สวัสดีทุกคน!</string>
     <string name="cryo_live_server_hint">URL เซิร์ฟเวอร์ (rtmp://…)</string>
     <string name="cryo_live_key_hint">คีย์สตรีม</string>
     <string name="cryo_live_key_help">ใน TikTok LIVE Producer (หรือ LIVE Studio) ให้เลือกซอฟต์แวร์สตรีม: คัดลอก \"URL เซิร์ฟเวอร์\" และ \"คีย์สตรีม\" คีย์จะเปลี่ยนทุกครั้งที่ไลฟ์ และ TikTok เป็นผู้ตัดสินว่าใครได้สิทธิ์นี้</string>

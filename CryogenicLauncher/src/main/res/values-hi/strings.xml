@@ -1521,6 +1521,7 @@
     <string name="cryo_nav_files">फ़ाइलें</string>
     <string name="cryo_nav_accounts">अकाउंट</string>
     <string name="cryo_nav_webpage">वेबपेज</string>
+    <string name="cryo_about_webpage_hint">RussoViller की वेबसाइट, Launcher के अंदर</string>
     <string name="cryo_xmode_keyboard">कीबोर्ड</string>
     <string name="cryo_keyboard_kicker">कीबोर्ड // की भेजें</string>
     <string name="cryo_keyboard_tab_main">कीबोर्ड</string>
@@ -2126,6 +2127,7 @@
     <string name="cryo_presets_imported">प्रीसेट इंपोर्ट हुआ! इस्तेमाल करने के लिए प्रीसेट लागू करें दबाएँ।</string>
     <string name="cryo_presets_import_invalid">यह फ़ाइल Cryogenic प्रीसेट (.cryo) नहीं है।</string>
     <string name="cryo_nav_donate">दान करें</string>
+    <string name="cryo_about_donate_hint">Launcher को मुफ़्त और बेहतर बनाए रखने में मदद करें</string>
     <string name="cryo_donate_title">Cryogenic को सपोर्ट करें</string>
     <string name="cryo_donate_summary">आपका दान Cryogenic Launcher को मुफ़्त रखने और बेहतर बनाने में मदद करता है। धन्यवाद! ❤</string>
     <string name="cryo_donate_step1">बगल वाले पेज पर रकम चुनें और अपना संदेश लिखें।</string>
@@ -2147,6 +2149,7 @@
     <string name="cryo_shop_skin">Hyoka की स्किन</string>
     <string name="cryo_shop_until">%1$s तक कोड के साथ मुफ़्त</string>
     <string name="cryo_shop_over">यह कोड खत्म हो चुका है, अब इसे रिडीम नहीं किया जा सकता।</string>
+    <string name="cryo_shop_event_over">इवेंट समाप्त</string>
     <string name="cryo_shop_code">कोड रिडीम करें</string>
     <string name="cryo_shop_code_hint">कोड यहाँ लिखें</string>
     <string name="cryo_shop_redeem">रिडीम करें</string>
@@ -2155,6 +2158,7 @@
     <string name="cryo_shop_mine">आप यह कोड पहले ही रिडीम कर चुके हैं।</string>
     <string name="cryo_shop_wrong">यह कोड मौजूद नहीं है। अक्षर और अंक जाँचें।</string>
     <string name="cryo_shop_offline">रिडीम करने के लिए इंटरनेट चालू करें: तारीख ऑनलाइन जाँची जाती है।</string>
+    <string name="cryo_shop_no_answer">इवेंट सर्वर ने जवाब नहीं दिया। थोड़ी देर में फिर कोशिश करें।</string>
     <string name="cryo_shop_copy">कोड केवल आधिकारिक Cryogenic Launcher में काम करते हैं।</string>
     <string name="cryo_shop_failed">इस फ़ोन में सेव नहीं हो पाया। फिर कोशिश करें।</string>
     <string name="cryo_shop_open_closet">अलमारी खोलें</string>
@@ -2770,6 +2774,20 @@
     <string name="cryo_live_tiktok_summary">TikTok पर लाइव जाएँ: क्वालिटी, माइक्रोफ़ोन, अंदरूनी ऑडियो, चैट और स्क्रीन लॉक</string>
     <string name="cryo_live_streamer_summary">गेम के ऊपर विजेट, PNG और टेक्स्ट</string>
     <string name="cryo_live_section_stream">स्ट्रीम</string>
+    <string name="cryo_live_section_air">लाइव</string>
+    <string name="cryo_live_section_screen">लाइव स्क्रीन</string>
+    <string name="cryo_live_section_overlays">ओवरले</string>
+    <string name="cryo_live_connection">TikTok कनेक्शन</string>
+    <string name="cryo_live_format">वीडियो फ़ॉर्मैट</string>
+    <string name="cryo_live_viewer_view">दर्शक क्या देखते हैं</string>
+    <string name="cryo_live_data_hour">लगभग %1$s GB प्रति घंटा</string>
+    <string name="cryo_live_res_light">हल्की</string>
+    <string name="cryo_live_res_mid">संतुलित</string>
+    <string name="cryo_live_res_max">सबसे साफ़</string>
+    <string name="cryo_live_fps_30">बैटरी बचाता है</string>
+    <string name="cryo_live_fps_60">ज़्यादा स्मूद</string>
+    <string name="cryo_live_chat_sample">क्या साफ़ pvp है!</string>
+    <string name="cryo_live_chat_sample2">सबको नमस्ते!</string>
     <string name="cryo_live_server_hint">सर्वर URL (rtmp://…)</string>
     <string name="cryo_live_key_hint">स्ट्रीम की</string>
     <string name="cryo_live_key_help">TikTok LIVE Producer (या LIVE Studio) में स्ट्रीमिंग सॉफ़्टवेयर चुनें: \"सर्वर URL\" और \"स्ट्रीम की\" कॉपी करें। की हर लाइव में बदलती है और यह एक्सेस किसे मिले, यह TikTok तय करता है।</string>

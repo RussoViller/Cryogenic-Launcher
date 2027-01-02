@@ -1520,6 +1520,7 @@
     <string name="cryo_nav_files">Files</string>
     <string name="cryo_nav_accounts">Accounts</string>
     <string name="cryo_nav_webpage">WebPage</string>
+    <string name="cryo_about_webpage_hint">RussoViller\'s website, inside the Launcher</string>
     <string name="cryo_xmode_keyboard">Keyboard</string>
     <string name="cryo_keyboard_kicker">KEYBOARD // SEND KEYS</string>
     <string name="cryo_keyboard_tab_main">Keyboard</string>
@@ -2158,6 +2159,7 @@
     <string name="cryo_presets_imported">Preset imported! Tap Apply preset to use it.</string>
     <string name="cryo_presets_import_invalid">This file is not a Cryogenic preset (.cryo).</string>
     <string name="cryo_nav_donate">Donate</string>
+    <string name="cryo_about_donate_hint">Help keep the Launcher free and always improving</string>
     <string name="cryo_donate_title">Support Cryogenic</string>
     <string name="cryo_donate_summary">Your donation helps keep Cryogenic Launcher free and getting better. Thank you! ❤</string>
     <string name="cryo_donate_step1">Pick an amount and write your message on the page next to this.</string>
@@ -2179,6 +2181,7 @@
     <string name="cryo_shop_skin">Hyoka\'s skin</string>
     <string name="cryo_shop_until">Free with the code until %1$s</string>
     <string name="cryo_shop_over">This code has ended. It can\'t be redeemed anymore.</string>
+    <string name="cryo_shop_event_over">Event over</string>
     <string name="cryo_shop_code">Redeem a code</string>
     <string name="cryo_shop_code_hint">Type the code here</string>
     <string name="cryo_shop_redeem">Redeem</string>
@@ -2187,6 +2190,7 @@
     <string name="cryo_shop_mine">You already redeemed this code.</string>
     <string name="cryo_shop_wrong">This code doesn\'t exist. Check the letters and numbers.</string>
     <string name="cryo_shop_offline">Connect to the internet to redeem: the date is checked online.</string>
+    <string name="cryo_shop_no_answer">The event server didn\'t answer. Try again in a moment.</string>
     <string name="cryo_shop_copy">Codes only work in the official Cryogenic Launcher.</string>
     <string name="cryo_shop_failed">Couldn\'t save it on this phone. Try again.</string>
     <string name="cryo_shop_open_closet">Open the wardrobe</string>
@@ -2804,6 +2808,20 @@
     <string name="cryo_live_tiktok_summary">Go live on TikTok: quality, microphone, internal audio, chat and screen lock</string>
     <string name="cryo_live_streamer_summary">Widgets, PNGs and texts over the game</string>
     <string name="cryo_live_section_stream">Stream</string>
+    <string name="cryo_live_section_air">Go live</string>
+    <string name="cryo_live_section_screen">Live screen</string>
+    <string name="cryo_live_section_overlays">Overlays</string>
+    <string name="cryo_live_connection">TikTok connection</string>
+    <string name="cryo_live_format">Video format</string>
+    <string name="cryo_live_viewer_view">What viewers see</string>
+    <string name="cryo_live_data_hour">Uses about %1$s GB per hour</string>
+    <string name="cryo_live_res_light">Light</string>
+    <string name="cryo_live_res_mid">Balanced</string>
+    <string name="cryo_live_res_max">Sharpest</string>
+    <string name="cryo_live_fps_30">Saves battery</string>
+    <string name="cryo_live_fps_60">Smoother</string>
+    <string name="cryo_live_chat_sample">such clean pvp!</string>
+    <string name="cryo_live_chat_sample2">hi everyone!</string>
     <string name="cryo_live_server_hint">Server URL (rtmp://…)</string>
     <string name="cryo_live_key_hint">Stream key</string>
     <string name="cryo_live_key_help">In TikTok LIVE Producer (or LIVE Studio) choose streaming software: copy the \"Server URL\" and the \"Stream key\". The key changes on every live and TikTok decides who gets this access.</string>

@@ -76,7 +76,7 @@ class AccountDeckPreviewRender {
                     val icon = painterResource(R.drawable.ic_home_filled)
                     val main = listOf("Início", "Versões", "Download", "Contas", "Configs").mapIndexed { i, l -> CryoNavEntry(icon, l, i == 3) {} }
                     val more = (1..33).map { CryoNavEntry(painterResource(R.drawable.ic_extension_outlined), "Mod $it", false) {} }
-                    CryoSidebar(entries = main, bottomEntries = emptyList(), footer = "r1.8.0", moreEntries = more)
+                    CryoSidebar(entries = main + more, footer = "r1.8.0")
                     Box(Modifier.padding(12.dp)) {
                         AccountDeck(
                             modifier = Modifier.fillMaxSize(),

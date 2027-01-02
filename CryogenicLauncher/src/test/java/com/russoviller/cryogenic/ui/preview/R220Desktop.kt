@@ -121,8 +121,8 @@ class R220Desktop {
                 CryoWallpaper(Modifier.fillMaxSize(), backdrop = true)
                 Row(Modifier.fillMaxSize()) {
                     val names = listOf("Início" to R.drawable.ic_home_filled, "Versões" to R.drawable.ic_videogame_asset_outlined, "Download" to R.drawable.ic_download_2_filled, "Contas" to R.drawable.ic_person_outlined, "Configs" to R.drawable.ic_settings_filled)
-                    val low = listOf("Página Web" to R.drawable.ic_public, "Doação" to R.drawable.ic_favorite_filled, "CryoMods" to R.drawable.ic_extension_outlined)
-                    if (!CryoIdleMode.active) CryoSidebar(names.mapIndexed { i, (l, ic) -> CryoNavEntry(painterResource(ic), l, i == 0) {} }, low.map { (l, ic) -> CryoNavEntry(painterResource(ic), l, false) {} }, "r2.2.0", moreEntries = low.map { (l, ic) -> CryoNavEntry(painterResource(ic), l, false) {} })
+                    val low = listOf("Live TikTok" to R.drawable.ic_cryo_stream, "ChunkBase" to R.drawable.ic_cmenu_map, "DelChunk" to R.drawable.ic_cryo_chunks, "CryoMods" to R.drawable.ic_extension_outlined)
+                    if (!CryoIdleMode.active) CryoSidebar((names + low).mapIndexed { i, (l, ic) -> CryoNavEntry(painterResource(ic), l, i == 0) {} }, "r2.2.0")
                     Column(Modifier.weight(1f)) {
                         DesktopTopBar(null, true, CryoIdleMode.active, none, none, none, none, false) { }
                         CryoHome(isVisible = true, actions = actions(), modifier = Modifier.fillMaxWidth().weight(1f))

@@ -93,7 +93,7 @@ class SkirtCollisionTest {
     /** quanto (m) o corpo passou da linha do pano no pior ponto; [move] = para onde ela é levada, além da animação */
     private fun worst(name: String, seconds: Float, move: (Float) -> FloatArray = { FloatArray(3) }): Pair<Float, Float> {
         val clip = Model.clip(name); val mo = CompanionMotion(Model.names, Model.parent, Model.rest, Model.base); val sc = CompanionMotion.Scene(); val dt = 1f / 60f; val b = CompanionBody.points
-        val rest = world(Model.base) { Model.rest[it] }; val legs = intArrayOf(mo.index("LeftUpLeg"), mo.index("RightUpLeg")); val hip = mo.index("Hips"); val cloth = Array(12) { k -> IntArray(3) { mo.index("Skirt%02d_%s".format(k, listOf("0", "1", "e")[it])) } }
+        val rest = world(Model.base) { Model.rest[it] }; val legs = intArrayOf(mo.index("LeftUpLeg"), mo.index("RightUpLeg")); val knees = intArrayOf(mo.index("LeftLeg"), mo.index("RightLeg")); val hip = mo.index("Hips"); val cloth = Array(12) { k -> IntArray(3) { mo.index("Skirt%02d_%s".format(k, listOf("0", "1", "e")[it])) } }
         //cada ponto da pele no espaço do osso, em repouso
         val skin = Array(b.size / CompanionBody.STRIDE) { j -> val p = FloatArray(3) { b[j * CompanionBody.STRIDE + it] }; arrayOf(into(rest[hip], p), into(rest[legs[0]], p), into(rest[legs[1]], p)) }
         var bad = 0f; var at = 0f
@@ -102,6 +102,8 @@ class SkirtCollisionTest {
             val pose = clip.pose(if (seconds > clip.length) t % clip.length else t); for (i in pose.indices) if (!mo.isChain(i)) mo.setLocal(i, pose[i]); mo.update(dt, base, sc)
             if (t < 0.3f) continue
             val w = world(base) { i -> FloatArray(16).also { mo.getLocal(i, it) } }; val k = w[hip]; val size = sqrt(k[0] * k[0] + k[1] * k[1] + k[2] * k[2])
+            //quanto cada coxa está levantada (0 = reta para baixo, 1 = deitada)
+            val up = FloatArray(2) { n -> val knee = into(k, FloatArray(3) { c -> w[knees[n]][12 + c] }); val top = into(k, FloatArray(3) { c -> w[legs[n]][12 + c] }); val d = FloatArray(3) { knee[it] - top[it] }; (1f + d[1] / sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) - 0.10f).coerceIn(0f, 1f) }
             //raiz, meio e barra de cada gomo: distância do eixo e altura, no espaço do quadril (em metros)
             val line = Array(12) { c -> Array(3) { val q = into(k, FloatArray(3) { n -> w[cloth[c][it]][12 + n] }); val a = 6.2831855f * c / 12; floatArrayOf((q[0] * sin(a) + q[2] * kotlin.math.cos(a)) * size, q[1] * size) } }
             for ((j, s) in skin.withIndex()) {
@@ -109,6 +111,8 @@ class SkirtCollisionTest {
                 val u = (atan2(q[0], q[2]) / 6.2831855f * 12 + 12) % 12; val i = u.toInt() % 12; val g = u - u.toInt(); val n = (i + 1) % 12
                 val rr = FloatArray(3) { line[i][it][0] * (1 - g) + line[n][it][0] * g }; val yy = FloatArray(3) { line[i][it][1] * (1 - g) + line[n][it][1] * g }; val y = q[1] * size
                 val e = if (y > yy[1]) 0 else 1; if (y > yy[e] || y < yy[e + 1]) continue
+                //por cima de uma coxa erguida (sacudindo o pé) o pano deita nela e não está mais em volta do quadril: esta conta não serve ali
+                if (up[0] * l + up[1] * r > 0.25f) continue
                 //colado no cinto o pano não cede, e ali quem cobre a coxa erguida é o babado de cima
                 val v = (yy[e] - y) / (yy[e] - yy[e + 1]); if (e == 0 && v < 0.15f) continue
                 val over = hypot(q[0], q[2]) * size + b[o + 5] - (rr[e] * (1 - v) + rr[e + 1] * v)

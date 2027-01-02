@@ -1520,6 +1520,7 @@
     <string name="cryo_nav_files">File</string>
     <string name="cryo_nav_accounts">Akun</string>
     <string name="cryo_nav_webpage">Halaman Web</string>
+    <string name="cryo_about_webpage_hint">Situs RussoViller, di dalam Launcher</string>
     <string name="cryo_xmode_keyboard">Keyboard</string>
     <string name="cryo_keyboard_kicker">KEYBOARD // KIRIM TOMBOL</string>
     <string name="cryo_keyboard_tab_main">Keyboard</string>
@@ -2125,6 +2126,7 @@
     <string name="cryo_presets_imported">Preset diimpor! Ketuk Terapkan preset untuk memakai.</string>
     <string name="cryo_presets_import_invalid">File ini bukan preset Cryogenic (.cryo).</string>
     <string name="cryo_nav_donate">Donasi</string>
+    <string name="cryo_about_donate_hint">Bantu Launcher tetap gratis dan terus berkembang</string>
     <string name="cryo_donate_title">Dukung Cryogenic</string>
     <string name="cryo_donate_summary">Donasimu membantu Cryogenic Launcher tetap gratis dan terus berkembang. Terima kasih! ❤</string>
     <string name="cryo_donate_step1">Pilih jumlah dan tulis pesanmu di halaman di sebelah.</string>
@@ -2146,6 +2148,7 @@
     <string name="cryo_shop_skin">Skin Hyoka</string>
     <string name="cryo_shop_until">Gratis dengan kode sampai %1$s</string>
     <string name="cryo_shop_over">Kode ini sudah berakhir dan tidak bisa ditukar lagi.</string>
+    <string name="cryo_shop_event_over">Event berakhir</string>
     <string name="cryo_shop_code">Tukar kode</string>
     <string name="cryo_shop_code_hint">Ketik kodenya di sini</string>
     <string name="cryo_shop_redeem">Tukar</string>
@@ -2154,6 +2157,7 @@
     <string name="cryo_shop_mine">Kode ini sudah kamu tukar.</string>
     <string name="cryo_shop_wrong">Kode ini tidak ada. Periksa huruf dan angkanya.</string>
     <string name="cryo_shop_offline">Sambungkan internet untuk menukar: tanggalnya dicek secara online.</string>
+    <string name="cryo_shop_no_answer">Server event tidak merespons. Coba lagi sebentar lagi.</string>
     <string name="cryo_shop_copy">Kode hanya berlaku di Cryogenic Launcher resmi.</string>
     <string name="cryo_shop_failed">Gagal menyimpan di ponsel ini. Coba lagi.</string>
     <string name="cryo_shop_open_closet">Buka lemari pakaian</string>
@@ -2769,6 +2773,20 @@
     <string name="cryo_live_tiktok_summary">Live di TikTok: kualitas, mikrofon, audio internal, chat, dan kunci layar</string>
     <string name="cryo_live_streamer_summary">Widget, PNG, dan teks di atas game</string>
     <string name="cryo_live_section_stream">Streaming</string>
+    <string name="cryo_live_section_air">Siaran langsung</string>
+    <string name="cryo_live_section_screen">Layar live</string>
+    <string name="cryo_live_section_overlays">Overlay</string>
+    <string name="cryo_live_connection">Koneksi TikTok</string>
+    <string name="cryo_live_format">Format video</string>
+    <string name="cryo_live_viewer_view">Yang dilihat penonton</string>
+    <string name="cryo_live_data_hour">Sekitar %1$s GB per jam</string>
+    <string name="cryo_live_res_light">Ringan</string>
+    <string name="cryo_live_res_mid">Seimbang</string>
+    <string name="cryo_live_res_max">Paling tajam</string>
+    <string name="cryo_live_fps_30">Hemat baterai</string>
+    <string name="cryo_live_fps_60">Lebih mulus</string>
+    <string name="cryo_live_chat_sample">pvp-nya rapi banget!</string>
+    <string name="cryo_live_chat_sample2">halo semuanya!</string>
     <string name="cryo_live_server_hint">URL server (rtmp://…)</string>
     <string name="cryo_live_key_hint">Kunci streaming</string>
     <string name="cryo_live_key_help">Di TikTok LIVE Producer (atau LIVE Studio) pilih software streaming: salin \"URL server\" dan \"Kunci streaming\". Kunci berubah setiap live dan TikTok yang menentukan siapa yang mendapat akses ini.</string>

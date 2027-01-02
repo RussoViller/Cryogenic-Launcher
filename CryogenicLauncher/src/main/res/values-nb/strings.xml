@@ -1521,6 +1521,7 @@
     <string name="cryo_nav_files">Filer</string>
     <string name="cryo_nav_accounts">Kontoer</string>
     <string name="cryo_nav_webpage">Nettside</string>
+    <string name="cryo_about_webpage_hint">Nettsiden til RussoViller, inne i Launcher</string>
     <string name="cryo_xmode_keyboard">Tastatur</string>
     <string name="cryo_keyboard_kicker">TASTATUR // SEND TASTER</string>
     <string name="cryo_keyboard_tab_main">Tastatur</string>
@@ -2126,6 +2127,7 @@
     <string name="cryo_presets_imported">Forhåndsinnstillingen er importert! Trykk på Bruk forhåndsinnstilling for å ta den i bruk.</string>
     <string name="cryo_presets_import_invalid">Denne filen er ikke en Cryogenic-forhåndsinnstilling (.cryo).</string>
     <string name="cryo_nav_donate">Doner</string>
+    <string name="cryo_about_donate_hint">Hjelp Launcher med å forbli gratis og bli bedre</string>
     <string name="cryo_donate_title">Støtt Cryogenic</string>
     <string name="cryo_donate_summary">Donasjonen din hjelper Cryogenic Launcher å forbli gratis og bli bedre. Takk! ❤</string>
     <string name="cryo_donate_step1">Velg et beløp og skriv meldingen din på siden ved siden av.</string>
@@ -2147,6 +2149,7 @@
     <string name="cryo_shop_skin">Hyokas skin</string>
     <string name="cryo_shop_until">Gratis med koden til %1$s</string>
     <string name="cryo_shop_over">Denne koden er utløpt og kan ikke løses inn lenger.</string>
+    <string name="cryo_shop_event_over">Arrangementet er over</string>
     <string name="cryo_shop_code">Løs inn en kode</string>
     <string name="cryo_shop_code_hint">Skriv koden her</string>
     <string name="cryo_shop_redeem">Løs inn</string>
@@ -2155,6 +2158,7 @@
     <string name="cryo_shop_mine">Du har allerede løst inn denne koden.</string>
     <string name="cryo_shop_wrong">Denne koden finnes ikke. Sjekk bokstavene og tallene.</string>
     <string name="cryo_shop_offline">Koble til internett for å løse inn: datoen sjekkes på nett.</string>
+    <string name="cryo_shop_no_answer">Hendelsesserveren svarte ikke. Prøv igjen om litt.</string>
     <string name="cryo_shop_copy">Koder fungerer bare i den offisielle Cryogenic Launcher.</string>
     <string name="cryo_shop_failed">Kunne ikke lagre på denne telefonen. Prøv igjen.</string>
     <string name="cryo_shop_open_closet">Åpne garderoben</string>
@@ -2770,6 +2774,20 @@
     <string name="cryo_live_tiktok_summary">Gå live på TikTok: kvalitet, mikrofon, intern lyd, chat og skjermlås</string>
     <string name="cryo_live_streamer_summary">Widgeter, PNG-er og tekster over spillet</string>
     <string name="cryo_live_section_stream">Strøm</string>
+    <string name="cryo_live_section_air">Direkte</string>
+    <string name="cryo_live_section_screen">Live-bilde</string>
+    <string name="cryo_live_section_overlays">Overlegg</string>
+    <string name="cryo_live_connection">Tilkobling til TikTok</string>
+    <string name="cryo_live_format">Videoformat</string>
+    <string name="cryo_live_viewer_view">Det seerne ser</string>
+    <string name="cryo_live_data_hour">Omtrent %1$s GB per time</string>
+    <string name="cryo_live_res_light">Lett</string>
+    <string name="cryo_live_res_mid">Balansert</string>
+    <string name="cryo_live_res_max">Skarpest</string>
+    <string name="cryo_live_fps_30">Sparer batteri</string>
+    <string name="cryo_live_fps_60">Jevnere</string>
+    <string name="cryo_live_chat_sample">så rent pvp!</string>
+    <string name="cryo_live_chat_sample2">hei alle sammen!</string>
     <string name="cryo_live_server_hint">Server-URL (rtmp://…)</string>
     <string name="cryo_live_key_hint">Strømmenøkkel</string>
     <string name="cryo_live_key_help">Velg strømmeprogramvare i TikTok LIVE Producer (eller LIVE Studio): kopier \"Server-URL\" og \"Strømmenøkkel\". Nøkkelen endres ved hver live, og TikTok bestemmer hvem som får denne tilgangen.</string>

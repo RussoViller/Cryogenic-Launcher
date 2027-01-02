@@ -1520,6 +1520,7 @@
     <string name="cryo_nav_files">檔案</string>
     <string name="cryo_nav_accounts">帳戶</string>
     <string name="cryo_nav_webpage">網頁</string>
+    <string name="cryo_about_webpage_hint">在啟動器內開啟 RussoViller 的網站</string>
     <string name="cryo_xmode_keyboard">鍵盤</string>
     <string name="cryo_keyboard_kicker">鍵盤 // 傳送按鍵</string>
     <string name="cryo_keyboard_tab_main">鍵盤</string>
@@ -2130,6 +2131,7 @@
     <string name="cryo_presets_imported">預設已匯入！點擊「套用預設」來使用。</string>
     <string name="cryo_presets_import_invalid">此檔案不是 Cryogenic 預設 (.cryo)。</string>
     <string name="cryo_nav_donate">贊助</string>
+    <string name="cryo_about_donate_hint">支持啟動器繼續免費並不斷改進</string>
     <string name="cryo_donate_title">支持 Cryogenic</string>
     <string name="cryo_donate_summary">你的贊助能讓 Cryogenic Launcher 保持免費並持續改進。謝謝！❤</string>
     <string name="cryo_donate_step1">在旁邊的頁面選擇金額並寫下留言。</string>
@@ -2151,6 +2153,7 @@
     <string name="cryo_shop_skin">Hyoka 的造型</string>
     <string name="cryo_shop_until">憑兌換碼免費領取，截止到%1$s</string>
     <string name="cryo_shop_over">這個兌換碼已經結束，不能再兌換了。</string>
+    <string name="cryo_shop_event_over">活動已結束</string>
     <string name="cryo_shop_code">兌換碼</string>
     <string name="cryo_shop_code_hint">在這裡輸入兌換碼</string>
     <string name="cryo_shop_redeem">兌換</string>
@@ -2159,6 +2162,7 @@
     <string name="cryo_shop_mine">你已經兌換過這個碼了。</string>
     <string name="cryo_shop_wrong">沒有這個兌換碼，請檢查字母和數字。</string>
     <string name="cryo_shop_offline">兌換需要連網，日期會線上核對。</string>
+    <string name="cryo_shop_no_answer">活動伺服器沒有回應，請稍後再試。</string>
     <string name="cryo_shop_copy">兌換碼只能在官方 Cryogenic Launcher 中使用。</string>
     <string name="cryo_shop_failed">沒能儲存到這支手機上，請再試一次。</string>
     <string name="cryo_shop_open_closet">打開衣櫥</string>
@@ -2775,6 +2779,20 @@
     <string name="cryo_live_tiktok_summary">在 TikTok 直播：畫質、麥克風、內部音訊、聊天和螢幕鎖定</string>
     <string name="cryo_live_streamer_summary">遊戲上方的小工具、PNG 和文字</string>
     <string name="cryo_live_section_stream">串流</string>
+    <string name="cryo_live_section_air">開播</string>
+    <string name="cryo_live_section_screen">直播畫面</string>
+    <string name="cryo_live_section_overlays">疊加層</string>
+    <string name="cryo_live_connection">連線 TikTok</string>
+    <string name="cryo_live_format">影片格式</string>
+    <string name="cryo_live_viewer_view">觀眾看到的畫面</string>
+    <string name="cryo_live_data_hour">每小時約 %1$s GB</string>
+    <string name="cryo_live_res_light">流暢</string>
+    <string name="cryo_live_res_mid">均衡</string>
+    <string name="cryo_live_res_max">最清晰</string>
+    <string name="cryo_live_fps_30">省電</string>
+    <string name="cryo_live_fps_60">更流暢</string>
+    <string name="cryo_live_chat_sample">這 PVP 太乾淨了！</string>
+    <string name="cryo_live_chat_sample2">大家好！</string>
     <string name="cryo_live_server_hint">伺服器網址（rtmp://…）</string>
     <string name="cryo_live_key_hint">串流金鑰</string>
     <string name="cryo_live_key_help">在 TikTok LIVE Producer（或 LIVE Studio）中選擇串流軟體：複製「伺服器網址」和「串流金鑰」。金鑰每次直播都會變更，由 TikTok 決定誰能取得此權限。</string>

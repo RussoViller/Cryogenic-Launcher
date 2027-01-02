@@ -109,8 +109,7 @@ class R210ForceCloseExport {
             show { androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
                 com.russoviller.cryogenic.ui.components.CryoSidebar(
                     entries = listOf("Início" to R.drawable.ic_home_filled, "Versões" to R.drawable.ic_videogame_asset_outlined, "Download" to R.drawable.ic_download_2_filled, "Contas" to R.drawable.ic_person_outlined, "Configs" to R.drawable.ic_settings_filled).mapIndexed { i, (l, ic) -> com.russoviller.cryogenic.ui.components.CryoNavEntry(androidx.compose.ui.res.painterResource(ic), l, i == 1) {} },
-                    bottomEntries = listOf("Página Web" to R.drawable.ic_public, "Doação" to R.drawable.ic_favorite_filled).map { (l, ic) -> com.russoviller.cryogenic.ui.components.CryoNavEntry(androidx.compose.ui.res.painterResource(ic), l, false) {} },
-                    footer = "r2.1.0", moreEntries = (1..3).map { com.russoviller.cryogenic.ui.components.CryoNavEntry(androidx.compose.ui.res.painterResource(R.drawable.ic_extension_outlined), "Mod $it", false) {} })
+                    footer = "r2.1.0")
                 Box(Modifier.weight(1f)) { androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) { content() } }
             } }
             settle(1200); save(name)

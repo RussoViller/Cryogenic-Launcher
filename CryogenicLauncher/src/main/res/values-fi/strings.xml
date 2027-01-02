@@ -1521,6 +1521,7 @@
     <string name="cryo_nav_files">Tiedostot</string>
     <string name="cryo_nav_accounts">Tilit</string>
     <string name="cryo_nav_webpage">Verkkosivu</string>
+    <string name="cryo_about_webpage_hint">RussoVillerin sivusto suoraan Launcherissa</string>
     <string name="cryo_xmode_keyboard">Näppäimistö</string>
     <string name="cryo_keyboard_kicker">NÄPPÄIMISTÖ // LÄHETÄ NÄPPÄIMIÄ</string>
     <string name="cryo_keyboard_tab_main">Näppäimistö</string>
@@ -2126,6 +2127,7 @@
     <string name="cryo_presets_imported">Esiasetus tuotu! Napauta Käytä esiasetusta ottaaksesi sen käyttöön.</string>
     <string name="cryo_presets_import_invalid">Tämä tiedosto ei ole Cryogenic-esiasetus (.cryo).</string>
     <string name="cryo_nav_donate">Lahjoita</string>
+    <string name="cryo_about_donate_hint">Auta pitämään Launcher ilmaisena ja kehittyvänä</string>
     <string name="cryo_donate_title">Tue Cryogenicia</string>
     <string name="cryo_donate_summary">Lahjoituksesi auttaa pitämään Cryogenic Launcherin ilmaisena ja parantamaan sitä. Kiitos! ❤</string>
     <string name="cryo_donate_step1">Valitse summa ja kirjoita viestisi viereiselle sivulle.</string>
@@ -2147,6 +2149,7 @@
     <string name="cryo_shop_skin">Hyokan asu</string>
     <string name="cryo_shop_until">Ilmainen koodilla %1$s asti</string>
     <string name="cryo_shop_over">Tämä koodi on päättynyt, eikä sitä voi enää lunastaa.</string>
+    <string name="cryo_shop_event_over">Tapahtuma päättynyt</string>
     <string name="cryo_shop_code">Lunasta koodi</string>
     <string name="cryo_shop_code_hint">Kirjoita koodi tähän</string>
     <string name="cryo_shop_redeem">Lunasta</string>
@@ -2155,6 +2158,7 @@
     <string name="cryo_shop_mine">Olet jo lunastanut tämän koodin.</string>
     <string name="cryo_shop_wrong">Koodia ei ole. Tarkista kirjaimet ja numerot.</string>
     <string name="cryo_shop_offline">Lunastus vaatii internetin: päivämäärä tarkistetaan verkosta.</string>
+    <string name="cryo_shop_no_answer">Tapahtuman palvelin ei vastannut. Yritä hetken päästä uudelleen.</string>
     <string name="cryo_shop_copy">Koodit toimivat vain virallisessa Cryogenic Launcherissa.</string>
     <string name="cryo_shop_failed">Tallennus tähän puhelimeen ei onnistunut. Yritä uudelleen.</string>
     <string name="cryo_shop_open_closet">Avaa vaatekaappi</string>
@@ -2770,6 +2774,20 @@
     <string name="cryo_live_tiktok_summary">Mene liveen TikTokissa: laatu, mikrofoni, sisäinen ääni, chat ja näytön lukitus</string>
     <string name="cryo_live_streamer_summary">Widgetit, PNG-kuvat ja tekstit pelin päällä</string>
     <string name="cryo_live_section_stream">Lähetys</string>
+    <string name="cryo_live_section_air">Suorana</string>
+    <string name="cryo_live_section_screen">Lähetyskuva</string>
+    <string name="cryo_live_section_overlays">Overlayt</string>
+    <string name="cryo_live_connection">Yhteys TikTokiin</string>
+    <string name="cryo_live_format">Videon muoto</string>
+    <string name="cryo_live_viewer_view">Mitä katsojat näkevät</string>
+    <string name="cryo_live_data_hour">Noin %1$s Gt tunnissa</string>
+    <string name="cryo_live_res_light">Kevyt</string>
+    <string name="cryo_live_res_mid">Tasapainoinen</string>
+    <string name="cryo_live_res_max">Terävin</string>
+    <string name="cryo_live_fps_30">Säästää akkua</string>
+    <string name="cryo_live_fps_60">Sulavampi</string>
+    <string name="cryo_live_chat_sample">tosi siistiä pvp:tä!</string>
+    <string name="cryo_live_chat_sample2">moi kaikille!</string>
     <string name="cryo_live_server_hint">Palvelimen URL (rtmp://…)</string>
     <string name="cryo_live_key_hint">Lähetysavain</string>
     <string name="cryo_live_key_help">Valitse TikTok LIVE Producerissa (tai LIVE Studiossa) lähetysohjelmisto: kopioi \"Palvelimen URL\" ja \"Lähetysavain\". Avain vaihtuu joka livessä, ja TikTok päättää, kuka saa tämän käyttöoikeuden.</string>

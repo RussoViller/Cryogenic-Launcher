@@ -1520,6 +1520,7 @@
     <string name="cryo_nav_files">Archivos</string>
     <string name="cryo_nav_accounts">Cuentas</string>
     <string name="cryo_nav_webpage">Página web</string>
+    <string name="cryo_about_webpage_hint">La web de RussoViller, dentro del Launcher</string>
     <string name="cryo_xmode_keyboard">Teclado</string>
     <string name="cryo_keyboard_kicker">TECLADO // ENVIAR TECLAS</string>
     <string name="cryo_keyboard_tab_main">Teclado</string>
@@ -2130,6 +2131,7 @@
     <string name="cryo_presets_imported">¡Preajuste importado! Toca Aplicar preajuste para usarlo.</string>
     <string name="cryo_presets_import_invalid">Este archivo no es un preajuste de Cryogenic (.cryo).</string>
     <string name="cryo_nav_donate">Donar</string>
+    <string name="cryo_about_donate_hint">Ayuda a que el Launcher siga gratis y mejorando</string>
     <string name="cryo_donate_title">Apoya a Cryogenic</string>
     <string name="cryo_donate_summary">Tu donación ayuda a mantener Cryogenic Launcher gratis y mejorando. ¡Gracias! ❤</string>
     <string name="cryo_donate_step1">Elige el monto y escribe tu mensaje en la página de al lado.</string>
@@ -2151,6 +2153,7 @@
     <string name="cryo_shop_skin">Skin de Hyoka</string>
     <string name="cryo_shop_until">Gratis con el código hasta el %1$s</string>
     <string name="cryo_shop_over">Este código ya terminó y no se puede canjear más.</string>
+    <string name="cryo_shop_event_over">Evento terminado</string>
     <string name="cryo_shop_code">Canjear un código</string>
     <string name="cryo_shop_code_hint">Escribe el código aquí</string>
     <string name="cryo_shop_redeem">Canjear</string>
@@ -2159,6 +2162,7 @@
     <string name="cryo_shop_mine">Ya canjeaste este código.</string>
     <string name="cryo_shop_wrong">Este código no existe. Revisa las letras y los números.</string>
     <string name="cryo_shop_offline">Conéctate a internet para canjear: la fecha se comprueba en línea.</string>
+    <string name="cryo_shop_no_answer">El servidor del evento no respondió. Inténtalo de nuevo en un momento.</string>
     <string name="cryo_shop_copy">Los códigos solo funcionan en el Cryogenic Launcher oficial.</string>
     <string name="cryo_shop_failed">No se pudo guardar en este teléfono. Inténtalo otra vez.</string>
     <string name="cryo_shop_open_closet">Abrir el vestuario</string>
@@ -2775,6 +2779,20 @@
     <string name="cryo_live_tiktok_summary">Haz un directo en TikTok: calidad, micrófono, audio interno, chat y bloqueo de pantalla</string>
     <string name="cryo_live_streamer_summary">Widgets, PNGs y textos sobre el juego</string>
     <string name="cryo_live_section_stream">Transmisión</string>
+    <string name="cryo_live_section_air">En vivo</string>
+    <string name="cryo_live_section_screen">Pantalla</string>
+    <string name="cryo_live_section_overlays">Overlays</string>
+    <string name="cryo_live_connection">Conexión con TikTok</string>
+    <string name="cryo_live_format">Formato del vídeo</string>
+    <string name="cryo_live_viewer_view">Lo que ven los espectadores</string>
+    <string name="cryo_live_data_hour">Gasta unos %1$s GB por hora</string>
+    <string name="cryo_live_res_light">Ligera</string>
+    <string name="cryo_live_res_mid">Equilibrada</string>
+    <string name="cryo_live_res_max">Más nítida</string>
+    <string name="cryo_live_fps_30">Ahorra batería</string>
+    <string name="cryo_live_fps_60">Más fluida</string>
+    <string name="cryo_live_chat_sample">¡qué pvp tan limpio!</string>
+    <string name="cryo_live_chat_sample2">¡hola a todos!</string>
     <string name="cryo_live_server_hint">URL del servidor (rtmp://…)</string>
     <string name="cryo_live_key_hint">Clave de transmisión</string>
     <string name="cryo_live_key_help">En TikTok LIVE Producer (o LIVE Studio) elige software de transmisión: copia la \"URL del servidor\" y la \"Clave de transmisión\". La clave cambia en cada directo y TikTok decide quién tiene este acceso.</string>

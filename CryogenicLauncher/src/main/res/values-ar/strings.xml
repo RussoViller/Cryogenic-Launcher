@@ -1521,6 +1521,7 @@
     <string name="cryo_nav_files">الملفات</string>
     <string name="cryo_nav_accounts">الحسابات</string>
     <string name="cryo_nav_webpage">الموقع</string>
+    <string name="cryo_about_webpage_hint">موقع RussoViller داخل المشغّل</string>
     <string name="cryo_xmode_keyboard">لوحة المفاتيح</string>
     <string name="cryo_keyboard_kicker">لوحة المفاتيح // إرسال المفاتيح</string>
     <string name="cryo_keyboard_tab_main">لوحة المفاتيح</string>
@@ -2126,6 +2127,7 @@
     <string name="cryo_presets_imported">تم استيراد الإعداد المسبق! اضغط تطبيق الإعداد المسبق لاستخدامه.</string>
     <string name="cryo_presets_import_invalid">هذا الملف ليس إعدادًا مسبقًا لـ Cryogenic ‏(.cryo).</string>
     <string name="cryo_nav_donate">تبرّع</string>
+    <string name="cryo_about_donate_hint">ساعد في إبقاء المشغّل مجانيًا وفي تطور دائم</string>
     <string name="cryo_donate_title">ادعم Cryogenic</string>
     <string name="cryo_donate_summary">تبرعك يساعد على إبقاء Cryogenic Launcher مجانيًا وتحسينه. شكرًا لك! ❤</string>
     <string name="cryo_donate_step1">اختر مبلغًا واكتب رسالتك في الصفحة المجاورة.</string>
@@ -2147,6 +2149,7 @@
     <string name="cryo_shop_skin">مظهر Hyoka</string>
     <string name="cryo_shop_until">مجاني مع الرمز حتى %1$s</string>
     <string name="cryo_shop_over">انتهت صلاحية هذا الرمز ولم يعد بالإمكان استخدامه.</string>
+    <string name="cryo_shop_event_over">انتهى الحدث</string>
     <string name="cryo_shop_code">استخدام رمز</string>
     <string name="cryo_shop_code_hint">اكتب الرمز هنا</string>
     <string name="cryo_shop_redeem">استخدام</string>
@@ -2155,6 +2158,7 @@
     <string name="cryo_shop_mine">لقد استخدمت هذا الرمز من قبل.</string>
     <string name="cryo_shop_wrong">هذا الرمز غير موجود. تحقق من الحروف والأرقام.</string>
     <string name="cryo_shop_offline">اتصل بالإنترنت لاستخدام الرمز، فالتاريخ يُفحص عبر الإنترنت.</string>
+    <string name="cryo_shop_no_answer">لم يستجب خادم الحدث. حاول مرة أخرى بعد قليل.</string>
     <string name="cryo_shop_copy">الرموز تعمل فقط في Cryogenic Launcher الرسمي.</string>
     <string name="cryo_shop_failed">تعذر الحفظ على هذا الهاتف. حاول مرة أخرى.</string>
     <string name="cryo_shop_open_closet">فتح خزانة الملابس</string>
@@ -2770,6 +2774,20 @@
     <string name="cryo_live_tiktok_summary">ابدأ بثًا على TikTok: الجودة والميكروفون والصوت الداخلي والدردشة وقفل الشاشة</string>
     <string name="cryo_live_streamer_summary">أدوات وصور PNG ونصوص فوق اللعبة</string>
     <string name="cryo_live_section_stream">البث</string>
+    <string name="cryo_live_section_air">بث مباشر</string>
+    <string name="cryo_live_section_screen">شاشة البث</string>
+    <string name="cryo_live_section_overlays">التراكبات</string>
+    <string name="cryo_live_connection">الاتصال بـ TikTok</string>
+    <string name="cryo_live_format">تنسيق الفيديو</string>
+    <string name="cryo_live_viewer_view">ما يراه المشاهدون</string>
+    <string name="cryo_live_data_hour">يستهلك حوالي %1$s غيغابايت في الساعة</string>
+    <string name="cryo_live_res_light">خفيفة</string>
+    <string name="cryo_live_res_mid">متوازنة</string>
+    <string name="cryo_live_res_max">الأوضح</string>
+    <string name="cryo_live_fps_30">يوفّر البطارية</string>
+    <string name="cryo_live_fps_60">أكثر سلاسة</string>
+    <string name="cryo_live_chat_sample">قتال نظيف جدًا!</string>
+    <string name="cryo_live_chat_sample2">مرحبًا بالجميع!</string>
     <string name="cryo_live_server_hint">رابط الخادم (rtmp://…)</string>
     <string name="cryo_live_key_hint">مفتاح البث</string>
     <string name="cryo_live_key_help">في TikTok LIVE Producer (أو LIVE Studio) اختر برنامج البث: انسخ \"رابط الخادم\" و\"مفتاح البث\". يتغير المفتاح في كل بث، وTikTok يقرر من يحصل على هذا الوصول.</string>

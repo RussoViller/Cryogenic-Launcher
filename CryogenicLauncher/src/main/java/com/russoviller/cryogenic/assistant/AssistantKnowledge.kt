@@ -44,7 +44,7 @@ object AssistantKnowledge {
     /** Guia do launcher que vai junto da personalidade (respostas diretas, no caminho certo dos botões). */
     fun launcherGuide(lang: Lang): String = lang.of("""
         O QUE VOCÊ SABE DO CRYOGENIC LAUNCHER (use sempre que a pergunta for sobre isso, com esses nomes de botão):
-        - Menu da esquerda: Início, Versões, Download, ChunkBase, Configs, Página Web, Doação, CryoMods, Live TikTok e DelChunk. O cartão da conta fica na tela inicial.
+        - Menu da esquerda: Início, Versões, Download, Configs, Live TikTok, ChunkBase, DelChunk e, rolando até o fim, CryoMods. A Página Web e a Doação ficam dentro de Configs, na aba Sobre. O cartão da conta fica na tela inicial.
         - Dentro de Configs ficam as abas: Aparência, Jogo, Launcher, Gráficos, Toque na tela, Gamepad, Layouts de HUD, Java e Sobre.
         - Dentro do botão Download (no menu da esquerda) ficam as abas: Minecraft (baixar versões do jogo), Otimização, Mods, Shaders, ModPack, Texturas, Schematics, Mundos, Favoritos e Por ID.
         - Onde baixar mods: "Você vai no botão Download, no menu da esquerda, e clica em Mods." Texturas: botão Download e depois Texturas. Shaders: botão Download e depois Shaders. Modpacks: botão Download e depois ModPack. Mundos: botão Download e depois Mundos. Versões do Minecraft: botão Download e depois Minecraft. Schematics: botão Download e depois Schematics.
@@ -58,7 +58,7 @@ object AssistantKnowledge {
         - Você mora na sua salinha dentro do launcher (o botão do sofá, em cima); quem te criou foi o RussoViller.
     """, """
         WHAT YOU KNOW ABOUT CRYOGENIC LAUNCHER (use it whenever the question is about it, with these button names):
-        - Left menu: Home, Versions, Download, ChunkBase, Settings, WebPage, Donate, CryoMods, TikTok Live and DelChunk. The account card is on the Home screen.
+        - Left menu: Home, Versions, Download, Settings, TikTok Live, ChunkBase, DelChunk and, scrolling to the end, CryoMods. WebPage and Donate are inside Settings, in the About tab. The account card is on the Home screen.
         - Inside Settings are the tabs: Appearance, Game, Launcher, Graphics, Screen Touch, Gamepad, HUD Layouts, Java and About.
         - Inside the Download button (left menu) are the tabs: Minecraft (game versions), Optimization, Mods, Shaders, Modpack, Resource Packs, Schematics, Saves, Favorites and Search by ID.
         - Where to download mods: "Go to the Download button on the left menu and tap Mods." Resource packs: Download, then Resource Packs. Shaders: Download, then Shaders. Modpacks: Download, then Modpack. Worlds: Download, then Saves. Minecraft versions: Download, then Minecraft. Schematics: Download, then Schematics.
@@ -72,7 +72,7 @@ object AssistantKnowledge {
         - You live in your little room inside the launcher (the sofa button at the top); you were created by RussoViller.
     """, if (lang != Lang.ZH) "" else LauncherGuideZh.fill("""
         你对 CRYOGENIC LAUNCHER 的了解（只要问题和它有关就要用上，按钮名称照抄）：
-        - 左侧菜单：{home}、{versions}、{download}、{chunkbase}、{settings}、{web}、{donate}、{cryomods}、{live}和{delchunk}。账号卡片在{home}。
+        - 左侧菜单：{home}、{versions}、{download}、{settings}、{live}、{chunkbase}、{delchunk}，滚动到最后是{cryomods}。{web}和{donate}在{settings}的{about}标签页里。账号卡片在{home}。
         - {settings}里的标签页：{look}、{game}、{launcher}、{graphics}、{touch}、{gamepad}、{hud}、{java}和{about}。
         - 左侧菜单的{download}里有这些标签页：{dMinecraft}（下载游戏版本）、{dOpt}、{dMods}、{dShaders}、{dPacks}、{dRes}、{dSchem}、{dSaves}、{dFav}和{dId}。
         - 在哪里下载模组："点左侧菜单的{download}，再点{dMods}。"材质包：{download}，再点{dRes}。光影：{download}，再点{dShaders}。整合包：{download}，再点{dPacks}。地图：{download}，再点{dSaves}。Minecraft 版本：{download}，再点{dMinecraft}。

@@ -1521,6 +1521,7 @@
     <string name="cryo_nav_files">Bestanden</string>
     <string name="cryo_nav_accounts">Accounts</string>
     <string name="cryo_nav_webpage">Website</string>
+    <string name="cryo_about_webpage_hint">De website van RussoViller, in de Launcher</string>
     <string name="cryo_xmode_keyboard">Toetsenbord</string>
     <string name="cryo_keyboard_kicker">TOETSENBORD // TOETSEN STUREN</string>
     <string name="cryo_keyboard_tab_main">Toetsenbord</string>
@@ -2126,6 +2127,7 @@
     <string name="cryo_presets_imported">Voorinstelling geïmporteerd! Tik op Voorinstelling toepassen om hem te gebruiken.</string>
     <string name="cryo_presets_import_invalid">Dit bestand is geen Cryogenic-voorinstelling (.cryo).</string>
     <string name="cryo_nav_donate">Doneren</string>
+    <string name="cryo_about_donate_hint">Help de Launcher gratis te blijven en beter te worden</string>
     <string name="cryo_donate_title">Steun Cryogenic</string>
     <string name="cryo_donate_summary">Je donatie helpt Cryogenic Launcher gratis te houden en beter te maken. Bedankt! ❤</string>
     <string name="cryo_donate_step1">Kies een bedrag en schrijf je bericht op de pagina hiernaast.</string>
@@ -2147,6 +2149,7 @@
     <string name="cryo_shop_skin">Hyoka\'s skin</string>
     <string name="cryo_shop_until">Gratis met de code t/m %1$s</string>
     <string name="cryo_shop_over">Deze code is verlopen en kan niet meer worden ingewisseld.</string>
+    <string name="cryo_shop_event_over">Event afgelopen</string>
     <string name="cryo_shop_code">Code inwisselen</string>
     <string name="cryo_shop_code_hint">Typ de code hier</string>
     <string name="cryo_shop_redeem">Inwisselen</string>
@@ -2155,6 +2158,7 @@
     <string name="cryo_shop_mine">Je hebt deze code al ingewisseld.</string>
     <string name="cryo_shop_wrong">Deze code bestaat niet. Controleer de letters en cijfers.</string>
     <string name="cryo_shop_offline">Maak verbinding met internet: de datum wordt online gecontroleerd.</string>
+    <string name="cryo_shop_no_answer">De eventserver reageerde niet. Probeer het zo nog eens.</string>
     <string name="cryo_shop_copy">Codes werken alleen in de officiële Cryogenic Launcher.</string>
     <string name="cryo_shop_failed">Opslaan op deze telefoon is niet gelukt. Probeer het opnieuw.</string>
     <string name="cryo_shop_open_closet">Kledingkast openen</string>
@@ -2770,6 +2774,20 @@
     <string name="cryo_live_tiktok_summary">Ga live op TikTok: kwaliteit, microfoon, interne audio, chat en schermvergrendeling</string>
     <string name="cryo_live_streamer_summary">Widgets, PNG\'s en teksten over het spel</string>
     <string name="cryo_live_section_stream">Stream</string>
+    <string name="cryo_live_section_air">Live gaan</string>
+    <string name="cryo_live_section_screen">Livebeeld</string>
+    <string name="cryo_live_section_overlays">Overlays</string>
+    <string name="cryo_live_connection">Verbinding met TikTok</string>
+    <string name="cryo_live_format">Videoformaat</string>
+    <string name="cryo_live_viewer_view">Wat kijkers zien</string>
+    <string name="cryo_live_data_hour">Ongeveer %1$s GB per uur</string>
+    <string name="cryo_live_res_light">Licht</string>
+    <string name="cryo_live_res_mid">Gebalanceerd</string>
+    <string name="cryo_live_res_max">Scherpst</string>
+    <string name="cryo_live_fps_30">Spaart de accu</string>
+    <string name="cryo_live_fps_60">Vloeiender</string>
+    <string name="cryo_live_chat_sample">wat een strakke pvp!</string>
+    <string name="cryo_live_chat_sample2">hoi allemaal!</string>
     <string name="cryo_live_server_hint">Server-URL (rtmp://…)</string>
     <string name="cryo_live_key_hint">Streamsleutel</string>
     <string name="cryo_live_key_help">Kies in TikTok LIVE Producer (of LIVE Studio) streamingsoftware: kopieer de \"Server-URL\" en de \"Streamsleutel\". De sleutel verandert bij elke live en TikTok beslist wie deze toegang krijgt.</string>

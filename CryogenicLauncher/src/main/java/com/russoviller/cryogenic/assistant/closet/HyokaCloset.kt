@@ -32,6 +32,7 @@ import com.russoviller.cryogenic.utils.logging.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.Normalizer
+import java.util.Base64
 import java.util.Locale
 
 /** Em que parte dela a peça vai. */
@@ -49,23 +50,24 @@ enum class WearSlot(@param:StringRes val title: Int, @param:DrawableRes val icon
 enum class HyokaItem(val id: String, val slot: WearSlot, @param:StringRes val title: Int, @param:DrawableRes val picture: Int?, val model: String?, val free: Boolean = false) {
     ORIGINAL("original", WearSlot.SKIN, R.string.cryo_closet_original, R.drawable.img_hyoka_skin_original, "companion/hyoka.glb", free = true),
     SUMMER("summer_2027", WearSlot.SKIN, R.string.cryo_closet_summer, R.drawable.img_hyoka_skin_summer, null),
-    BEACH_HAT("beach_hat_2027", WearSlot.HEAD, R.string.cryo_closet_beach_hat, null, null);
+    BEACH_HAT("beach_hat_2027", WearSlot.HEAD, R.string.cryo_closet_beach_hat, R.drawable.img_hyoka_beach_hat, null);
 
     /** já dá para usar */
     val ready: Boolean get() = model != null
 }
 
-/** Um código da loja: o que ele dá e até quando pode ser resgatado, pela hora certa ([TrueTime]). */
-enum class HyokaCode(val text: String, val gives: List<HyokaItem>, val until: Long) {
-    /** até o fim do dia 1 de fevereiro de 2027, no horário de Brasília */
-    SUMMER_2027("HYOKASUMMERVIBES2027", listOf(HyokaItem.SUMMER, HyokaItem.BEACH_HAT), 1_801_537_200_000L);
+/**
+ * Um código da loja: o que ele dá e até quando pode ser resgatado, pela hora certa ([TrueTime]). O prazo de verdade é o do GitHub
+ * ([HyokaEvents]); [until] é o que vale enquanto ele não responde. [proof] = a impressão digital da chave do evento.
+ */
+enum class HyokaCode(val id: String, val text: String, val gives: List<HyokaItem>, val until: Long, val proof: String) {
+    /** dois dias depois do fim do verão (20 de março de 2027): até o fim do dia 22, no horário de Brasília */
+    SUMMER_2027("summer_2027", "HYOKASUMMERVIBES2027", listOf(HyokaItem.SUMMER, HyokaItem.BEACH_HAT), 1_805_770_800_000L, "18b5bab62b405b7d52b0c3e33b46ff96c5c71e08b1d273ab5a2b5488836a50f9");
 
     companion object {
-        /** O código que a pessoa escreveu, sem ligar para maiúsculas, espaços e traços. */
-        fun find(typed: String): HyokaCode? {
-            val clean = Normalizer.normalize(typed, Normalizer.Form.NFKC).uppercase(Locale.ROOT).filter { it.isLetterOrDigit() }
-            return entries.firstOrNull { it.text == clean }
-        }
+        /** O que a pessoa escreveu, sem ligar para maiúsculas, espaços e traços. */
+        fun clean(typed: String): String = Normalizer.normalize(typed, Normalizer.Form.NFKC).uppercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+        fun find(typed: String): HyokaCode? = clean(typed).let { c -> entries.firstOrNull { it.text == c } }
     }
 }
 
@@ -76,6 +78,7 @@ enum class Redeemed(@param:StringRes val says: Int) {
     WRONG(R.string.cryo_shop_wrong),
     LATE(R.string.cryo_shop_over),
     OFFLINE(R.string.cryo_shop_offline),
+    SILENT(R.string.cryo_shop_no_answer),
     COPY(R.string.cryo_shop_copy),
     FAILED(R.string.cryo_shop_failed)
 }
@@ -83,10 +86,13 @@ enum class Redeemed(@param:StringRes val says: Int) {
 /** O guarda-roupa da Hyoka: o que a pessoa tem e o que a Hyoka está usando. */
 object HyokaCloset {
     private const val TAG = "HyokaCloset"
-    private const val CODES = "codes"
+    private const val KEYS = "keys"
     private var prefs: SharedPreferences? = null
 
-    /** os códigos já resgatados neste celular, com o selo conferido */
+    /** as chaves dos eventos resgatados neste celular: sem a dele, a skin não abre */
+    private val keys = java.util.concurrent.ConcurrentHashMap<HyokaCode, ByteArray>()
+
+    /** os códigos já resgatados neste celular, com a chave conferida */
     var redeemed by mutableStateOf<Set<HyokaCode>>(emptySet())
         private set
 
@@ -95,9 +101,10 @@ object HyokaCloset {
     /** Lê o que está guardado. O cofre do Android pode demorar: fora da thread da tela. */
     suspend fun load(context: Context) = withContext(Dispatchers.IO) {
         val p = context.applicationContext.getSharedPreferences("hyoka_closet", Context.MODE_PRIVATE).also { prefs = it }
-        val valid = p.getString(CODES, null).orEmpty().lines().mapNotNull { check(it) }.toSet()
+        val valid = p.getString(KEYS, null).orEmpty().lines().mapNotNull { open(it) }.toMap()
         val wearing = WearSlot.entries.mapNotNull { slot -> HyokaItem.entries.firstOrNull { it.slot == slot && it.id == p.getString("wear_${slot.name}", null) }?.let { slot to it } }.toMap()
-        redeemed = valid; worn = wearing
+        keys.clear(); keys.putAll(valid)
+        redeemed = valid.keys.toSet(); worn = wearing
     }
 
     fun has(item: HyokaItem): Boolean = item.free || redeemed.any { item in it.gives }
@@ -116,7 +123,10 @@ object HyokaCloset {
         prefs?.edit()?.remove("wear_${slot.name}")?.apply()
     }
 
-    /** Resgata o código que a pessoa escreveu. Passou do prazo, não tem como: quem diz a hora são os servidores, e não o celular. */
+    /**
+     * Resgata o código que a pessoa escreveu. Passou do prazo, não tem como: quem diz a hora são os servidores, e não o celular; e a chave
+     * que abre a skin já não está mais no GitHub.
+     */
     suspend fun redeem(context: Context, typed: String): Pair<Redeemed, HyokaCode?> {
         val code = HyokaCode.find(typed) ?: return Redeemed.WRONG to null
         if (prefs == null) load(context)
@@ -124,28 +134,32 @@ object HyokaCloset {
         //uma cópia recompilada por outra pessoa não resgata nada
         if (!CryoIntegrity.isOfficial(context)) return Redeemed.COPY to code
         val now = TrueTime.ask() ?: return Redeemed.OFFLINE to code
-        if (now >= code.until) return Redeemed.LATE to code
-        val kept = withContext(Dispatchers.IO) { runCatching { keep(code, now) }.onFailure { Logger.error(TAG, "Code not saved", it) }.getOrDefault(false) }
+        HyokaEvents.refresh()
+        if (now >= HyokaEvents.ends(code) || HyokaEvents.closed(code)) return Redeemed.LATE to code
+        val key = when (val ticket = HyokaEvents.ticket(code, HyokaCode.clean(typed))) {
+            is HyokaEvents.Ticket.Key -> ticket.key
+            HyokaEvents.Ticket.Erased -> return Redeemed.LATE to code
+            HyokaEvents.Ticket.Wrong -> return Redeemed.WRONG to code
+            HyokaEvents.Ticket.NoAnswer -> return Redeemed.SILENT to code
+        }
+        val kept = withContext(Dispatchers.IO) { runCatching { keep(code, key) }.onFailure { Logger.error(TAG, "Code not saved", it) }.getOrDefault(false) }
         if (!kept) return Redeemed.FAILED to code
+        keys[code] = key
         redeemed = redeemed + code
         return Redeemed.WON to code
     }
 
-    private fun receipt(code: HyokaCode, at: Long) = "1|${code.name}|$at"
-
-    private fun keep(code: HyokaCode, at: Long): Boolean {
+    private fun keep(code: HyokaCode, key: ByteArray): Boolean {
         val p = prefs ?: return false
-        val line = receipt(code, at).let { "$it|${DeviceSeal.of(it)}" }
-        val others = p.getString(CODES, null).orEmpty().lines().filter { it.isNotBlank() && it.split('|').getOrNull(1) != code.name }
-        return p.edit().putString(CODES, (others + line).joinToString("\n")).commit() && check(line) == code
+        val line = code.id + "|" + Base64.getEncoder().encodeToString(DeviceSeal.vault.close(key, code.id))
+        val others = p.getString(KEYS, null).orEmpty().lines().filter { it.isNotBlank() && it.substringBefore('|') != code.id }
+        return p.edit().putString(KEYS, (others + line).joinToString("\n")).commit() && open(line)?.first == code
     }
 
-    /** O código de uma linha guardada, se ela foi feita neste celular e dentro do prazo. */
-    private fun check(line: String): HyokaCode? {
-        val parts = line.split('|'); if (parts.size != 4) return null
-        val code = HyokaCode.entries.firstOrNull { it.name == parts[1] } ?: return null
-        val at = parts[2].toLongOrNull() ?: return null
-        if (at >= code.until) return null
-        return runCatching { code.takeIf { DeviceSeal.of(receipt(code, at)) == parts[3] } }.onFailure { Logger.warning(TAG, "Saved code not checked", it) }.getOrNull()
+    /** O código e a chave de uma linha guardada, se ela foi feita neste celular. */
+    private fun open(line: String): Pair<HyokaCode, ByteArray>? {
+        val code = HyokaCode.entries.firstOrNull { it.id == line.substringBefore('|') } ?: return null
+        return runCatching { DeviceSeal.vault.open(Base64.getDecoder().decode(line.substringAfter('|')), code.id) }
+            .onFailure { Logger.warning(TAG, "Saved key not opened", it) }.getOrNull()?.takeIf { HyokaEvents.genuine(code, it) }?.let { code to it }
     }
 }

@@ -103,6 +103,7 @@ fun SettingsScreen(
                     backStackViewModel.settingsScreen.currentKey = newKey
                 },
                 openLicenseScreen = openLicenseScreen,
+                openPage = { page -> backStackViewModel.mainScreen.navigateTo(page, useClassEquality = true) },
                 eventViewModel = eventViewModel,
                 submitError = submitError,
                 modifier = Modifier.fillMaxWidth().weight(1f)
@@ -151,6 +152,7 @@ private fun NavigationUI(
     settingsScreenKey: TitledNavKey?,
     onCurrentKeyChange: (TitledNavKey?) -> Unit,
     openLicenseScreen: (raw: Int) -> Unit,
+    openPage: (TitledNavKey) -> Unit,
     eventViewModel: EventViewModel,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit,
     modifier: Modifier = Modifier
@@ -212,7 +214,9 @@ private fun NavigationUI(
                         openLicense = openLicenseScreen,
                         openLink = { url ->
                             eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
-                        }
+                        },
+                        openWebPage = { openPage(NormalNavKey.RvWebPage) },
+                        openDonation = { openPage(NormalNavKey.Donation) }
                     )
                 }
             }
