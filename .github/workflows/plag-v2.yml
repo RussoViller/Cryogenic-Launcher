@@ -5,7 +5,7 @@ on:
 permissions:
   contents: write
 jobs:
-  temas:
+  botoes:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,14 +15,29 @@ jobs:
           python3 - <<'EOF'
           p = 'plag/rebrand.py'
           s = open(p, encoding='utf-8').read()
-          k = "'PlagPunk':G,\n"
-          new = (" 'Neon':'1|FF00F0FF:1,FFFF2BD6:1,FFB4FF39:1',\n"
-                 " 'Minecraft':'1|FF7CB342:1,FFC08A5A:1,FF3DD6D0:1',\n"
-                 " 'Ano Novo':'1|FFFFD54A:1,FFFF4FD8:1',\n")
-          assert k in s and "'Neon'" not in s
-          open(p, 'w', encoding='utf-8').write(s.replace(k, k + new, 1))
+          k = "selected = ColorThemeType.CUSTOM\n"
+          assert k in s and 'plagButtonCorner' not in s
+          lines = [
+              "AllSettings.launcherCustomColor.save(gradient.substringAfter('|').substringBefore(':').toLong(16).toInt())",
+              'AllSettings.plagButtonCorner.save(when (name) { "Minecraft" -> 0; "Ano Novo" -> 10; else -> 6 })',
+              'AllSettings.cryoNeonEnabled.save(name != "Minecraft")',
+              'AllSettings.cryoGlowEnabled.save(name != "Minecraft")',
+              'AllSettings.cryoGradientAnimated.save(name != "Minecraft")',
+          ]
+          ind = ' ' * 32
+          s = s.replace(k, ''.join(l + '\n' + ind for l in lines) + k, 1)
+          s += r'''
+          # botoes estilo Plag + neon ligado por padrao
+          sub(A,r'(boolSetting\("cryo(?:NeonEnabled|GlowEnabled|GradientAnimated)",\s*)false',r'\1true')
+          sub(A,r'(intSetting\("launcherCustomColor",\s*)Color\.Blue\.toArgb\(\)',r'\g<1>0xFFB026FF.toInt()')
+          sub(A,r'^(\s*)(val cryoNeonEnabled = )',r'\1val plagButtonCorner = intSetting("plagButtonCorner", 6, 0..24)\n\1\2')
+          B=J+'ui/components/CryoButtons.kt'
+          sub(B,r'private val CryoButtonShape = RoundedCornerShape\(14\.dp\)','private val CryoButtonShape get() = RoundedCornerShape(com.russoviller.cryogenic.setting.AllSettings.plagButtonCorner.state.dp)')
+          assert 'plagButtonCorner' in read(A) and 'plagButtonCorner' in read(B), 'botoes'
+          '''
+          open(p, 'w', encoding='utf-8').write(s)
           EOF
           git config user.name plag
           git config user.email plag@users.noreply.github.com
-          git commit -am "Plag V2: temas Neon, Minecraft e Ano Novo"
+          git commit -am "Plag V2: botões estilo Plag com neon"
           git push origin plag-v2
