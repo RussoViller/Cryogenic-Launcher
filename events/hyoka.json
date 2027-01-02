@@ -1,0 +1,10 @@
+{
+  "events": [
+    {
+      "id": "summer_2027",
+      "name": "Dias de Verão / Summer Days",
+      "ends": "2027-03-23T03:00:00Z",
+      "open": true
+    }
+  ]
+}

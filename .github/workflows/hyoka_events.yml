@@ -1,0 +1,47 @@
+# O relógio dos eventos da Hyoka (events/hyoka.json).
+# Confere de hora em hora quanto falta; na hora em que o evento acaba, apaga a chave do código, e ninguém mais consegue resgatar.
+# Rodando à mão, confere na hora.
+name: Eventos da Hyoka
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+    # a noite em que a skin de verão acaba: 23/03 às 03:00 UTC (meia-noite de Brasília)
+    - cron: "*/10 0-5 23 3 *"
+  # mudou o prazo: confere na hora
+  push:
+    branches: [main]
+    paths: ["events/hyoka.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hyoka-events-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir os eventos
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/hyoka_events.py events/hyoka.json
+
+      - name: Salvar no repositório
+        run: |
+          if [ -z "$(git status --porcelain events/)" ]; then
+            echo "Nada mudou."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add events/hyoka.json
+          git commit -m "Eventos da Hyoka: $(date -u +%d/%m/%Y)"
+          git pull --rebase --quiet
+          git push
