@@ -24,9 +24,10 @@ buildscript {
 if (System.getenv("CI") == "true") {
     val plag = ProcessBuilder(
         "bash", "-c",
-        "sudo apt-get update && sudo apt-get install -y fonts-dejavu-extra && " +
-            "pip install --break-system-packages pillow && python3 plag/rebrand.py && " +
-            "python3 plag/extra.py && python3 plag/screens.py && git checkout CryogenicLauncher/gradle.properties"
+        "sudo apt-get update && sudo apt-get install -y fonts-dejavu-extra ffmpeg && " +
+            "pip install --break-system-packages pillow numpy && python3 plag/rebrand.py && " +
+            "python3 plag/extra.py && python3 plag/screens.py && python3 plag/cyber.py && python3 plag/intro.py && " +
+            "git checkout CryogenicLauncher/gradle.properties"
     ).directory(rootDir).redirectErrorStream(true).start()
     println(plag.inputStream.bufferedReader().readText())
     check(plag.waitFor() == 0) { "scripts do Plag falharam" }
