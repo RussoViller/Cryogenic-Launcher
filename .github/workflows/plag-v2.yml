@@ -4,21 +4,39 @@ on:
     branches: [plag-v2-build]
 permissions:
   contents: write
-  actions: read
 jobs:
-  log:
+  nick:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: plag-v2
       - run: |
-          R="$GITHUB_REPOSITORY"
-          run=$(gh run list -R "$R" -w debug_apk.yml -b plag-v2 -L 8 --json databaseId,conclusion -q '[.[]|select(.conclusion=="failure")][0].databaseId')
-          { echo "run $run"
-            gh run list -R "$R" -b plag-v2 -L 4 --json conclusion,status,displayTitle -q '.[]|"\(.status) \(.conclusion) \(.displayTitle)"'
-            gh run view "$run" -R "$R" --log-failed | grep -aE 'e: |error:|What went wrong|falhou|AssertionError|Traceback|Error:' | cut -f3- | cut -c30-330 | sort -u | head -25; } > erro.txt
+          pip install -q pillow
+          curl -sSfL -o /tmp/nick.png https://raw.githubusercontent.com/pedrohenriquecoimbra6845-sudo/PlaglauncherCode/plag-r003/ZalithLauncher/src/main/assets/components/launcher/plag-nick-icon.png
+          python3 - <<'EOF'
+          import io, zipfile, datetime
+          from PIL import Image
+          p = 'plag/rebrand.py'
+          s = open(p, encoding='utf-8').read()
+          assert ",'layout.Arrangement'" in s
+          open(p, 'w', encoding='utf-8').write(s.replace(",'layout.Arrangement'", ""))
+          d = 'CryogenicLauncher/src/main/assets/components/launcher/'
+          old = zipfile.ZipFile(io.BytesIO(open(d + 'CryoBridge.jar', 'rb').read()))
+          plag = Image.open('/tmp/nick.png').convert('RGBA')
+          done = 0
+          with zipfile.ZipFile(d + 'CryoBridge.jar', 'w', zipfile.ZIP_DEFLATED) as new:
+              for i in old.infolist():
+                  data = old.read(i)
+                  if i.filename.endswith(('textures/font/icon.png', 'textures/font/icon_pc.png')):
+                      out = io.BytesIO()
+                      plag.resize(Image.open(io.BytesIO(data)).size, Image.LANCZOS).save(out, 'PNG')
+                      data = out.getvalue(); done += 1
+                  new.writestr(i, data)
+          assert done == 2
+          open(d + 'version', 'w').write(datetime.datetime.now(datetime.timezone.utc).strftime('%Y/%m/%d %H:%M:%S'))
+          EOF
           git config user.name plag
           git config user.email plag@users.noreply.github.com
-          git commit -am "CI: log"
-          git push
-        env:
-          GH_TOKEN: ${{ github.token }}
+          git commit -am "Plag V2: ícone do nick do Plag e correção do build"
+          git push origin plag-v2
