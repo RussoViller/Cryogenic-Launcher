@@ -6,38 +6,17 @@ permissions:
   contents: write
   actions: read
 jobs:
-  punk:
+  log:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: plag-v2
       - run: |
-          python3 - <<'EOF'
-          p = 'plag/rebrand.py'
-          s = open(p, encoding='utf-8').read()
-          assert 'plagPunkFrame' not in s
-          s = s.replace("FFB026FF:1,FF7A3CFF:1,FF1E5BFF:1,FF00C2A8:1,FF39FF14:1", "FFFF8A00:1,FF7B4DFF:1,FFB4FF39:1")
-          s = s.replace("0xFFB026FF.toInt()", "0xFFFF8A00.toInt()")
-          k = "selected = ColorThemeType.CUSTOM\n"
-          add = 'AllSettings.plagPunkFrame.save(name == "PlagPunk"); if (name == "PlagPunk") AllSettings.cryoNeonEnabled.save(false)\n' + ' ' * 32
-          s = s.replace(k, add + k, 1)
-          s += r'''
-          sub(A,r'("cryoNeonEnabled",\s*)true',r'\1false')
-          sub(A,r'^(\s*)(val plagButtonCorner = )',r'\1val plagPunkFrame = boolSetting("plagPunkFrame", true)\n\1\2')
-          sub(B,r'private val CryoButtonShape get\(\) = ','private val CryoButtonShape: androidx.compose.ui.graphics.Shape get() = if (com.russoviller.cryogenic.setting.AllSettings.plagPunkFrame.state) PlagPunkCut else ')
-          sub(B,r'^(\s*)\.clip\(buttonShape\)\n',r'\g<0>\1.plagPunkFrame(buttonShape)\n',1)
-          C=J+'ui/components/CryoGlass.kt'
-          sub(C,r'(fun Modifier\.cryoGlass\(\n\s*shape: Shape = )cryoGlassShape\(\)',r'\1if (com.russoviller.cryogenic.setting.AllSettings.plagPunkFrame.state) PlagPunkCut else cryoGlassShape()')
-          sub(C,r'(fun Modifier\.cryoGlass\([\s\S]*?window: Boolean = false\n)\): Modifier \{\n',r'\1): Modifier = plagPunkFrame(shape).cryoGlassBase(shape, alpha, glow, selected, cornerRadius, opaque, window)\n\n@Composable\nprivate fun Modifier.cryoGlassBase(\n    shape: Shape, alpha: Float, glow: Boolean, selected: Boolean, cornerRadius: Dp, opaque: Boolean, window: Boolean\n): Modifier {\n')
-          assert 'plagPunkFrame' in read(B) and 'cryoGlassBase' in read(C) and 'val plagPunkFrame' in read(A), 'punk'
-          '''
-          open(p, 'w', encoding='utf-8').write(s)
-          EOF
-          S=$(gh run list -R "$GITHUB_REPOSITORY" -w debug_apk.yml -b plag-v2 -L 3 --json conclusion,displayTitle -q '[.[]|"\(.conclusion): \(.displayTitle)"]|join(" | ")')
+          R="$GITHUB_REPOSITORY"
+          { gh run view 53230131969 -R "$R" --json jobs -q '.jobs[]|"JOB \(.name): \(.conclusion)"'
+            gh run view 53230131969 -R "$R" --log-failed | grep -aE 'e: |What went wrong|Could not|could not resolve' | cut -f1,3- | cut -c1-300 | head -24; } > erro.txt
           git config user.name plag
           git config user.email plag@users.noreply.github.com
-          git commit -am "Plag V2: moldura PlagPunk" -m "anterior: $S"
-          git push origin plag-v2
+          git commit -am "CI: log"
+          git push
         env:
           GH_TOKEN: ${{ github.token }}
