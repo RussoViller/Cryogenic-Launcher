@@ -5,35 +5,22 @@ on:
 permissions:
   contents: write
 jobs:
-  topo:
+  fix:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: plag-v2
       - run: |
-          cat >> plag/rebrand.py <<'EOF'
-
-          # menu no topo, cartao do player e fundo proprio
-          import glob
-          from PIL import Image
-          f=sorted(glob.glob('plag/fundo/*'))
-          if f: Image.open(f[-1]).convert('RGB').save(N+'img_cryo_wallpaper.webp',quality=92)
-          sub(J+'ui/components/CryoSidebar.kt',r'(onRight: Boolean = false\n\) \{\n)(    val body)',r'\1    return PlagTopBar(entries)\n\2')
-          P=J+'ui/screens/main/MainScreen.kt'
-          s=open(P,encoding='utf-8').read()
-          a='if (!sidebarRight && !inCompanionScreen) sidebarBlock()'; b='if (sidebarRight && !inCompanionScreen) sidebarBlock()'
-          assert a in s and b in s
-          s=s.replace(a,'if (!inCompanionScreen) com.russoviller.cryogenic.ui.components.PlagPlayerCard()').replace(b,'')
-          i=s.index('    Row(\n        modifier = Modifier\n            .fillMaxSize()\n            .onSizeChanged { rowWidth')
-          d=0
-          for j in range(s.index(') {\n',i)+2,len(s)):
-              d+=(s[j]=='{')-(s[j]=='}')
-              if d==0: break
-          s=s[:i]+'    Column(Modifier.fillMaxSize()) {\n    if (!inCompanionScreen) sidebarBlock()\n'+s[i:j+1]+'\n    }'+s[j+1:]
-          open(P,'w',encoding='utf-8').write(s)
+          python3 - <<'EOF'
+          import re
+          s=open('plag/rebrand.py',encoding='utf-8').read()
+          new="i=s.rfind('\\n',0,s.rfind('Row(',0,s.index('.onSizeChanged { rowWidth')))+1"
+          s,k=re.subn(r"i=s\.index\('    Row\(.*",lambda m:new,s)
+          assert k==1
+          open('plag/rebrand.py','w',encoding='utf-8').write(s)
           EOF
           git config user.name plag
           git config user.email plag@users.noreply.github.com
-          git commit -am "Plag V2: menu no topo e cartão do player"
+          git commit -am "Plag V2: corrige layout do menu no topo"
           git push origin plag-v2
